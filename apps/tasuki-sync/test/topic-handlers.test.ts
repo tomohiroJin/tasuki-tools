@@ -929,6 +929,21 @@ describe("お題の一覧へのコマンド", () => {
     expect(listTitles(h)).toEqual(["A", "B"]);
   });
 
+  it("場の題と同じ話題を掲げても、本文を残し、生成を止めない", async () => {
+    // Given
+    const h = await withList("A");
+    await h.handle("topic-1", { command: "topic.set", title: "A", body: "本文" });
+    h.calls.length = 0;
+
+    // When
+    await h.handle("topic-1", { command: "topic.list.raise", id: "t-1" });
+
+    // Then
+    expect(h.calls).toEqual([`topics.put:${ROOM}`, `publish:${ROOM}`]);
+    expect(h.topics.get(ROOM)?.topic?.body).toBe("本文");
+    expect(h.topics.get(ROOM)?.list.items[0]?.raised).toBe(true);
+  });
+
   it("一覧を足す・直すだけでは、生成を止めない", async () => {
     // Given
     const h = await withList("A");

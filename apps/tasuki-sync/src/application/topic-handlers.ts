@@ -194,8 +194,8 @@ export function makeTopicHandlers(deps: TopicHandlerDeps): TopicHandlers {
         return;
       case "topic.list.raise": {
         const current = currentState(roomCode);
-        // 消えた話題なら、進行中の生成を止めずにいまの状態を返す
-        if (raiseFromList(current, cmd.id) === current) broadcaster.sendCurrent(connId, roomCode);
+        // お題が替わらないとき（消えた話題・もう場に出ている話題）は、進行中の生成を止めない
+        if (raiseFromList(current, cmd.id).topic === current.topic) commitList(connId, roomCode, (s) => raiseFromList(s, cmd.id));
         else replaceTopic(roomCode, (s) => raiseFromList(s, cmd.id));
         return;
       }

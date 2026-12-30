@@ -152,7 +152,8 @@ export function TopicListRow({ item, index, position, count, open, edit, mark, e
             <div id={`${id}-actions`} className="topic-list-actions" role="group" aria-label={`${item.title}${LIST_ACTIONS_SUFFIX}`}>
               {/* 狭い幅では、移動の 3 つが 2 段目に回る（index.css）。「消す」は右端で、移動のボタンと横の位置が重ならない */}
               <div className="topic-list-actions-use">
-                {action(SET_BUTTON, onRaise)}
+                {/* もう場に出ている話題は出し直せない（題は同じで、本文だけが消える） */}
+                {action(SET_BUTTON, onRaise, mark === 'stage')}
                 {action(LIST_EDIT_BUTTON, onStartEdit, false, 'ui-button--secondary', { 'data-edit': item.id })}
               </div>
               <div className="topic-list-actions-move">

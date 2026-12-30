@@ -140,12 +140,15 @@ export function clearList(s: TopicState): TopicState {
   return s.list.items.length === 0 ? s : withItems(s, []);
 }
 
-/** 話題の題をいまのお題に写し（本文は空）、話題に「出した」を付ける。無い `id` は同じ参照。 */
+/**
+ * 話題の題をいまのお題に写し（本文は空）、話題に「出した」を付ける。無い `id` は同じ参照。
+ * その話題がもう場に出ていれば、お題には触れない（書き足した本文を消さない）。
+ */
 export function raiseFromList(s: TopicState, id: string): TopicState {
   const item = s.list.items.find((i) => i.id === id);
   if (item === undefined) return s;
   const marked = item.raised ? s : withItems(s, s.list.items.map((i) => (i.id === id ? { ...i, raised: true } : i)));
-  return setManualTopic(marked, { title: item.title, body: "" });
+  return isOnStage(s.topic, item) ? marked : setManualTopic(marked, { title: item.title, body: "" });
 }
 
 function withItems(s: TopicState, items: readonly TopicListItem[]): TopicState {

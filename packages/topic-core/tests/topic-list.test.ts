@@ -154,6 +154,19 @@ describe("一覧といまのお題", () => {
     expect(next.list.nextId).toBe(s.list.nextId);
   });
 
+  it("場に出ている話題をもう一度掲げても、本文と生成の帳簿は残る", () => {
+    const raised = raiseFromList(withTitles("A"), "t-1");
+    const s: TopicState = { ...raised, topic: { title: "A", body: "本文", source: "manual" }, generating: true };
+    expect(raiseFromList(s, "t-1")).toBe(s);
+  });
+
+  it("題が同じお題が場にあれば、本文を残して「出した」だけを付ける", () => {
+    const s = setManualTopic(withTitles("A"), { title: "A", body: "本文" });
+    const next = raiseFromList(s, "t-1");
+    expect(next.topic).toBe(s.topic);
+    expect(next.list.items[0]?.raised).toBe(true);
+  });
+
   it("無い id を掲げても同じ参照", () => {
     const s = withTitles("A");
     expect(raiseFromList(s, "t-9")).toBe(s);

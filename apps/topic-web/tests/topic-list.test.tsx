@@ -1054,6 +1054,20 @@ describe('直している話題を消された時の知らせ', () => {
   });
 });
 
+describe('場に出ている行の「場に出す」', () => {
+  it('Given 場に出ている話題の行 / When 押す / Then 送らず、フォーカスは残る', () => {
+    enterWith({ ...stateOf('a', 'b'), topic: { title: 'a', body: '本文', source: 'manual' } });
+    // 行の名前には印の字も入る
+    fireEvent.click(within(panel()).getByRole('button', { name: new RegExp(`^a.*${copy.LIST_STAGE_MARK}`) }));
+    const set = act_('a', copy.SET_BUTTON);
+    set.focus();
+    expect(set).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(set);
+    expect(listSends()).toEqual([]);
+    expect(document.activeElement).toBe(set);
+  });
+});
+
 describe('足せなかった行のまとめ', () => {
   const lines = () => panel().querySelectorAll('.topic-list-rejected');
   const longs = (n: number) => Array.from({ length: n }, (_, i) => `${i}`.padEnd(41, 'x'));
