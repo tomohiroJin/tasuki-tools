@@ -184,6 +184,41 @@ async function measureCard(page: Page) {
 /**
  * @requirements #919
  */
+test.describe('ダイスの右書きの長い名前', () => {
+  test('Given 320px・20 字のアラビア字の名前 / When 直前の札で省く / Then 名前の頭が残る', async ({ page }) => {
+    // Given: 同じ字の繰り返しでない 20 字（頭と末尾を取り違えない）
+    const name = 'هجوممزدوجبالسيفالكبي';
+    await page.setViewportSize({ width: 320, height: 640 });
+    await openWithPattern(page);
+    await page.evaluate((items) => localStorage.setItem('tasuki.dice.patterns', JSON.stringify({ version: 1, items })), [{ id: 'r1', name, spec: SPEC }]);
+    await page.reload();
+    await settleStageFirstPaint(page);
+
+    // When
+    await pressPattern(page);
+    const label = lastCard(page).locator('.dice-last-roll');
+    await expect(label).toHaveText(name, { timeout: SETTLE_TIMEOUT_MS });
+
+    // Then: 字ごとの箱が、名前の箱の内側にあるか
+    const seen = await label.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      const inside = (index: number): boolean => {
+        const range = document.createRange();
+        range.setStart(el.firstChild!, index);
+        range.setEnd(el.firstChild!, index + 1);
+        const rect = range.getBoundingClientRect();
+        const middle = (rect.left + rect.right) / 2;
+        return middle >= box.left && middle <= box.right;
+      };
+      return { clipped: el.scrollWidth > el.clientWidth, head: inside(0), tail: inside(el.textContent!.length - 1) };
+    });
+    expect(seen, '省かれていて、頭が見え、末尾が隠れる').toEqual({ clipped: true, head: true, tail: false });
+  });
+});
+
+/**
+ * @requirements #919
+ */
 test.describe('ダイスの直前の札の名前', () => {
   for (const [scale, secret] of [['100%', false], ['100%', true], ['200%', false], ['200%', true]] as const) {
     const state = secret ? '伏せ中' : 'ふつう';

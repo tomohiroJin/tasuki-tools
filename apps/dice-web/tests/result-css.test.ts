@@ -385,7 +385,8 @@ describe('直前の札の 1 行と、確かめの置き場', () => {
       // When
       const body = foundBody(rulesOf(css, selector), selector);
       // Then
-      expect(body).toMatch(/unicode-bidi:\s*isolate;/);
+      // plaintext は名前だけで向きを決める（分けたうえで、省く時は名前の末尾の側が切れる）
+      expect(body).toMatch(/unicode-bidi:\s*plaintext;/);
     },
   );
 

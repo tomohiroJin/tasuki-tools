@@ -206,7 +206,8 @@
 .dice-last-roll {
   flex: 0 1 auto;
   min-inline-size: 0;
-  unicode-bidi: isolate;
+  /* 名前だけで向きを決める。右書きの名前も後ろの式の並びを崩さず、省く時は名前の頭が残る */
+  unicode-bidi: plaintext;
   color: var(--ivory);
 }
 .dice-last-formula {
@@ -433,7 +434,7 @@
 /* パターンの名前（#919）。振った人の名前と同じ太字が並ぶので、間に細い線を引いて分ける。長い名前は行の中で折り返す（`.dice-entry-head`） */
 .dice-entry-head .dice-entry-name {
   /* 右書きの名前でも、後ろの式の並びを崩さない */
-  unicode-bidi: isolate;
+  unicode-bidi: plaintext;
   margin-inline-start: var(--space-1);
   padding-inline-start: var(--space-2);
   border-inline-start: 1px solid var(--gold-edge);

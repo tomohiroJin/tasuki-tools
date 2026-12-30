@@ -13,7 +13,7 @@
 import { readFile } from 'node:fs/promises';
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
-import { createRoomAndOpenDice, joinRoomAndOpenDice, logEntries, logRegion, notationInput, readEntry, roll, rollButton, rollNow, secretCheckbox, openLog, closeSheets } from '../support/dice';
+import { createRoomAndOpenDice, joinRoomAndOpenDice, logEntries, logRegion, notationInput, readEntry, roll, rollButton, rollNow, secretCheckbox, openLog, closeSheets, settleRailLayout } from '../support/dice';
 import {
   SETTLE_TIMEOUT_MS,
   anyCutIn,
@@ -659,6 +659,7 @@ test.describe('ダイスの伏せ中の直前の札は、高さを変えず、�
     const plain: number[] = [];
     for (const width of widths) {
       await page.setViewportSize({ width, height: 844 });
+      await settleRailLayout(page);
       plain.push(await height());
     }
 
@@ -671,6 +672,7 @@ test.describe('ダイスの伏せ中の直前の札は、高さを変えず、�
     await expect(secretCheckbox(page), '受け付けられたら「伏せて振る」は外れる').not.toBeChecked();
     for (const [i, width] of widths.entries()) {
       await page.setViewportSize({ width, height: 844 });
+      await settleRailLayout(page);
       await expect(card).toContainText('伏せ中');
       expect(await nameColumnRem(card), `${width}: 名前と式の欄の幅`).toBeGreaterThanOrEqual(NAME_COLUMN_MIN_REM);
       expect(await height(), `${width}: 伏せ中の札の高さ`).toBeCloseTo(plain[i] ?? Number.NaN, 0);
@@ -689,6 +691,7 @@ test.describe('ダイスの伏せ中の直前の札は、高さを変えず、�
       await card.getByRole('button', { name: 'やめる', exact: true }).click();
     }
     await page.setViewportSize({ width: 390, height: 844 });
+    await settleRailLayout(page);
     const button = await rollButton(page).boundingBox();
     expect((button?.y ?? Infinity) + (button?.height ?? 0), '390×844 で「振る」が画面の中').toBeLessThanOrEqual(844);
     const board = await visibleBoard(page).boundingBox();
@@ -710,6 +713,7 @@ test.describe('ダイスの伏せ中の直前の札は、文字 200% でも字�
     for (const width of [320, 390, 1280]) {
       // When
       await page.setViewportSize({ width, height: 844 });
+      await settleRailLayout(page);
 
       // Then: 見出し・名前と式・合計・操作の箱が互いに重ならない
       const overlaps = await card.evaluate((element) => {

@@ -359,12 +359,19 @@ export async function collectBlocks(page: Page, scope: string): Promise<BlockNod
       if (!blockTags.has(tag)) return false;
       return tag !== 'div' || Array.from(el.children).every((c) => inlineTags.has(c.tagName.toLowerCase()));
     };
-    // 字の矩形のうち、左右が見える範囲。`from` から `to` までの、横を切る箱（`overflow-x: hidden`・`clip`。inline の箱には効かない）で狭める。
-    // 「…」で省いた字も Range は矩形を返すので、切らないと見えない字が隣に重なると読む
+    // 字の矩形のうち、左右が見える範囲。`from` から `to` までの、横を切る箱（`overflow-x: hidden`・`clip`。inline と contents の箱には効かない）で狭める。
+    // 「…」で省いた字も Range は矩形を返すので、切らないと見えない字が隣に重なると読む。
+    // `position: absolute`・`fixed` の中の字は、包含ブロックより内側の箱では切られない
+    const contains = (cs: CSSStyleDeclaration, position: string): boolean =>
+      (position === 'absolute' && cs.position !== 'static') || cs.transform !== 'none' || cs.filter !== 'none' || cs.perspective !== 'none';
     const visibleSpan = (rc: DOMRect, from: Element, to: Element): { left: number; right: number } => {
       let { left, right } = rc;
+      let escaping = '';
       for (let e: Element | null = from; e !== null; e = e === to ? null : e.parentElement) {
         const cs = getComputedStyle(e);
+        if (cs.display === 'contents') continue;
+        if (escaping !== '' && !contains(cs, escaping)) continue;
+        escaping = cs.position === 'absolute' || cs.position === 'fixed' ? cs.position : '';
         if (cs.display === 'inline' || (cs.overflowX !== 'hidden' && cs.overflowX !== 'clip')) continue;
         const clip = e.getBoundingClientRect();
         left = Math.max(left, clip.left);

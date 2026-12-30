@@ -66,6 +66,26 @@ test.describe('重なりの検査は、切られて見えない字を数えな�
     expect(overlaps).toHaveLength(1);
   });
 
+  test('Given 箱を持たない（display: contents）要素の overflow: hidden / When はみ出す字を調べる / Then 重なりを捕まえる', async ({ page }) => {
+    // Given: contents の箱には切る効き目が無い
+    const html = clippedRow('').replace('<span class="who">', '<span class="who"><span style="display:contents;overflow:hidden">').replace('</span></span>', '</span></span></span>');
+    // When
+    const overlaps = await overlapsOf(page, html);
+    // Then
+    expect(overlaps).toHaveLength(1);
+  });
+
+  test('Given 位置指定の無い overflow: hidden の中の position: absolute の字 / When はみ出す字を調べる / Then 重なりを捕まえる', async ({ page }) => {
+    // Given: 包含ブロックは外側の欄。内側の overflow: hidden は字を切らない
+    const html = clippedRow('position:absolute')
+      .replace('<span class="who">', '<span class="who" style="position:relative"><span style="display:block;overflow:hidden;height:20px">')
+      .replace('</span></span>', '</span></span></span>');
+    // When
+    const overlaps = await overlapsOf(page, html);
+    // Then
+    expect(overlaps).toHaveLength(1);
+  });
+
   test('Given 省いた字の見えている端に、隣の欄が食い込む / When 調べる / Then 重なりを捕まえる', async ({ page }) => {
     // Given / When
     const overlaps = await overlapsOf(page, clippedRow('overflow:hidden;text-overflow:ellipsis', 'margin-left:-40px'));
