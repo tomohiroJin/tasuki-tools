@@ -78,6 +78,7 @@ export function LastRoll({ roll, you, sinceReceivedMs, canReveal, onReveal }: La
             // 鍵は振りの id: 確かめを開いたまま直前が替わっても、別の振りを公開しない
             <RevealControl
               key={roll.id}
+              short
               canOperate={canReveal}
               onReveal={() => {
                 revealed.current = true;

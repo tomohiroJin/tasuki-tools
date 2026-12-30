@@ -1,0 +1,13 @@
+diff --git a/apps/dice-web/src/result.css b/apps/dice-web/src/result.css
+index cf1d3adbe..b71a65706 100644
+--- a/apps/dice-web/src/result.css
++++ b/apps/dice-web/src/result.css
+@@ -262,7 +262,7 @@
+ /* 札は 10rem を下限に伸びる（320 でも「ログ N」の字数の違いで折り返しが変わらない余裕を持たせる）。文字が大きく、札と「ログ N」が 1 行に入らないときは、ボタンが次の行へ回る（札を潰して名前と合計が重ならない） */
+ .dice-rail-meta > .dice-last {
+   /* 確かめの置き場は行（下の `.dice-rail-meta`）。札の幅では文と操作が 2 段ずつに折れて、下の見出しにかぶる */
+-  position: static;
++  position: relative;
+   flex: 1 1 10rem;
+   min-inline-size: 0;
+ }

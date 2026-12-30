@@ -315,3 +315,34 @@ describe('直前の札の公開の操作', () => {
     expect(button).toMatch(/min-block-size:\s*var\(--tap-target\);/);
   });
 });
+
+describe('直前の札の 1 行と、確かめの置き場', () => {
+  it('Given 見出しの行と式の行の規則 / When 読む / Then どちらも折り返さず、入らない分は省略する（札の高さが変わらない）', () => {
+    // Given
+    const selectors = ['.dice-last-kicker', '.dice-last-expr'];
+
+    // When
+    const bodies = selectors.map((selector) => foundBody(rulesOf(css, selector), selector));
+
+    // Then
+    for (const body of bodies) {
+      expect(body).toMatch(/white-space:\s*nowrap;/);
+      expect(body).toMatch(/text-overflow:\s*ellipsis;/);
+    }
+  });
+
+  it('Given 積む幅の行の規則 / When 読む / Then 確かめは行の全幅に重ね（狭い札でも高さに収まる）、下になる「ログ N」は隠す', () => {
+    // Given
+    const meta = '.dice-rail-meta';
+
+    // When
+    const row = foundBody(rulesOf(css, meta), meta);
+    const card = foundBody(rulesOf(css, '.dice-rail-meta > .dice-last'), '.dice-rail-meta > .dice-last');
+    const hidden = '.dice-rail-meta:has(.dice-reveal-confirm) > .dice-log-button';
+
+    // Then
+    expect(row).toMatch(/position:\s*relative;/);
+    expect(card).toMatch(/position:\s*static;/);
+    expect(foundBody(rulesOf(css, hidden), hidden)).toMatch(/visibility:\s*hidden;/);
+  });
+});

@@ -1,0 +1,13 @@
+diff --git a/packages/web-kit/src/room/inline-confirm.tsx b/packages/web-kit/src/room/inline-confirm.tsx
+index 6134788ba..e5a6798f3 100644
+--- a/packages/web-kit/src/room/inline-confirm.tsx
++++ b/packages/web-kit/src/room/inline-confirm.tsx
+@@ -35,7 +35,7 @@ export function InlineConfirm({ openLabel, openName, text, noLabel, yesLabel, di
+ 
+   if (!confirm.asking) {
+     const opener = (
+-      <button ref={confirm.openRef} type="button" className={classNames.open} aria-label={openName} disabled={disabled} onClick={confirm.open}>
++      <button ref={confirm.openRef} type="button" className={classNames.open} disabled={disabled} onClick={confirm.open}>
+         {openLabel}
+       </button>
+     );

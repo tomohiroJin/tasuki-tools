@@ -675,6 +675,10 @@ test.describe('ダイスの伏せ中の直前の札は、高さを変えず、�
       await reveal.click();
       expect(await height(), `${width}: 確かめている間の札の高さ`).toBeCloseTo(plain[i] ?? Number.NaN, 0);
       await expectTouchTargets(page, `直前の札の確かめ（${width}）`, 2, '.dice-last');
+      const outer = await card.boundingBox();
+      const inner = await card.locator('.dice-reveal-confirm').boundingBox();
+      expect((inner?.y ?? Infinity) + (inner?.height ?? 0), `${width}: 確かめは札の高さに収まる（下の見出しにかぶらない）`)
+        .toBeLessThanOrEqual((outer?.y ?? 0) + (outer?.height ?? 0) + 0.5);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${width}: 横に溢れない`).toBeLessThanOrEqual(0);
       await card.getByRole('button', { name: 'やめる', exact: true }).click();
     }
@@ -684,6 +688,42 @@ test.describe('ダイスの伏せ中の直前の札は、高さを変えず、�
     const board = await visibleBoard(page).boundingBox();
     expect(board?.y ?? -1, '390×844 で盤の上端が画面の中').toBeGreaterThanOrEqual(0);
     expect((board?.y ?? Infinity) + (board?.height ?? 0), '390×844 で盤の下端が画面の中').toBeLessThanOrEqual(844);
+  });
+});
+
+test.describe('ダイスの伏せ中の直前の札は、文字 200% でも字と操作が重ならず押せる', () => {
+  test('Given 文字 200% で伏せて振った / When 320・390・1280 で直前の札と確かめを測る / Then 中身は重ならず、操作は 44px 以上で、横に溢れない', async ({ page }) => {
+    // Given
+    await createRoomAndOpenDice(page, NAME_A);
+    await roll(page, '2D6+1', { secret: true });
+    const card = lastCard(page);
+    const reveal = card.getByRole('button', { name: 'みんなに見せる', exact: true });
+    await expect(reveal).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
+    await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+
+    for (const width of [320, 390, 1280]) {
+      // When
+      await page.setViewportSize({ width, height: 844 });
+
+      // Then: 見出し・名前と式・合計・操作の箱が互いに重ならない
+      const overlaps = await card.evaluate((element) => {
+        const boxes = [...element.querySelectorAll(':scope > .dice-last-kicker, :scope > .dice-last-who, :scope > .dice-last-total, :scope > .dice-reveal')]
+          .map((child) => ({ name: child.className, box: child.getBoundingClientRect() }));
+        const found: string[] = [];
+        boxes.forEach((a, i) => boxes.slice(i + 1).forEach((b) => {
+          const x = Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left);
+          const y = Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top);
+          if (x > 0.5 && y > 0.5) found.push(`${a.name} / ${b.name}`);
+        }));
+        return found;
+      });
+      expect(overlaps, `${width}: 札の中身が重なる`).toEqual([]);
+      await expectTouchTargets(page, `直前の札・文字 200%（${width}）`, 1, '.dice-last');
+      await reveal.click();
+      await expectTouchTargets(page, `直前の札の確かめ・文字 200%（${width}）`, 2, '.dice-last');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${width}: 横に溢れない`).toBeLessThanOrEqual(0);
+      await card.getByRole('button', { name: 'やめる', exact: true }).click();
+    }
   });
 });
 

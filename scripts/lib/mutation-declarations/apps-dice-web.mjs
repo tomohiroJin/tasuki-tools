@@ -3759,4 +3759,32 @@ export const PKG_MUTATIONS = [
     tests: ["tests/result-css.test.ts"],
     note: "#918。確かめの間だけ札が伸びて、盤と「振る」が動く。",
   },
+  {
+    label: "直前の札の公開の操作に、長い字を出す",
+    patch: "apps-dice-web--last-card-reveal-long-label.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/secret-roll.test.tsx"],
+    note: "#918。狭い札で字が 2 行に折れ、名前と式の幅が無くなる。",
+  },
+  {
+    label: "直前の札の見出しの行を折り返す",
+    patch: "apps-dice-web--last-card-kicker-wraps.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/result-css.test.ts"],
+    note: "#918。伏せ中の印で 2 行になり、札が伸びて盤と「振る」が動く。",
+  },
+  {
+    label: "積む幅の確かめを、札の幅に置く",
+    patch: "apps-dice-web--last-reveal-confirm-card-wide.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/result-css.test.ts"],
+    note: "#918。文と操作が折れて、下の見出しを半端に隠す。",
+  },
+  {
+    label: "確かめの下の「ログ N」を隠さない",
+    patch: "apps-dice-web--last-reveal-confirm-shows-log-button.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/result-css.test.ts"],
+    note: "#918。見えないボタンに Tab で届く。",
+  },
 ];

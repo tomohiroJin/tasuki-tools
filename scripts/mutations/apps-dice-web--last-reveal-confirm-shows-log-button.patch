@@ -1,0 +1,13 @@
+diff --git a/apps/dice-web/src/result.css b/apps/dice-web/src/result.css
+index cf1d3adbe..1c9fc6e9b 100644
+--- a/apps/dice-web/src/result.css
++++ b/apps/dice-web/src/result.css
+@@ -268,7 +268,7 @@
+ }
+ /* 確かめの下に隠れる「ログ N」は、見えないまま Tab で届かないようにする（幅は残す） */
+ .dice-rail-meta:has(.dice-reveal-confirm) > .dice-log-button {
+-  visibility: hidden;
++  visibility: visible;
+ }
+ .dice-rail-meta > .dice-log-button {
+   flex: none;

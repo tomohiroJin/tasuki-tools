@@ -92,6 +92,17 @@ describe('直前の札の伏せ中の印と公開', () => {
     expect(revealInCard()).toBeNull();
   });
 
+  it('Given 直前の札の公開の操作 / When 字と名前を読む / Then 見える字は「見せる」で、名前は「みんなに見せる」', () => {
+    // Given
+    renderRoom([own()]);
+
+    // When
+    const reveal = within(card()).getByRole('button', { name: 'みんなに見せる' });
+
+    // Then
+    expect(reveal.textContent).toBe('見せる');
+  });
+
   it('Given 動きを減らす設定で自分の伏せた振りが転がっている / When 札を見る / Then 印はあるが公開の操作は止まるまで無い', () => {
     // Given
     reducedMotion = true;

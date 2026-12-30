@@ -1,0 +1,13 @@
+diff --git a/apps/dice-web/src/result.css b/apps/dice-web/src/result.css
+index cf1d3adbe..b089abf32 100644
+--- a/apps/dice-web/src/result.css
++++ b/apps/dice-web/src/result.css
+@@ -164,7 +164,7 @@
+   min-inline-size: 0;
+   overflow: hidden;
+   text-overflow: ellipsis;
+-  white-space: nowrap;
++  white-space: normal;
+   font-size: var(--font-size-xs);
+   color: var(--gold-bright);
+   letter-spacing: 0.08em;
