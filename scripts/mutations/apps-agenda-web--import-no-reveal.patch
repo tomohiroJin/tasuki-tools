@@ -1,0 +1,12 @@
+diff --git a/apps/agenda-web/src/components/ScenarioBuilder.tsx b/apps/agenda-web/src/components/ScenarioBuilder.tsx
+index bb92c41c3..53f822f95 100644
+--- a/apps/agenda-web/src/components/ScenarioBuilder.tsx
++++ b/apps/agenda-web/src/components/ScenarioBuilder.tsx
+@@ -296,7 +296,6 @@ export function ScenarioBuilder({ view, canOperate, onLoad, onStart, soundSettin
+                       name.scrollLeft = 0;
+                     }
+                     // jsdom は scrollIntoView を持たないので ?.
+-                    noticeRef.current?.scrollIntoView?.({ block: 'nearest' });
+                   }}
+                   onChange={(patch) => setDraft(updateStep(draft, i, patch))}
+                   onMove={(delta) => move(i, delta)}

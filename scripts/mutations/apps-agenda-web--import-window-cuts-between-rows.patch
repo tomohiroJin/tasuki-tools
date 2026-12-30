@@ -1,0 +1,12 @@
+diff --git a/apps/agenda-web/src/peek-height.ts b/apps/agenda-web/src/peek-height.ts
+index e8a82de7c..748da2b34 100644
+--- a/apps/agenda-web/src/peek-height.ts
++++ b/apps/agenda-web/src/peek-height.ts
+@@ -9,6 +9,6 @@ export interface RowBox {
+  * 続きがあると分からせる（ちょうど行の切れ目で切ると、全部見えているように読める）。
+  */
+ export function peekHeight(rows: readonly RowBox[], cap: number, peek: number): number {
+-  const cuts = rows.map((row) => row.top + peek).filter((y) => y <= cap);
++  const cuts = rows.map((row) => row.top + row.height).filter((y) => y <= cap);
+   return cuts.length === 0 ? cap : Math.max(...cuts);
+ }

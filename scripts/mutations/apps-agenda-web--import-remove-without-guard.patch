@@ -1,0 +1,12 @@
+diff --git a/apps/agenda-web/src/components/ScenarioBuilder.tsx b/apps/agenda-web/src/components/ScenarioBuilder.tsx
+index bb92c41c3..ccf89e419 100644
+--- a/apps/agenda-web/src/components/ScenarioBuilder.tsx
++++ b/apps/agenda-web/src/components/ScenarioBuilder.tsx
+@@ -213,7 +213,6 @@ export function ScenarioBuilder({ view, canOperate, onLoad, onStart, soundSettin
+     setDraft(next);
+     setAddedKeys(null);
+     setImportStatus({ kind: 'removed', count: remaining.length, seq: ++importSeqRef.current, draft: next });
+-    setGuard(true);
+     setUndone(true);
+   };
+   const shownStatus = importStatus?.kind === 'removed' && importStatus.draft !== draft ? null : importStatus;

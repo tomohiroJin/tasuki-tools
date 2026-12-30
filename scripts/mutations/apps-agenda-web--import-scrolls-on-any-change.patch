@@ -1,0 +1,13 @@
+diff --git a/apps/agenda-web/src/components/TopicListImport.tsx b/apps/agenda-web/src/components/TopicListImport.tsx
+index 05e5894b1..120b6c133 100644
+--- a/apps/agenda-web/src/components/TopicListImport.tsx
++++ b/apps/agenda-web/src/components/TopicListImport.tsx
+@@ -100,7 +100,7 @@ export function TopicListImport({ items, draft, status, toggleRef, onImport, onF
+     const grew = items.some((item) => !seenRef.current.has(item.id));
+     seenRef.current = new Set(items.map((item) => item.id));
+     const scroll = scrollRef.current;
+-    if (grew && scroll !== null) scroll.scrollTop = scroll.scrollHeight;
++    if (seenRef.current.size >= 0 && scroll !== null) scroll.scrollTop = scroll.scrollHeight;
+   }, [items]);
+ 
+   if (listGone) return null;
