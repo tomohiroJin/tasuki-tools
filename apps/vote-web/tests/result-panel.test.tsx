@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { resultMarkdown, type PollView } from '@tasuki/vote-core';
 import type { TakeawayPort } from '@tasuki/web-kit/room';
 import { ResultPanel } from '../src/components/ResultPanel';
-import { ALL_VOTED_CLOSED, COUNT_UNIT, MD_COPY_BUTTON, MD_COPY_DONE, NEW_POLL_BUTTON, RESULT_LABEL, ROW_CAST, TOP_MARK, ballotsText, countText, headcountOf, namesText, notVotedText } from '../src/copy';
+import { ALL_VOTED_CLOSED, COUNT_UNIT, MD_COPY_BUTTON, MD_COPY_DONE, NEW_POLL_BUTTON, NOT_CAST_BY_YOU, RESULT_LABEL, ROW_CAST, TOP_MARK, ballotsText, countText, headcountOf, namesText, notVotedText } from '../src/copy';
 import { closedPoll, namedClosedPoll } from './support/vote-states';
 import { MD_COPY_MANUAL_FIELD } from '../src/copy';
 
@@ -88,6 +88,24 @@ describe('開票後の画面', () => {
   it('Given 口を渡さない / When 見る / Then 持ち帰りに入れるは描かない', () => {
     renderPanel(closedPoll());
     expect(screen.queryByRole('button', { name: '持ち帰りに入れる' })).toBeNull();
+  });
+});
+
+describe('開票後の画面（入れなかった本人への一言・#423）', () => {
+  const side = (): HTMLElement => document.querySelector<HTMLElement>('.vote-side')!;
+  it.each([
+    ['1 つ選ぶ', {}],
+    ['いくつでも選ぶ', { multiple: true }],
+    ['持ち票', { dots: 3 }],
+  ])('Given %s で自分の票が無い / When 見る / Then 入れた人の欄に「あなたは入れていません」', (_kind, over) => {
+    renderPanel(closedPoll({ ...over, yourChoices: null }));
+    expect(within(side()).getByText(NOT_CAST_BY_YOU)).toBeInTheDocument();
+    expect(NOT_CAST_BY_YOU).toBe('あなたは入れていません');
+  });
+
+  it('Given 自分の票がある / When 見る / Then その一言は出さない', () => {
+    renderPanel(closedPoll({ yourChoices: [1] }));
+    expect(screen.queryByText(NOT_CAST_BY_YOU)).toBeNull();
   });
 });
 

@@ -62,6 +62,57 @@ test.describe('@core 持ち票の投票', () => {
     }
   });
 
+  test('Given スマホ（390×760）で候補 8 個 / When 開いて票を使い切る / Then 「入れる」と戻し方の一言が画面の中にあり、[+] は帯に隠れない', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 760 });
+    await openVoteTool(page, NAME_A);
+    const options = Array.from({ length: 8 }, (_, i) => `お題の候補 ${String(i + 1)}`);
+    await openPoll(page, { options, kind: '持ち票' });
+    const cast = page.getByRole('button', { name: '入れる', exact: true });
+    await expect(plus(page, options[0]!)).toBeInViewport();
+    await expect(cast, '開いた時に「入れる」が見える').toBeInViewport({ ratio: 1 });
+    for (let i = 0; i < 3; i += 1) await plus(page, options[0]!).click();
+    // 使い切った [+] は aria-disabled（Playwright は押せないと見なして待つ）。人は押せるので force で押す
+    await plus(page, options[1]!).click({ force: true });
+    await expect(page.getByText('ほかの候補から戻すと、こちらへ移せます')).toBeInViewport({ ratio: 1 });
+    for (const option of options) {
+      await tabTo(page, plus(page, option));
+      const gap = await plus(page, option).evaluate((el) => document.querySelector('.vote-foot')!.getBoundingClientRect().top - el.getBoundingClientRect().bottom);
+      expect(gap, `${option} の [+] が帯に隠れない`).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  for (const size of [
+    { width: 390, height: 760 },
+    { width: 1280, height: 720 },
+  ]) {
+    test(`Given ${String(size.width)}×${String(size.height)} で候補 15 個 / When 「入れる」をマウスと Enter で押す / Then 画面は勝手に動かず、「入れました」の札が見える`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await openVoteTool(page, NAME_A);
+      const options = Array.from({ length: 15 }, (_, i) => `お題の候補 ${String(i + 1)}`);
+      await openPoll(page, { options, kind: '持ち票' });
+      const scrollY = (): Promise<number> => page.evaluate(() => scrollY);
+      const done = page.locator('.vote-done');
+
+      await plus(page, options[0]!).click();
+      const beforeClick = await scrollY();
+      // `locator.click()` は押す前に自分で画面を送るので、利用者と同じく見えている場所をそのまま押す
+      const box = (await page.getByRole('button', { name: '入れる', exact: true }).boundingBox())!;
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+      await expect(done).toBeFocused();
+      expect(await scrollY()).toBe(beforeClick);
+      await expect(done).toBeInViewport({ ratio: 1 });
+
+      await plus(page, options[1]!).click();
+      const recast = page.getByRole('button', { name: '入れ直す', exact: true });
+      await tabTo(page, recast);
+      const beforeEnter = await scrollY();
+      await page.keyboard.press('Enter');
+      await expect(done).toBeFocused();
+      expect(await scrollY()).toBe(beforeEnter);
+      await expect(done).toBeInViewport({ ratio: 1 });
+    });
+  }
+
   test('Given 幅 320 / When 候補 30 個の持ち票を開く / Then 横に溢れず、帯は下端に留まり、キーボードで移った先は帯に隠れない', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await openVoteTool(page, NAME_A);

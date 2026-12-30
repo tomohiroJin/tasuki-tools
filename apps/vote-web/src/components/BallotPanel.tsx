@@ -21,6 +21,7 @@ import {
   CLOSE_POLL_BUTTON,
   CLOSE_POLL_NOTE,
   DONE_BADGE,
+  DOTS_EMPTY_RECAST,
   DOTS_FULL,
   DOTS_PICK,
   DOTS_SHORT_OK,
@@ -72,7 +73,12 @@ export function BallotPanel({ poll, you, canOperate, sending, onCast, onClose, h
   useEffect(() => {
     if (status === 'cast' && moveFocusToDone.current) {
       moveFocusToDone.current = false;
-      doneRef.current?.focus();
+      const badge = doneRef.current;
+      if (badge === null) return;
+      // 見えている札へは送らない（下端に留めた帯の札へ素の focus を送ると、scroll-padding の分だけ画面が勝手に動く）。
+      // 外れているときだけ送る（ラジオで Enter を押して入れた形）
+      const { top, bottom } = badge.getBoundingClientRect();
+      badge.focus({ preventScroll: top >= 0 && bottom <= window.innerHeight });
     }
   }, [status]);
 
@@ -94,12 +100,23 @@ export function BallotPanel({ poll, you, canOperate, sending, onCast, onClose, h
   };
 
   const hint = status === 'pick' ? HINT_PICK : status === 'ready' ? HINT_READY : status === 'cast' ? HINT_CAST : HINT_NOT_SENT;
-  const dotsHint = full ? DOTS_FULL : status === 'pick' ? DOTS_PICK : status === 'ready' && left > 0 ? DOTS_SHORT_OK : hint;
-  // 候補が多い持ち票は一覧が長い。「残り」と「入れる」の帯を画面の下端に留める
-  const sticky = dots !== undefined && poll.options.length > MAX_OPTIONS;
+  // 入れた後に全部戻すと「入れ直す」が押せない。前の票が残っていることと、理由を言う
+  const emptyRecast = status === 'changed' && selected.length === 0;
+  // 入れ終えた状態では、戻し方の一言を出さない（横の「入れる」の話に読める）
+  const dotsHint =
+    status === 'cast' ? HINT_CAST
+    : emptyRecast ? DOTS_EMPTY_RECAST
+    : full ? DOTS_FULL
+    : status === 'pick' ? DOTS_PICK
+    : status === 'ready' && left > 0 ? DOTS_SHORT_OK
+    : hint;
+  // 持ち票の行は高く、候補が少なくてもスマホでは「残り」と「入れる」が画面の外へ出る。帯を画面の下端に留める
+  const sticky = dots !== undefined;
+  // 候補が多いときは、狭い板の帯も詰める（字と間を小さくする）
+  const long = sticky && poll.options.length > MAX_OPTIONS;
 
   return (
-    <div className="vote-stage" data-stage="open" data-sticky={sticky ? 'true' : undefined}>
+    <div className="vote-stage" data-stage="open" data-sticky={sticky ? 'true' : undefined} data-long={long ? 'true' : undefined}>
       <section className="vote-board vote-ballot" aria-labelledby={`${id}-question`}>
         <PollHead poll={poll} live headingId={`${id}-question`} headingRef={headingRef} />
 
@@ -110,6 +127,7 @@ export function BallotPanel({ poll, you, canOperate, sending, onCast, onClose, h
             if (disabled || selected.length === 0 || status === 'cast') return;
             // 押した「入れる」は返事が来ると「入れました」の札に替わって消える。フォーカスを札へ移すため覚えておく
             moveFocusToDone.current = true;
+            setFull(false);
             onCast([...selected]);
           }}
         >

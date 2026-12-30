@@ -34,8 +34,6 @@ export const TEMPLATE_FOOT_NOTE = '候補を自分で書くときは、「自分
 /** ひな形で始めるまま、問いの欄で Enter を押したとき（Enter では始まらないので、一言で伝える） */
 export const TEMPLATE_ENTER_NOTE = 'ひな形のボタンを押すと始まります。候補を自分で書くときは、「自分で書く」を選びます';
 export const OPTIONS_LEGEND = '候補';
-/** 候補の見出しの横に 1 行で出す（字数の上限は、超えたときの理由で示す） */
-export const OPTIONS_HINT = `${MIN_OPTIONS}〜${MAX_OPTIONS} 個`;
 export const optionLabel = (n: number): string => `候補 ${n}`;
 /** 候補の欄の例（1〜3 番目だけ。以降は空） */
 export const OPTION_PLACEHOLDERS: readonly string[] = ['例: そば', '例: カレー', '例: パン'];
@@ -83,6 +81,7 @@ export const DOTS_MORE = '持ち票に 1 票足す';
 export const DOTS_NOTE = '同じ候補に何票でも入れられます';
 export const MINUS_MARK = '−';
 export const PLUS_MARK = '＋';
+/** 候補の見出しの横に 1 行で出す（字数の上限は、超えたときの理由で示す） */
 export const optionsHint = (max: number): string => `${MIN_OPTIONS}〜${max} 個`;
 /** 持ち票から戻して、候補が多すぎるとき（候補は消さない） */
 export const problemTooManyOptions = (max: number): string => `持ち票でないときの候補は ${max} 個までです`;
@@ -95,11 +94,14 @@ export const dotsLeft = (left: number, total: number): string => `残り ${left}
 /** 残りがあるまま 1 票以上選んだとき（残りの数は `dotsLeft` が言う） */
 export const DOTS_SHORT_OK = '残したままでも入れられます';
 export const DOTS_PICK = `「${PLUS_MARK}」で票を入れます`;
-export const DOTS_FULL = 'ほかの候補から戻すと、入れられます';
+export const DOTS_FULL = 'ほかの候補から戻すと、こちらへ移せます';
+/** 入れた後に全部戻して「入れ直す」が押せないとき */
+export const DOTS_EMPTY_RECAST = '前の票のままです。直すには票が要ります';
 export const yourDots = (count: number): string => `あなた ${count} 票`;
 export const rankText = (rank: number): string => `${rank} 番目`;
 export const DOT_VOTER_SEPARATOR = '・';
 export const DOTS_BAR_NOTE = '票の多い順に並べています';
+export const DOTS_NO_VOTES = '票は入りませんでした';
 
 // ---- ひな形（#765）。名前と候補。「1〜5」は両端の意味を添える ----
 export const TEMPLATE_TITLES = {
@@ -169,6 +171,7 @@ export const namesText = (names: string): string => `入れた人: ${names}`;
 export const ballotsText = (count: number): string => `入れた人: ${count} 人`;
 export const shareNote = (ballots: number): string => `割合は、入れた ${ballots} 人に対して`;
 export const ALL_VOTED_CLOSED = '全員が入れて開票しました';
+export const NOT_CAST_BY_YOU = 'あなたは入れていません';
 export const notVotedText = (n: number): string => `${n} 人は入れないまま開票しました`;
 
 export const NEW_POLL_BUTTON = '新しく始める';

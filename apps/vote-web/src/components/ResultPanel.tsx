@@ -15,11 +15,13 @@ import {
   ALL_VOTED_CLOSED,
   COUNT_UNIT,
   DOTS_BAR_NOTE,
+  DOTS_NO_VOTES,
   DOT_VOTER_SEPARATOR,
   rankText,
   yourDots,
   LIST_SEPARATOR,
   NEW_POLL_BUTTON,
+  NOT_CAST_BY_YOU,
   RESULT_LABEL,
   ROW_CAST,
   SIDE_VOTED_HEADING,
@@ -59,6 +61,8 @@ export function ResultPanel({ poll, you, takeaway, onNew, headingRef }: Props) {
   const dotted = poll.dots !== undefined;
   const order = dotted ? rankedIndexes(result.tallies) : poll.options.map((_, i) => i);
   const ranks = ranksOf(result.tallies);
+  // 1 票も無いと全部が 1 番目になる。順位は出さず、候補の記号に戻す
+  const ranked = dotted && result.tallies.some((t) => t.count > 0);
   const most = Math.max(1, ...result.tallies.map((t) => t.count));
 
   return (
@@ -86,10 +90,10 @@ export function ResultPanel({ poll, you, takeaway, onNew, headingRef }: Props) {
                 return (
                   <li key={option} className="vote-row vote-tally" data-result="true" data-dots={dotted ? 'true' : undefined} data-top={isTop ? 'true' : 'false'}>
                     <span className="vote-idx" aria-hidden="true">
-                      {dotted ? ranks[index] : indexLetter(index)}
+                      {ranked ? ranks[index] : indexLetter(index)}
                     </span>
                     <span className="vote-rowtext">
-                      {dotted && <span className="ui-visually-hidden">{rankText(ranks[index] ?? 0)}</span>}
+                      {ranked && <span className="ui-visually-hidden">{rankText(ranks[index] ?? 0)}</span>}
                       <span className="vote-tally-option">
                         <OptionText poll={poll} index={index} />
                       </span>
@@ -118,7 +122,7 @@ export function ResultPanel({ poll, you, takeaway, onNew, headingRef }: Props) {
           </div>
 
           <div className="vote-foot">
-            <p className="vote-foot-note">{dotted ? DOTS_BAR_NOTE : shareNote(result.ballots)}</p>
+            <p className="vote-foot-note">{!dotted ? shareNote(result.ballots) : ranked ? DOTS_BAR_NOTE : DOTS_NO_VOTES}</p>
             <button type="button" className="ui-button ui-button--lg" onClick={onNew}>
               {NEW_POLL_BUTTON}
             </button>
@@ -131,6 +135,8 @@ export function ResultPanel({ poll, you, takeaway, onNew, headingRef }: Props) {
         <Headcount voted={voted} total={total} sentence={ballotsText(voted)} sentenceClass="vote-ballots" />
         <Meter total={total} voted={voted} />
         {unvoted <= 0 ? <p className="vote-all">{ALL_VOTED_CLOSED}</p> : <p className="vote-hint">{notVotedText(unvoted)}</p>}
+        {/* 押しただけで送らないうちに開票されると、自分の票が無いことが分からない。本人にだけ言う */}
+        {poll.yourChoices === null && <p className="vote-hint">{NOT_CAST_BY_YOU}</p>}
         <ResultExport view={{ you, poll }} takeaway={takeaway} />
       </aside>
     </div>

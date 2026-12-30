@@ -12,8 +12,11 @@ import {
   CAST_BUTTON,
   DONE_BADGE,
   DOTS_BAR_NOTE,
+  DOTS_EMPTY_RECAST,
   DOTS_FULL,
   DOTS_KIND,
+  DOTS_NO_VOTES,
+  HINT_CAST,
   DOTS_LESS,
   DOTS_MORE,
   DOTS_NOTE,
@@ -232,15 +235,52 @@ describe('持ち票: 投票中', () => {
     expect(button(CAST_BUTTON)).toBeDisabled();
   });
 
-  it('Given 候補が 11 個 / When 見る / Then 操作の帯を下端に留める印が付き、10 個では付かない', () => {
-    const many = Array.from({ length: 11 }, (_, i) => `案${String(i)}`);
-    renderBallot({ options: many });
+  it.each([2, 8, 10, 11, 30])('Given 持ち票の候補が %i 個 / When 見る / Then 操作の帯を下端に留める印が付く（候補の数によらない）', (n) => {
+    renderBallot({ options: Array.from({ length: n }, (_, i) => `案${String(i)}`) });
     expect(document.querySelector('.vote-stage')).toHaveAttribute('data-sticky', 'true');
   });
 
-  it('Given 候補が 10 個 / When 見る / Then 帯は留めない', () => {
-    renderBallot({ options: Array.from({ length: 10 }, (_, i) => `案${String(i)}`) });
+  it.each([
+    [10, false],
+    [11, true],
+  ])('Given 持ち票の候補が %i 個 / When 見る / Then 狭い板で帯を詰める印は %s（10 個までは今の大きさ）', (n, long) => {
+    renderBallot({ options: Array.from({ length: n }, (_, i) => `案${String(i)}`) });
+    expect(document.querySelector('.vote-stage')!.hasAttribute('data-long')).toBe(long);
+  });
+
+  it('Given ほかの型の投票 / When 見る / Then 帯は留めない', () => {
+    renderBallot({ dots: undefined });
     expect(document.querySelector('.vote-stage')).not.toHaveAttribute('data-sticky');
+  });
+
+  it('Given 残り 0 で [+] を押した後に入れる / When 返事が来る / Then 戻し方の一言は残らず「開票まで、選び直せます」', () => {
+    const props = { you: 'p1', canOperate: true, sending: false, onCast: vi.fn(), onClose: vi.fn() };
+    const { rerender } = render(<BallotPanel poll={openPoll({ dots: 3 })} {...props} />);
+    for (let i = 0; i < 3; i += 1) click(button(addDotLabel('そば')));
+    click(button(addDotLabel('カレー')));
+    expect(screen.getByText(DOTS_FULL)).toBeInTheDocument();
+    click(button(CAST_BUTTON));
+    // 送った時点で下ろす（返事の前にも残さない）
+    expect(screen.queryByText(DOTS_FULL)).toBeNull();
+    rerender(<BallotPanel poll={openPoll({ dots: 3, yourChoices: [0, 0, 0] })} {...props} />);
+    expect(screen.getByText(HINT_CAST)).toBeInTheDocument();
+    // 入れ終えた状態で使い切った [+] を押しても、横の「入れる」の話に読める一言は出さない
+    click(button(addDotLabel('カレー')));
+    expect(screen.getByText(HINT_CAST)).toBeInTheDocument();
+    expect(screen.queryByText(DOTS_FULL)).toBeNull();
+    expect(DOTS_FULL).toBe('ほかの候補から戻すと、こちらへ移せます');
+  });
+
+  it('Given 入れた後 / When 票を全部戻す / Then 前の票が残っていることと、入れ直すには票が要ることを言う', () => {
+    renderBallot({ yourChoices: [0] });
+    click(button(removeDotLabel('そば')));
+    expect(screen.getByText(DOTS_EMPTY_RECAST)).toBeInTheDocument();
+    // 幅 390 の帯の 1 行（20 字まで）に収める。2 行になると、投票中に板の高さが動く
+    expect(DOTS_EMPTY_RECAST).toBe('前の票のままです。直すには票が要ります');
+    expect(button(RECAST_BUTTON)).toBeDisabled();
+    click(button(addDotLabel('パン')));
+    expect(screen.queryByText(DOTS_EMPTY_RECAST)).toBeNull();
+    expect(screen.getByText(HINT_NOT_SENT)).toBeInTheDocument();
   });
 });
 
@@ -281,6 +321,16 @@ describe('持ち票: 開票', () => {
     render(<ResultPanel poll={dotsClosed()} you="p1" onNew={vi.fn()} />);
     expect(screen.getByText(DOTS_BAR_NOTE)).toBeInTheDocument();
     expect(DOTS_BAR_NOTE).toBe('票の多い順に並べています');
+  });
+
+  it('Given 1 票も無い開票 / When 見る / Then 順位は出さず候補の記号に戻し、帯の一言は票が無かったことを言う', () => {
+    render(<ResultPanel poll={dotsClosed({ yourChoices: null, result: { ballots: 0, tallies: [{ count: 0 }, { count: 0 }, { count: 0 }, { count: 0 }] } })} you="p1" onNew={vi.fn()} />);
+    const rows = resultRows();
+    expect(rows.map((r) => r.querySelector('.vote-idx')!.textContent)).toEqual(['A', 'B', 'C', 'D']);
+    for (const row of rows) expect(row.textContent).not.toContain('番目');
+    expect(screen.getByText(DOTS_NO_VOTES)).toBeInTheDocument();
+    expect(screen.queryByText(DOTS_BAR_NOTE)).toBeNull();
+    expect(DOTS_NO_VOTES).toBe('票は入りませんでした');
   });
 
   it('Given 記名の結果 / When 見る / Then 候補ごとに名前と票数を出す', () => {

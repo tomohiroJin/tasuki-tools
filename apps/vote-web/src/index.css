@@ -1312,7 +1312,7 @@
   }
 }
 
-/* 候補が 10 個を超える持ち票は、帯を画面の下端に留める。grid の行の中では留まらないので、板の中身を縦の flex にする */
+/* 持ち票は、帯を画面の下端に留める（板が画面に収まるときは、置き場も見た目も変わらない）。grid の行の中では留まらないので、板の中身を縦の flex にする */
 .vote-stage[data-sticky] .vote-board-body {
   display: flex;
   flex-direction: column;
@@ -1324,28 +1324,59 @@
   position: sticky;
   inset-block-end: 0;
   z-index: 1;
+  /* 画面の下端に付いたときに、ボタンが端に触れない余白。板の下の余白を同じだけ減らすので、板の高さは変わらない */
   padding-block-end: var(--space-2);
   background: var(--felt-900);
-  box-shadow: 0 0 0 var(--space-1) var(--felt-900);
+  /* 左右と上の行を覆う（下へは伸ばさない。板の内側の縁の線に重なる） */
+  box-shadow: calc(-1 * var(--space-1)) calc(-1 * var(--space-1)) 0 var(--felt-900), var(--space-1) calc(-1 * var(--space-1)) 0 var(--felt-900);
 }
-/* 留めた帯は画面を占めるので、狭い板では字と間を詰めて低くする（字は 14px 以上・ボタンは 44px） */
+.vote-stage[data-sticky] .vote-board {
+  padding-block-end: calc(var(--space-4) - var(--space-2));
+}
+@media (width >= 40rem) {
+  .vote-stage[data-sticky] .vote-board {
+    padding-block-end: calc(var(--space-5) - var(--space-2));
+  }
+}
+/* 足した下の余白の分、帯の高さの下限も上げる（入れた後の小さな札で、帯が縮まないように）。
+   詳細度は上の `.vote-foot[data-dots]` と同じにして（`:where`）、下の詰める規則に負けるようにする */
+:where(.vote-stage[data-sticky]) .vote-foot[data-dots] {
+  min-block-size: calc(3.25rem + var(--space-3) + var(--space-2) + 1px);
+}
 @container (width < 30rem) {
-  .vote-stage[data-sticky] .vote-foot {
+  :where(.vote-stage[data-sticky]) .vote-foot[data-dots] {
+    min-block-size: calc(3.25rem + var(--space-3) * 2 + var(--space-2) + 1px + 2.8 * var(--font-size-base));
+  }
+}
+@container (width < 20rem) {
+  :where(.vote-stage[data-sticky]) .vote-foot[data-dots] {
+    min-block-size: calc(3.25rem + var(--space-3) * 2 + var(--space-2) + 1px + 4.2 * var(--font-size-base));
+  }
+}
+/* 候補が多いと、留めた帯が長い間画面を占めるので、狭い板では字と間を詰めて低くする（字は 14px 以上・ボタンは 44px） */
+@container (width < 30rem) {
+  .vote-stage[data-sticky][data-long] .vote-foot {
     gap: var(--space-1);
     min-block-size: calc(var(--tap-target) + var(--space-2) * 2 + var(--space-1) + 1px + 2.8 * var(--font-size-sm));
     padding-block: var(--space-2);
   }
-  .vote-stage[data-sticky] .vote-foot .vote-foot-note {
+  .vote-stage[data-sticky][data-long] .vote-foot .vote-foot-note {
     min-block-size: 2.8em;
     font-size: var(--font-size-sm);
   }
-  .vote-stage[data-sticky] .vote-foot > .ui-button {
+  .vote-stage[data-sticky][data-long] .vote-foot > .ui-button {
     min-height: var(--tap-target);
   }
   /* 「入れました」の札もボタンと同じ高さ（入れた後に帯の高さが変わらない） */
-  .vote-stage[data-sticky] .vote-done {
+  .vote-stage[data-sticky][data-long] .vote-done {
     box-sizing: border-box;
     min-block-size: var(--tap-target);
+  }
+}
+/* 文字を大きくして板が極端に狭いとき（幅 320 で 200% など）は留めない。留めた帯が画面の大半を覆い、行が読めない */
+@container (width < 14rem) {
+  .vote-stage[data-sticky] .vote-foot {
+    position: static;
   }
 }
 /* キーボードで移った先の行が、帯の裏に隠れないようにする */

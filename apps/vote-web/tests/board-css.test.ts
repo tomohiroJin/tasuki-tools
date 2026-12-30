@@ -283,6 +283,17 @@ describe('持ち票の行と帯（#423）', () => {
     expect(foundBody(rulesOf(code, '.vote-legend[data-dots]'), 'legend')).toMatch(/word-break:\s*auto-phrase;/);
   });
 
+  it('Given 文字を大きくして板が極端に狭い（14rem 未満） / When 規則を読む / Then 帯を留めない（留めた帯が画面の大半を覆う）', () => {
+    expect(code).toMatch(/@container \(width < 14rem\)\s*\{\s*\.vote-stage\[data-sticky\] \.vote-foot\s*\{\s*position:\s*static;/);
+    // 留める規則より後ろに書く（同じ詳細度で後ろが勝つ）
+    expect(code.indexOf('position: static;')).toBeGreaterThan(code.indexOf('position: sticky;'));
+  });
+
+  it('Given 下端に留める帯 / When 規則を読む / Then 足した下の余白は板の下の余白を同じだけ減らし、帯の下限も上げる（板の高さを変えない）', () => {
+    expect(foundBody(rulesOf(code, '.vote-stage[data-sticky] .vote-board'), 'board')).toMatch(/padding-block-end:\s*calc\(var\(--space-4\) - var\(--space-2\)\);/);
+    expect(code).toMatch(/:where\(\.vote-stage\[data-sticky\]\) \.vote-foot\[data-dots\]\s*\{\s*min-block-size:\s*calc\(3\.25rem \+ var\(--space-3\) \+ var\(--space-2\) \+ 1px\);/);
+  });
+
   it('Given 候補の多い持ち票 / When 規則を読む / Then 帯を下端に留め、移った先が隠れない余白を取る', () => {
     const foot = foundBody(rulesOf(code, '.vote-stage[data-sticky] .vote-foot'), '.vote-stage[data-sticky] .vote-foot');
     expect(foot).toMatch(/position:\s*sticky;/);
