@@ -9,14 +9,15 @@
 #       git apply scripts/mutations/apps-dice-web--log-scope-starts-mine.patch
 # 復元: git apply -R scripts/mutations/apps-dice-web--log-scope-starts-mine.patch
 diff --git a/apps/dice-web/src/components/DiceRail.tsx b/apps/dice-web/src/components/DiceRail.tsx
+index 8eb5f23e8..386e844c6 100644
 --- a/apps/dice-web/src/components/DiceRail.tsx
 +++ b/apps/dice-web/src/components/DiceRail.tsx
-@@ -68,7 +68,7 @@
+@@ -75,7 +75,7 @@ export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceive
    const wide = useWideRail();
    const baseId = useId();
    const [tab, setTab] = useState<RailTabId>('patterns');
 -  const [logScope, setLogScope] = useState<LogScope>('all');
 +  const [logScope, setLogScope] = useState<LogScope>('mine');
-   const roll = useRollDraft({ canOperate, rolling, onRoll });
+   const roll = useRollDraftWithSecretRelease({ canOperate, rolling, onRoll, rolls, you, sending, error });
    const saved = useSavedPatterns();
    const errorId = useId();

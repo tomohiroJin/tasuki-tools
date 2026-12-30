@@ -1,0 +1,13 @@
+diff --git a/apps/dice-web/src/components/rail/LastRoll.tsx b/apps/dice-web/src/components/rail/LastRoll.tsx
+index bd0918bc6..d922a865e 100644
+--- a/apps/dice-web/src/components/rail/LastRoll.tsx
++++ b/apps/dice-web/src/components/rail/LastRoll.tsx
+@@ -78,7 +78,7 @@ export function LastRoll({ roll, you, sinceReceivedMs, canReveal, onReveal }: La
+             // 鍵は振りの id: 確かめを開いたまま直前が替わっても、別の振りを公開しない
+             <RevealControl
+               key={roll.id}
+-              canOperate={canReveal}
++              canOperate
+               onReveal={() => {
+                 revealed.current = true;
+                 onReveal(roll.id);
