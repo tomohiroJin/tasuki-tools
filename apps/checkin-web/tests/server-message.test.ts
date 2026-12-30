@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parseCheckinWebMessage } from '../src/server-message';
 import { IDLE_CHECKIN, ROSTER_FRAME, openCheckin } from './support/scripted-web-socket';
 
-const TOPIC_STATE = { topic: null, generating: false, degraded: false, aiUnlocked: false };
+const TOPIC_STATE = { topic: null, generating: false, degraded: false, aiUnlocked: false, list: { items: [], nextId: 1 } };
 
 /**
  * Check-in Cards の接続へ届くのは、`checkin` フレーム・お題の `topic` フレーム・ハブと同じ形の応答である。

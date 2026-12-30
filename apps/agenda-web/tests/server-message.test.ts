@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parseAgendaWebMessage } from '../src/server-message';
 import { IDLE_AGENDA, ROSTER_FRAME, runningAgenda } from './support/scripted-web-socket';
 
-const TOPIC_STATE = { topic: null, generating: false, degraded: false, aiUnlocked: false };
+const TOPIC_STATE = { topic: null, generating: false, degraded: false, aiUnlocked: false, list: { items: [], nextId: 1 } };
 
 /**
  * 進行タイマーの接続へ届くのは、`agenda` フレーム・お題の `topic` フレーム・ハブと同じ形の応答である。
