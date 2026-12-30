@@ -3809,13 +3809,6 @@ export const PKG_MUTATIONS = [
     note: "#918 のレビュー。入り直しで届いた古い振りで「伏せて振る」が外れる。",
   },
   {
-    label: "前の失敗の文も、今の送信の失敗と数える",
-    patch: "apps-dice-web--secret-release-counts-stale-error.patch",
-    pkg: "apps/dice-web",
-    tests: ["tests/secret-roll.test.tsx"],
-    note: "#918 のレビュー。受け付けられても「伏せて振る」が外れない。",
-  },
-  {
     label: "組み直しで、捨てたダイスを姿の当て先に残す",
     patch: "apps-dice-web--scene-keeps-old-meshes.patch",
     pkg: "apps/dice-web",

@@ -6,7 +6,7 @@
  * - 見張りを捨てるのは、失敗が届いた時と切れた時だけ。ほかの人の振りで送信中が下りても見張り続け、次に送れば新しい中身に置き換わる
  * - 同じ人の別のタブが同じ中身を先に振ると取り違えるので、外した後に失敗が届いたら、種類を問わず付け直す
  *
- * 失敗は「送信中でなく、失敗の文がある」で知る（返事の `dice` フレームは前の失敗の文を下ろすので、残っていた文とは取り違えない）。
+ * 失敗は「失敗の文がある」で知る（送る時に前の文は下りる（`useToolRoomSync` の `send`）ので、残っていた文とは取り違えない）。
  */
 import { useState } from 'react';
 import { DEFAULT_ROLL_POWER, type RollPower, type RollSpec, type RollView } from '@tasuki/dice-core';
@@ -16,8 +16,6 @@ export interface SecretReleaseOptions extends RollDraftOptions {
   /** 古い順（サーバーの並び） */
   readonly rolls: readonly RollView[];
   readonly you: string;
-  /** 振ってから返事がまだ届いていない */
-  readonly sending: boolean;
   /** サーバーの失敗の文 */
   readonly error: string | null;
 }
@@ -42,7 +40,7 @@ function isAcceptance(roll: RollView, sent: Sent, you: string): boolean {
 }
 
 /** `useRollDraft` に、伏せた振りが受け付けられたら「伏せて振る」を外す動きを足す */
-export function useRollDraftWithSecretRelease({ rolls, you, sending, error, onRoll, ...options }: SecretReleaseOptions): RollDraft {
+export function useRollDraftWithSecretRelease({ rolls, you, error, onRoll, ...options }: SecretReleaseOptions): RollDraft {
   const [sent, setSent] = useState<Sent | null>(null);
   /** 直近の伏せた振りを受け付けとみなした */
   const [released, setReleased] = useState(false);
@@ -56,7 +54,7 @@ export function useRollDraftWithSecretRelease({ rolls, you, sending, error, onRo
     },
   });
 
-  const failed = !sending && error !== null;
+  const failed = error !== null;
 
   // 描画の中で状態を調整する（React の型）
   if (sent !== null) {

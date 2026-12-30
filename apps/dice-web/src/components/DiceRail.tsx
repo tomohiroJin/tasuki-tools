@@ -55,8 +55,6 @@ export interface DiceRailProps {
   readonly reducedMotion: boolean;
   /** 公開を押せるか（参加中で、送信中でない） */
   readonly canReveal: boolean;
-  /** 振ってから返事がまだ届いていない（省略は届いている＝「伏せて振る」を外さない側） */
-  readonly sending?: boolean;
   /** サーバーの失敗の文 */
   readonly error?: string | null;
   readonly onReveal: (rollId: string) => void;
@@ -71,12 +69,12 @@ export interface DiceRailProps {
 
 type RailTabId = 'patterns' | 'log';
 
-export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceivedMs, reducedMotion, canReveal, sending = false, error = null, onReveal, onClear, cleared, exportStamp, onQualitySlot }: DiceRailProps) {
+export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceivedMs, reducedMotion, canReveal, error = null, onReveal, onClear, cleared, exportStamp, onQualitySlot }: DiceRailProps) {
   const wide = useWideRail();
   const baseId = useId();
   const [tab, setTab] = useState<RailTabId>('patterns');
   const [logScope, setLogScope] = useState<LogScope>('all');
-  const roll = useRollDraftWithSecretRelease({ canOperate, rolling, onRoll, rolls, you, sending, error });
+  const roll = useRollDraftWithSecretRelease({ canOperate, rolling, onRoll, rolls, you, error });
   const saved = useSavedPatterns();
   const errorId = useId();
   const panel = useSheet();
