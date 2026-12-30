@@ -67,3 +67,33 @@ export const AI_BUTTON = 'AI で作る';
 export const FALLBACK_BUTTON = '定型から選ぶ';
 export const UNLOCK_LABEL = 'AI 生成の合言葉';
 export const UNLOCK_BUTTON = '解錠する';
+
+// お題の一覧（#448）。出した話題を並べて順を決める
+export const LIST_HEADING = 'お題の一覧';
+/** 持ち帰りの Markdown で、場のお題の後に一覧を分ける小見出し */
+export const TOPIC_LIST_MD_HEADING = 'お題の一覧';
+export const LIST_EMPTY_HINT = '話し合う話題を出して、順を決めます。';
+export const LIST_ADD_LABEL = '足す話題';
+export const LIST_ADD_PLACEHOLDER = '話題を書く（まとめて貼れます）';
+export const LIST_ADD_BUTTON = '足す';
+export const LIST_REJECTED_HEADING = '足せなかった行';
+/** 操作のまとまりの名前の後ろ（前に話題の題を付ける） */
+export const LIST_ACTIONS_SUFFIX = ' の操作';
+export const LIST_EDIT_BUTTON = '直す';
+export const LIST_EDIT_LABEL = '話題を直す';
+export const LIST_TOP_BUTTON = 'いちばん上へ';
+export const LIST_UP_BUTTON = '上へ';
+export const LIST_DOWN_BUTTON = '下へ';
+export const LIST_REMOVE_BUTTON = '消す';
+export const LIST_SAVE_BUTTON = '保存';
+export const LIST_CANCEL_BUTTON = 'やめる';
+export const LIST_CLEAR_BUTTON = '全部消す';
+/** 確かめの文の後ろ（前に件数を付ける） */
+export const LIST_CLEAR_TEXT_SUFFIX = ' 件を全員の画面から消します';
+export const LIST_RAISED_STATUS = '場に出しました';
+export const LIST_ADDED_STATUS = '足しました';
+export const LIST_REMOVED_STATUS = '消しました';
+export const LIST_MOVED_STATUS = '動かしました';
+export const LIST_SAVED_STATUS = '直しました';
+export const LIST_CLEARED_STATUS = '全部消しました';
+export const LIST_GONE_STATUS = 'この話題は消されました。打った字は足す欄へ移しました。';

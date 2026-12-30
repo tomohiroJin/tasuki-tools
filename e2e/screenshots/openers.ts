@@ -47,7 +47,21 @@ export const OPENERS: Readonly<Record<string, readonly ShotState[]>> = {
   ],
   timer: [{ state: 'room', open: (page) => discard(createTimerRoom(page, NAME)) }],
   poker: [{ state: 'room', open: (page) => discard(createPokerRoom(page, NAME)) }],
-  topic: [{ state: 'room', open: (page) => discard(openTopicTool(page, NAME)) }],
+  topic: [
+    { state: 'room', open: (page) => discard(openTopicTool(page, NAME)) },
+    {
+      state: 'list',
+      open: async (page) => {
+        await openTopicTool(page, NAME);
+        const list = page.getByRole('region', { name: 'お題の一覧', exact: true });
+        const field = list.getByLabel('足す話題');
+        await field.fill('リリースの手順を見直す\nレビューを待つ時間が長い\n新しい人を受け入れる');
+        await field.press('Enter');
+        // 1 行を開いて、操作の並びを写す
+        await list.getByRole('button', { name: 'レビューを待つ時間が長い', exact: true }).click();
+      },
+    },
+  ],
   roulette: [{ state: 'room', open: (page) => discard(openRouletteTool(page, NAME)) }],
   agenda: [{ state: 'room', open: (page) => discard(openAgendaTool(page, NAME)) }],
   checkin: [{ state: 'room', open: (page) => discard(openCheckinTool(page, NAME)) }],

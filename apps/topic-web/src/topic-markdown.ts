@@ -6,9 +6,10 @@
  *   貼った先の全文の見出しの木（`##` の節）を崩さない。フェンスコード（```` ``` ```` と `~~~`）の中は下げない（コードの中のコメントを書き換えない）
  * - 本文のほかの文字は**書き換えない**（HTML・リンクを含めて貼る先の解釈に任せる。画面では Markdown として描かず、玄関は読むだけの欄に出す）
  * - 題は 1 行にして、Markdown の記号を逃がす（記号の組は他の道具の書き出しと同じ。リンク・強調・見出し・表に読まれない）
+ * - 一覧（#448）があれば番号つきで足す。場のお題があるときは小見出しで分けて同じ節にまとめ、お題が無くて一覧だけでも節を作る
  */
-import type { Topic } from '@tasuki/topic-core';
-import { TOPIC_MD_HEADING } from './copy';
+import type { Topic, TopicList } from '@tasuki/topic-core';
+import { TOPIC_LIST_MD_HEADING, TOPIC_MD_HEADING } from './copy';
 
 /** 本文の見出しを下げる段数。 */
 const HEADING_SHIFT = 3;
@@ -29,10 +30,10 @@ const FENCE = /^ {0,3}(`{3,}|~{3,})/;
 /** 見出しの行（字下げ 3 字まで・`#` が 1〜6 個・その後ろが空白か行末）。 */
 const HEADING = /^( {0,3})(#{1,6})(?=[ \t]|$)/;
 
-/** 本文の見出しを下げる。フェンスの中は触らない。 */
-function shiftHeadings(body: string): string {
+/** 本文の見出しを下げる。フェンスの中は触らない。閉じていないフェンスは `open` で返す（後ろに足すものが飲まれないように閉じる）。 */
+function shiftHeadings(body: string): { text: string; open: string | null } {
   let fence: string | null = null;
-  return body
+  const text = body
     .split('\n')
     .map((line) => {
       const f = FENCE.exec(line);
@@ -51,10 +52,19 @@ function shiftHeadings(body: string): string {
       return h[1]! + '#'.repeat(level) + line.slice(h[0].length);
     })
     .join('\n');
+  return { text, open: fence };
 }
 
-export function topicMarkdown(topic: Pick<Topic, 'title' | 'body'>): string {
-  const head = `## ${TOPIC_MD_HEADING}\n\n### ${escapeTitle(topic.title)}`;
-  const body = shiftHeadings(topic.body.replace(/\r\n?/g, '\n')).trimEnd();
-  return body === '' ? head : `${head}\n\n${body}`;
+export function topicMarkdown({ topic, list }: { topic: Pick<Topic, 'title' | 'body'> | null; list: TopicList }): string {
+  const parts = [`## ${TOPIC_MD_HEADING}`];
+  const hasList = list.items.length > 0;
+  if (topic !== null) {
+    parts.push(`### ${escapeTitle(topic.title)}`);
+    const { text, open } = shiftHeadings(topic.body.replace(/\r\n?/g, '\n'));
+    const body = text.trimEnd();
+    if (body !== '') parts.push(hasList && open !== null ? `${body}\n${open}` : body);
+    if (hasList) parts.push(`### ${TOPIC_LIST_MD_HEADING}`);
+  }
+  if (hasList) parts.push(list.items.map((item, i) => `${i + 1}. ${escapeTitle(item.title)}`).join('\n'));
+  return parts.join('\n\n');
 }

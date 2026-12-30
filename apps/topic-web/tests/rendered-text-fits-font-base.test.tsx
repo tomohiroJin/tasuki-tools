@@ -1,4 +1,5 @@
-import { act, render } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { LIST_ADD_BUTTON, LIST_ADD_LABEL, LIST_CLEAR_BUTTON, LIST_CLEAR_TEXT_SUFFIX, LIST_REJECTED_HEADING, LIST_REMOVE_BUTTON } from '../src/copy';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { saveResumeIdentity } from '@tasuki/sync-client';
 import { App } from '../src/App';
@@ -37,6 +38,7 @@ describe('描いたお題ツールの文字は書体の常用の層に収まる'
     ['お題なし・未解錠', IDLE_STATE],
     ['お題あり・生成中・解錠済み', { ...IDLE_STATE, topic: TOPIC, generating: true, aiUnlocked: true }],
     ['定型に落ちた', { ...IDLE_STATE, topic: { ...TOPIC, source: 'fallback' as const }, degraded: true }],
+    ['一覧あり', { ...IDLE_STATE, list: { items: [{ id: 't-1', title: 'a', votes: null }], nextId: 2 } }],
   ])('Given %s / When 画面を描く / Then 外れる字は無い', (_label, state) => {
     // Given
     saveResumeIdentity(RESUME);
@@ -50,5 +52,24 @@ describe('描いたお題ツールの文字は書体の常用の層に収まる'
     // Then（描けていることも固定する。空の画面なら何も外れない）
     expect(outsideBase([renderedText()])).toEqual([]);
     expect(renderedText().length).toBeGreaterThan(40);
+  });
+
+  // 一覧（#448）は、押して初めて出る字（操作・足せなかった理由・確かめ）がある
+  it('Given 一覧の操作・足せなかった行・確かめを出した / When 画面を描く / Then 外れる字は無い', () => {
+    saveResumeIdentity(RESUME);
+    render(<App />);
+    act(() => {
+      latestSocket().open();
+      latestSocket().deliver({ type: 'room.joined', code: 'R1', participantId: 'p1', resumeToken: 't1' });
+      latestSocket().deliver({ type: 'topic', state: { ...IDLE_STATE, list: { items: [{ id: 't-1', title: 'a', votes: null }], nextId: 2 } } });
+    });
+    fireEvent.change(screen.getByLabelText(LIST_ADD_LABEL), { target: { value: 'a' } });
+    fireEvent.click(screen.getByRole('button', { name: LIST_ADD_BUTTON }));
+    fireEvent.click(screen.getByRole('button', { name: 'a' }));
+    fireEvent.click(screen.getByRole('button', { name: LIST_CLEAR_BUTTON }));
+    expect(renderedText()).toContain(LIST_REJECTED_HEADING);
+    expect(renderedText()).toContain(LIST_REMOVE_BUTTON);
+    expect(renderedText()).toContain(LIST_CLEAR_TEXT_SUFFIX);
+    expect(outsideBase([renderedText()])).toEqual([]);
   });
 });

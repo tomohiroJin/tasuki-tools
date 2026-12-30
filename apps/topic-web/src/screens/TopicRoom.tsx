@@ -9,6 +9,7 @@ import { ROOM_HEADER_TEXT, RoomHeader } from '@tasuki/invite-ui';
 import { ConnectionBanner, RoomCallNotice, useRoomGate } from '@tasuki/web-kit/room';
 import { CurrentTopic, type Draft } from '../components/CurrentTopic';
 import { TopicEditor, type FillRequest } from '../components/TopicEditor';
+import { TopicListPanel } from '../components/TopicListPanel';
 import { TopicMaker } from '../components/TopicMaker';
 import { PAGE_HEADING } from '../copy';
 import { useTopicSync } from '../hooks/use-topic-sync';
@@ -66,6 +67,23 @@ export function TopicRoom({ roomCode }: { roomCode: string }) {
             {/* 書くが主役。作るはその下のたためる欄（最初はたたむ）。#313 構成案 1 は作るが先だったが、
                 利用者が実物を見て #316 PR 1 で逆にした（設計正本 §10.1） */}
             <TopicEditor fillRequest={fillRequest} enabled={enabled} onDraftChange={onDraftChange} onSubmit={sync.setTopic} />
+            {/* 一覧（#448）は書くの次。届くまでは描かない（空と取り違えない） */}
+            {sync.topicState !== null && (
+              <TopicListPanel
+                list={sync.topicState.list}
+                topic={sync.topicState.topic}
+                enabled={enabled}
+                takeaway={sync.takeaway}
+                addReply={sync.addReply}
+                editReply={sync.editReply}
+                onAdd={sync.addTopics}
+                onEdit={sync.editTopic}
+                onRemove={sync.removeTopic}
+                onMove={sync.moveTopic}
+                onClear={sync.clearTopics}
+                onRaise={sync.raiseTopic}
+              />
+            )}
             <TopicMaker aiUnlocked={sync.topicState?.aiUnlocked ?? false} enabled={enabled} generating={sync.topicState?.generating ?? false} onGenerate={sync.generate} onUnlock={sync.unlock} />
             {/* 生成の知らせは操作の面の末尾（作るの欄のすぐ下）に置く。先頭に置くと、現れた瞬間に書く欄と作るの欄を押し下げ、
                 押したボタンが指の下から逃げる（幅 1280 で約 51px・#665）。読む面の札の上には置かない —— 札の最大の高さは脇に札しか

@@ -1,5 +1,5 @@
 import { useDeferredValue, useId, useState, type KeyboardEvent } from 'react';
-import type { TopicState } from '@tasuki/topic-core';
+import type { TopicList, TopicState } from '@tasuki/topic-core';
 import {
   CLEAR_BUTTON,
   CLOSE,
@@ -44,10 +44,10 @@ const TABS: readonly { readonly id: ReaderTab; readonly label: string }[] = [
  * 場のお題の「持ち帰りに入れる」の帯。札の中（広い幅）と札の下（狭い幅）の 2 か所で同じものを置く。
  * 入れ先（枠 `topic`）・Markdown・添え書きはここだけが持つ（2 か所で食い違わない・#766 の 7 回目）。
  */
-function TopicTakeawayBand({ port, topic, place }: { port: TakeawayPort; topic: { title: string; body: string }; place: 'in' | 'below' }) {
+function TopicTakeawayBand({ port, topic, list, place }: { port: TakeawayPort; topic: { title: string; body: string }; list: TopicList; place: 'in' | 'below' }) {
   return (
     <div className={`topic-reader-takeaway topic-reader-takeaway--${place}`}>
-      <TakeawayPutButton port={port} slot="topic" markdown={topicMarkdown(topic)} />
+      <TakeawayPutButton port={port} slot="topic" markdown={topicMarkdown({ topic, list })} />
     </div>
   );
 }
@@ -83,6 +83,8 @@ function TopicTakeawayBand({ port, topic, place }: { port: TakeawayPort; topic: 
  */
 export function CurrentTopic({ state, enabled, draft, onCopyToDraft, onClear, takeaway }: Props) {
   const topic = state?.topic ?? null;
+  // 持ち帰りには一覧（#448）も入る。帯は、場のお題があるときは札の側にだけ置く（一覧の側と 2 つ並べない）
+  const list = state?.list ?? { items: [], nextId: 1 };
   const baseId = useId();
   // 開閉と、閉じたときに「続きを読む」へフォーカスを戻す処理は共有のフック（`@tasuki/web-kit/reader`）
   const drawer = useReaderDrawer();
@@ -156,7 +158,7 @@ export function CurrentTopic({ state, enabled, draft, onCopyToDraft, onClear, ta
         })}
       </div>
       {showBand && takeaway && topic && (
-        <TopicTakeawayBand port={takeaway} topic={topic} place="in" />
+        <TopicTakeawayBand port={takeaway} topic={topic} list={list} place="in" />
       )}
       </div>
       {/* 選ばれていないパネルは描かない（同じタイトルが 2 つの見出しにならない）。属性だけ残して hidden にする */}
@@ -275,7 +277,7 @@ export function CurrentTopic({ state, enabled, draft, onCopyToDraft, onClear, ta
       )}
     </section>
     {showBand && belowCard && takeaway && topic && (
-      <TopicTakeawayBand port={takeaway} topic={topic} place="below" />
+      <TopicTakeawayBand port={takeaway} topic={topic} list={list} place="below" />
     )}
     </>
   );

@@ -8,14 +8,20 @@
  */
 import { parseBoundaryMessage } from '@tasuki/protocol';
 import { HubServerMsgSchema, RoomCallFrameSchema, TakeawayReceiptFrameSchema, type HubServerMsg, type RoomCall } from '@tasuki/room-core';
-import { TopicFrameSchema, type TopicState } from '@tasuki/topic-core';
+import { TopicFrameSchema, TopicListReceiptSchema, type ListRejectedLine, type TopicState } from '@tasuki/topic-core';
 
-export type TopicWebMessage = { type: 'topic'; state: TopicState } | HubServerMsg;
+export type TopicWebMessage =
+  | { type: 'topic'; state: TopicState }
+  | { type: 'topic.list.receipt'; rejected: ListRejectedLine[] }
+  | HubServerMsg;
 
 /** 契約に合うフレームだけを返す。合わなければ `null`（捨てる判断は同期フックが持つ）。 */
 export function parseTopicWebMessage(raw: string): TopicWebMessage | null {
   const topic = parseBoundaryMessage(TopicFrameSchema, raw);
   if (topic.isOk()) return topic.value;
+  // 足した返事（#448）。取りこぼすと「同期できていません」の告知が出る
+  const receipt = parseBoundaryMessage(TopicListReceiptSchema, raw);
+  if (receipt.isOk()) return receipt.value;
   const hub = parseBoundaryMessage(HubServerMsgSchema, raw);
   return hub.isOk() ? hub.value : null;
 }

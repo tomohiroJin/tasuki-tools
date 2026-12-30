@@ -494,6 +494,123 @@
   }
 }
 
+/* ---------- お題の一覧（#448） ----------
+   面は `.ui-panel`、縦の間は親の gap（docs/adr/0035）。`.topic-panel form`（格子）より詳しく書いて、足す欄の並びを決める。 */
+.topic-list-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.topic-list-head h2,
+.topic-list-text {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* 欄が主。狭くてボタンが並べないときは、ボタンが次の行の右端へ回る */
+.topic-list .topic-list-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+/* 1 行で始まり、書いた量・貼った量に合わせて伸びる（効かないブラウザは rows で広がる） */
+.topic-list-field {
+  flex: 1 1 14rem;
+  field-sizing: content;
+  min-block-size: 3.25rem; /* scale-exempt: 1 行の `.ui-input` の高さ（余白 12px×2 + 行 + 枠） */
+  max-block-size: 16rem;
+}
+
+.topic-list-add .ui-button {
+  flex: none;
+  min-height: 3.25rem; /* scale-exempt: 隣の欄の高さに合わせる */
+  margin-inline-start: auto;
+}
+
+.topic-list-status,
+.topic-list-items,
+.topic-list-items li,
+.topic-list-foot,
+.topic-list-confirm,
+.topic-list .topic-list-edit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.topic-list-items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 行全体がボタン。長い題は行の中で折り返す（全幅を使うので細く折れない） */
+.topic-list-row {
+  width: 100%;
+  justify-content: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  text-align: start;
+}
+
+.topic-list-number {
+  flex: none;
+  min-width: 2ch;
+  color: var(--ivory-dim);
+}
+
+.topic-list-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* 開閉の印（字を使わない）。閉じていれば右向き、開いていれば下向き */
+.topic-list-chevron {
+  flex: none;
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-block-start: 2px solid currentColor;
+  border-inline-end: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.topic-list-row[aria-expanded='true'] .topic-list-chevron {
+  transform: rotate(135deg);
+}
+
+/* 「消す」は右の別の列。移動のボタンと横の位置が重ならないので、行が動いても押し続ける指の下に来ない */
+.topic-list-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-3);
+}
+
+.topic-list-actions-main,
+.topic-list-edit-actions,
+.topic-list-clear {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.topic-list-clear {
+  justify-content: flex-end;
+}
+
+/* 狭い幅で操作を詰めて並べる（押せる高さ 44px は部品が持つ） */
+.topic-list-actions .ui-button {
+  min-width: var(--tap-target);
+  padding-inline: var(--space-3);
+}
+
 /* 共通の見出し（`RoomHeader`）と段組みの間（札・盤が行に接しない）。部品層には置かない:
    timer の詰めた見出し（`.app-room-header-compact`）と margin が相殺して、詰めた間隔が space-5 に戻るため（#472 レビュー）。 */
 .ui-room-header {

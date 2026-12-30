@@ -1,0 +1,109 @@
+/**
+ * お題の一覧の画面の判断（#448・`docs/adr/0015` MUST 1）。React にも I/O にも依存しない。
+ *
+ * 題の規則は topic-core の関数を通す（画面に写しを持たない）。画面が先に確かめるのは、
+ * 1 行の誤りで全体が落ちないように、入る行だけを送るためである。
+ */
+import {
+  addToList,
+  checkListTitle,
+  INITIAL_TOPIC_STATE,
+  splitListLines,
+  topicListRejectMessageFor,
+  type ListRejectedLine,
+  type TopicList,
+  type TopicListItem,
+} from '@tasuki/topic-core';
+
+/** 貼り付けた字から、送る行と、欄に残す行（理由つき）を決める。 */
+export function planAdd(list: TopicList, text: string): { send: string[]; keep: ListRejectedLine[] } {
+  const { state, rejected } = addToList({ ...INITIAL_TOPIC_STATE, list }, splitListLines(text));
+  return { send: state.list.items.slice(list.items.length).map((i) => i.title), keep: rejected };
+}
+
+/** 戻す行を欄の先頭へ置く。待つ間に書いた字は消さない。 */
+export function restoreLines(current: string, lines: readonly string[]): string {
+  return [...lines, current].filter((line) => line !== '').join('\n');
+}
+
+/** 足す欄。`sent` は返事を待っている行（待っていなければ null）。 */
+export interface AddState {
+  readonly text: string;
+  readonly sent: readonly string[] | null;
+  readonly rejected: readonly ListRejectedLine[];
+}
+
+export const IDLE_ADD: AddState = { text: '', sent: null, rejected: [] };
+
+/** 「足す」を押した。返事を待つ間と、入る行が無いときは送らない（`send` が null）。 */
+export function submitAdd(state: AddState, list: TopicList): { state: AddState; send: readonly string[] | null } {
+  if (state.sent !== null) return { state, send: null };
+  const { send, keep } = planAdd(list, state.text);
+  if (send.length === 0 && keep.length === 0) return { state, send: null };
+  const text = keep.map((line) => line.title).join('\n');
+  return send.length === 0
+    ? { state: { text, sent: null, rejected: keep }, send: null }
+    : { state: { text, sent: send, rejected: keep }, send };
+}
+
+/**
+ * 返事が届いた。`refused` はサーバーが足せなかった行（受け取り）で、null は失敗か入り直し（控えた行を全部戻す）。
+ * 届いた一覧にすでにある題は戻さない（足せていた行を、もう一度送らせない）。
+ */
+export function settleAdd(state: AddState, refused: readonly ListRejectedLine[] | null, list: TopicList): AddState {
+  if (state.sent === null) return state;
+  const listed = new Set(list.items.map((i) => i.title));
+  const back = (refused?.map((line) => line.title) ?? state.sent).filter((title) => !listed.has(title));
+  return {
+    text: restoreLines(state.text, back),
+    sent: null,
+    rejected: [...(refused ?? []).filter((line) => !listed.has(line.title)), ...state.rejected],
+  };
+}
+
+/** ほかの操作の失敗のコード。これ以外の失敗が届いたら、足すのも通らなかったとみなす。 */
+const OTHER_FAILURES: ReadonlySet<string> = new Set([
+  'AI_UNLOCK_FAILED',
+  'RATE_LIMITED',
+  'GENERATION_COOLDOWN',
+  'TOPIC_LIST_REJECTED',
+]);
+
+export function failsAdd(code: string): boolean {
+  return !OTHER_FAILURES.has(code);
+}
+
+/** 直している行。`sent` は送った題（返事が来るまで欄を閉じない）。 */
+export interface EditState {
+  readonly id: string;
+  readonly draft: string;
+  readonly error: string | null;
+  readonly sent: string | null;
+}
+
+export function startEdit(id: string, title: string): EditState {
+  return { id, draft: title, error: null, sent: null };
+}
+
+/** 「保存」を押した。`state` が null なら欄を閉じる。 */
+export function submitEdit(list: TopicList, state: EditState): { state: EditState | null; send: string | null } {
+  if (state.sent !== null) return { state, send: null };
+  const checked = checkListTitle(list, state.draft, state.id);
+  if (checked.isErr()) return { state: { ...state, error: topicListRejectMessageFor(checked.error) }, send: null };
+  const title = checked.value;
+  if (list.items.find((i) => i.id === state.id)?.title === title) return { state: null, send: null };
+  return { state: { ...state, error: null, sent: title }, send: title };
+}
+
+/** 届いた一覧で、直している行がどうなったか。まだ分からなければ null。 */
+export function editOutcome(list: TopicList, state: EditState): 'saved' | 'gone' | null {
+  const item = list.items.find((i) => i.id === state.id);
+  if (item === undefined) return 'gone';
+  return state.sent !== null && item.title === state.sent ? 'saved' : null;
+}
+
+/** 消した後にフォーカスを置く行（次の行、無ければ前の行、無ければ null = 足す欄）。 */
+export function focusAfterRemove(items: readonly TopicListItem[], id: string): string | null {
+  const at = items.findIndex((i) => i.id === id);
+  return items[at + 1]?.id ?? items[at - 1]?.id ?? null;
+}
