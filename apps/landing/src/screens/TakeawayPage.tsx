@@ -97,7 +97,7 @@ export function TakeawayPage({ code, sections, connection, onRemove, serverError
   const [removeError, setRemoveError] = useState(false);
   /**
    * 「まとめてコピー」を押した回と、結果が出た回。食い違う間は結果を出さない（前の「コピーしました」を、いまの回の結果に見せない）。
-   * 結果の回を読み上げの中身の key にして、同じ結果が続いても付け直して読ませる。
+   * 押すと一度空になるので、同じ結果が続いても中身が入り直して読み上げられる。
    */
   const [copyPress, setCopyPress] = useState(0);
   const [copySettled, setCopySettled] = useState(0);
@@ -131,11 +131,11 @@ export function TakeawayPage({ code, sections, connection, onRemove, serverError
     headingRef.current?.focus();
   }, []);
 
-  // コピーに成功したら、そのとき見えていた節を「持ち帰った」とする
+  // コピーに成功したら、そのとき見えていた節を「持ち帰った」とする。回ごとに見る（`copy.state` は、続けて成功すると 'done' のまま変わらない）
   useEffect(() => {
-    if (copy.state === 'done') markTaken(takenMarks(box));
+    if (copyResult === 'done') markTaken(takenMarks(box));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 成功した瞬間の箱だけを覚える
-  }, [copy.state]);
+  }, [copyResult]);
 
   const goBack = (e: MouseEvent<HTMLAnchorElement>): void => {
     // 修飾キー・中ボタンは、ふつうのリンクとして新しいタブへ任せる
@@ -243,9 +243,9 @@ export function TakeawayPage({ code, sections, connection, onRemove, serverError
               {TAKEAWAY_PANEL_TEXT.pending(pendingCount(sections, taken))}
             </p>
             {/* コピーの結果（成功・失敗）は、読み上げの領域（常に在る・目には見えない。役割 status・alert は名乗らない）へ流し、
-                見える字は読み上げから隠す（二重に読まれない）。結果が出るたびに中身を付け直す */}
+                見える字は読み上げから隠す（二重に読まれない） */}
             <p className="ui-visually-hidden" aria-live="polite" aria-atomic="true">
-              {copyMessage === null ? null : <span key={copySettled}>{copyMessage}</span>}
+              {copyMessage === null ? null : <span>{copyMessage}</span>}
             </p>
             {copyResult === 'failed' && (
               <p className="ui-note ui-note--error" aria-hidden="true">

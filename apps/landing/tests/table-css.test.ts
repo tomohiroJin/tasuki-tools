@@ -245,7 +245,15 @@ describe('札の持ち上げ（#766 の 13 回目）', () => {
 
 describe('小道具の面（押せる板に見せる）', () => {
   const outside = rules(outsideMedia(indexCss));
-  const base = only(outside, '.hub-prop');
+  const layout = only(outside, '.hub-prop');
+  // 面は、玄関の帯と「Tasuki について」の Dice の札が同じ 1 つの規則を読む
+  const base = only(outside, '.hub-prop, .site-tool-card.site-tool-card--loose');
+
+  it('Given 「Tasuki について」の Dice の札 / When site.css を読む / Then 面・縁・影を持たない（玄関の帯と同じ規則だけが決める）', () => {
+    const loose = rules(read('site/site.css')).filter((r) => r.selector.includes('.site-tool-card--loose'));
+    expect(loose.length).toBeGreaterThan(0);
+    for (const rule of loose) expect(rule.body).not.toMatch(/(?:^|[;\s])(?:background|border|box-shadow)[a-z-]*\s*:/);
+  });
 
   it('Given 小道具 / When 面の規則を読む / Then 卓より明るい緑の地・真鍮の細い縁・下の厚みと影を持つ', () => {
     expect(base).toMatch(/background-color:\s*var\(--felt-700\)\s*;/);
@@ -255,18 +263,18 @@ describe('小道具の面（押せる板に見せる）', () => {
   });
 
   it('Given 小道具 / When 縁の分の余白を読む / Then 上下の余白から縁の太さを引き、帯の高さを変えない', () => {
-    expect(base).toMatch(/padding:\s*calc\(var\(--space-2\) - var\(--prop-edge\)\)\s+calc\(var\(--chip-size\) \+ var\(--space-4\)\)\s+calc\(var\(--space-2\) - var\(--prop-edge\)\)\s+var\(--space-4\)\s*;/);
+    expect(layout).toMatch(/padding:\s*calc\(var\(--space-2\) - var\(--prop-edge\)\)\s+calc\(var\(--chip-size\) \+ var\(--space-4\)\)\s+calc\(var\(--space-2\) - var\(--prop-edge\)\)\s+var\(--space-4\)\s*;/);
   });
 
   it('Given 手をかざす / When 規則を読む / Then 面が一段明るくなり、縁が明るい真鍮になる', () => {
-    const hover = only(outside, '.hub-prop-slot:hover .hub-prop');
+    const hover = only(outside, '.hub-prop-slot:hover .hub-prop, .site-zone-list > li:hover .site-tool-card--loose');
     expect(hover).toMatch(/border-color:\s*var\(--gold-bright\)\s*;/);
     expect(hover).toMatch(/background-color:\s*var\(--felt-lift\)\s*;/);
     expect(hover).toMatch(/background-image:\s*linear-gradient\(180deg,\s*var\(--felt-lift\),\s*var\(--felt-700\)\)\s*;/);
   });
 
   it('Given 押している間 / When 規則を読む / Then 厚みが削れて沈む（動きを減らす設定でも影で分かる）', () => {
-    expect(only(outside, '.hub-prop:active')).toMatch(/box-shadow:\s*0 0 0 var\(--gold-deep\),\s*var\(--shadow-button-pressed\)\s*;/);
+    expect(only(outside, '.hub-prop:active, .site-tool-card.site-tool-card--loose:active')).toMatch(/box-shadow:\s*0 0 0 var\(--gold-deep\),\s*var\(--shadow-button-pressed\)\s*;/);
     const moving = rules(mediaBlock(indexCss, '@media (prefers-reduced-motion: no-preference)'));
     expect(only(moving, '.hub-prop:active')).toMatch(/transform:\s*translateY\(2px\)\s*;/);
     expect(only(moving, '.hub-prop-slot:hover .hub-prop:active')).toMatch(/transform:\s*translateY\(-2px\)\s*;/);
@@ -278,7 +286,7 @@ describe('小道具の面（押せる板に見せる）', () => {
     expect(focus).toMatch(/0 0 0 3px var\(--gold\)/);
     // 押した影より後ろ（同じ詳細度は後ろが勝つ。押している間も輪が消えない）
     const css = stripComments(indexCss);
-    expect(css.indexOf('.hub-prop:focus-visible {')).toBeGreaterThan(css.indexOf('.hub-prop:active {'));
+    expect(css.indexOf('.hub-prop:focus-visible {')).toBeGreaterThan(css.indexOf('.hub-prop:active,'));
   });
 });
 

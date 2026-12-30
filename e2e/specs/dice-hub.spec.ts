@@ -14,7 +14,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
 import { expectScreenAcrossWidths } from '../support/a11y';
-import { measureSample, sampleInPage } from '../support/contrast';
+import { measureSample, parseColor, relativeLuminance, sampleInPage } from '../support/contrast';
 import {
   createHubRoom,
   expectDiceScreen,
@@ -42,13 +42,9 @@ const WIDTHS = [320, 390, 768, 1280, 1920] as const;
 
 /** 計算後の色の字（`rgb(r, g, b)`）の相対輝度。 */
 function luminance(color: string): number {
-  const channels = color.match(/[\d.]+/g)?.slice(0, 3).map(Number);
-  if (channels === undefined || channels.length !== 3) throw new Error(`色を読めない: ${color}`);
-  const [r = 0, g = 0, b = 0] = channels.map((v) => {
-    const s = v / 255;
-    return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  const parsed = parseColor(color);
+  if (parsed === null) throw new Error(`色を読めない: ${color}`);
+  return relativeLuminance(parsed);
 }
 
 /** 小道具の名前と説明が、地に対して AA（4.5:1）以上で読める。 */
@@ -178,7 +174,7 @@ test.describe('ダイスの玄関まわり', () => {
 });
 
 test.describe('玄関の小道具の見た目', () => {
-  test('Given 選択画面（幅 390・1280） / When 小道具の面を読む / Then 卓より明るい緑の地と実線の縁を持ち、手をかざしても名前と説明が読める', async ({ page }) => {
+  test('Given 選択画面（幅 390・1280） / When 小道具の面を読む / Then 卓の地の色より明るい緑の地と実線の縁を持ち、手をかざしても名前と説明が読める', async ({ page }) => {
     // Given
     await createHubRoom(page, NAME_A);
 
@@ -217,7 +213,7 @@ test.describe('玄関の小道具の見た目', () => {
 });
 
 test.describe('玄関の小道具の置き場', () => {
-  test('Given 選択画面 / When 幅 320・768・1280・1920 で測る / Then 小道具は札のどれとも、ほかの部品とも重ならず、押せる操作は 44px 以上で、横に溢れない', async ({
+  test('Given 選択画面 / When 幅 320・390・768・1280・1920 で測る / Then 小道具は札のどれとも、ほかの部品とも重ならず、押せる操作は 44px 以上で、横に溢れない', async ({
     page,
   }) => {
     // Given

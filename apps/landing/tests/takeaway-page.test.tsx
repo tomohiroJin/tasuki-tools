@@ -286,6 +286,56 @@ describe('持ち帰りのページ', () => {
     expect(copyLive()).toHaveTextContent('');
   });
 
+  it('Given 2 回続けて押した / When 後の回が先に終わり、前の回が後から終わる / Then 「コピーしました。」は残る', async () => {
+    // Given
+    const done: (() => void)[] = [];
+    clipboard.writeText.mockImplementation(() => new Promise<void>((resolve) => done.push(resolve)));
+    show();
+    fireEvent.click(copyButton());
+    fireEvent.click(copyButton());
+
+    // When
+    await act(async () => done[1]!());
+    await waitFor(() => expect(copiedLine()).toHaveTextContent(COPIED));
+    await act(async () => done[0]!());
+
+    // Then
+    expect(copiedLine()).toHaveTextContent(COPIED);
+    expect(copyLive()).toHaveTextContent(COPIED);
+  });
+
+  it('Given コピーに失敗した後 / When もう一度押して結果がまだ出ない / Then 失敗の文はどこにも無い', async () => {
+    // Given
+    clipboard.writeText.mockRejectedValue(new Error('denied'));
+    document.execCommand = vi.fn(() => false);
+    show();
+    fireEvent.click(copyButton());
+    await waitFor(() => expect(copyLive()).toHaveTextContent(COPY_FAILED));
+    clipboard.writeText.mockReturnValue(new Promise<void>(() => undefined));
+
+    // When
+    fireEvent.click(copyButton());
+
+    // Then
+    expect(screen.queryByText(COPY_FAILED)).toBeNull();
+  });
+
+  it('Given コピーした直後に同じ中身の節が入れ直された / When もう一度コピーする / Then まだ持ち帰っていないものは 0 件', async () => {
+    // Given
+    const { rerender, onRemove } = show();
+    fireEvent.click(copyButton());
+    await waitFor(() => expect(pendingNote()).toHaveTextContent('まだ持ち帰っていないもの: 0 件'));
+    const again = [SECTIONS[0]!, { ...SECTIONS[1]!, putAt: AT + 120_000 }];
+    rerender(<TakeawayPage code="ab12" sections={again} connection="online" onRemove={onRemove} />);
+    expect(pendingNote()).toHaveTextContent('まだ持ち帰っていないもの: 1 件');
+
+    // When
+    fireEvent.click(copyButton());
+
+    // Then
+    await waitFor(() => expect(pendingNote()).toHaveTextContent('まだ持ち帰っていないもの: 0 件'));
+  });
+
   it('Given コピーに成功した後 / When 次のコピーが失敗する / Then 「コピーしました」は消え、失敗だけを知らせる', async () => {
     show();
     fireEvent.click(copyButton());
