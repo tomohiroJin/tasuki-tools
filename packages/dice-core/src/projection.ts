@@ -1,8 +1,8 @@
 /**
  * 受け手ごとの投影（#725）。**伏せた出目が本人以外へ届かないことの要**。
  *
- * 他人の伏せた未公開の振りは、各ダイスの `value` と `RollView` の `total` を
- * **キーごと作らない**（`undefined` も代入しない）。式・修正値・面・色は全員に出す（設計 §4.4）。
+ * 他人の伏せた未公開の振りは、各ダイスの `value` と `RollView` の `total`・`name` を
+ * **キーごと作らない**（`undefined` も代入しない）。名前は中身を推し量れるので、出目と同じく伏せる。式・修正値・面・色は全員に出す（設計 §4.4）。
  */
 import type { DiceState, Roll } from "./dice.js";
 import { formatExpr, physicalCountOf, rollDurationMs } from "./spec.js";
@@ -18,6 +18,8 @@ export interface RollView {
   id: string;
   by: { id: string; name: string };
   expr: string;
+  /** 振ったパターンの名前。名前の無い振りと、他人の伏せた未公開の振りには無い。古いサーバーの枠にも無い */
+  name?: string | undefined;
   dice: DieView[];
   modifier: number;
   total?: number;
@@ -51,7 +53,7 @@ function viewOf(r: Roll, viewerId: string, now: number): RollView {
     durationMs,
     elapsedMs: Math.min(durationMs, Math.max(0, Math.floor(now - r.startedAt))),
   };
-  return hidden ? base : { ...base, total: r.total };
+  return hidden ? base : { ...base, ...(r.name === undefined ? {} : { name: r.name }), total: r.total };
 }
 
 export function toView(s: DiceState, viewerId: string, now: number): DiceView {

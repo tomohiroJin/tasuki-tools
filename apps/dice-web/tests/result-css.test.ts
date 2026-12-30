@@ -345,6 +345,51 @@ describe('直前の札の 1 行と、確かめの置き場', () => {
     }
   });
 
+  it('Given 直前の札の名前の規則 / When 読む / Then 名前を式より明るくし、同じ行の字のままにする（行の高さを変えない）', () => {
+    // Given
+    const selector = '.dice-last-roll';
+
+    // When
+    const body = foundBody(rulesOf(css, selector), selector);
+
+    // Then
+    expect(body).toMatch(/color:\s*var\(--ivory\);/);
+    expect(body).not.toMatch(/display|font-size|line-height|padding|margin|border/);
+  });
+
+  it('Given 名前のある式の行の規則 / When 読む / Then 名前の側が先に縮み、式は縮まず名前の下限を残す。どちらも「…」で省く', () => {
+    // Given
+    const read = (selector: string) => foundBody(rulesOf(css, selector), selector);
+
+    // When
+    const line = read(".dice-last-expr[data-named]");
+    const name = read('.dice-last-roll');
+    const formula = read('.dice-last-formula');
+
+    // Then
+    expect(line).toMatch(/display:\s*flex;/);
+    expect(name).toMatch(/flex:\s*0 1 auto;/);
+    expect(name).toMatch(/min-inline-size:\s*0;/);
+    expect(formula).toMatch(/flex:\s*0 0 auto;/);
+    expect(formula).toMatch(/max-inline-size:\s*calc\(100% - min\(3\.25em, 50%\)\);/);
+    for (const body of [name, formula]) {
+      expect(body).toMatch(/overflow:\s*hidden;/);
+      expect(body).toMatch(/text-overflow:\s*ellipsis;/);
+    }
+  });
+
+  it.each(['.dice-last-roll', '.dice-entry-head .dice-entry-name'])(
+    'Given %s の規則 / When 読む / Then 右書きの名前が式の並びを崩さないよう、向きを分ける',
+    (selector) => {
+      // Given（規則は表の値）
+      // When
+      const body = foundBody(rulesOf(css, selector), selector);
+      // Then
+      // plaintext は名前だけで向きを決める（分けたうえで、省く時は名前の末尾の側が切れる）
+      expect(body).toMatch(/unicode-bidi:\s*plaintext;/);
+    },
+  );
+
   it('Given 積む幅の行の規則 / When 読む / Then 確かめは行の全幅に重ね（狭い札でも高さに収まる）、下になる「ログ N」は隠す', () => {
     // Given
     const meta = '.dice-rail-meta';

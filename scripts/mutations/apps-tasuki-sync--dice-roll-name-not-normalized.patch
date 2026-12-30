@@ -1,0 +1,17 @@
+# 検出を期待するテスト:
+#   - apps/tasuki-sync/test/dice-handlers.test.ts
+#
+# #919 サーバーが名前を整えずに使う
+diff --git a/apps/tasuki-sync/src/application/dice-handlers.ts b/apps/tasuki-sync/src/application/dice-handlers.ts
+index ebbfb2e30..1763a5f73 100644
+--- a/apps/tasuki-sync/src/application/dice-handlers.ts
++++ b/apps/tasuki-sync/src/application/dice-handlers.ts
+@@ -79,7 +79,7 @@ export interface DiceHandlers {
+ function rollNameOf(raw: string | undefined): string | undefined | null {
+   if (raw === undefined) return undefined;
+   const applied = applyNameRule(raw, MAX_ROLL_NAME, (s) => [...s].length);
+-  if (applied.isOk()) return applied.value;
++  if (applied.isOk()) return raw;
+   return applied.error === "TooLong" ? null : undefined;
+ }
+ 

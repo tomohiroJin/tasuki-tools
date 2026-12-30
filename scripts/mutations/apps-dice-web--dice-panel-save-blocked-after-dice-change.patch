@@ -1,12 +1,12 @@
 diff --git a/apps/dice-web/src/input/press-guard.ts b/apps/dice-web/src/input/press-guard.ts
 --- a/apps/dice-web/src/input/press-guard.ts
 +++ b/apps/dice-web/src/input/press-guard.ts
-@@ -45,7 +45,7 @@ const REFUSED: Readonly<Record<DoneKind, readonly PressKind[]>> = {
+@@ -48,7 +48,7 @@ const REFUSED: Readonly<Record<DoneKind, readonly PressKind[]>> = {
   * `done` の後に式か名前を変えていれば、意図した操作なので受ける
   */
  export function acceptsPress(done: DonePress | null, press: { readonly kind: PressKind; readonly at: number }, content: Content): boolean {
 -  if (done === null || done.spec !== content.spec || done.name !== content.name) return true;
 +  if (done === null || done.name !== content.name) return true;
-   if (press.at - done.at >= SETTLE_MS) return true;
+   // 差の大きさで見る。作られた `click` は前の押下より大きく古い時刻を持ちうるので、向きで見ると、いつまでも受けなくなる
+   if (Math.abs(press.at - done.at) >= SETTLE_MS) return true;
    return !REFUSED[done.kind].includes(press.kind);
- }

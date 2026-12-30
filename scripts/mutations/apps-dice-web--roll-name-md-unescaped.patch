@@ -1,0 +1,17 @@
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/roll-name.test.tsx
+#
+# #919 Markdown の名前の欄を逃がさない
+diff --git a/apps/dice-web/src/result/log-markdown.ts b/apps/dice-web/src/result/log-markdown.ts
+index 8ea96da93..398fa96fa 100644
+--- a/apps/dice-web/src/result/log-markdown.ts
++++ b/apps/dice-web/src/result/log-markdown.ts
+@@ -44,7 +44,7 @@ function rowOf(row: ExportRow): string {
+   const cells = [
+     String(row.seq),
+     escapeName(row.roller),
+-    escapeName(row.name ?? ''),
++    row.name ?? '',
+     escapeName(row.expr),
+     hidden ? SECRET_ROLL_TEXT : diceCell(row.dice),
+     row.modifier !== 0 ? modifierLabel(row.modifier) : '',

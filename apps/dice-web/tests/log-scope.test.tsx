@@ -373,8 +373,8 @@ describe('書き出しは見えている行だけ', () => {
     // Then
     const rows = tableRows(writeText.mock.calls[0]![0]);
     expect(rows).toHaveLength(2);
-    expect(rows[0]).toMatch(/^\| 1 \| あや \| mine-2 \|/);
-    expect(rows[1]).toMatch(/^\| 2 \| あや \| mine-4 \|/);
+    expect(rows[0]).toMatch(/^\| 1 \| あや \| {2}\| mine-2 \|/);
+    expect(rows[1]).toMatch(/^\| 2 \| あや \| {2}\| mine-4 \|/);
   });
 
   it('Given 「自分」 / When CSV で保存 / Then 自分の行だけが、通し番号 1 から入る', async () => {
@@ -389,8 +389,8 @@ describe('書き出しは見えている行だけ', () => {
     // Then
     const lines = vi.mocked(downloadTextFile).mock.calls[0]![1].split('\r\n').filter((line) => line !== '').slice(1);
     expect(lines).toHaveLength(2);
-    expect(lines[0]).toMatch(/^"1","あや","mine-2",/);
-    expect(lines[1]).toMatch(/^"2","あや","mine-4",/);
+    expect(lines[0]).toMatch(/^"1","あや","","mine-2",/);
+    expect(lines[1]).toMatch(/^"2","あや","","mine-4",/);
   });
 });
 

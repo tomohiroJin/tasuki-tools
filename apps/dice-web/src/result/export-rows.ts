@@ -21,6 +21,8 @@ export interface ExportDie {
 export interface ExportRow {
   readonly seq: number;
   readonly roller: string;
+  /** 振ったパターンの名前。名前の無い振りと、未公開の伏せた行には無い（名前から中身を推し量れる） */
+  readonly name?: string;
   readonly expr: string;
   readonly dice: readonly ExportDie[];
   readonly modifier: number;
@@ -66,6 +68,6 @@ export function exportRowsOf(rolls: readonly RollView[], shown: (roll: RollView)
       if (total === undefined || roll.dice.some((die) => die.value === undefined)) {
         return { ...base, state: 'hidden', dice: roll.dice.map((die) => ({ sides: die.sides, color: die.color })), summary: [] };
       }
-      return { ...base, dice: roll.dice, total, summary: summarizeBySides(roll.dice) };
+      return { ...base, ...(roll.name === undefined ? {} : { name: roll.name }), dice: roll.dice, total, summary: summarizeBySides(roll.dice) };
     });
 }

@@ -1,0 +1,16 @@
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/roll-name.test.tsx
+#
+# #919 札で振るときに、パターンの名前を渡さない
+diff --git a/apps/dice-web/src/components/DiceRail.tsx b/apps/dice-web/src/components/DiceRail.tsx
+--- a/apps/dice-web/src/components/DiceRail.tsx
++++ b/apps/dice-web/src/components/DiceRail.tsx
+@@ -96,7 +96,7 @@ export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceive
+     items: orderForDisplay(saved.items),
+     blocked: !roll.canRoll,
+     reducedMotion,
+-    onPick: (pattern: Pattern, power?: RollPower) => roll.rollWith(applyPattern(roll.draft, pattern), power, pattern.name),
++    onPick: (pattern: Pattern, power?: RollPower) => roll.rollWith(applyPattern(roll.draft, pattern), power),
+     reveal: panel.open ? null : stored,
+     onRevealed: forgetStored,
+   };

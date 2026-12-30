@@ -96,7 +96,7 @@ export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceive
     items: orderForDisplay(saved.items),
     blocked: !roll.canRoll,
     reducedMotion,
-    onPick: (pattern: Pattern, power?: RollPower) => roll.rollWith(applyPattern(roll.draft, pattern), power),
+    onPick: (pattern: Pattern, power?: RollPower) => roll.rollWith(applyPattern(roll.draft, pattern), power, pattern.name),
     reveal: panel.open ? null : stored,
     onRevealed: forgetStored,
   };

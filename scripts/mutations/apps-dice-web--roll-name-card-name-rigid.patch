@@ -1,0 +1,23 @@
+# 変異: apps-dice-web--roll-name-card-name-rigid
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/result-css.test.ts
+#
+# #919 直前の札で、長い名前を縮めない
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--roll-name-card-name-rigid.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--roll-name-card-name-rigid.patch
+diff --git a/apps/dice-web/src/result.css b/apps/dice-web/src/result.css
+index a523bd6dc..a3204b05c 100644
+--- a/apps/dice-web/src/result.css
++++ b/apps/dice-web/src/result.css
+@@ -204,7 +204,7 @@
+   text-overflow: ellipsis;
+ }
+ .dice-last-roll {
+-  flex: 0 1 auto;
++  flex: 0 0 auto;
+   min-inline-size: 0;
+   /* 名前だけで向きを決める。右書きの名前も後ろの式の並びを崩さず、省く時は名前の頭が残る */
+   unicode-bidi: plaintext;

@@ -9,9 +9,10 @@
 #       git apply scripts/mutations/m3851-*.patch
 # 復元: git apply -R scripts/mutations/m3851-*.patch
 diff --git a/apps/tasuki-sync/src/application/dice-handlers.ts b/apps/tasuki-sync/src/application/dice-handlers.ts
+index ebbfb2e30..b03853f88 100644
 --- a/apps/tasuki-sync/src/application/dice-handlers.ts
 +++ b/apps/tasuki-sync/src/application/dice-handlers.ts
-@@ -37,7 +37,7 @@
+@@ -44,7 +44,7 @@ import type { RandomSource } from "../ports/random-source.js";
  import type { DiceBroadcaster } from "./dice-broadcast.js";
  import type { JoinRoomDeps } from "./join-room.js";
  import type { SaveRosterDeps } from "./save-roster.js";
@@ -19,9 +20,9 @@ diff --git a/apps/tasuki-sync/src/application/dice-handlers.ts b/apps/tasuki-syn
 +import { findRoomByConnId } from "./room-lookup.js";
  import { makeToolMessageHandler } from "./tool-message-handler.js";
  import { TOOL_DICE } from "./tool-id.js";
-
-@@ -82,7 +82,7 @@
-
+ import { applyNameRule } from "./display-name-rule.js";
+@@ -98,7 +98,7 @@ export function makeDiceHandlers(deps: DiceHandlerDeps): DiceHandlers {
+ 
    function handleDiceCommand(connId: string, cmd: DiceCommand): void {
      // この接続が**ダイスとして**在席しているルームだけ（他のツールの接続は操作できない）。
 -    const room = findRoomByToolConnection(deps.store, connId, TOOL_DICE);

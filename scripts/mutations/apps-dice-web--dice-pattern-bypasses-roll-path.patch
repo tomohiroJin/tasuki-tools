@@ -9,14 +9,14 @@
 #       git apply scripts/mutations/apps-dice-web--dice-pattern-bypasses-roll-path.patch
 # 復元: git apply -R scripts/mutations/apps-dice-web--dice-pattern-bypasses-roll-path.patch
 diff --git a/apps/dice-web/src/hooks/use-roll-draft.ts b/apps/dice-web/src/hooks/use-roll-draft.ts
-index 80ac7a19e..61d78c429 100644
+index e3077e170..7e02124c7 100644
 --- a/apps/dice-web/src/hooks/use-roll-draft.ts
 +++ b/apps/dice-web/src/hooks/use-roll-draft.ts
-@@ -107,7 +107,7 @@ export function useRollDraft({ canOperate, rolling, onRoll }: RollDraftOptions):
+@@ -109,7 +109,7 @@ export function useRollDraft({ canOperate, rolling, onRoll }: RollDraftOptions):
      // 振れないのに式だけが変わると、振れたと取り違える
      if (!canRoll) return;
      apply(next);
--    send(next, notationOf(next), power);
+-    send(next, notationOf(next), power, name);
 +    onRoll(next.spec, false);
    };
  

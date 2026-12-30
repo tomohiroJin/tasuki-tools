@@ -5,7 +5,7 @@
  * 見出しの行だけは囲まない）。`dice-core` も `track-core` も他の `@tasuki/*` に依存しない（`docs/adr/0007` 決定 2）ので、
  * `csvField` は `track-core` の同名の関数を写したもの（5 行ほど）。
  *
- * - 文字の列（`roller`・`expr`・`values`・`colors`・`secret`）は `csvField`。振った人の名前は利用者が打った文字列なので、
+ * - 文字の列（`roller`・`name`・`expr`・`values`・`colors`・`secret`）は `csvField`。振った人の名前とパターンの名前は利用者が打った文字列なので、
  *   数式として読まれる字で始まる値は無害にする
  * - **数の列（`seq`・`modifier`・`total`）には `'` を付けない**（`-7` が `'-7` になって数として読めなくなる）。
  *   数から作った文字列だけを入れるので、無害にしなくても安全。`"` で囲むだけ
@@ -19,7 +19,7 @@ const BOM = '\uFEFF';
 const EOL = '\r\n';
 
 /** 列の見出し（順も含めて契約。設計 §12.5 の表の順） */
-export const CSV_COLUMNS = ['seq', 'roller', 'expr', 'values', 'colors', 'modifier', 'total', 'secret'] as const;
+export const CSV_COLUMNS = ['seq', 'roller', 'name', 'expr', 'values', 'colors', 'modifier', 'total', 'secret'] as const;
 
 /** 表計算が数式として読む字で始まる値（`=` `+` `-` `@` タブ CR LF） */
 const FORMULA_LEAD = /^[=+\-@\t\r\n]/;
@@ -39,6 +39,7 @@ function lineOf(row: ExportRow): string {
   return [
     csvNumber(row.seq),
     csvField(row.roller),
+    csvField(row.name ?? ''),
     csvField(row.expr),
     csvField(row.dice.map((die) => (die.value === undefined ? '' : String(die.value))).filter((v) => v !== '').join(' ')),
     csvField(row.dice.map((die) => COLOR_NAMES[die.color]).join(' ')),

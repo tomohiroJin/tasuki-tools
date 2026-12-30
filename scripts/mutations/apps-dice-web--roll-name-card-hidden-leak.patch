@@ -1,0 +1,23 @@
+# 変異: apps-dice-web--roll-name-card-hidden-leak
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/roll-name.test.tsx
+#
+# #919 直前の札が、他人の伏せた振りに届いた名前も出す
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--roll-name-card-hidden-leak.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--roll-name-card-hidden-leak.patch
+diff --git a/apps/dice-web/src/components/rail/LastRoll.tsx b/apps/dice-web/src/components/rail/LastRoll.tsx
+index 147f4ca12..e27f0a5e5 100644
+--- a/apps/dice-web/src/components/rail/LastRoll.tsx
++++ b/apps/dice-web/src/components/rail/LastRoll.tsx
+@@ -49,7 +49,7 @@ export function LastRoll({ roll, you, sinceReceivedMs, canReveal, onReveal }: La
+   const dropped = useRef(false);
+   const revealable = roll !== null && isRevealable(roll, you, sinceReceivedMs);
+   // 他人の伏せた振りの名前は投影で届かないが、届いても出さない
+-  const rollName = roll === null || isHiddenRoll(roll, you) ? undefined : roll.name;
++  const rollName = roll === null ? undefined : roll.name;
+ 
+   // 確かめの中のフォーカスの移り（部品の effect）が先に走るので、ここで body にあれば行き先が無かったと分かる
+   useEffect(() => {

@@ -1,0 +1,16 @@
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/roll-name.test.tsx
+#
+# #919 書き出しの行に名前を入れない
+diff --git a/apps/dice-web/src/result/export-rows.ts b/apps/dice-web/src/result/export-rows.ts
+index 8a6ff26f2..4664f22c4 100644
+--- a/apps/dice-web/src/result/export-rows.ts
++++ b/apps/dice-web/src/result/export-rows.ts
+@@ -68,6 +68,6 @@ export function exportRowsOf(rolls: readonly RollView[], shown: (roll: RollView)
+       if (total === undefined || roll.dice.some((die) => die.value === undefined)) {
+         return { ...base, state: 'hidden', dice: roll.dice.map((die) => ({ sides: die.sides, color: die.color })), summary: [] };
+       }
+-      return { ...base, ...(roll.name === undefined ? {} : { name: roll.name }), dice: roll.dice, total, summary: summarizeBySides(roll.dice) };
++      return { ...base, dice: roll.dice, total, summary: summarizeBySides(roll.dice) };
+     });
+ }

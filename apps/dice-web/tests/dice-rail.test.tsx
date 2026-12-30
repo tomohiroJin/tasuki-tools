@@ -343,7 +343,7 @@ describe.each([
     // When
     fireEvent.click(card('攻撃 2D6+1'));
     // Then
-    expect(onRoll).toHaveBeenCalledWith(red, false);
+    expect(onRoll).toHaveBeenCalledWith(red, false, undefined, '攻撃');
     expect(JSON.parse(localStorage.getItem(DICE_COLORS_KEY) ?? 'null')).toMatchObject({ items: [{ sides: 6, colors: ['amber'] }] });
   });
 });

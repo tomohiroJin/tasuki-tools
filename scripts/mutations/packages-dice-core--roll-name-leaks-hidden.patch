@@ -1,0 +1,18 @@
+# 検出を期待するテスト:
+#   - packages/dice-core/tests/roll-name.test.ts
+#   - packages/dice-core/tests/projection-invariant.test.ts
+#
+# #919 他人の伏せた未公開の振りにも、名前を載せて配る
+diff --git a/packages/dice-core/src/projection.ts b/packages/dice-core/src/projection.ts
+index 1df87f14a..959041bbd 100644
+--- a/packages/dice-core/src/projection.ts
++++ b/packages/dice-core/src/projection.ts
+@@ -53,7 +53,7 @@ function viewOf(r: Roll, viewerId: string, now: number): RollView {
+     durationMs,
+     elapsedMs: Math.min(durationMs, Math.max(0, Math.floor(now - r.startedAt))),
+   };
+-  return hidden ? base : { ...base, ...(r.name === undefined ? {} : { name: r.name }), total: r.total };
++  return hidden ? { ...base, ...(r.name === undefined ? {} : { name: r.name }) } : { ...base, ...(r.name === undefined ? {} : { name: r.name }), total: r.total };
+ }
+ 
+ export function toView(s: DiceState, viewerId: string, now: number): DiceView {
