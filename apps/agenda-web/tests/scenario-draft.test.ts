@@ -1,13 +1,15 @@
 /**
  * 組む画面の下書き（#429 第 2 段・回数）。純粋関数だけを確かめる。
  */
-import { INITIAL_AGENDA_STATE, MAX_ROUNDS, MIN_ROUNDS, replaceScenario, roundsOf, toView, type ScenarioInput } from '@tasuki/agenda-core';
+import { INITIAL_AGENDA_STATE, MAX_ROUNDS, MAX_STEP_NAME, MIN_ROUNDS, replaceScenario, roundsOf, toView, type ScenarioInput } from '@tasuki/agenda-core';
 import { describe, expect, it } from 'vitest';
 import { NEED_STEP_TEXT, plannedStepsTooManyText, stepNameBlankText, roundsRangeText, totalTooLongText } from '../src/copy';
 import {
   addBlockedByItems,
   addTopicSteps,
   importBlock,
+  removeStepsByKey,
+  topicsToAdd,
   changeSampleRepeats,
   bumpRounds,
   canAddStep,
@@ -23,6 +25,9 @@ import {
   roundsOfDraft,
   scenarioKey,
   totalMinutes,
+  moveStep,
+  removeStep,
+  updateStep,
   type Draft,
 } from '../src/scenario-draft';
 
@@ -224,6 +229,30 @@ describe('お題の一覧を下書きへ足す', () => {
     expect(addTopicSteps(full, titles(3), 1)).toBe(full);
     const empty = filled(1);
     expect(addTopicSteps(empty, [], 5)).toBe(empty);
+  });
+
+  it('Given 題と同じ名前のステップがある / When 残りを数える / Then 切った後の字で比べて、足してある話題を除く', () => {
+    const long = 'あ'.repeat(MAX_STEP_NAME + 5);
+    const items = [{ title: '甲' }, { title: '乙' }, { title: long }];
+    expect(topicsToAdd(draftOf([], '1'), items)).toEqual(items);
+    const added = addTopicSteps(draftOf([], '1'), ['甲', long], 5);
+    expect(topicsToAdd(added, items)).toEqual([{ title: '乙' }]);
+  });
+
+  it('Given 足した行の一部を消した下書き / When 覚えた key の行を消す / Then 残っている足した行だけが消え、ほかの行の直しは残る', () => {
+    const added = addTopicSteps(filled(1), ['甲', '乙', '丙'], 5);
+    const keys = new Set(added.steps.slice(1).map((s) => s.key));
+    const edited = updateStep(updateStep(removeStep(added, 2), 0, { name: '直した' }), 1, { name: '甲を直した' });
+    const removed = removeStepsByKey(edited, keys);
+    expect(removed.steps.map((s) => s.name)).toEqual(['直した']);
+    expect(removeStepsByKey(removed, keys)).toBe(removed);
+  });
+
+  it('Given サンプルのくりかえしの組へ足した行を移した下書き / When 足した行を消す / Then くりかえしの欄は行の実態に合う', () => {
+    const repeat = { start: 0, count: 2, steps: [step('話す', 60)] };
+    const added = addTopicSteps({ ...filled(2), sampleRepeat: repeat }, ['甲'], 5);
+    const moved = moveStep(added, 2, -1);
+    expect(removeStepsByKey(moved, new Set([moved.steps[1]!.key])).sampleRepeat).toBeUndefined();
   });
 
   it('Given サンプルのくりかえしを持つ下書き / When 足す / Then くりかえしの組は壊れず、足した行は組の後ろに残る', () => {

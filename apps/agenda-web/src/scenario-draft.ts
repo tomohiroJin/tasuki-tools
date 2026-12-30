@@ -231,6 +231,20 @@ export function importBlock(d: Draft, count: number, minutes: number): ImportBlo
   return null;
 }
 
+/**
+ * まだ足していない話題。足してあるかは状態に持たず、ステップの名前で決める（足す時と同じ字に切って比べる）。
+ * 二重に足さないために、件数・上限の判定はこれだけで数える
+ */
+export function topicsToAdd<T extends { readonly title: string }>(d: Draft, items: readonly T[]): T[] {
+  const names = new Set(d.steps.map((s) => s.name));
+  return items.filter((item) => !names.has(clipStepName(item.title)));
+}
+
+/** `keys` の行のうち残っているものを消す（無ければ同じ参照）。くりかえしの組の扱いは 1 行ずつ消すのと同じ */
+export function removeStepsByKey(d: Draft, keys: ReadonlySet<number>): Draft {
+  return d.steps.reduceRight((next, step, i) => (keys.has(step.key) ? removeStep(next, i) : next), d);
+}
+
 /** 題を順に末尾へ足す。一部だけは足さない（足せない・題が無いなら同じ参照） */
 export function addTopicSteps(d: Draft, titles: readonly string[], minutes: number): Draft {
   if (titles.length === 0 || importBlock(d, titles.length, minutes) !== null) return d;
