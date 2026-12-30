@@ -9,7 +9,7 @@ import type { DiceColor, DiceSides, RollPower } from '@tasuki/dice-core';
 export interface StageDie {
   readonly sides: DiceSides;
   readonly color: DiceColor;
-  /** `null` は数字を描かない。他人が伏せて振った振りは、公開の後も盤では `null` のまま（設計 §4.4。判定は `isHiddenOnStage`） */
+  /** `null` は数字を描かない。他人の伏せた未公開の振り（判定は `isHiddenRoll`）。公開の後は出目が届く */
   readonly value: number | null;
 }
 
@@ -37,8 +37,8 @@ export function slotCountOf(layout: StageLayout): 1 | 2 | 4 {
  *   幅が 40rem 未満になると盤は最新の 1 つ（`single`）に絞る。全部が止まると `slot` を古い順に詰め直し、
  *   止まって一定時間（`TRAY_LINGER_MS`）たった盤は閉じる（閉じる時刻はフレームが届いても延びない）。
  *   `layout` は転がっている間に大きくなりうる（小さくするのは全部が止まってから）
- * - **他人の伏せた振りの札の `value` は、公開（`revealed`）の後も `null`**（設計 §4.4・§12.4）。
- *   3D の舞台もこの契約を守り、`value` が `null` の札に数字を出さない
+ * - **他人の伏せた未公開の振りの札の `value` は `null`**（設計 §4.4）。公開（`revealed`）の後は出目になる。
+ *   3D の舞台は `value` が `null` の札に数字を出さず、全部の値が届いた時だけ字を足す（止まった向きは変えない）
  */
 export interface StageTray {
   /** 振りの id */

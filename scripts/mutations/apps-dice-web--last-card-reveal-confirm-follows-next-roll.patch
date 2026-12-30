@@ -1,0 +1,12 @@
+diff --git a/apps/dice-web/src/components/rail/LastRoll.tsx b/apps/dice-web/src/components/rail/LastRoll.tsx
+index e9f513371..e7403b5d6 100644
+--- a/apps/dice-web/src/components/rail/LastRoll.tsx
++++ b/apps/dice-web/src/components/rail/LastRoll.tsx
+@@ -95,7 +95,6 @@ export function LastRoll({ roll, you, sinceReceivedMs, canReveal, onReveal }: La
+           {revealable && (
+             // 鍵は振りの id: 確かめを開いたまま直前が替わっても、別の振りを公開しない
+             <FocusWatch
+-              key={roll.id}
+               container={cardRef}
+               onLost={() => {
+                 dropped.current = true;

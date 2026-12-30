@@ -1134,4 +1134,11 @@ export const PKG_MUTATIONS = [
     tests: ["tests/use-media-query.test.tsx"],
     note: "#856 のレビュー。前の問い合わせの値のまま残り、前の購読も解かれない。",
   },
+  {
+    label: "元のボタンの読み上げの名前を渡さない",
+    patch: "packages-web-kit--inline-confirm-drops-open-name.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/inline-confirm.test.tsx"],
+    note: "#918。縮めた字だけが読まれ、何を見せるのかが分からない。",
+  },
 ];

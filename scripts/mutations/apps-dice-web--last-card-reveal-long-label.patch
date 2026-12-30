@@ -1,0 +1,12 @@
+diff --git a/apps/dice-web/src/components/rail/LastRoll.tsx b/apps/dice-web/src/components/rail/LastRoll.tsx
+index e9f513371..fb832a76e 100644
+--- a/apps/dice-web/src/components/rail/LastRoll.tsx
++++ b/apps/dice-web/src/components/rail/LastRoll.tsx
+@@ -102,7 +102,6 @@ export function LastRoll({ roll, you, sinceReceivedMs, canReveal, onReveal }: La
+               }}
+             >
+               <RevealControl
+-                short
+                 canOperate={canReveal}
+                 onReveal={() => {
+                   dropped.current = true;

@@ -1,0 +1,13 @@
+diff --git a/apps/dice-web/src/result.css b/apps/dice-web/src/result.css
+index bc175faf3..cdbb31cec 100644
+--- a/apps/dice-web/src/result.css
++++ b/apps/dice-web/src/result.css
+@@ -279,7 +279,7 @@
+     grid-template-areas:
+       'kicker kicker'
+       'who total'
+-      'action action';
++      'who total';
+   }
+ }
+ .dice-rail-meta > .dice-log-button {

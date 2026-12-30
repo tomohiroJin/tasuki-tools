@@ -16,7 +16,7 @@
  */
 import { DEFAULT_ROLL_POWER, MAX_STAGE_DICE } from '@tasuki/dice-core';
 import type { DiceView, RollView } from '@tasuki/dice-core';
-import { elapsedNow, isHiddenOnStage, isSettled } from '../dice-view';
+import { elapsedNow, isHiddenRoll, isSettled } from '../dice-view';
 import { slotCountOf } from '../stage/types';
 import type { StageDie, StageLayout, StageSlot, StageTray } from '../stage/types';
 
@@ -177,7 +177,7 @@ export function planTrays(input: {
 }
 
 /**
- * 置いた振りを舞台の盤にする。札の `value` は `isHiddenOnStage`（他人の伏せた振りは公開の後も `null`）。
+ * 置いた振りを舞台の盤にする。札の `value` は `isHiddenRoll`（他人の伏せた未公開の振りは `null`。公開の後は出目）。
  * `settleAll`（動きを減らす設定）は各盤の経過を `durationMs` にする（区画の決め方には使わない）。
  */
 export function traysFromPlan(plan: TrayPlan, view: DiceView, sinceReceivedMs: number, settleAll: boolean): StageTray[] {
@@ -185,7 +185,7 @@ export function traysFromPlan(plan: TrayPlan, view: DiceView, sinceReceivedMs: n
   return plan.placed.flatMap((placed): StageTray[] => {
     const roll = byId.get(placed.rollId);
     if (roll === undefined) return [];
-    const hidden = isHiddenOnStage(roll, view.you);
+    const hidden = isHiddenRoll(roll, view.you);
     return [
       {
         key: roll.id,

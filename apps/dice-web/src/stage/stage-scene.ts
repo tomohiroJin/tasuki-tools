@@ -146,8 +146,9 @@ export interface TrayDraw {
 export interface TrayScene {
   readonly scene: Scene;
   readonly camera: PerspectiveCamera;
-  /** ダイスを足したか（盤だけの空の状態から、選び終えた後に 1 度だけ足す） */
+  /** ダイスを足したか（盤だけの空の状態から、選び終えた後に足す） */
   readonly hasDice: boolean;
+  /** 1 度だけ足す。例外は、数字なしで足した後に数字つきが来たとき（公開）で、ダイスを組み直す。姿は次の `applyPose` が当てる */
   addDice(build: DieBuild): void;
   /** 記録 1 コマ（ダイスごとに位置 3・向き 4）を当てる */
   applyPose(pose: Float32Array): void;
@@ -255,6 +256,9 @@ export function createTrayScene(assets: SceneAssets, settings: RenderSettings, t
   const meshes: Mesh[] = [];
   const blobs: Mesh[] = [];
   let added = false;
+  let numbered = false;
+  // ダイスの材質は、数字つきに組み直すときに解けるよう、盤とは別の袋に持つ
+  let diceBag = createResourceBag();
 
   const result: TrayScene = {
     scene,
@@ -263,8 +267,17 @@ export function createTrayScene(assets: SceneAssets, settings: RenderSettings, t
       return added;
     },
     addDice(build: DieBuild): void {
-      if (added) return;
+      const hasNumbers = build.labels.kind === 'labels';
+      if (added) {
+        if (numbered || !hasNumbers) return;
+        dice.clear();
+        meshes.length = 0;
+        blobs.length = 0;
+        diceBag.disposeAll();
+        diceBag = createResourceBag();
+      }
       added = true;
+      numbered = hasNumbers;
       build.physical.forEach((die, i) => {
         const color = tokens.dice[build.colors[i] as DiceColor];
         // 数字は `labels` のときだけ貼る。`none`（伏せた札）は色だけで、どの面にも何も貼らない
@@ -274,20 +287,20 @@ export function createTrayScene(assets: SceneAssets, settings: RenderSettings, t
         let mesh: Mesh;
         if (crystal) {
           // 色ガラス（試作の移植）。面の群は [平らな面, 稜と角]。平らな面だけ映り込みを弱める。数字はガラスに貼らず、子の札に描く
-          mesh = new Mesh(geometry, [bag.add(crystalMaterial(color.value, assets.envMap, CRYSTAL.flatShine)), bag.add(crystalMaterial(color.value, assets.envMap, 1))]);
+          mesh = new Mesh(geometry, [diceBag.add(crystalMaterial(color.value, assets.envMap, CRYSTAL.flatShine)), diceBag.add(crystalMaterial(color.value, assets.envMap, 1))]);
           if (map !== null) {
             // 札は平らな面にだけ重ね、稜と角の群は描かない。表の面だけ（裏の面の数字は描かない）。透過の先に写らない（透明な物）ので、最後に重なる
             const plate = new Mesh(geometry, [
-              bag.add(new MeshBasicMaterial({ map, transparent: true, depthWrite: false, toneMapped: false, side: FrontSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })),
-              bag.add(new MeshBasicMaterial({ visible: false })),
+              diceBag.add(new MeshBasicMaterial({ map, transparent: true, depthWrite: false, toneMapped: false, side: FrontSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })),
+              diceBag.add(new MeshBasicMaterial({ visible: false })),
             ]);
             plate.scale.setScalar(CRYSTAL.plateScale);
             mesh.add(plate);
           }
         } else {
           // 数字の格子はダイスの色を地に持つので、貼る面の材質の色は白にする
-          const flat = bag.add(diceMaterial(settings, map === null ? color.value : 0xffffff, map, assets.envMap, RENDER.flatEnvIntensity));
-          const edge = bag.add(diceMaterial(settings, color.value, null, assets.envMap, RENDER.edgeEnvIntensity));
+          const flat = diceBag.add(diceMaterial(settings, map === null ? color.value : 0xffffff, map, assets.envMap, RENDER.flatEnvIntensity));
+          const edge = diceBag.add(diceMaterial(settings, color.value, null, assets.envMap, RENDER.edgeEnvIntensity));
           mesh = new Mesh(geometry, [flat, edge]);
         }
         mesh.castShadow = settings.shadows;
@@ -296,7 +309,7 @@ export function createTrayScene(assets: SceneAssets, settings: RenderSettings, t
         if (settings.blobShadow) {
           const blob = new Mesh(
             assets.blobGeometry,
-            bag.add(new MeshBasicMaterial({ color: tokens.outline.value, transparent: true, opacity: MATERIAL.blob.opacity, depthWrite: false })),
+            diceBag.add(new MeshBasicMaterial({ color: tokens.outline.value, transparent: true, opacity: MATERIAL.blob.opacity, depthWrite: false })),
           );
           blob.rotation.x = -Math.PI / 2;
           dice.add(blob);
@@ -322,6 +335,7 @@ export function createTrayScene(assets: SceneAssets, settings: RenderSettings, t
       camera.updateProjectionMatrix();
     },
     dispose(): void {
+      diceBag.disposeAll();
       bag.disposeAll();
     },
   };

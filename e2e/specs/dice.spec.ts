@@ -12,7 +12,7 @@
  */
 import { expect, test } from '../fixtures/test';
 import { parseFrames, watchWebSocketFrames } from '../support/ws-frames';
-import { createRoomAndOpenDice, joinRoomAndOpenDice, logEntries, logRegion, readEntry, roll, rollButton, openLog } from '../support/dice';
+import { createRoomAndOpenDice, joinRoomAndOpenDice, logEntries, logRegion, readEntry, roll, rollButton, openLog, secretCheckbox } from '../support/dice';
 import { SETTLE_TIMEOUT_MS } from '../support/dice-result';
 
 const NAME_A = 'e2e-dice-a';
@@ -86,6 +86,7 @@ test.describe('@core ダイスは全員の画面に同じ出目を出し、伏�
     expect(reading.values).toHaveLength(2);
     expect(reading.total, '合計 = 出目の和 + 修正値').toBe(reading.values.reduce((sum, value) => sum + value, 0) + 1);
     await expect(entryA).toContainText('伏せ中');
+    await expect(secretCheckbox(page), '受け付けられたら「伏せて振る」は外れる').not.toBeChecked();
 
     // Then: もう片方には「伏せて振った」と式だけ（行が出るのを待ってから、無いものを確かめる）
     await openLog(b);

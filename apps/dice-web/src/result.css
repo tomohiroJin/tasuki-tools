@@ -143,6 +143,7 @@
 /* ── 直前の札（盤のそば。真鍮の枠）──────────────────────────── */
 /* 「直前」の印・名前と式・大きな合計。ログを閉じていても直前の結果が分かる。空のときも同じ形・同じ高さの札（振る前後で下が動かない） */
 .dice-last {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas:
@@ -159,6 +160,11 @@
 }
 .dice-last-kicker {
   grid-area: kicker;
+  /* 「伏せ中」の印が付いても 1 行（札の高さが変わらない） */
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--font-size-xs);
   color: var(--gold-bright);
   letter-spacing: 0.08em;
@@ -194,6 +200,49 @@
   vertical-align: top;
   block-size: 1lh;
 }
+/* 自分の伏せた振り: 印は見出しの行の字の中に置く（行の高さを増やさない） */
+.dice-last-mark {
+  margin-inline-start: var(--space-2);
+  padding-inline: var(--space-2);
+  border: 1px solid var(--gold-edge);
+  border-radius: var(--radius-full);
+  letter-spacing: normal;
+}
+/* 公開の操作は右の列に 1 行で置く。札の高さは中身（見出し・名前・式）が決め、操作の有無で変わらない。余白を詰めて名前と式の幅を残す */
+.dice-last[data-reveal='true'] {
+  column-gap: var(--space-2);
+  padding-inline: var(--space-2);
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    'kicker kicker action'
+    'who total action';
+}
+.dice-last > .dice-reveal {
+  grid-area: action;
+  justify-self: end;
+  min-inline-size: var(--tap-target);
+  min-block-size: var(--tap-target);
+  padding-inline: var(--space-2);
+  white-space: nowrap;
+}
+/* 確かめは流れに入れず重ねる（札の高さも、下の操作の位置も動かない）。文 1 行と操作 1 段が札の高さに収まる余白にする */
+.dice-last > .dice-reveal-confirm {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  z-index: 2;
+  box-sizing: border-box;
+  min-block-size: 100%;
+  align-content: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--gold-edge);
+  border-radius: var(--radius-md);
+  background: var(--felt-950);
+}
+.dice-last > .dice-reveal-confirm > .dice-hint {
+  line-height: var(--line-tight);
+}
 .dice-last-total {
   grid-area: total;
   font-family: var(--font-display);
@@ -204,6 +253,9 @@
 }
 /* 積む幅: 直前の札と「ログ N」を 1 行に（狭くて入らないときは折り返す） */
 .dice-rail-meta {
+  /* 中の札の置き方を、行の幅（根の字の大きさで数える）で変える */
+  container-type: inline-size;
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -211,8 +263,24 @@
 }
 /* 札は 10rem を下限に伸びる（320 でも「ログ N」の字数の違いで折り返しが変わらない余裕を持たせる）。文字が大きく、札と「ログ N」が 1 行に入らないときは、ボタンが次の行へ回る（札を潰して名前と合計が重ならない） */
 .dice-rail-meta > .dice-last {
+  /* 確かめの置き場は行（下の `.dice-rail-meta`）。札の幅では文と操作が 2 段ずつに折れて、下の見出しにかぶる */
+  position: static;
   flex: 1 1 10rem;
   min-inline-size: 0;
+}
+/* 確かめの下に隠れる「ログ N」は、見えないまま Tab で届かないようにする（幅は残す） */
+.dice-rail-meta:has(.dice-reveal-confirm) > .dice-log-button {
+  visibility: hidden;
+}
+/* 文字を大きくした狭い画面では、操作を下の段へ送る（右の列に置くと、名前と式の幅が無くなる。札は高くなる） */
+@container (width < 14rem) {
+  .dice-last[data-reveal='true'] {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'kicker kicker'
+      'who total'
+      'action action';
+  }
 }
 .dice-rail-meta > .dice-log-button {
   flex: none;

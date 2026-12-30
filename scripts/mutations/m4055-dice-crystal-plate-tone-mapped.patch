@@ -1,11 +1,13 @@
 diff --git a/apps/dice-web/src/stage/stage-scene.ts b/apps/dice-web/src/stage/stage-scene.ts
+index 72c9c7a87..58f5908e8 100644
 --- a/apps/dice-web/src/stage/stage-scene.ts
 +++ b/apps/dice-web/src/stage/stage-scene.ts
-@@ -268,6 +268,6 @@ export function createTrayScene(assets: SceneAssets, settings: RenderSettings, t
+@@ -291,7 +291,7 @@ export function createTrayScene(assets: SceneAssets, settings: RenderSettings, t
+           if (map !== null) {
              // 札は平らな面にだけ重ね、稜と角の群は描かない。表の面だけ（裏の面の数字は描かない）。透過の先に写らない（透明な物）ので、最後に重なる
              const plate = new Mesh(geometry, [
--              bag.add(new MeshBasicMaterial({ map, transparent: true, depthWrite: false, toneMapped: false, side: FrontSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })),
-+              bag.add(new MeshBasicMaterial({ map, transparent: true, depthWrite: false, toneMapped: true, side: FrontSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })),
-               bag.add(new MeshBasicMaterial({ visible: false })),
+-              diceBag.add(new MeshBasicMaterial({ map, transparent: true, depthWrite: false, toneMapped: false, side: FrontSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })),
++              diceBag.add(new MeshBasicMaterial({ map, transparent: true, depthWrite: false, toneMapped: true, side: FrontSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })),
+               diceBag.add(new MeshBasicMaterial({ visible: false })),
              ]);
              plate.scale.setScalar(CRYSTAL.plateScale);
