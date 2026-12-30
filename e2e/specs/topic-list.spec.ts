@@ -236,7 +236,7 @@ test.describe('お題の一覧', () => {
     });
   }
 
-  // ブラウザのスクロールアンカーが上の行を追うと、触っている行が動く場面（画面の送りか index.css の指定のどちらかが効けばよい）
+  // ブラウザのスクロールアンカーが上の行を追うと、触っている行が動く場面（use-keep-in-place がその描画だけアンカーを切る）
   test('Given 下の行を開いている / When 画面の上端の行がほかの人の操作で下がる / Then 開いた行の画面の位置は変わらない', async ({ page, openPeer }) => {
     await page.setViewportSize({ width: 390, height: 600 });
     const titles = Array.from({ length: 12 }, (_, i) => `${i + 1} 番の話題`);
