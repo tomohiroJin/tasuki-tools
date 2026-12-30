@@ -91,7 +91,7 @@ export function PrivacyPage() {
           <ul className="site-list">
             <li>ルームのコードと名前、合言葉（付けたとき）</li>
             <li>参加者の名前と、どの道具を開いているか</li>
-            <li>道具の中身（お題・見積もりの題・ステップの名前・作業の名前・ダイスの出目の記録など）</li>
+            <li>道具の中身（お題・見積もりの題・ステップの名前・作業の名前・ダイスの出目の記録と、振ったパターンの名前など）</li>
             <li>「持ち帰りに入れる」で入れた、道具の結果（玄関の「持ち帰り」に並ぶもの）</li>
           </ul>
           <p>これらは同じルームの人の画面に出します。ログには残しません。</p>
@@ -133,7 +133,7 @@ export function PrivacyPage() {
         <h2 id="site-privacy-device" tabIndex={-1}>
           端末に残るもの
         </h2>
-        <p>下に並べたのは、この端末の localStorage と IndexedDB に置くもの全部です。どれもサーバーへは送りません。</p>
+        <p>下に並べたのは、この端末の localStorage と IndexedDB に置くもの全部です。保存そのものはサーバーへ送りません。</p>
         <table className="site-table" role="table">
           <caption className="ui-visually-hidden">端末に残るもの（使う画面ごと）</caption>
           <thead role="rowgroup">
