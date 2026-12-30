@@ -9,12 +9,11 @@
 #       git apply scripts/mutations/apps-dice-web--dice-pattern-order-not-applied-to-panel.patch
 # 復元: git apply -R scripts/mutations/apps-dice-web--dice-pattern-order-not-applied-to-panel.patch
 diff --git a/apps/dice-web/src/components/rail/PatternPanel.tsx b/apps/dice-web/src/components/rail/PatternPanel.tsx
-index d40e160b1..fcdd9aa96 100644
 --- a/apps/dice-web/src/components/rail/PatternPanel.tsx
 +++ b/apps/dice-web/src/components/rail/PatternPanel.tsx
-@@ -89,7 +89,7 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
-   /** 消した後にフォーカスを移す先の添字（消した行の、見せる順での位置。無ければ見出し） */
-   const focusAfterDelete = useRef<{ index: number } | null>(null);
+@@ -108,7 +108,7 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
+   /** 直し終えた後にフォーカスを移す札の ID */
+   const focusAfterUpdate = useRef<string | null>(null);
  
 -  const shownItems = orderForDisplay(saved.items);
 +  const shownItems = saved.items;

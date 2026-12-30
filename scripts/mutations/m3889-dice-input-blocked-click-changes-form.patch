@@ -8,27 +8,38 @@
 # 適用: リポジトリルートから
 #       git apply scripts/mutations/m3889-*.patch
 # 復元: git apply -R scripts/mutations/m3889-*.patch
+diff --git a/apps/dice-web/src/components/input/DicePreview.tsx b/apps/dice-web/src/components/input/DicePreview.tsx
+--- a/apps/dice-web/src/components/input/DicePreview.tsx
++++ b/apps/dice-web/src/components/input/DicePreview.tsx
+@@ -102,7 +102,6 @@ export function DicePreview({ draft, onColor, onVariant }: DicePreviewProps) {
+                   aria-disabled={block !== null ? 'true' : undefined}
+                   onClick={() => {
+                     // 押せないときも `disabled` にしない（押した瞬間にフォーカスが落ちて、理由が読まれない）。何もしない
+-                    if (block !== null) return;
+                     pendingFocus.current = index + 1;
+                     onVariant(index);
+                   }}
 diff --git a/apps/dice-web/src/components/input/FaceButtons.tsx b/apps/dice-web/src/components/input/FaceButtons.tsx
 --- a/apps/dice-web/src/components/input/FaceButtons.tsx
 +++ b/apps/dice-web/src/components/input/FaceButtons.tsx
-@@ -40,7 +40,7 @@ export function FaceButtons({ draft, onAdd, onRemove }: FaceButtonsProps) {
-                 aria-label={removeLabel(sides)}
-                 aria-disabled={count === 0 ? 'true' : undefined}
-                 onClick={() => {
--                  if (count > 0) onRemove(sides);
-+                  onRemove(sides);
-                 }}
-               >
-                 {REMOVE_TEXT}
-@@ -52,7 +52,7 @@ export function FaceButtons({ draft, onAdd, onRemove }: FaceButtonsProps) {
-                 aria-describedby={block === null ? undefined : reasonId}
-                 aria-disabled={block !== null ? 'true' : undefined}
-                 onClick={() => {
--                  if (block === null) onAdd(sides);
-+                  onAdd(sides);
-                 }}
-               >
-                 {ADD_TEXT}
+@@ -43,7 +43,7 @@ export function FaceButtons({ draft, onAdd, onRemove }: FaceButtonsProps) {
+                   aria-label={removeLabel(sides)}
+                   aria-disabled={count === 0 ? 'true' : undefined}
+                   onClick={() => {
+-                    if (count > 0) onRemove(sides);
++                    onRemove(sides);
+                   }}
+                 >
+                   {REMOVE_TEXT}
+@@ -55,7 +55,7 @@ export function FaceButtons({ draft, onAdd, onRemove }: FaceButtonsProps) {
+                   aria-describedby={block === null ? undefined : reasonId}
+                   aria-disabled={block !== null ? 'true' : undefined}
+                   onClick={() => {
+-                    if (block === null) onAdd(sides);
++                    onAdd(sides);
+                   }}
+                 >
+                   {ADD_TEXT}
 diff --git a/apps/dice-web/src/components/input/ModifierControl.tsx b/apps/dice-web/src/components/input/ModifierControl.tsx
 --- a/apps/dice-web/src/components/input/ModifierControl.tsx
 +++ b/apps/dice-web/src/components/input/ModifierControl.tsx
@@ -50,16 +61,3 @@ diff --git a/apps/dice-web/src/components/input/ModifierControl.tsx b/apps/dice-
            }}
          >
            {MODIFIER_UP_TEXT}
-diff --git a/apps/dice-web/src/components/input/DicePreview.tsx b/apps/dice-web/src/components/input/DicePreview.tsx
---- a/apps/dice-web/src/components/input/DicePreview.tsx
-+++ b/apps/dice-web/src/components/input/DicePreview.tsx
-@@ -97,8 +97,7 @@ export function DicePreview({ draft, onColor, onVariant }: DicePreviewProps) {
-                   aria-disabled={block !== null ? 'true' : undefined}
-                   onClick={() => {
-                     // 押せないときも `disabled` にしない（押した瞬間にフォーカスが落ちて、理由が読まれない）。何もしない
--                    if (block !== null) return;
--                    pendingFocus.current = index + 1;
-+                                        pendingFocus.current = index + 1;
-                     onVariant(index);
-                   }}
-                 >

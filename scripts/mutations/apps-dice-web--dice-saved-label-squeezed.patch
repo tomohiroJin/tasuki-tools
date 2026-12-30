@@ -1,0 +1,22 @@
+# 変異: apps-dice-web--dice-saved-label-squeezed
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/pattern-panel.test.tsx
+#
+# #917 保存した札の名前と式に、中身の幅を先に取らない
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-saved-label-squeezed.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-saved-label-squeezed.patch
+diff --git a/apps/dice-web/src/input.css b/apps/dice-web/src/input.css
+--- a/apps/dice-web/src/input.css
++++ b/apps/dice-web/src/input.css
+@@ -656,7 +656,7 @@
+ /* 名前と式は中身の幅を先に取る（ボタンに押されて 1 字ずつ折れない） */
+ .dice-saved-label {
+   display: flex;
+-  flex: 1 1 auto;
++  flex: 1 1 0;
+   flex-wrap: wrap;
+   align-items: baseline;
+   gap: var(--space-2);

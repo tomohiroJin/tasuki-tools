@@ -1,0 +1,21 @@
+# 変異: apps-dice-web--dice-saved-row-not-wrapping
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/pattern-panel.test.tsx
+#
+# #917 保存した札の行を折り返さない
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-saved-row-not-wrapping.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-saved-row-not-wrapping.patch
+diff --git a/apps/dice-web/src/input.css b/apps/dice-web/src/input.css
+--- a/apps/dice-web/src/input.css
++++ b/apps/dice-web/src/input.css
+@@ -642,7 +642,6 @@
+ }
+ .dice-saved-row {
+   display: flex;
+-  flex-wrap: wrap;
+   align-items: center;
+   gap: var(--space-2);
+   padding: var(--space-2) var(--space-3);

@@ -1,0 +1,22 @@
+# 変異: apps-dice-web--dice-panel-save-accepts-second-click
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/pattern-panel.test.tsx
+#
+# #917 続けての 2 回目の押下でも保存する
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-panel-save-accepts-second-click.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-panel-save-accepts-second-click.patch
+diff --git a/apps/dice-web/src/components/rail/PatternPanel.tsx b/apps/dice-web/src/components/rail/PatternPanel.tsx
+--- a/apps/dice-web/src/components/rail/PatternPanel.tsx
++++ b/apps/dice-web/src/components/rail/PatternPanel.tsx
+@@ -332,7 +332,7 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
+                   aria-disabled={specOk ? undefined : 'true'}
+                   // 「この式で直す」を続けて押すと、2 回目は同じ場所に来るこのボタンに当たる。続けての 2 回目以降と、キーの繰り返しは受けない
+                   onClick={(event) => {
+-                    if (event.detail <= 1) save();
++                    save();
+                   }}
+                   onKeyDown={(event) => {
+                     if (event.repeat) event.preventDefault();

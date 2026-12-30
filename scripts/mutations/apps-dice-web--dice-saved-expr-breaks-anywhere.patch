@@ -1,0 +1,21 @@
+# 変異: apps-dice-web--dice-saved-expr-breaks-anywhere
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/pattern-panel.test.tsx
+#
+# #917 保存した札の式を、どこででも折る
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-saved-expr-breaks-anywhere.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-saved-expr-breaks-anywhere.patch
+diff --git a/apps/dice-web/src/input.css b/apps/dice-web/src/input.css
+--- a/apps/dice-web/src/input.css
++++ b/apps/dice-web/src/input.css
+@@ -665,7 +665,6 @@
+ .dice-saved-label code {
+   font-family: var(--font-mono);
+   /* 本文の `overflow-wrap: anywhere` を受けない（式は項の切れ目の `<wbr>` でだけ折る） */
+-  overflow-wrap: normal;
+ }
+ .dice-saved-actions {
+   display: flex;

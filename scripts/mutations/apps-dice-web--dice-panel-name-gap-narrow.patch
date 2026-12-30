@@ -1,0 +1,22 @@
+# 変異: apps-dice-web--dice-panel-name-gap-narrow
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/pattern-panel.test.tsx
+#
+# #917 名前の見出しの行と欄の間を詰める
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-panel-name-gap-narrow.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-panel-name-gap-narrow.patch
+diff --git a/apps/dice-web/src/input.css b/apps/dice-web/src/input.css
+--- a/apps/dice-web/src/input.css
++++ b/apps/dice-web/src/input.css
+@@ -578,7 +578,7 @@
+ }
+ .dice-saved-name {
+   display: grid;
+-  gap: var(--space-2);
++  gap: var(--space-1);
+ }
+ /* 名前の見出しの行: 見出し（直している間は直している印）と、右端に知らせ */
+ .dice-panel-name-head {

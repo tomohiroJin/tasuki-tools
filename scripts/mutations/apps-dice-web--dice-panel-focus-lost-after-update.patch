@@ -1,0 +1,22 @@
+# 変異: apps-dice-web--dice-panel-focus-lost-after-update
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/pattern-panel.test.tsx
+#
+# #917 直し終えた後のフォーカスを移さない
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-panel-focus-lost-after-update.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-panel-focus-lost-after-update.patch
+diff --git a/apps/dice-web/src/components/rail/PatternPanel.tsx b/apps/dice-web/src/components/rail/PatternPanel.tsx
+--- a/apps/dice-web/src/components/rail/PatternPanel.tsx
++++ b/apps/dice-web/src/components/rail/PatternPanel.tsx
+@@ -149,7 +149,7 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
+     // 直し終えると「この式で直す」は無くなるので、直した札の「直す」へ移す（送りは知らせの側に任せる）
+     const updated = focusAfterUpdate.current;
+     focusAfterUpdate.current = null;
+-    if (updated !== null) editButtons.current.get(updated)?.focus({ preventScroll: true });
++    if (updated !== null) editButtons.current.get(updated);
+     showInBody(bodyRef.current, reveal.target === 'name' ? nameRef.current : statusRef.current);
+   }, [reveal]);
+ 

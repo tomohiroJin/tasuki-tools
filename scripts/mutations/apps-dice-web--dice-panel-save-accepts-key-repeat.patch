@@ -1,0 +1,22 @@
+# 変異: apps-dice-web--dice-panel-save-accepts-key-repeat
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/pattern-panel.test.tsx
+#
+# #917 キーの繰り返しでも保存する
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-panel-save-accepts-key-repeat.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-panel-save-accepts-key-repeat.patch
+diff --git a/apps/dice-web/src/components/rail/PatternPanel.tsx b/apps/dice-web/src/components/rail/PatternPanel.tsx
+--- a/apps/dice-web/src/components/rail/PatternPanel.tsx
++++ b/apps/dice-web/src/components/rail/PatternPanel.tsx
+@@ -335,7 +335,7 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
+                     if (event.detail <= 1) save();
+                   }}
+                   onKeyDown={(event) => {
+-                    if (event.repeat) event.preventDefault();
++                    
+                   }}
+                 >
+                   {PANEL_SAVE}

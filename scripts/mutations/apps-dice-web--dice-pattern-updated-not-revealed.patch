@@ -9,14 +9,13 @@
 #       git apply scripts/mutations/apps-dice-web--dice-pattern-updated-not-revealed.patch
 # 復元: git apply -R scripts/mutations/apps-dice-web--dice-pattern-updated-not-revealed.patch
 diff --git a/apps/dice-web/src/components/rail/PatternPanel.tsx b/apps/dice-web/src/components/rail/PatternPanel.tsx
-index d40e160b1..6c057f52f 100644
 --- a/apps/dice-web/src/components/rail/PatternPanel.tsx
 +++ b/apps/dice-web/src/components/rail/PatternPanel.tsx
-@@ -142,7 +142,6 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
+@@ -175,7 +175,6 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
      const outcome = saved.update(editingId, name, spec);
      report(outcome);
      if (outcome === 'updated' || outcome === 'write-failed') {
 -      onStored(editingId);
+       focusAfterUpdate.current = editingId;
        setName('');
        setEditingId(null);
-     }

@@ -1,0 +1,21 @@
+# 変異: apps-dice-web--dice-face-row-not-wrapping
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/pattern-panel.test.tsx
+#
+# #917 面の行を折り返さない
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-face-row-not-wrapping.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-face-row-not-wrapping.patch
+diff --git a/apps/dice-web/src/input.css b/apps/dice-web/src/input.css
+--- a/apps/dice-web/src/input.css
++++ b/apps/dice-web/src/input.css
+@@ -695,7 +695,6 @@
+    2 つのボタンの間は 10px 以上（`packages/ui` のボタンの約束。小さいボタンの押せる範囲の広げが隣に重ならない） */
+ .dice-face-row {
+   display: flex;
+-  flex-wrap: wrap;
+   align-items: center;
+   gap: var(--space-2) var(--space-3);
+   margin: 0;

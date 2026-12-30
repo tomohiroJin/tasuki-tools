@@ -1,0 +1,21 @@
+# 変異: apps-dice-web--dice-panel-removed-elsewhere-scrolls
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/pattern-panel.test.tsx
+#
+# #917 ほかのタブが直し中の札を消した時も、本文を送る
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-panel-removed-elsewhere-scrolls.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-panel-removed-elsewhere-scrolls.patch
+diff --git a/apps/dice-web/src/components/rail/PatternPanel.tsx b/apps/dice-web/src/components/rail/PatternPanel.tsx
+--- a/apps/dice-web/src/components/rail/PatternPanel.tsx
++++ b/apps/dice-web/src/components/rail/PatternPanel.tsx
+@@ -139,6 +139,7 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
+     setEditingId(null);
+     setName('');
+     setStatus(PATTERN_REMOVED_ELSEWHERE);
++    setReveal({ target: 'status' });
+   }, [editingId, editing]);
+   const spec = roll.draft.spec;
+   const specOk = validateSpec(spec).isOk();
