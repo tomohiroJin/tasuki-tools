@@ -1,8 +1,8 @@
 --- a/apps/dice-web/src/components/rail/LastRoll.tsx
 +++ b/apps/dice-web/src/components/rail/LastRoll.tsx
-@@ -34,7 +34,7 @@
-           <span className="dice-last-who">
-             <strong>{roll.by.name}</strong> <span className="dice-last-expr">{roll.expr}</span>
+@@ -94,7 +94,7 @@ export function LastRoll({ roll, you, sinceReceivedMs, canReveal, onReveal }: La
+               {roll.expr}
+             </span>
            </span>
 -          {isHiddenRoll(roll, you) ? (
 +          {false ? (
