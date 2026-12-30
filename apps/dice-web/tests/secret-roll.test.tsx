@@ -223,48 +223,6 @@ describe('「伏せて振る」を外す時期', () => {
     expect(secretBox()).toBeChecked();
   });
 
-  it('Given 伏せて振った / When 自分の伏せた振りが届く / Then 外れる', () => {
-    // Given
-    renderRoom([]);
-    rollSecret();
-
-    // When
-    deliver(diceFrame([own({ elapsedMs: 0 })]));
-
-    // Then
-    expect(secretBox()).not.toBeChecked();
-  });
-
-  it('Given 伏せて振った / When 拒まれる / Then 付いたままで、後から届いた同じ式の伏せた振りでも外れない', () => {
-    // Given
-    renderRoom([]);
-    rollSecret();
-
-    // When
-    deliver({ type: 'error', code: 'RATE_LIMITED', message: 'しばらく待ってから操作してください' });
-    expect(secretBox()).toBeChecked();
-    deliver(diceFrame([own()]));
-
-    // Then
-    expect(secretBox()).toBeChecked();
-  });
-
-  it('Given 伏せて振った / When 返事の前に切れて、入り直すと古い伏せた振りが届く / Then 付いたまま', () => {
-    // Given
-    renderRoom([own({ id: 'old' })]);
-    rollSecret();
-
-    // When
-    act(() => {
-      latestSocket().drop();
-    });
-    deliver(JOINED);
-    deliver(diceFrame([own({ id: 'old' }), own({ id: 'new' })]));
-
-    // Then
-    expect(secretBox()).toBeChecked();
-  });
-
   it('Given 送る前からある自分の伏せた振り / When 同じ内容のログがもう一度届く / Then 付いたまま', () => {
     // Given
     renderRoom([own({ id: 'old' })]);
@@ -290,67 +248,6 @@ describe('「伏せて振る」を外す時期', () => {
 
     // When
     deliver(diceFrame([own(over)]));
-
-    // Then
-    expect(secretBox()).toBeChecked();
-  });
-
-  it.each([
-    ['転がり中', stillRolling],
-    ['振りすぎ', tooFast],
-  ])('Given 別のタブの同じ内容の伏せた振りが先に届いた / When 自分の分が%sで拒まれる / Then 付け直す', (_, failure) => {
-    // Given
-    renderRoom([]);
-    rollSecret();
-    deliver(diceFrame([own({ elapsedMs: 0 })]));
-
-    // When
-    deliver(failure);
-
-    // Then
-    expect(secretBox()).toBeChecked();
-  });
-
-  it('Given 伏せて振った後に、ほかの人の振りが先に届いた / When 自分の伏せた振りが届く / Then 外れる', () => {
-    // Given
-    renderRoom([]);
-    rollSecret();
-    deliver(diceFrame([hiddenRoll({ elapsedMs: 0 })]));
-    expect(secretBox()).toBeChecked();
-
-    // When
-    deliver(diceFrame([hiddenRoll({ elapsedMs: 0 }), own({ elapsedMs: 0 })]));
-
-    // Then
-    expect(secretBox()).not.toBeChecked();
-  });
-
-  it('Given ほかの人の振りが先に届いた / When 自分の分が拒まれ、後から同じ内容の伏せた振りが届く / Then 付いたまま', () => {
-    // Given
-    renderRoom([]);
-    rollSecret();
-    deliver(diceFrame([hiddenRoll({ elapsedMs: 0 })]));
-
-    // When
-    deliver(tooFast);
-    deliver(diceFrame([hiddenRoll({ elapsedMs: 0 }), own()]));
-
-    // Then
-    expect(secretBox()).toBeChecked();
-  });
-
-  it('Given ほかの人の振りが先に届いた / When 切れて入り直すと自分の伏せた振りがある / Then 付いたまま', () => {
-    // Given
-    renderRoom([]);
-    rollSecret();
-    deliver(diceFrame([hiddenRoll({ elapsedMs: 0 })]));
-
-    // When
-    act(() => {
-      latestSocket().drop();
-    });
-    deliver(JOINED);
-    deliver(diceFrame([hiddenRoll({ elapsedMs: 0 }), own()]));
 
     // Then
     expect(secretBox()).toBeChecked();
@@ -412,5 +309,64 @@ describe('「伏せて振る」を外す時期', () => {
 
     // Then
     expect(secretBox()).toBeChecked();
+  });
+});
+
+type Step = 'ほかの人' | '自分' | '振る' | '手' | '止まる' | '転がり中の失敗' | '振りすぎ' | '公開の失敗' | '切れて入り直す';
+
+/** 順に起こす。届くフレームは、それまでに届いた振りを持ち続ける */
+function play(steps: readonly Step[]): void {
+  let rolls: RollView[] = [];
+  const frame = (roll: RollView): void => {
+    rolls = [...rolls, roll];
+    deliver(diceFrame(rolls));
+  };
+  const run: Record<Step, () => void> = {
+    ほかの人: () => frame(hiddenRoll({ id: 'other', elapsedMs: 0 })),
+    自分: () => frame(own({ elapsedMs: 0 })),
+    振る: () => void fireEvent.click(screen.getByRole('button', { name: ROLL_BUTTON })),
+    手: () => void fireEvent.click(secretBox()),
+    止まる: () => act(() => void vi.advanceTimersByTime(10_000)),
+    転がり中の失敗: () => deliver(stillRolling),
+    振りすぎ: () => deliver(tooFast),
+    公開の失敗: () => deliver({ type: 'error', code: 'ROLL_NOT_FOUND', message: 'その振りは見つかりません' }),
+    切れて入り直す: () => {
+      act(() => {
+        latestSocket().drop();
+      });
+      deliver(JOINED);
+      deliver(diceFrame(rolls));
+    },
+  };
+  for (const step of steps) run[step]();
+}
+
+describe('「伏せて振る」の付け外し（起こる順）', () => {
+  it.each<[string, readonly Step[], boolean]>([
+    ['受け付けられる', ['自分'], false],
+    ['ほかの人の振りが先に届いてから、受け付けられる', ['ほかの人', '自分'], false],
+    ['続けて 2 回振り、1 回目が通って 2 回目が拒まれる', ['ほかの人', '振る', '自分', '転がり中の失敗'], true],
+    ['続けて 2 回振り、1 回目が拒まれて 2 回目が通る', ['ほかの人', '振る', '振りすぎ', '自分'], true],
+    ['返事の前に手で外して付け直してから、受け付けられる', ['手', '手', '自分'], true],
+    ['返事の前に手で外し、受け付けの後に公開が失敗する', ['手', '自分', '公開の失敗'], false],
+    ['外れた後に手で付けて外してから、失敗が届く', ['自分', '手', '手', '振りすぎ'], false],
+    ['別のタブの振りで外れた後、自分の分が転がり中で拒まれる', ['自分', '転がり中の失敗'], true],
+    ['別のタブの振りで外れた後、自分の分が振りすぎで拒まれる', ['自分', '振りすぎ'], true],
+    ['別のタブの振りで外れた後、自分の分が届かないまま切れる', ['自分', '切れて入り直す'], true],
+    ['受け付けられて止まった後に、公開が失敗する', ['自分', '止まる', '公開の失敗'], false],
+    ['受け付けられて止まった後に、切れる', ['自分', '止まる', '切れて入り直す'], false],
+    ['返事の前に切れ、入り直した後に届く', ['切れて入り直す', '自分'], true],
+    ['ほかの人の振りが届いた後に切れ、後から届く', ['ほかの人', '切れて入り直す', '自分'], true],
+    ['拒まれた後に、同じ中身の伏せた振りが届く', ['振りすぎ', '自分'], true],
+  ])('Given 伏せて振った / When %s （%s）/ Then 期待どおりに付く・外れる', (_, steps, checked) => {
+    // Given
+    renderRoom([]);
+    rollSecret();
+
+    // When
+    play(steps);
+
+    // Then
+    expect(secretBox().checked).toBe(checked);
   });
 });

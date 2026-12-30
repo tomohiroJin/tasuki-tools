@@ -4,7 +4,9 @@
  *
  * 返事に送った操作の印は無いので、送る前に無かった自分の伏せた振りで、中身（面・修正値・強さ）が送ったものと同じ行を受け付けとみなす。
  * - 見張りを捨てるのは、失敗が届いた時と切れた時だけ。ほかの人の振りで送信中が下りても見張り続け、次に送れば新しい中身に置き換わる
- * - 同じ人の別のタブが同じ中身を先に振ると取り違えるので、外した後に失敗が届いたら、種類を問わず付け直す
+ * - 同じ人の別のタブが同じ中身を先に振ると取り違えるので、外した元の振りが転がっている間に失敗が届くか切れたら、種類を問わず付け直す
+ *   （止まった後の失敗は、公開の失敗などの関係の無いもの）
+ * - 手で付け外ししたら、見張りも付け直しもやめる（手の操作がいつも勝つ）
  *
  * 失敗は「失敗の文がある」で知る（送る時に前の文は下りる（`useToolRoomSync` の `send`）ので、残っていた文とは取り違えない）。
  */
@@ -65,10 +67,19 @@ export function useRollDraftWithSecretRelease({ rolls, you, error, onRoll, ...op
     } else if (!options.canOperate || failed) {
       setSent(null);
     }
-  } else if (released && failed) {
+  } else if (released && (failed || !options.canOperate)) {
     setReleased(false);
     draft.setSecret(true);
+  } else if (released && !options.rolling) {
+    setReleased(false);
   }
 
-  return draft;
+  return {
+    ...draft,
+    setSecret: (secret) => {
+      setSent(null);
+      setReleased(false);
+      draft.setSecret(secret);
+    },
+  };
 }

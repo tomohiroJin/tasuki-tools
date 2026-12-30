@@ -1,10 +1,10 @@
 diff --git a/apps/dice-web/src/result.css b/apps/dice-web/src/result.css
-index cf1d3adbe..de3d4c43d 100644
+index 47cc48a8a..74b8fb8c9 100644
 --- a/apps/dice-web/src/result.css
 +++ b/apps/dice-web/src/result.css
 @@ -227,7 +227,7 @@
  }
- /* 確かめは流れに入れず重ねる（札の高さも、下の操作の位置も動かない）。文 1 行と操作 1 段が札の高さに収まる余白にする */
+ /* 確かめは流れに入れず重ねる（札の高さも、下の操作の位置も動かない。積む幅の文字 200% は除く: 札が操作の段の分だけ高くなる）。文 1 行と操作 1 段が札の高さに収まる余白にする */
  .dice-last > .dice-reveal-confirm {
 -  position: absolute;
 +  position: static;

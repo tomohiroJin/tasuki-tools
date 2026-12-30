@@ -728,6 +728,15 @@ test.describe('ダイスの伏せ中の直前の札は、文字 200% でも字�
       await expectTouchTargets(page, `直前の札・文字 200%（${width}）`, 1, '.dice-last');
       await reveal.click();
       await expectTouchTargets(page, `直前の札の確かめ・文字 200%（${width}）`, 2, '.dice-last');
+      // 確かめは、下に続く操作（積む幅は札の行の次、広い幅は札の次）に重ならない
+      const under = await card.evaluate((element) => {
+        const holder = element.closest('.dice-rail-meta') ?? element;
+        const confirm = element.querySelector('.dice-reveal-confirm');
+        const next = holder.nextElementSibling;
+        if (confirm === null || next === null) return Number.NaN;
+        return confirm.getBoundingClientRect().bottom - next.getBoundingClientRect().top;
+      });
+      expect(under, `${width}: 確かめが下の操作にかぶる px`).toBeLessThanOrEqual(0.5);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${width}: 横に溢れない`).toBeLessThanOrEqual(0);
       await card.getByRole('button', { name: 'やめる', exact: true }).click();
     }
