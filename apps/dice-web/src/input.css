@@ -528,6 +528,7 @@
 }
 .dice-panel-build {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
 }
 .dice-panel-quality:empty {
@@ -577,7 +578,7 @@
 }
 .dice-saved-name {
   display: grid;
-  gap: var(--space-1);
+  gap: var(--space-2);
 }
 /* 名前の見出しの行: 見出し（直している間は直している印）と、右端に知らせ */
 .dice-panel-name-head {
@@ -585,7 +586,7 @@
   flex-wrap: wrap;
   /* `baseline` は使わない（空の知らせの箱の下端が基線になり、行が高くなる） */
   align-items: flex-end;
-  gap: var(--space-1) var(--space-2);
+  gap: var(--space-2);
   font-size: var(--font-size-sm);
 }
 .dice-saved-editing,
@@ -633,14 +634,15 @@
 }
 .dice-saved-list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .dice-saved-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
@@ -651,8 +653,10 @@
   border-color: var(--gold-deep);
   border-width: var(--space-1);
 }
+/* 名前と式は中身の幅を先に取る（ボタンに押されて 1 字ずつ折れない） */
 .dice-saved-label {
   display: flex;
+  flex: 1 1 auto;
   flex-wrap: wrap;
   align-items: baseline;
   gap: var(--space-2);
@@ -660,6 +664,15 @@
 }
 .dice-saved-label code {
   font-family: var(--font-mono);
+  /* 本文の `overflow-wrap: anywhere` を受けない（式は項の切れ目の `<wbr>` でだけ折る） */
+  overflow-wrap: normal;
+}
+.dice-saved-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-inline-start: auto;
 }
 
 /* ── ボタンで組む部品（面ごとの個数・修正値・これから振るダイス。枠の中） ──
@@ -678,21 +691,34 @@
   list-style: none;
 }
 /* 面の行: 面・個数・へらす・足す の 4 つを 1 段に置く（押せない理由は行ごとでなく、一覧の下に 1 つ。`FaceButtons`）。
+   大きな字で入らないときは、ボタンの組を次の段へ送る（本文を横へはみ出させない）。
    2 つのボタンの間は 10px 以上（`packages/ui` のボタンの約束。小さいボタンの押せる範囲の広げが隣に重ならない） */
 .dice-face-row {
-  display: grid;
-  grid-template-columns: 2.5rem var(--space-5) auto auto;
-  /* 余りで列を広げない（広い幅の規則だけが、余りを列の間へ配る） */
-  justify-content: start;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-1) var(--space-3);
+  gap: var(--space-2) var(--space-3);
   margin: 0;
   /* 面・個数・へらす・足す を 1 つのまとまりに（薄い地。象牙の上で 1 段暗い。#769 レビュー 2 回目 6） */
   padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-md);
   background: var(--card-inline);
 }
-/* 面の行のボタンは、格子の 1 つぶんに収まるよう既定の最小幅（6rem）と横の余白を詰め、字は折り返さない。高さ（押せる 44px）は保つ */
+/* 面の名前と個数は幅を揃え、行どうしで縦に並べる */
+.dice-face-name {
+  flex: none;
+  inline-size: 2.5rem;
+}
+.dice-face-count {
+  flex: none;
+  inline-size: var(--space-5);
+}
+.dice-face-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+/* 面の行のボタンは、行の 1 段に収まるよう既定の最小幅（6rem）と横の余白を詰め、字は折り返さない。高さ（押せる 44px）は保つ */
 .dice-face-row .ui-button {
   min-width: var(--tap-target);
   padding-inline: var(--space-2);
@@ -724,6 +750,7 @@
 }
 .dice-modifier {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
 }

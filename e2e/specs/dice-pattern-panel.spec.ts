@@ -1,10 +1,10 @@
 /**
  * 「式を組む・保存する」の枠の名前と知らせ、保存した札の見え方、長押しの案内（#917）。`local` 専用（タグ無し）。
- * 盤の描き方に依らないので、3D を待たない数字の盤で開く。
+ * 盤の描き方に依らない所は 3D を待たない数字の盤で開き、本文の横のはみ出しは「ダイスの見た目」の欄も出る 3D の盤で見る。
  */
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
-import { closeSheets, createRoomAndOpenNumbersDice, openPanel, showPatterns } from '../support/dice';
+import { closeSheets, createRoomAndOpenDice, createRoomAndOpenNumbersDice, openPanel, showPatterns } from '../support/dice';
 import { addDieButton, presetButton } from '../support/dice-input';
 import { settleStageFirstPaint } from '../support/dice-stage';
 
@@ -200,6 +200,51 @@ test.describe('直す・消すの後、名前の欄と知らせが画面の中�
     // Then
     await expectInside(page.locator('.dice-pattern-card').first(), '.dice-pattern-cards', '1 枚目の札');
   });
+});
+
+test.describe('枠の本文は横にはみ出さず、保存した札の名前と式が読める', () => {
+  /** 名前は上限の 20 字。末尾は式が最長（10 項と修正値）で、1 行には入らない */
+  const ROWS = [
+    { id: 'long', name: 'あいうえおかきくけこさしすせそたちつてと', spec: { terms: [{ count: 1, sides: 20, color: 'auto' }], modifier: 0 } },
+    { id: 'short', name: '戦闘の命中3', spec: { terms: [{ count: 2, sides: 6, color: 'auto' }], modifier: 3 } },
+    { id: 'unnamed', name: '', spec: { terms: [{ count: 1, sides: 100, color: 'auto' }], modifier: 0 } },
+    { id: 'longest', name: 'Abcdefghijklmnopqrst', spec: { terms: Array.from({ length: 10 }, () => ({ count: 1, sides: 20, color: 'auto' })), modifier: -999 } },
+  ];
+
+  for (const width of [320, 390, 768, 1280]) {
+    test(`Given 幅 ${width} で 3D の盤 / When 文字 100・150・200% で枠を開く / Then 本文は横にはみ出さず、短い式は 1 行で、名前の欄の幅が下限以上`, async ({ page }) => {
+      // Given（3D の盤は、枠に「ダイスの見た目」の欄も出る）
+      await page.setViewportSize({ width, height: 844 });
+      await createRoomAndOpenDice(page, NAME);
+      await page.evaluate((v) => localStorage.setItem('tasuki.dice.patterns', JSON.stringify({ version: 1, items: v })), ROWS);
+      await page.reload();
+      await settleStageFirstPaint(page);
+      const panel = await openPanel(page);
+      await expect(panel.locator('.dice-saved-row')).toHaveCount(ROWS.length);
+
+      for (const scale of [100, 150, 200]) {
+        // When
+        await page.evaluate((s) => void (document.documentElement.style.fontSize = `${s}%`), scale);
+
+        // Then
+        const found = await panel.locator('.dice-panel-body').evaluate((body) => {
+          const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+          const rows = [...body.querySelectorAll('.dice-saved-row')].slice(0, 3).map((row) => {
+            const code = row.querySelector('code')!;
+            const style = getComputedStyle(row);
+            const content = row.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+            return {
+              lines: Math.round(code.getBoundingClientRect().height / parseFloat(getComputedStyle(code).lineHeight)),
+              wideEnough: row.querySelector('.dice-saved-label')!.getBoundingClientRect().width >= Math.min(8 * rem, content) - 1,
+            };
+          });
+          return { overflow: Math.max(0, body.scrollWidth - body.clientWidth), rows };
+        });
+        const row = { lines: 1, wideEnough: true };
+        expect(found, `文字 ${scale}%`).toEqual({ overflow: 0, rows: [row, row, row] });
+      }
+    });
+  }
 });
 
 test.describe('保存して枠を閉じた後、保存した札が一覧の見える所にある', () => {

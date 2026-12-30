@@ -397,6 +397,69 @@ describe('下端を留めない大きさでも、操作の後に名前の欄と�
   });
 });
 
+describe('枠の中の行は、本文の幅に収まる', () => {
+  it('Given 項と修正値のある保存した札 / When 枠の一覧を見る / Then 2 つのボタンは 1 組で、式は項の切れ目でだけ折れる', () => {
+    // Given
+    localStorage.setItem(
+      DICE_PATTERNS_KEY,
+      JSON.stringify({ version: 1, items: [{ id: 'a', name: 'A', spec: { terms: [...spec(2, 6).terms, { count: 1, sides: 20, color: 'ruby' }], modifier: -3 } }] }),
+    );
+    renderRail();
+    // When
+    openPanel();
+    // Then
+    const row = screen.getByRole('dialog').querySelector('.dice-saved-row')!;
+    expect(row.querySelectorAll(':scope > .dice-saved-actions > button')).toHaveLength(2);
+    const code = row.querySelector('code')!;
+    const pieces = [...code.childNodes].map((node) => (node.nodeName === 'WBR' ? '|' : node.textContent)).join('');
+    expect(pieces).toBe(code.textContent!.replace(/(?!^)(?=[+-])/g, '|'));
+    expect(pieces.split('|')).toHaveLength(3);
+  });
+
+  it('Given 枠を開いている / When 面の行を見る / Then 「へらす」「足す」は 1 組で、狭いときは組ごと次の段へ送れる', () => {
+    // Given
+    renderRail();
+    // When
+    openPanel();
+    // Then
+    const rows = [...screen.getByRole('dialog').querySelectorAll('.dice-face-row')];
+    expect(rows.map((row) => row.querySelectorAll(':scope > .dice-face-actions > button').length)).toEqual(rows.map(() => 2));
+    expect(rows.length).toBeGreaterThan(0);
+  });
+
+  const css = read('src/input.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  const body = (selector: string): string => foundBody(rulesOf(css, selector), selector);
+
+  it('Given 保存した札の行 / When 規則を読む / Then 名前と式の幅を先に取り、入らないボタンは次の段へ送る', () => {
+    // Given（前提の段は無い）
+    // When
+    const row = body('.dice-saved-row');
+    // Then
+    expect(row).toMatch(/flex-wrap:\s*wrap;/);
+    expect(body('.dice-saved-label')).toMatch(/flex:\s*1 1 auto;/);
+    expect(body('.dice-saved-label code')).toMatch(/overflow-wrap:\s*normal;/);
+    expect(body('.dice-saved-actions')).toMatch(/flex-wrap:\s*wrap;/);
+  });
+
+  it('Given 面の行・修正値の行 / When 規則を読む / Then 入らないときは折り返す', () => {
+    // Given（前提の段は無い）
+    // When
+    const row = body('.dice-face-row');
+    // Then
+    expect(row).toMatch(/flex-wrap:\s*wrap;/);
+    expect(body('.dice-face-actions')).toMatch(/flex-wrap:\s*wrap;/);
+    expect(body('.dice-modifier')).toMatch(/flex-wrap:\s*wrap;/);
+  });
+
+  it('Given 名前の見出しの行と欄 / When 規則を読む / Then 間はブロックの間（--space-2）', () => {
+    // Given（前提の段は無い）
+    // When
+    const name = body('.dice-saved-name');
+    // Then
+    expect(name).toMatch(/gap:\s*var\(--space-2\);/);
+  });
+});
+
 describe('枠の下端の CSS', () => {
   const css = read('src/input.css').replace(/\/\*[\s\S]*?\*\//g, '');
   const body = (selector: string): string => foundBody(rulesOf(css, selector), selector);

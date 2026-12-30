@@ -12,7 +12,7 @@
  * - 消した後のフォーカスは、次の札の「直す」（無ければ一覧の見出し）へ移す
  * - 結果の知らせは `role="status"` の 1 か所（空でも置いたままにする）
  */
-import { useEffect, useId, useRef, useState } from 'react';
+import { Fragment, useEffect, useId, useRef, useState } from 'react';
 import { validateSpec } from '@tasuki/dice-core';
 import { CLOSE_BUTTON } from '../../copy';
 import {
@@ -237,28 +237,41 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
                     <li key={pattern.id} className="dice-saved-row" data-editing={pattern.id === editingId ? 'true' : undefined}>
                       <span className="dice-saved-label">
                         <b>{pattern.name}</b>
-                        <code>{patternExpr(pattern)}</code>
+                        {/* 式は、入らないときも項の切れ目でだけ折る */}
+                        <code>
+                          {patternExpr(pattern)
+                            .split(/(?!^)(?=[+-])/)
+                            .map((term, i) => (
+                              <Fragment key={i}>
+                                {i > 0 && <wbr />}
+                                {term}
+                              </Fragment>
+                            ))}
+                        </code>
                       </span>
-                      <button
-                        type="button"
-                        ref={(node) => {
-                          if (node === null) editButtons.current.delete(pattern.id);
-                          else editButtons.current.set(pattern.id, node);
-                        }}
-                        className="ui-button ui-button--secondary ui-button--sm"
-                        aria-label={patternEditLabel(patternLabel(pattern))}
-                        onClick={() => startEdit(pattern)}
-                      >
-                        {PATTERN_EDIT}
-                      </button>
-                      <button
-                        type="button"
-                        className="ui-button ui-button--secondary ui-button--sm"
-                        aria-label={patternDeleteLabel(patternLabel(pattern))}
-                        onClick={() => remove(pattern, index)}
-                      >
-                        {PATTERN_DELETE}
-                      </button>
+                      {/* 名前と式の幅を先に取り、入らないときは 2 つ組のまま次の段へ送る */}
+                      <span className="dice-saved-actions">
+                        <button
+                          type="button"
+                          ref={(node) => {
+                            if (node === null) editButtons.current.delete(pattern.id);
+                            else editButtons.current.set(pattern.id, node);
+                          }}
+                          className="ui-button ui-button--secondary ui-button--sm"
+                          aria-label={patternEditLabel(patternLabel(pattern))}
+                          onClick={() => startEdit(pattern)}
+                        >
+                          {PATTERN_EDIT}
+                        </button>
+                        <button
+                          type="button"
+                          className="ui-button ui-button--secondary ui-button--sm"
+                          aria-label={patternDeleteLabel(patternLabel(pattern))}
+                          onClick={() => remove(pattern, index)}
+                        >
+                          {PATTERN_DELETE}
+                        </button>
+                      </span>
                     </li>
                   ))}
                 </ul>
