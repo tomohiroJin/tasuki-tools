@@ -3844,6 +3844,27 @@ export const PKG_MUTATIONS = [
     note: "#918 のレビュー。文字 200% で名前と式の欄が無くなる。",
   },
   {
+    label: "手で付け外ししても、見張りと付け直しを続ける",
+    patch: "apps-dice-web--secret-release-hand-ignored.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/secret-roll.test.tsx"],
+    note: "#918 のレビュー。自分で付けた「伏せて振る」が勝手に外れ、次の出目が見える。",
+  },
+  {
+    label: "振りが止まった後の失敗でも付け直す",
+    patch: "apps-dice-web--secret-release-restores-after-stop.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/secret-roll.test.tsx"],
+    note: "#918 のレビュー。公開の失敗などで「伏せて振る」が黙って付き直す。",
+  },
+  {
+    label: "外した後に切れても付け直さない",
+    patch: "apps-dice-web--secret-release-stays-off-on-disconnect.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/secret-roll.test.tsx"],
+    note: "#918 のレビュー。別のタブの振りと取り違えたまま、次の出目が見える。",
+  },
+  {
     label: "札で振るときに、パターンの名前を渡さない",
     patch: "apps-dice-web--roll-name-card-not-passed.patch",
     pkg: "apps/dice-web",
