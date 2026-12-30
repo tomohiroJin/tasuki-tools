@@ -6,7 +6,7 @@
  * **「締」「肢」「立」は base 層に無い**（「文」は 2026-12-08 に足した。言葉はそのまま）。 締め切る → 開票する、選択肢 → 候補、問いを立てる → 問いを出す、と書く。
  * 足す・変えるときは `outsideBase` で実測してから使う。
  */
-import { MAX_OPTIONS, MAX_QUESTION_LENGTH, MIN_OPTIONS } from '@tasuki/vote-core';
+import { MAX_QUESTION_LENGTH, MIN_OPTIONS } from '@tasuki/vote-core';
 
 export const PAGE_HEADING = '投票';
 
@@ -34,8 +34,6 @@ export const TEMPLATE_FOOT_NOTE = '候補を自分で書くときは、「自分
 /** ひな形で始めるまま、問いの欄で Enter を押したとき（Enter では始まらないので、一言で伝える） */
 export const TEMPLATE_ENTER_NOTE = 'ひな形のボタンを押すと始まります。候補を自分で書くときは、「自分で書く」を選びます';
 export const OPTIONS_LEGEND = '候補';
-/** 候補の見出しの横に 1 行で出す（字数の上限は、超えたときの理由で示す） */
-export const OPTIONS_HINT = `${MIN_OPTIONS}〜${MAX_OPTIONS} 個`;
 export const optionLabel = (n: number): string => `候補 ${n}`;
 /** 候補の欄の例（1〜3 番目だけ。以降は空） */
 export const OPTION_PLACEHOLDERS: readonly string[] = ['例: そば', '例: カレー', '例: パン'];
@@ -70,6 +68,42 @@ export const problemQuestionLong = (max: number): string => `問いは ${max} �
 export const problemOptionEmpty = (n: number): string => `候補 ${n} が空です`;
 export const problemOptionLong = (n: number, max: number): string => `候補 ${n} は ${max} 字までです`;
 export const problemOptionDuplicate = (n: number): string => `候補 ${n} は前の候補と同じです`;
+
+// ---- 持ち票（#423） ----
+/** 選び方の 3 つ目。型の札・要約では数を添える */
+export const DOTS_KIND = '持ち票';
+export const dotsSummary = (dots: number): string => `${DOTS_KIND} ${dots}`;
+/** 始める形の「1 人 [−] 3 [+] 票」の前後と、群の名前 */
+export const DOTS_BEFORE = '1 人';
+export const DOTS_GROUP = '1 人の持ち票の数';
+export const DOTS_LESS = '持ち票から 1 票戻す';
+export const DOTS_MORE = '持ち票に 1 票足す';
+export const DOTS_NOTE = '同じ候補に何票でも入れられます';
+export const MINUS_MARK = '−';
+export const PLUS_MARK = '＋';
+/** 候補の見出しの横に 1 行で出す（字数の上限は、超えたときの理由で示す） */
+export const optionsHint = (max: number): string => `${MIN_OPTIONS}〜${max} 個`;
+/** 持ち票から戻して、候補が多すぎるとき（候補は消さない） */
+export const problemTooManyOptions = (max: number): string => `持ち票でないときの候補は ${max} 個までです`;
+/** 投票中の見出し（初めての人にも、票の数と次の一手が分かる字）と、読み上げの群の名前 */
+export const dotsLegendShort = (dots: number): string => `${dots} 票を、入れたい候補に分けてください`;
+export const dotsLegend = (dots: number): string => `${dots} 票を、入れたい候補に分けて「入れる」を押してください`;
+export const addDotLabel = (option: string): string => `${option}に 1 票足す`;
+export const removeDotLabel = (option: string): string => `${option}から 1 票戻す`;
+export const dotsLeft = (left: number, total: number): string => `残り ${left} 票（${total} 票中）`;
+/** 残りがあるまま 1 票以上選んだとき（残りの数は `dotsLeft` が言う） */
+export const DOTS_SHORT_OK = '残したままでも入れられます';
+export const DOTS_PICK = `「${PLUS_MARK}」で票を入れます`;
+export const DOTS_FULL = 'ほかの候補から戻すと、こちらへ移せます';
+/** 票が全部入っている候補の [+] を、さらに押したとき（ほかの候補には戻せる票が無い） */
+export const DOTS_ALL_HERE = '票は全部この候補に入っています';
+/** 入れた後に全部戻して「入れ直す」が押せないとき */
+export const DOTS_EMPTY_RECAST = '前の票のままです。直すには票が要ります';
+export const yourDots = (count: number): string => `あなた ${count} 票`;
+export const rankText = (rank: number): string => `${rank} 番目`;
+export const DOT_VOTER_SEPARATOR = '・';
+export const DOTS_BAR_NOTE = '票の多い順に並べています';
+export const DOTS_NO_VOTES = '票は入りませんでした';
 
 // ---- ひな形（#765）。名前と候補。「1〜5」は両端の意味を添える ----
 export const TEMPLATE_TITLES = {
@@ -139,6 +173,7 @@ export const namesText = (names: string): string => `入れた人: ${names}`;
 export const ballotsText = (count: number): string => `入れた人: ${count} 人`;
 export const shareNote = (ballots: number): string => `割合は、入れた ${ballots} 人に対して`;
 export const ALL_VOTED_CLOSED = '全員が入れて開票しました';
+export const NOT_CAST_BY_YOU = 'あなたは入れていません';
 export const notVotedText = (n: number): string => `${n} 人は入れないまま開票しました`;
 
 export const NEW_POLL_BUTTON = '新しく始める';

@@ -11,15 +11,14 @@
 #       git apply scripts/mutations/m4517-*.patch
 # 復元: git apply -R scripts/mutations/m4517-*.patch
 diff --git a/apps/vote-web/src/components/OpenForm.tsx b/apps/vote-web/src/components/OpenForm.tsx
-index 8f90b2b5f..7d23a345c 100644
 --- a/apps/vote-web/src/components/OpenForm.tsx
 +++ b/apps/vote-web/src/components/OpenForm.tsx
-@@ -105,7 +105,7 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, headingRef }:
+@@ -146,7 +146,7 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, headingRef }:
    // 示している理由に当たる欄に印を付ける（読み上げで、どの欄を直すかが分かる。#573 のレビュー）
    const questionInvalid = shown.some((p) => p.kind === 'question-long');
    const invalidOptions = new Set(shown.flatMap((p) => ('index' in p ? [p.index] : [])));
 -  const disabled = !canOperate || sending;
 +  const disabled = !canOperate;
-   const kind = draft.multiple ? 'multiple' : 'single';
+   const kind = draft.dots !== undefined ? 'dots' : draft.multiple ? 'multiple' : 'single';
+   const kindLabel = (value: (typeof KINDS)[number]): string => (value === 'dots' ? DOTS_KIND : KIND_LABEL[value]);
  
-   const submit = (event: FormEvent): void => {

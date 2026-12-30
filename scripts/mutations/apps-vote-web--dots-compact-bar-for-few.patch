@@ -1,0 +1,12 @@
+diff --git a/apps/vote-web/src/components/BallotPanel.tsx b/apps/vote-web/src/components/BallotPanel.tsx
+--- a/apps/vote-web/src/components/BallotPanel.tsx
++++ b/apps/vote-web/src/components/BallotPanel.tsx
+@@ -113,7 +113,7 @@ export function BallotPanel({ poll, you, canOperate, sending, onCast, onClose, h
+   // 持ち票の行は高く、候補が少なくてもスマホでは「残り」と「入れる」が画面の外へ出る。帯を画面の下端に留める
+   const sticky = dots !== undefined;
+   // 候補が多いときは、狭い板の帯も詰める（字と間を小さくする）
+-  const long = sticky && poll.options.length > MAX_OPTIONS;
++  const long = sticky;
+ 
+   return (
+     <div className="vote-stage" data-stage="open" data-sticky={sticky ? 'true' : undefined} data-long={long ? 'true' : undefined}>

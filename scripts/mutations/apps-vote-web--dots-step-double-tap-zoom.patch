@@ -1,0 +1,11 @@
+diff --git a/apps/vote-web/src/index.css b/apps/vote-web/src/index.css
+--- a/apps/vote-web/src/index.css
++++ b/apps/vote-web/src/index.css
+@@ -1169,7 +1169,6 @@
+   min-width: var(--tap-target);
+   padding-inline: var(--space-2);
+   font-size: var(--font-size-lg);
+-  touch-action: manipulation;
+ }
+ .vote-side .vote-dots-setting .ui-button {
+   inline-size: auto;

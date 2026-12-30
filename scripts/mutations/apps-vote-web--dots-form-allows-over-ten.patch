@@ -1,0 +1,14 @@
+diff --git a/apps/vote-web/src/draft.ts b/apps/vote-web/src/draft.ts
+index 7853ecd4c..1c0bdeb5e 100644
+--- a/apps/vote-web/src/draft.ts
++++ b/apps/vote-web/src/draft.ts
+@@ -46,8 +46,7 @@ export function draftProblems(draft: Draft): DraftProblem[] {
+   const questionIssue = questionProblem(draft.question);
+   if (questionIssue !== null) problems.push(questionIssue);
+   // 持ち票で足した後に戻すと、ほかの型の上限を超える。候補は消さず、始めさせない
+-  if (draft.options.length > maxOptionsOf(draft)) problems.push({ kind: 'too-many-options' });
+-  const seen = new Set<string>();
++    const seen = new Set<string>();
+   draft.options.forEach((raw, index) => {
+     const option = raw.trim();
+     if (option.length === 0) {

@@ -1,0 +1,12 @@
+diff --git a/apps/vote-web/src/components/DotRows.tsx b/apps/vote-web/src/components/DotRows.tsx
+--- a/apps/vote-web/src/components/DotRows.tsx
++++ b/apps/vote-web/src/components/DotRows.tsx
+@@ -65,7 +65,7 @@
+                   className="ui-button vote-step-btn"
+                   aria-label={addDotLabel(option)}
+                   aria-describedby={countId}
+-                  aria-disabled={full}
++                  disabled={full}
+                   onClick={() => (full ? onFull(count === selected.length) : onChange(addDot(selected, index, dots)))}
+                 >
+                   {PLUS_MARK}

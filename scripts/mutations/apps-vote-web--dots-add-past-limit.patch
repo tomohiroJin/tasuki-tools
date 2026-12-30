@@ -1,0 +1,13 @@
+diff --git a/apps/vote-web/src/dots-view.ts b/apps/vote-web/src/dots-view.ts
+index bb0fdf4d4..6e3e34ebf 100644
+--- a/apps/vote-web/src/dots-view.ts
++++ b/apps/vote-web/src/dots-view.ts
+@@ -8,7 +8,7 @@ export const dotCount = (selected: readonly number[], index: number): number =>
+ 
+ /** 1 票足す。持ち票を使い切っていれば同じ並びを返す */
+ export function addDot(selected: readonly number[], index: number, dots: number): readonly number[] {
+-  if (selected.length >= dots) return selected;
++  if (selected.length > dots) return selected;
+   return [...selected, index].sort((a, b) => a - b);
+ }
+ 

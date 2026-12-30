@@ -2429,4 +2429,11 @@ export const PKG_MUTATIONS = [
     tests: ["test/agenda-handlers.test.ts"],
     note: "#423。後から開いた進行タイマーに一覧が届かず、取り込みの入口が出ない。",
   },
+  {
+    label: "vote.open の dots を状態へ渡さない",
+    patch: "apps-tasuki-sync--vote-open-drops-dots.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/vote-handlers.test.ts"],
+    note: "#423。持ち票を選んで始めても、1 つ選ぶ投票になる。",
+  },
 ];

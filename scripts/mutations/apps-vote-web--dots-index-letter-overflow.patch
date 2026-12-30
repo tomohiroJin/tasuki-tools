@@ -1,0 +1,10 @@
+diff --git a/apps/vote-web/src/components/board-parts.tsx b/apps/vote-web/src/components/board-parts.tsx
+index 6dc2a435a..d83fdcda4 100644
+--- a/apps/vote-web/src/components/board-parts.tsx
++++ b/apps/vote-web/src/components/board-parts.tsx
+@@ -81,4 +81,4 @@ export function Meter({ total, voted }: { total: number; voted: number }) {
+ }
+ 
+ /** 行の頭の A〜Z（飾り）。持ち票は候補が 26 個を超えるので、その先は AA・AB と続ける */
+-export const indexLetter = (i: number): string => (i < 26 ? String.fromCharCode(65 + i) : indexLetter(Math.floor(i / 26) - 1) + indexLetter(i % 26));
++export const indexLetter = (i: number): string => (i < 30 ? String.fromCharCode(65 + i) : indexLetter(Math.floor(i / 26) - 1) + indexLetter(i % 26));

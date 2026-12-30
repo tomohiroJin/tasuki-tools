@@ -1,0 +1,23 @@
+# 変異 packages-vote-core--plain-poll-takes-dot-options
+#
+# 検出を期待するテスト:
+#   - packages/vote-core/tests/vote.test.ts
+#   - packages/vote-core/tests/dots.test.ts
+#
+# #423 持ち票でない投票にも、持ち票の候補の上限を当てる。ほかの型で 11 個以上の候補が始まる
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/packages-vote-core--plain-poll-takes-dot-options.patch
+# 復元: git apply -R scripts/mutations/packages-vote-core--plain-poll-takes-dot-options.patch
+diff --git a/packages/vote-core/src/vote.ts b/packages/vote-core/src/vote.ts
+--- a/packages/vote-core/src/vote.ts
++++ b/packages/vote-core/src/vote.ts
+@@ -57,7 +57,7 @@
+   const options = input.options.map((o) => o.trim());
+   // 持ち票は候補の上限が違うので、失敗の文言も分ける（上限の数を正しく伝える）
+   if (dots === undefined) {
+-    if (!validOptions(options, MAX_OPTIONS)) return fail("VOTE_INVALID_OPTIONS");
++    if (!validOptions(options, MAX_DOT_OPTIONS)) return fail("VOTE_INVALID_OPTIONS");
+   } else if (!validOptions(options, MAX_DOT_OPTIONS)) {
+     return fail("VOTE_INVALID_DOT_OPTIONS");
+   }

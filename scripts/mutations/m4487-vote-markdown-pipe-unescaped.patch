@@ -11,7 +11,7 @@
 diff --git a/packages/vote-core/src/markdown.ts b/packages/vote-core/src/markdown.ts
 --- a/packages/vote-core/src/markdown.ts
 +++ b/packages/vote-core/src/markdown.ts
-@@ -20,7 +20,7 @@
+@@ -24,7 +24,7 @@
    return text
      .replace(/\s*[\r\n\u2028\u2029]+\s*/g, " ")
      .trim()
@@ -19,4 +19,4 @@ diff --git a/packages/vote-core/src/markdown.ts b/packages/vote-core/src/markdow
 +    .replace(/[\\`*_[\]<>#~&!.:@]/g, "\\$&");
  }
  
- export function resultMarkdown(view: VoteView): string | null {
+ /** 記名の欄の名前。持ち票は名前ごとの票数も書く */

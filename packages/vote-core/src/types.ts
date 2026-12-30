@@ -16,14 +16,16 @@ export interface Poll {
   readonly seq: number;
   /** 前後の空白を落とした問い */
   readonly question: string;
-  /** 前後の空白を落とした選択肢（2〜10 個・互いに違う） */
+  /** 前後の空白を落とした選択肢（2〜10 個。持ち票なら 2〜30 個。互いに違う） */
   readonly options: readonly string[];
   readonly multiple: boolean;
+  /** 持ち票の投票のときだけ: 1 人が入れられる票の数（このとき multiple は false） */
+  readonly dots?: number;
   readonly visibility: Visibility;
   /** 始めた時点の、始めた人の名前 */
   readonly openedByName: string;
   readonly status: "open" | "closed";
-  /** 参加者 ID → 選んだ添字（昇順・重複なし） */
+  /** 参加者 ID → 選んだ添字（昇順。重複があるのは持ち票だけで、個数が票数） */
   readonly ballots: ReadonlyMap<string, readonly number[]>;
   /** closed のときだけ。締め切った時点の在席の人（seats の並び） */
   readonly closedSeats?: readonly ClosedSeat[];

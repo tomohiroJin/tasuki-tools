@@ -11,12 +11,12 @@
 diff --git a/apps/vote-web/src/components/ResultPanel.tsx b/apps/vote-web/src/components/ResultPanel.tsx
 --- a/apps/vote-web/src/components/ResultPanel.tsx
 +++ b/apps/vote-web/src/components/ResultPanel.tsx
-@@ -49,7 +49,7 @@ export function ResultPanel({ poll, you, takeaway, onNew, headingRef }: Props) {
+@@ -54,7 +54,7 @@ export function ResultPanel({ poll, you, takeaway, onNew, headingRef }: Props) {
    const voted = result.ballots;
    // 入れないまま開票した人は、開票時に席にいて入れなかった人（抜けた人の票で打ち消さない）。分母は票の数にその人数を足す
    const unvoted = poll.voterCount - poll.votedCount;
 -  const total = voted + unvoted;
 +  const total = poll.voterCount;
-
-   return (
-     <div className="vote-stage" data-stage="closed">
+   // 持ち票は票の多い順に並べる（wire の結果は候補の順のまま）。帯は最多を端にする（割合は人数を超えるので出さない）
+   const dotted = poll.dots !== undefined;
+   const order = dotted ? rankedIndexes(result.tallies) : poll.options.map((_, i) => i);

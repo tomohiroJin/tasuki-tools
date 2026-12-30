@@ -105,6 +105,64 @@ describe("resultMarkdown", () => {
     expect(outsideBase(texts)).toEqual([]);
   });
 
+  describe("持ち票", () => {
+    const dotsPoll = (visibility: "anonymous" | "named"): VoteState =>
+      openPoll(empty, {
+        question: "どれから？",
+        options: ["A", "B", "C", "D"],
+        multiple: false,
+        visibility,
+        openedByName: "名",
+        dots: 3,
+      })._unsafeUnwrap();
+
+    const voted = (s: VoteState): VoteState => close(cast(cast(s, "p-a", [1, 1, 2]), "p-b", [1, 2, 3]));
+
+    it("票の多い順（同数は候補の順）に並べ、型に票数を書き、割合は書かない", () => {
+      const md = resultMarkdown(toView(voted(dotsPoll("anonymous")), "p-a", seats))!;
+      expect(md).toBe(
+        [
+          "## 投票の結果",
+          "",
+          "- 問い: どれから？",
+          "- 型: 持ち票（1 人 3 票）",
+          "- 見え方: 匿名",
+          "- 入れた人: 2 人",
+          "",
+          "| 候補 | 票数 |",
+          "| --- | ---: |",
+          "| B（最多） | 3 |",
+          "| C | 2 |",
+          "| D | 1 |",
+          "| A | 0 |",
+        ].join("\n"),
+      );
+      expect(md).not.toContain("%");
+    });
+
+    it("記名は、名前ごとの票数を書く", () => {
+      const md = resultMarkdown(toView(voted(dotsPoll("named")), "p-a", seats))!;
+      expect(md).toContain("| B（最多） | 3 | 名-あ（2 票）、名-い（1 票） |");
+      expect(md).toContain("| A | 0 |  |");
+      expect(outsideBase([md.replaceAll(/名-./g, "")])).toEqual([]);
+    });
+
+    it("匿名の写しに voters が紛れても、名前を書かない", () => {
+      const view = toView(voted(dotsPoll("anonymous")), "p-a", seats);
+      const tampered = {
+        ...view,
+        poll: {
+          ...view.poll!,
+          result: {
+            ...view.poll!.result!,
+            tallies: view.poll!.result!.tallies.map((t) => ({ ...t, voters: [{ name: "漏れ", count: 1 }] })),
+          },
+        },
+      };
+      expect(resultMarkdown(tampered)).not.toContain("漏れ");
+    });
+  });
+
   it("匿名の結果に名前が紛れても、名前を書かない", () => {
     const view = toView(close(votes(opened())), "p-a", seats);
     const tampered = {

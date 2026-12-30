@@ -9,6 +9,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   castVote,
+  MAX_DOTS,
   closePoll,
   openPoll,
   prune,
@@ -22,19 +23,25 @@ import { empty } from "./support/fixtures.js";
 const IDS = ["p-0", "p-1", "p-2", "p-3", "p-4"] as const;
 const VIEWERS = [...IDS, "p-outsider"];
 
-/** 投票の形: 選択肢の数・型・見え方 */
-const shapeArb = fc.record({
-  optionCount: fc.integer({ min: 2, max: 6 }),
-  multiple: fc.boolean(),
-  visibility: fc.constantFrom<Visibility>("anonymous", "named"),
-});
-type Shape = { optionCount: number; multiple: boolean; visibility: Visibility };
+/** 投票の形: 選択肢の数・型・見え方・持ち票（持ち票のとき multiple は false） */
+const shapeArb = fc
+  .record({
+    optionCount: fc.integer({ min: 2, max: 6 }),
+    multiple: fc.boolean(),
+    visibility: fc.constantFrom<Visibility>("anonymous", "named"),
+    dots: fc.option(fc.integer({ min: 1, max: MAX_DOTS }), { nil: undefined }),
+  })
+  .map((shape) => (shape.dots === undefined ? shape : { ...shape, multiple: false }));
+type Shape = { optionCount: number; multiple: boolean; visibility: Visibility; dots: number | undefined };
 
-/** その形で正しい 1 票（単一は 1 つ、複数は 1 つ以上・重複なし） */
-const choicesArb = (shape: Shape): fc.Arbitrary<number[]> =>
-  shape.multiple
-    ? fc.uniqueArray(fc.integer({ min: 0, max: shape.optionCount - 1 }), { minLength: 1, maxLength: shape.optionCount })
-    : fc.integer({ min: 0, max: shape.optionCount - 1 }).map((i) => [i]);
+/** その形で正しい 1 票（単一は 1 つ、複数は 1 つ以上・重複なし、持ち票は 1〜dots 個・重複あり） */
+const choicesArb = (shape: Shape): fc.Arbitrary<number[]> => {
+  const index = fc.integer({ min: 0, max: shape.optionCount - 1 });
+  if (shape.dots !== undefined) return fc.array(index, { minLength: 1, maxLength: shape.dots });
+  return shape.multiple
+    ? fc.uniqueArray(index, { minLength: 1, maxLength: shape.optionCount })
+    : index.map((i) => [i]);
+};
 
 /** 人ごとの票（入れていない人は undefined） */
 const ballotsArb = (shape: Shape): fc.Arbitrary<(number[] | undefined)[]> =>
@@ -54,6 +61,7 @@ const open = (shape: Shape): VoteState =>
     multiple: shape.multiple,
     visibility: shape.visibility,
     openedByName: "始めた人",
+    dots: shape.dots,
   })._unsafeUnwrap();
 
 const withBallots = (s: VoteState, ballots: readonly (number[] | undefined)[]): VoteState =>
@@ -110,6 +118,8 @@ describe("性質 (b): 匿名の closed の投影に names のキーが無い〈m
           const v = toView(s, viewer, seats);
           expect(v.poll!.result).toBeDefined();
           expect(hasKeyDeep(v, "names")).toBe(false);
+          // voters は在席の一覧の名でもあるので、結果の中だけを見る
+          expect(hasKeyDeep(v.poll!.result, "voters")).toBe(false);
         },
       ),
       { numRuns: 300 },

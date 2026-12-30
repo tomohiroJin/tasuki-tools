@@ -80,6 +80,7 @@ export function makeVoteHandlers(deps: VoteHandlerDeps): VoteHandlers {
             options: cmd.options,
             multiple: cmd.multiple,
             visibility: cmd.visibility,
+            dots: cmd.dots,
             openedByName: me.displayName,
           })
         : cmd.command === "vote.cast"

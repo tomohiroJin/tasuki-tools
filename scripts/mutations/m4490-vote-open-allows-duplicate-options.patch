@@ -12,8 +12,8 @@ diff --git a/packages/vote-core/src/vote.ts b/packages/vote-core/src/vote.ts
 --- a/packages/vote-core/src/vote.ts
 +++ b/packages/vote-core/src/vote.ts
 @@ -19,7 +19,7 @@
- function validOptions(options: readonly string[]): boolean {
-   if (options.length < MIN_OPTIONS || options.length > MAX_OPTIONS) return false;
+ function validOptions(options: readonly string[], max: number): boolean {
+   if (options.length < MIN_OPTIONS || options.length > max) return false;
    if (!options.every((o) => within(o, MAX_OPTION_LENGTH))) return false;
 -  return new Set(options).size === options.length;
 +  return true;

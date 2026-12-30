@@ -7,7 +7,7 @@
  */
 import { err, ok, type Result } from "neverthrow";
 import type { VoteError } from "./errors.js";
-import { MAX_OPTION_LENGTH, MAX_OPTIONS, MAX_QUESTION_LENGTH, MIN_OPTIONS } from "./limits.js";
+import { MAX_DOT_OPTIONS, MAX_DOTS, MAX_OPTION_LENGTH, MAX_OPTIONS, MAX_QUESTION_LENGTH, MIN_OPTIONS } from "./limits.js";
 import type { SeatInput } from "./projection.js";
 import type { Poll, Visibility, VoteState } from "./types.js";
 
@@ -16,8 +16,8 @@ const fail = <C extends VoteError["code"]>(code: C): Result<never, VoteError<C>>
 const within = (s: string, max: number): boolean => s.length >= 1 && s.length <= max;
 
 /** 前後の空白を落とした選択肢が、個数・長さ・互いに違うことを満たすか */
-function validOptions(options: readonly string[]): boolean {
-  if (options.length < MIN_OPTIONS || options.length > MAX_OPTIONS) return false;
+function validOptions(options: readonly string[], max: number): boolean {
+  if (options.length < MIN_OPTIONS || options.length > max) return false;
   if (!options.every((o) => within(o, MAX_OPTION_LENGTH))) return false;
   return new Set(options).size === options.length;
 }
@@ -33,20 +33,41 @@ export function openPoll(
     multiple: boolean;
     visibility: Visibility;
     openedByName: string;
+    /** 持ち票の投票のときだけ */
+    dots?: number | undefined;
   },
-): Result<VoteState, VoteError<"VOTE_ALREADY_OPEN" | "VOTE_INVALID_QUESTION" | "VOTE_INVALID_OPTIONS">> {
+): Result<
+  VoteState,
+  VoteError<
+    | "VOTE_ALREADY_OPEN"
+    | "VOTE_INVALID_QUESTION"
+    | "VOTE_INVALID_OPTIONS"
+    | "VOTE_INVALID_DOTS"
+    | "VOTE_INVALID_DOT_OPTIONS"
+  >
+> {
   if (s.poll?.status === "open") return fail("VOTE_ALREADY_OPEN");
   const question = input.question.trim();
   // 問いは空でもよい（#765: 問い無しでひな形を押すだけで始められる）。上限だけを守る
   if (question.length > MAX_QUESTION_LENGTH) return fail("VOTE_INVALID_QUESTION");
+  const { dots } = input;
+  if (dots !== undefined && (input.multiple || !Number.isInteger(dots) || dots < 1 || dots > MAX_DOTS)) {
+    return fail("VOTE_INVALID_DOTS");
+  }
   const options = input.options.map((o) => o.trim());
-  if (!validOptions(options)) return fail("VOTE_INVALID_OPTIONS");
+  // 持ち票は候補の上限が違うので、失敗の文言も分ける（上限の数を正しく伝える）
+  if (dots === undefined) {
+    if (!validOptions(options, MAX_OPTIONS)) return fail("VOTE_INVALID_OPTIONS");
+  } else if (!validOptions(options, MAX_DOT_OPTIONS)) {
+    return fail("VOTE_INVALID_DOT_OPTIONS");
+  }
   const seq = s.lastSeq + 1;
   const poll: Poll = {
     seq,
     question,
     options,
     multiple: input.multiple,
+    ...(dots === undefined ? {} : { dots }),
     visibility: input.visibility,
     openedByName: input.openedByName,
     status: "open",
@@ -55,13 +76,20 @@ export function openPoll(
   return ok({ poll, lastSeq: seq });
 }
 
-/** 選び方を検証して昇順に揃える。型に合わなければ null */
+/**
+ * 選び方を検証して昇順に揃える。型に合わなければ null。
+ * **同じ添字の重複を許すかは、ここだけで決める**（持ち票は重ねた個数が票数。ほかの型は拒む）
+ */
 function normalizeChoices(poll: Poll, choices: readonly number[]): number[] | null {
   if (choices.length === 0) return null;
-  if (!poll.multiple && choices.length !== 1) return null;
+  if (poll.dots === undefined) {
+    if (!poll.multiple && choices.length !== 1) return null;
+    if (new Set(choices).size !== choices.length) return null;
+  } else if (choices.length > poll.dots) {
+    return null;
+  }
   if (!choices.every((c) => Number.isInteger(c) && c >= 0 && c < poll.options.length)) return null;
-  const sorted = [...new Set(choices)].sort((a, b) => a - b);
-  return sorted.length === choices.length ? sorted : null;
+  return [...choices].sort((a, b) => a - b);
 }
 
 const sameChoices = (a: readonly number[] | undefined, b: readonly number[]): boolean =>

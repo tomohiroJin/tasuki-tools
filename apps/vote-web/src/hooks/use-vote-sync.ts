@@ -103,6 +103,7 @@ export function useVoteSync(roomCode: string): VoteSync {
             options: [...input.options],
             multiple: input.multiple,
             visibility: input.visibility,
+            ...(input.dots === undefined ? {} : { dots: input.dots }),
           },
           { command: 'open' },
         ),

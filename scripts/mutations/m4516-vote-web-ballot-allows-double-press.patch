@@ -11,10 +11,9 @@
 #       git apply scripts/mutations/m4516-*.patch
 # 復元: git apply -R scripts/mutations/m4516-*.patch
 diff --git a/apps/vote-web/src/components/BallotPanel.tsx b/apps/vote-web/src/components/BallotPanel.tsx
-index 6fcd2abda..fd5339030 100644
 --- a/apps/vote-web/src/components/BallotPanel.tsx
 +++ b/apps/vote-web/src/components/BallotPanel.tsx
-@@ -48,7 +48,7 @@ interface Props {
+@@ -58,7 +58,7 @@ interface Props {
  export function BallotPanel({ poll, you, canOperate, sending, onCast, onClose, headingRef }: Props) {
    const id = useId();
    const [selected, setSelected] = useState<readonly number[]>(() => poll.yourChoices ?? []);
@@ -22,4 +21,4 @@ index 6fcd2abda..fd5339030 100644
 +  const disabled = !canOperate;
    const kind = poll.multiple ? 'multiple' : 'single';
    const status = castStatus(selected, poll.yourChoices);
- 
+   const { dots } = poll;

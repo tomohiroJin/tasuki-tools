@@ -1,0 +1,11 @@
+diff --git a/apps/vote-web/src/screens/VoteRoom.tsx b/apps/vote-web/src/screens/VoteRoom.tsx
+--- a/apps/vote-web/src/screens/VoteRoom.tsx
++++ b/apps/vote-web/src/screens/VoteRoom.tsx
+@@ -40,7 +40,6 @@ function useLandingFocus(key: string) {
+     // 始める形から投票中へ移り、外れているときだけ板の頭へ送る（開票や次の投票では、読んでいる所を動かさない）
+     if (from !== 'open-form' || !key.endsWith(':open')) return;
+     const board = targetRef.current?.closest('.vote-board');
+-    if (board && board.getBoundingClientRect().top < 0) board.scrollIntoView({ block: 'start' });
+   }, [key]);
+   return targetRef;
+ }
