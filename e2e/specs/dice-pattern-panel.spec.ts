@@ -156,8 +156,11 @@ test.describe('直す・消すの後、名前の欄と知らせが画面の中�
       const before = await height();
       const name = panel.getByLabel('名前（なくてもよい）');
 
-      // When
+      // When（続く「消す」は、守りの時間より後に押したことにする）
+      await freezePressTime(page);
+      await pressAt(page, 1000);
       await panel.getByRole('button', { name: '戦闘の命中3 2D6+3 を直す', exact: true }).click();
+      await pressAt(page, 2000);
 
       // Then
       await expectInside(name, '.dice-panel-body', '名前の欄');
@@ -394,6 +397,36 @@ test.describe('直し始めた直後は、下端の操作を受けない', () =>
     await expect(panel.getByRole('status')).toHaveText('');
     await expect(panel.locator('.dice-saved-row')).toHaveCount(MINE.length);
   });
+
+  // 200% は下端を留めない大きさ。札を本文の上の端に置くと、送られた後の同じ場所には別の札の「消す」が来る（守りが無いと 1 枚消える）
+  for (const { scale, block } of [
+    { scale: 100, block: 'center' },
+    { scale: 200, block: 'start' },
+  ] as const) {
+    test(`Given 390×844 で文字 ${scale}% / When 一覧の「直す」を二度押しする / Then 札の数は変わらず、最初に押した札を直している`, async ({ page }) => {
+      // Given（200% は下端を留めない大きさで、押した後に本文が送られる）
+      await page.setViewportSize(SIZES[1]);
+      await openWithPatterns(page, MINE);
+      await page.evaluate((s) => void (document.documentElement.style.fontSize = `${s}%`), scale);
+      await freezePressTime(page);
+      const panel = await openPanel(page);
+      await pressAt(page, 1000);
+      // 直し始めで「これから振るダイス」の高さが変わらないよう、先に同じ面のダイスを組んでおく
+      await addDieButton(page, 6).click();
+      await addDieButton(page, 6).click();
+      const edit = panel.getByRole('button', { name: '戦闘の命中5 2D6+5 を直す', exact: true });
+      await edit.evaluate((el, b) => el.scrollIntoView({ block: b }), block);
+      const box = (await edit.boundingBox())!;
+
+      // When
+      await page.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2);
+
+      // Then
+      await expect(panel.locator('.dice-saved-editing')).toContainText('戦闘の命中5');
+      await expect(panel.getByRole('status')).toHaveText('');
+      await expect(panel.locator('.dice-saved-row')).toHaveCount(MINE.length);
+    });
+  }
 });
 
 test.describe('保存して枠を閉じた後、保存した札が一覧の見える所にある', () => {

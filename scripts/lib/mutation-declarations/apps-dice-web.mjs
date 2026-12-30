@@ -4347,4 +4347,18 @@ export const PKG_MUTATIONS = [
     tests: ["tests/pattern-panel.test.tsx"],
     note: "#917。二度押しで、直す前に直し終える。",
   },
+  {
+    label: "直し始めた直後の一覧の「直す」を受ける",
+    patch: "apps-dice-web--dice-panel-guard-edit-after-edit-start.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/press-guard.test.ts"],
+    note: "#917。二度押しで、別の札を直し始める。",
+  },
+  {
+    label: "直し始めた直後の一覧の「消す」を受ける",
+    patch: "apps-dice-web--dice-panel-guard-delete-after-edit-start.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/press-guard.test.ts"],
+    note: "#917。二度押しで、送られて同じ場所へ来た別の札が消える。",
+  },
 ];

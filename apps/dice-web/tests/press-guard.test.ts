@@ -12,7 +12,7 @@ const TABLE: readonly (readonly [DoneKind, string])[] = [
   ['saved-while-editing', /* */ '××○○○'],
   ['updated', /*             */ '××○○○'],
   ['deleted', /*             */ '○○××○'],
-  ['edit-started', /*        */ '××○○×'],
+  ['edit-started', /*        */ '×××××'],
 ];
 
 const SPEC: RollSpec = { terms: [{ count: 1, sides: 6, color: 'auto' }], modifier: 0 };

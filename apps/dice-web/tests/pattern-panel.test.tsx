@@ -199,6 +199,22 @@ describe('終わった直後の続け押し', () => {
     expect(screen.getByRole('status')).toHaveTextContent(PATTERN_UPDATED);
   });
 
+  it('Given 札を直し始めた直後 / When 一覧の別の札の「直す」「消す」が押される / Then どちらも受けず、少し置けば受ける', () => {
+    // Given
+    renderRail();
+    openPanel();
+    const before = rows();
+    press(patternEditLabel('2D6'), 1000);
+    // When（本文が送られて、二度押しの 2 回目が別の札に当たる）
+    press(patternDeleteLabel('1D6'), 1499);
+    press(patternEditLabel('1D6'), 1499);
+    // Then
+    expect(rows()).toBe(before);
+    expect(document.querySelector('.dice-saved-editing')).toHaveTextContent(editingNote('2D6'));
+    press(patternDeleteLabel('1D6'), 1500);
+    expect(rows()).toBe(before - 1);
+  });
+
   it.each([
     ['式を変えた', () => fireEvent.click(button(addLabel(8)))],
     ['名前を打った', () => fireEvent.change(screen.getByLabelText(PATTERN_NAME_LABEL), { target: { value: '火球' } })],
@@ -601,7 +617,7 @@ describe('下端を留めない大きさでも、操作の後に名前の欄と�
     renderRail();
     openPanel();
     // When
-    click(patternEditLabel('1D6'));
+    editLongAgo(patternEditLabel('1D6'));
     click(patternDeleteLabel('2D6'));
     // Then
     expect(scrolled).not.toHaveBeenCalled();

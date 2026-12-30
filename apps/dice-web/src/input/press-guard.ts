@@ -38,8 +38,9 @@ const REFUSED: Readonly<Record<DoneKind, readonly PressKind[]>> = {
   updated: ['roll', 'save'],
   // 次の札が同じ場所へ上がる
   deleted: ['edit', 'delete'],
-  // 下端の並びが「保存・直す」へ替わり、下端を留めない大きさでは本文も送られる。二度押しの 2 回目が下端に当たる
-  'edit-started': ['roll', 'save', 'update'],
+  // 下端の並びが「保存・直す」へ替わり、下端を留めない大きさでは本文も送られる。二度押しの 2 回目が、
+  // 下端の操作にも、送られて同じ場所へ来た別の札の「直す」「消す」にも当たる
+  'edit-started': ['roll', 'save', 'update', 'edit', 'delete'],
 };
 
 /**
