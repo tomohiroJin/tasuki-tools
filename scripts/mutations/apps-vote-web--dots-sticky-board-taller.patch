@@ -1,0 +1,13 @@
+diff --git a/apps/vote-web/src/index.css b/apps/vote-web/src/index.css
+--- a/apps/vote-web/src/index.css
++++ b/apps/vote-web/src/index.css
+@@ -1330,9 +1330,6 @@
+   /* 左右と上の行を覆う（下へは伸ばさない。板の内側の縁の線に重なる） */
+   box-shadow: calc(-1 * var(--space-1)) calc(-1 * var(--space-1)) 0 var(--felt-900), var(--space-1) calc(-1 * var(--space-1)) 0 var(--felt-900);
+ }
+-.vote-stage[data-sticky] .vote-board {
+-  padding-block-end: calc(var(--space-4) - var(--space-2));
+-}
+ @media (width >= 40rem) {
+   .vote-stage[data-sticky] .vote-board {
+     padding-block-end: calc(var(--space-5) - var(--space-2));

@@ -1,13 +1,12 @@
 diff --git a/apps/vote-web/src/components/ResultPanel.tsx b/apps/vote-web/src/components/ResultPanel.tsx
-index 4bc3f4ade..974f4cea8 100644
 --- a/apps/vote-web/src/components/ResultPanel.tsx
 +++ b/apps/vote-web/src/components/ResultPanel.tsx
-@@ -57,7 +57,7 @@ export function ResultPanel({ poll, you, takeaway, onNew, headingRef }: Props) {
+@@ -59,7 +59,7 @@ export function ResultPanel({ poll, you, takeaway, onNew, headingRef }: Props) {
    const total = voted + unvoted;
    // 持ち票は票の多い順に並べる（wire の結果は候補の順のまま）。帯は最多を端にする（割合は人数を超えるので出さない）
    const dotted = poll.dots !== undefined;
 -  const order = dotted ? rankedIndexes(result.tallies) : poll.options.map((_, i) => i);
-+  const order = dotted ? poll.options.map((_, i) => i) : rankedIndexes(result.tallies).sort();
++  const order = poll.options.map((_, i) => i);
    const ranks = ranksOf(result.tallies);
-   const most = Math.max(1, ...result.tallies.map((t) => t.count));
- 
+   // 1 票も無いと全部が 1 番目になる。順位は出さず、候補の記号に戻す
+   const ranked = dotted && result.tallies.some((t) => t.count > 0);

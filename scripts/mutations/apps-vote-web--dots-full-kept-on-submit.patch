@@ -1,0 +1,11 @@
+diff --git a/apps/vote-web/src/components/BallotPanel.tsx b/apps/vote-web/src/components/BallotPanel.tsx
+--- a/apps/vote-web/src/components/BallotPanel.tsx
++++ b/apps/vote-web/src/components/BallotPanel.tsx
+@@ -127,7 +127,6 @@ export function BallotPanel({ poll, you, canOperate, sending, onCast, onClose, h
+             if (disabled || selected.length === 0 || status === 'cast') return;
+             // 押した「入れる」は返事が来ると「入れました」の札に替わって消える。フォーカスを札へ移すため覚えておく
+             moveFocusToDone.current = true;
+-            setFull(false);
+             onCast([...selected]);
+           }}
+         >
