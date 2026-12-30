@@ -5,13 +5,15 @@
  * - 上限の数の正本は vote-core（`limits.ts`）。ここで写さない
  * - 画面で先に示すのは目安で、最後はサーバーの返事（エラーフレームの文言）を出す
  */
-import { MAX_OPTION_LENGTH, MAX_OPTIONS, MAX_QUESTION_LENGTH, MIN_OPTIONS, type Visibility } from '@tasuki/vote-core';
+import { MAX_DOT_OPTIONS, MAX_OPTION_LENGTH, MAX_OPTIONS, MAX_QUESTION_LENGTH, MIN_OPTIONS, type Visibility } from '@tasuki/vote-core';
 
 export interface Draft {
   readonly question: string;
   readonly options: readonly string[];
   readonly multiple: boolean;
   readonly visibility: Visibility;
+  /** 持ち票のときだけ（このとき multiple は false） */
+  readonly dots?: number | undefined;
 }
 
 /** `vote.open` で送る中身（前後の空白を落とした後） */
@@ -20,6 +22,7 @@ export interface OpenInput {
   readonly options: readonly string[];
   readonly multiple: boolean;
   readonly visibility: Visibility;
+  readonly dots?: number;
 }
 
 /** 最初の下書き。見え方の既定は匿名（設計 §3 の 3） */
@@ -27,6 +30,7 @@ export const INITIAL_DRAFT: Draft = { question: '', options: ['', ''], multiple:
 
 export type DraftProblem =
   | { readonly kind: 'question-long' }
+  | { readonly kind: 'too-many-options' }
   | { readonly kind: 'option-empty'; readonly index: number }
   | { readonly kind: 'option-long'; readonly index: number }
   | { readonly kind: 'option-duplicate'; readonly index: number };
@@ -41,6 +45,8 @@ export function draftProblems(draft: Draft): DraftProblem[] {
   const problems: DraftProblem[] = [];
   const questionIssue = questionProblem(draft.question);
   if (questionIssue !== null) problems.push(questionIssue);
+  // 持ち票で足した後に戻すと、ほかの型の上限を超える。候補は消さず、始めさせない
+  if (draft.options.length > maxOptionsOf(draft)) problems.push({ kind: 'too-many-options' });
   const seen = new Set<string>();
   draft.options.forEach((raw, index) => {
     const option = raw.trim();
@@ -60,6 +66,12 @@ export function isLiveProblem(problem: DraftProblem): boolean {
   return problem.kind !== 'option-empty';
 }
 
+/** いまの選び方で持てる候補の上限 */
+export const maxOptionsOf = (draft: Draft): number => (draft.dots === undefined ? MAX_OPTIONS : MAX_DOT_OPTIONS);
+
+/** 持ち票のときだけ `dots` のキーを持たせる（ほかの型の `vote.open` は今までと同じ） */
+const dotsOf = (draft: Draft): { dots?: number } => (draft.dots === undefined ? {} : { dots: draft.dots });
+
 /** 送る形にする（前後の空白を落とす） */
 export function openInputOf(draft: Draft): OpenInput {
   return {
@@ -67,10 +79,11 @@ export function openInputOf(draft: Draft): OpenInput {
     options: draft.options.map((option) => option.trim()),
     multiple: draft.multiple,
     visibility: draft.visibility,
+    ...dotsOf(draft),
   };
 }
 
-export const canAddOption = (draft: Draft): boolean => draft.options.length < MAX_OPTIONS;
+export const canAddOption = (draft: Draft): boolean => draft.options.length < maxOptionsOf(draft);
 export const canRemoveOption = (draft: Draft): boolean => draft.options.length > MIN_OPTIONS;
 
 /** 末尾に空の候補を足す（上限なら同じ参照） */
@@ -89,5 +102,5 @@ export function setOption(draft: Draft, index: number, value: string): Draft {
 
 /** ひな形を押したときに送る形（候補はひな形のもの。問い・型・見え方はその時点の下書きのまま。問いは空でもよい） */
 export function templateInputOf(draft: Draft, options: readonly string[]): OpenInput {
-  return { question: draft.question.trim(), options: [...options], multiple: draft.multiple, visibility: draft.visibility };
+  return { question: draft.question.trim(), options: [...options], multiple: draft.multiple, visibility: draft.visibility, ...dotsOf(draft) };
 }

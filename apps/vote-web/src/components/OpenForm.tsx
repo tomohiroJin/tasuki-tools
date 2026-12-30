@@ -9,10 +9,22 @@
  */
 import { ExportSpace } from './ExportSpace';
 import { useEffect, useId, useState, type FormEvent, type Ref } from 'react';
-import { MAX_OPTION_LENGTH, MAX_QUESTION_LENGTH, VISIBILITIES } from '@tasuki/vote-core';
+import { MAX_DOTS, MAX_OPTION_LENGTH, MAX_OPTIONS, MAX_QUESTION_LENGTH, VISIBILITIES } from '@tasuki/vote-core';
 import {
   ADD_OPTION,
   BACK_TO_RESULT,
+  DOTS_BEFORE,
+  DOTS_GROUP,
+  DOTS_KIND,
+  DOTS_LESS,
+  DOTS_MORE,
+  DOTS_NOTE,
+  MINUS_MARK,
+  PLUS_MARK,
+  COUNT_UNIT,
+  dotsSummary,
+  optionsHint,
+  problemTooManyOptions,
   KIND_LABEL,
   KIND_LEGEND,
   MODE_OWN,
@@ -24,7 +36,6 @@ import {
   OPEN_SIDE_NOTE,
   OPEN_SIDE_SUMMARY,
   OPTION_PLACEHOLDERS,
-  OPTIONS_HINT,
   OPTIONS_LEGEND,
   OWN_NOTE,
   PROBLEMS_LABEL,
@@ -59,6 +70,7 @@ import {
   canRemoveOption,
   draftProblems,
   isLiveProblem,
+  maxOptionsOf,
   openInputOf,
   questionProblem,
   removeOption,
@@ -82,6 +94,8 @@ interface Props {
 
 function problemText(problem: DraftProblem): string {
   switch (problem.kind) {
+    case 'too-many-options':
+      return problemTooManyOptions(MAX_OPTIONS);
     case 'question-long':
       return problemQuestionLong(MAX_QUESTION_LENGTH);
     case 'option-empty':
@@ -92,6 +106,9 @@ function problemText(problem: DraftProblem): string {
       return problemOptionDuplicate(problem.index + 1);
   }
 }
+
+const DEFAULT_DOTS = 3;
+const KINDS = ['single', 'multiple', 'dots'] as const;
 
 /** 板の下に脇を積む狭い幅（64rem 未満）か。`matchMedia` を持たない環境は広い幅として扱う */
 const NARROW_QUERY = '(width < 64rem)';
@@ -104,6 +121,8 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, headingRef }: 
   /** 「始める」（または、ひな形）を一度押した（空の候補の問題も出す） */
   const [tried, setTried] = useState(false);
   const [mode, setMode] = useState<'template' | 'own'>('template');
+  // 持ち票の数（ほかの選び方へ移っても覚えておく）
+  const [dotCount, setDotCount] = useState(DEFAULT_DOTS);
   // 脇の「選び方と見え方」は、広い幅（右の脇）では開き、狭い幅（板の下）では要約の 1 行（「1 つ選ぶ・匿名」）にたたむ。
   // 狭い幅で脇まで開くと、作る段階だけ板の下が長くなり、段階の間で全体の高さが跳ねる
   const [sideOpen, setSideOpen] = useState(() => !isNarrow());
@@ -128,7 +147,17 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, headingRef }: 
   const questionInvalid = shown.some((p) => p.kind === 'question-long');
   const invalidOptions = new Set(shown.flatMap((p) => ('index' in p ? [p.index] : [])));
   const disabled = !canOperate || sending;
-  const kind = draft.multiple ? 'multiple' : 'single';
+  const kind = draft.dots !== undefined ? 'dots' : draft.multiple ? 'multiple' : 'single';
+  const kindLabel = (value: (typeof KINDS)[number]): string => (value === 'dots' ? DOTS_KIND : KIND_LABEL[value]);
+
+  const chooseKind = (value: (typeof KINDS)[number]): void =>
+    setDraft({ ...draft, multiple: value === 'multiple', dots: value === 'dots' ? dotCount : undefined });
+
+  const stepDots = (delta: number): void => {
+    const next = Math.min(MAX_DOTS, Math.max(1, dotCount + delta));
+    setDotCount(next);
+    setDraft({ ...draft, dots: next });
+  };
 
   const submit = (event: FormEvent): void => {
     event.preventDefault();
@@ -249,7 +278,7 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, headingRef }: 
                     <span id={`${id}-options-legend`} className="vote-legend">
                       {OPTIONS_LEGEND}
                     </span>
-                    <span className="vote-hint">{OPTIONS_HINT}</span>
+                    <span className="vote-hint">{optionsHint(maxOptionsOf(draft))}</span>
                   </p>
                   <button type="button" className="ui-button ui-button--secondary ui-button--sm" disabled={!canAddOption(draft)} onClick={() => setDraft(addOption(draft))}>
                     {ADD_OPTION}
@@ -316,21 +345,38 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, headingRef }: 
         <details className="vote-more" open={sideOpen} onToggle={(e) => setSideOpen(e.currentTarget.open)}>
           <summary>
             <span>{OPEN_SIDE_SUMMARY}</span>
-            <b>{kindVisibilitySummary(KIND_LABEL[kind], VISIBILITY_LABEL[draft.visibility])}</b>
+            <b>{kindVisibilitySummary(draft.dots === undefined ? kindLabel(kind) : dotsSummary(draft.dots), VISIBILITY_LABEL[draft.visibility])}</b>
           </summary>
           <div className="vote-opts">
             <div role="group" aria-labelledby={`${id}-kind-legend`} className="vote-fieldset--seg">
               <span id={`${id}-kind-legend`} className="vote-legend">
                 {KIND_LEGEND}
               </span>
-              <div className="vote-seg">
-                {([false, true] as const).map((multiple) => (
-                  <label key={String(multiple)} className="vote-choice">
-                    <input className="vote-native" type="radio" name={`${id}-kind`} checked={draft.multiple === multiple} onChange={() => setDraft({ ...draft, multiple })} />
-                    <span>{KIND_LABEL[multiple ? 'multiple' : 'single']}</span>
+              <div className="vote-seg vote-seg--kind">
+                {KINDS.map((value) => (
+                  <label key={value} className="vote-choice">
+                    <input className="vote-native" type="radio" name={`${id}-kind`} checked={kind === value} onChange={() => chooseKind(value)} />
+                    <span>{kindLabel(value)}</span>
                   </label>
                 ))}
               </div>
+              {draft.dots !== undefined && (
+                <>
+                  <div role="group" aria-label={DOTS_GROUP} className="vote-dots-setting">
+                    <span>{DOTS_BEFORE}</span>
+                    {/* 端では aria-disabled（disabled にすると、押していた人のフォーカスが外れる） */}
+                    <button type="button" className="ui-button ui-button--secondary vote-step-btn" aria-label={DOTS_LESS} aria-disabled={draft.dots <= 1} onClick={() => stepDots(-1)}>
+                      {MINUS_MARK}
+                    </button>
+                    <output className="vote-dots-count">{draft.dots}</output>
+                    <button type="button" className="ui-button ui-button--secondary vote-step-btn" aria-label={DOTS_MORE} aria-disabled={draft.dots >= MAX_DOTS} onClick={() => stepDots(1)}>
+                      {PLUS_MARK}
+                    </button>
+                    <span>{COUNT_UNIT}</span>
+                  </div>
+                  <p className="vote-hint">{DOTS_NOTE}</p>
+                </>
+              )}
             </div>
             <div role="group" aria-labelledby={`${id}-visibility-legend`} className="vote-fieldset--seg">
               <span id={`${id}-visibility-legend`} className="vote-legend">

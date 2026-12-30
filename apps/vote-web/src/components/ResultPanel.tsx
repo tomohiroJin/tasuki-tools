@@ -8,11 +8,16 @@
  * - 脇: 入れた人の数・「Markdown でコピー」と持ち帰り（`ResultExport`）。在席の人の並びは出さない（人数と「入れないまま」の数で足りる）。下の帯に「新しく始める」（始める形へ。送るのは次の `vote.open`）
  */
 import { useId, type CSSProperties, type Ref } from 'react';
-import type { PollView } from '@tasuki/vote-core';
+import { rankedIndexes, type PollView } from '@tasuki/vote-core';
+import { dotCount, ranksOf } from '../dots-view';
 import type { TakeawayPort } from '@tasuki/web-kit/room';
 import {
   ALL_VOTED_CLOSED,
   COUNT_UNIT,
+  DOTS_BAR_NOTE,
+  DOT_VOTER_SEPARATOR,
+  rankText,
+  yourDots,
   LIST_SEPARATOR,
   NEW_POLL_BUTTON,
   RESULT_LABEL,
@@ -50,6 +55,11 @@ export function ResultPanel({ poll, you, takeaway, onNew, headingRef }: Props) {
   // 入れないまま開票した人は、開票時に席にいて入れなかった人（抜けた人の票で打ち消さない）。分母は票の数にその人数を足す
   const unvoted = poll.voterCount - poll.votedCount;
   const total = voted + unvoted;
+  // 持ち票は票の多い順に並べる（wire の結果は候補の順のまま）。帯は最多を端にする（割合は人数を超えるので出さない）
+  const dotted = poll.dots !== undefined;
+  const order = dotted ? rankedIndexes(result.tallies) : poll.options.map((_, i) => i);
+  const ranks = ranksOf(result.tallies);
+  const most = Math.max(1, ...result.tallies.map((t) => t.count));
 
   return (
     <div className="vote-stage" data-stage="closed">
@@ -63,34 +73,40 @@ export function ResultPanel({ poll, you, takeaway, onNew, headingRef }: Props) {
               {RESULT_LABEL}
             </span>
             <ol className="vote-rows vote-tallies" data-many={poll.options.length > 6 ? 'true' : 'false'} aria-labelledby={`${id}-legend`}>
-              {poll.options.map((option, index) => {
+              {order.map((index) => {
+                const option = poll.options[index];
                 const tally = result.tallies[index] ?? { count: 0 };
                 const isTop = top.has(index);
                 const mine = poll.yourChoices?.includes(index) === true;
-                const share = sharePercent(tally.count, result.ballots);
+                const share = dotted ? Math.round((tally.count / most) * 100) : sharePercent(tally.count, result.ballots);
+                const myDots = dotted ? dotCount(poll.yourChoices ?? [], index) : 0;
+                const namesLine = dotted
+                  ? (tally.voters ?? []).map((v) => `${v.name} ${v.count}`).join(DOT_VOTER_SEPARATOR)
+                  : (tally.names ?? []).join(LIST_SEPARATOR);
                 return (
-                  <li key={option} className="vote-row vote-tally" data-result="true" data-top={isTop ? 'true' : 'false'}>
+                  <li key={option} className="vote-row vote-tally" data-result="true" data-dots={dotted ? 'true' : undefined} data-top={isTop ? 'true' : 'false'}>
                     <span className="vote-idx" aria-hidden="true">
-                      {indexLetter(index)}
+                      {dotted ? ranks[index] : indexLetter(index)}
                     </span>
                     <span className="vote-rowtext">
+                      {dotted && <span className="ui-visually-hidden">{rankText(ranks[index] ?? 0)}</span>}
                       <span className="vote-tally-option">
                         <OptionText poll={poll} index={index} />
                       </span>
                       {(isTop || mine) && (
                         <span className="vote-badges">
                           {isTop && <span className="vote-badge vote-badge--top">{TOP_MARK}</span>}
-                          {mine && <span className="vote-badge vote-badge--mine">{ROW_CAST}</span>}
+                          {mine && <span className="vote-badge vote-badge--mine">{dotted ? yourDots(myDots) : ROW_CAST}</span>}
                         </span>
                       )}
-                      {named && tally.names !== undefined && tally.names.length > 0 && <span className="vote-tally-names">{namesText(tally.names.join(LIST_SEPARATOR))}</span>}
+                      {named && namesLine !== '' && <span className="vote-tally-names">{namesText(namesLine)}</span>}
                     </span>
                     <span className="vote-num">
                       {/* 数字は大きく、単位は小さく（読み上げは「1 票」のまま） */}
                       <span className="vote-tally-count">
                         <span className="vote-count-n">{tally.count}</span> <span className="vote-count-unit">{COUNT_UNIT}</span>
                       </span>
-                      <span className="vote-pct">{share}%</span>
+                      {!dotted && <span className="vote-pct">{share}%</span>}
                     </span>
                     <span className="vote-bar" aria-hidden="true" style={{ '--vote-share': `${share}%` } as CSSProperties}>
                       <span className="vote-bar-fill" />
@@ -101,8 +117,8 @@ export function ResultPanel({ poll, you, takeaway, onNew, headingRef }: Props) {
             </ol>
           </div>
 
-          <div className="vote-foot">
-            <p className="vote-foot-note">{shareNote(result.ballots)}</p>
+          <div className="vote-foot" data-dots={dotted ? 'true' : undefined}>
+            <p className="vote-foot-note">{dotted ? DOTS_BAR_NOTE : shareNote(result.ballots)}</p>
             <button type="button" className="ui-button ui-button--lg" onClick={onNew}>
               {NEW_POLL_BUTTON}
             </button>

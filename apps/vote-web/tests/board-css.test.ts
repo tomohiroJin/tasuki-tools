@@ -233,6 +233,33 @@ describe('見せ方の契約', () => {
   });
 });
 
+describe('持ち票の行と帯（#423）', () => {
+  it('Given 持ち票の行 / When 規則を読む / Then 高さの下限は投票中と開票で同じ規則が持つ（開票で行の高さと帯の位置が動かない）', () => {
+    for (const selector of ['.vote-row[data-dots]', ".vote-rows:not([data-many='true']) > .vote-row[data-dots]"]) {
+      expect(rulesOf(code, selector).join(''), selector).toMatch(/min-block-size:/);
+    }
+    for (const rule of collectRules(code)) {
+      if (/min-block-size/.test(rule.body)) {
+        for (const s of rule.selectors.filter((x) => x.includes('.vote-row[data-dots]'))) expect(s).not.toContain('data-result');
+      }
+    }
+  });
+
+  it('Given [−] [+] / When 規則を読む / Then 押せる大きさを下回らず、数の場所は幅を固定する（印が増えても [−] が動かない）', () => {
+    expect(foundBody(rulesOf(code, '.vote-step-btn'), '.vote-step-btn')).toMatch(/min-width:\s*var\(--tap-target\);/);
+    expect(foundBody(rulesOf(code, '.vote-step-count'), '.vote-step-count')).toMatch(/flex:\s*0 1 6\.5rem;/);
+  });
+
+  it('Given 候補の多い持ち票 / When 規則を読む / Then 帯を下端に留め、移った先が隠れない余白を取る', () => {
+    const foot = foundBody(rulesOf(code, '.vote-stage[data-sticky] .vote-foot'), '.vote-stage[data-sticky] .vote-foot');
+    expect(foot).toMatch(/position:\s*sticky;/);
+    expect(foot).toMatch(/inset-block-end:\s*0;/);
+    expect(foundBody(rulesOf(code, 'html:has(.vote-stage[data-sticky])'), 'scroll-padding')).toMatch(/scroll-padding-block-end:/);
+    // grid の行の中では留まらない
+    expect(foundBody(rulesOf(code, '.vote-stage[data-sticky] .vote-board-body'), 'body')).toMatch(/display:\s*flex;/);
+  });
+});
+
 describe('持ち出しのボタン（#763 の約束・8 回目の直し）', () => {
   it('Given 脇の持ち出し / When 規則を読む / Then 2 つのボタンは字の幅のまま（脇の 100% 指定を打ち消す）', () => {
     expect(code).toMatch(/\.vote-side \.vote-export-actions \.ui-button\s*\{[^}]*inline-size:\s*auto;/);

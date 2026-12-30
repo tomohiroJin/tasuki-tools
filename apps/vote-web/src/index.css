@@ -1132,3 +1132,164 @@
 .vote-export-manual {
   inline-size: 100%;
 }
+
+/* ── 持ち票（#423） ───────────────────────────────────────── */
+/* 3 つ目の選び方は 2 段目に全幅で置く（上の 2 つの札の幅と折り返しを変えない） */
+.vote-seg--kind {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.vote-seg--kind > .vote-choice:last-child {
+  grid-column: 1 / -1;
+  border-inline-start: 0;
+  border-block-start: 1px solid var(--line-strong);
+}
+.vote-dots-setting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+.vote-dots-count {
+  min-inline-size: 2ch;
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+  text-align: center;
+}
+/* [−] [+]。部品のボタンの最小幅（6rem）を押せる大きさまで詰める */
+.vote-step-btn {
+  min-width: var(--tap-target);
+  padding-inline: var(--space-2);
+  font-size: var(--font-size-lg);
+}
+.vote-side .vote-dots-setting .ui-button {
+  inline-size: auto;
+}
+
+/* 持ち票の行。狭い板は 2 段（上に候補名、下に [−] 数 [+]）。高さは投票中と開票で同じにする */
+.vote-row[data-dots] {
+  grid-template-columns: auto minmax(0, 1fr);
+  min-block-size: 7rem;
+  cursor: default;
+}
+.vote-row[data-dots][data-result] {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+/* 行そのものは押せない。ホバーの輪は出さない */
+.vote-row[data-dots][data-on='false']:not([data-result]):hover {
+  box-shadow: var(--shadow-card);
+}
+.vote-row[data-dots][data-on='true']:not([data-result]):hover {
+  box-shadow: 0 0 0 3px var(--gold-bright), var(--shadow-lift-near);
+}
+.vote-rows .vote-row[data-dots] .vote-num {
+  grid-template-columns: auto;
+}
+.vote-step {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+/* 象牙の札の上は、金の輪が見分けにくい */
+.vote-step > .vote-step-btn:focus-visible {
+  outline: 3px dashed var(--coal);
+  outline-offset: var(--space-1);
+}
+/* 数の場所は幅を固定する（印が増えても [−] の位置が動かず、続けて押せる） */
+.vote-step-count {
+  display: flex;
+  flex: 0 1 6.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+.vote-step-n {
+  font-family: var(--font-display);
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+}
+.vote-pips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.vote-pips > i {
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-radius: 50%;
+  background: var(--gold-deep);
+  /* 強制カラーでも印が消えないように */
+  forced-color-adjust: none;
+}
+/* 広い板の 1 列（候補 6 個まで）は、候補名と [−] [+] を横に並べる。記名の開票（札と名前の 2 段が足される）が収まる高さ */
+@container (width >= 30rem) {
+  .vote-rows:not([data-many='true']) > .vote-row[data-dots] {
+    min-block-size: 5.75rem;
+  }
+  .vote-rows:not([data-many='true']) > .vote-row[data-dots]:not([data-result]) {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .vote-rows:not([data-many='true']) .vote-step {
+    grid-column: auto;
+    flex-wrap: nowrap;
+  }
+}
+@container (width < 20rem) {
+  .vote-row[data-dots] {
+    min-block-size: 8.25rem;
+  }
+}
+
+/* 帯の案内は 2 行（残りと一言）。投票中と開票で同じ行数を取る */
+.vote-left,
+.vote-left-hint {
+  display: block;
+}
+.vote-left {
+  color: var(--ivory);
+  font-weight: 700;
+}
+.vote-foot[data-dots] .vote-foot-note {
+  min-block-size: 2.8em;
+}
+@container (width < 30rem) {
+  .vote-foot[data-dots] {
+    min-block-size: calc(3.25rem + var(--space-3) * 2 + 1px + 2.8 * var(--font-size-base));
+  }
+}
+@container (width < 20rem) {
+  .vote-foot[data-dots] {
+    min-block-size: calc(3.25rem + var(--space-3) * 2 + 1px + 4.2 * var(--font-size-base));
+  }
+  .vote-foot[data-dots] .vote-foot-note {
+    min-block-size: 4.2em;
+  }
+}
+
+/* 候補が 10 個を超える持ち票は、帯を画面の下端に留める。grid の行の中では留まらないので、板の中身を縦の flex にする */
+.vote-stage[data-sticky] .vote-board-body {
+  display: flex;
+  flex-direction: column;
+}
+.vote-stage[data-sticky] .vote-pick {
+  flex: 1 0 auto;
+}
+.vote-stage[data-sticky] .vote-foot {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 1;
+  padding-block-end: var(--space-2);
+  background: var(--felt-900);
+  box-shadow: 0 0 0 var(--space-1) var(--felt-900);
+}
+/* キーボードで移った先の行が、帯の裏に隠れないようにする */
+html:has(.vote-stage[data-sticky]) {
+  scroll-padding-block-end: 12rem;
+}

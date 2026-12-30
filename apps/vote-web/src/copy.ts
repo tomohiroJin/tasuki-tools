@@ -71,6 +71,34 @@ export const problemOptionEmpty = (n: number): string => `候補 ${n} が空で�
 export const problemOptionLong = (n: number, max: number): string => `候補 ${n} は ${max} 字までです`;
 export const problemOptionDuplicate = (n: number): string => `候補 ${n} は前の候補と同じです`;
 
+// ---- 持ち票（#423） ----
+/** 選び方の 3 つ目。型の札・要約では数を添える */
+export const DOTS_KIND = '持ち票';
+export const dotsSummary = (dots: number): string => `${DOTS_KIND} ${dots}`;
+/** 始める形の「1 人 [−] 3 [+] 票」の前後と、群の名前 */
+export const DOTS_BEFORE = '1 人';
+export const DOTS_GROUP = '1 人の持ち票の数';
+export const DOTS_LESS = '持ち票から 1 票戻す';
+export const DOTS_MORE = '持ち票に 1 票足す';
+export const DOTS_NOTE = '同じ候補に何票でも入れられます';
+export const MINUS_MARK = '−';
+export const PLUS_MARK = '＋';
+export const optionsHint = (max: number): string => `${MIN_OPTIONS}〜${max} 個`;
+/** 持ち票から戻して、候補が多すぎるとき（候補は消さない） */
+export const problemTooManyOptions = (max: number): string => `持ち票でないときの候補は ${max} 個までです`;
+export const DOTS_LEGEND = '候補に持ち票を入れて「入れる」を押してください';
+export const DOTS_LEGEND_SHORT = '持ち票を分けます';
+export const addDotLabel = (option: string): string => `${option}に 1 票足す`;
+export const removeDotLabel = (option: string): string => `${option}から 1 票戻す`;
+export const dotsLeft = (left: number, total: number): string => `残り ${left} 票（${total} 票中）`;
+export const dotsShort = (left: number): string => `あと ${left} 票残っています`;
+export const DOTS_PICK = `「${PLUS_MARK}」で票を入れます`;
+export const DOTS_FULL = 'ほかの候補から戻すと、入れられます';
+export const yourDots = (count: number): string => `あなた ${count} 票`;
+export const rankText = (rank: number): string => `${rank} 番目`;
+export const DOT_VOTER_SEPARATOR = '・';
+export const DOTS_BAR_NOTE = 'バーは、最多の票がいちばん長くなります';
+
 // ---- ひな形（#765）。名前と候補。「1〜5」は両端の意味を添える ----
 export const TEMPLATE_TITLES = {
   yesNo: 'はい／いいえ',

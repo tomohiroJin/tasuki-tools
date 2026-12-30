@@ -21,6 +21,12 @@ import {
   CLOSE_POLL_BUTTON,
   CLOSE_POLL_NOTE,
   DONE_BADGE,
+  DOTS_FULL,
+  DOTS_LEGEND,
+  DOTS_LEGEND_SHORT,
+  DOTS_PICK,
+  dotsLeft,
+  dotsShort,
   HINT_CAST,
   HINT_NOT_SENT,
   HINT_PICK,
@@ -32,6 +38,8 @@ import {
   progressText,
   remainingText,
 } from '../copy';
+import { MAX_OPTIONS } from '@tasuki/vote-core';
+import { DotRows } from './DotRows';
 import { allVoted, castStatus, rowState } from '../vote-view';
 import { Headcount, Meter, OptionText, PollHead, indexLetter } from './board-parts';
 import { CheckMark, SelectMark, Seal } from './marks';
@@ -53,6 +61,10 @@ export function BallotPanel({ poll, you, canOperate, sending, onCast, onClose, h
   const disabled = !canOperate || sending;
   const kind = poll.multiple ? 'multiple' : 'single';
   const status = castStatus(selected, poll.yourChoices);
+  const { dots } = poll;
+  const left = dots === undefined ? 0 : dots - selected.length;
+  // 残り 0 で [+] を押した（戻し方を一言で伝える。次に票を動かしたら下ろす）
+  const [full, setFull] = useState(false);
 
   // 「入れる」を押した後、ボタンが札に替わっても、フォーカスが body に落ちないよう札へ移す（読み上げが現在位置を伝える）
   const moveFocusToDone = useRef(false);
@@ -75,10 +87,19 @@ export function BallotPanel({ poll, you, canOperate, sending, onCast, onClose, h
     setSelected((prev) => [...prev.filter((i) => i !== index), ...(checked ? [index] : [])].sort((a, b) => a - b));
   };
 
+  const changeDots = (next: readonly number[]): void => {
+    moveFocusToDone.current = false;
+    setFull(false);
+    setSelected(next);
+  };
+
   const hint = status === 'pick' ? HINT_PICK : status === 'ready' ? HINT_READY : status === 'cast' ? HINT_CAST : HINT_NOT_SENT;
+  const dotsHint = full ? DOTS_FULL : status === 'pick' ? DOTS_PICK : status === 'ready' && left > 0 ? dotsShort(left) : hint;
+  // 候補が多い持ち票は一覧が長い。「残り」と「入れる」の帯を画面の下端に留める
+  const sticky = dots !== undefined && poll.options.length > MAX_OPTIONS;
 
   return (
-    <div className="vote-stage" data-stage="open">
+    <div className="vote-stage" data-stage="open" data-sticky={sticky ? 'true' : undefined}>
       <section className="vote-board vote-ballot" aria-labelledby={`${id}-question`}>
         <PollHead poll={poll} live headingId={`${id}-question`} headingRef={headingRef} />
 
@@ -94,45 +115,56 @@ export function BallotPanel({ poll, you, canOperate, sending, onCast, onClose, h
         >
           {/* legend は grid の子にならず下の間を持てない（隣り合う箱の間 8px 以上の検査）。`role="group"` の箱と見出しの字で組む。
               読み上げの群の名前は案内の全文（aria-label）、見える見出しは短い字（飾り。どの幅でも 1 行） */}
-          <div role="group" aria-label={BALLOT_LEGEND[kind]} className="vote-pick">
+          <div role="group" aria-label={dots === undefined ? BALLOT_LEGEND[kind] : DOTS_LEGEND} className="vote-pick">
             <span className="vote-legend" aria-hidden="true">
-              {BALLOT_LEGEND_SHORT[kind]}
+              {dots === undefined ? BALLOT_LEGEND_SHORT[kind] : DOTS_LEGEND_SHORT}
             </span>
-            <div className="vote-rows" data-many={poll.options.length > 6 ? 'true' : 'false'}>
-              {poll.options.map((option, index) => {
-                const state = rowState(index, selected, poll.yourChoices);
-                return (
-                  <label key={option} className="vote-row" data-on={state === 'none' ? 'false' : 'true'} data-cast={state === 'cast' ? 'true' : 'false'}>
-                    <input
-                      className="vote-native"
-                      type={poll.multiple ? 'checkbox' : 'radio'}
-                      name={`${id}-choice`}
-                      value={String(index)}
-                      checked={selected.includes(index)}
-                      aria-labelledby={`${id}-t${String(index)}`}
-                      aria-describedby={state === 'none' ? undefined : `${id}-s${String(index)}`}
-                      onChange={(e) => toggle(index, e.target.checked)}
-                    />
-                    <SelectMark on={state !== 'none'} multiple={poll.multiple} />
-                    <span className="vote-idx" aria-hidden="true">
-                      {indexLetter(index)}
-                    </span>
-                    <span id={`${id}-t${String(index)}`} className="vote-text">
-                      <OptionText poll={poll} index={index} />
-                    </span>
-                    <span id={`${id}-s${String(index)}`} className="vote-state" aria-hidden="true">
-                      {state === 'cast' ? ROW_CAST : state === 'selected' ? ROW_SELECTED : ''}
-                      {state === 'cast' && <Seal />}
-                    </span>
-                  </label>
-                );
-              })}
-            </div>
+            {dots !== undefined ? (
+              <DotRows poll={poll} dots={dots} selected={selected} status={status} onChange={changeDots} onFull={() => setFull(true)} />
+            ) : (
+              <div className="vote-rows" data-many={poll.options.length > 6 ? 'true' : 'false'}>
+                {poll.options.map((option, index) => {
+                  const state = rowState(index, selected, poll.yourChoices);
+                  return (
+                    <label key={option} className="vote-row" data-on={state === 'none' ? 'false' : 'true'} data-cast={state === 'cast' ? 'true' : 'false'}>
+                      <input
+                        className="vote-native"
+                        type={poll.multiple ? 'checkbox' : 'radio'}
+                        name={`${id}-choice`}
+                        value={String(index)}
+                        checked={selected.includes(index)}
+                        aria-labelledby={`${id}-t${String(index)}`}
+                        aria-describedby={state === 'none' ? undefined : `${id}-s${String(index)}`}
+                        onChange={(e) => toggle(index, e.target.checked)}
+                      />
+                      <SelectMark on={state !== 'none'} multiple={poll.multiple} />
+                      <span className="vote-idx" aria-hidden="true">
+                        {indexLetter(index)}
+                      </span>
+                      <span id={`${id}-t${String(index)}`} className="vote-text">
+                        <OptionText poll={poll} index={index} />
+                      </span>
+                      <span id={`${id}-s${String(index)}`} className="vote-state" aria-hidden="true">
+                        {state === 'cast' ? ROW_CAST : state === 'selected' ? ROW_SELECTED : ''}
+                        {state === 'cast' && <Seal />}
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
-          <div className="vote-foot">
+          <div className="vote-foot" data-dots={dots === undefined ? undefined : 'true'}>
             <p role="status" className="vote-foot-note">
-              {hint}
+              {dots === undefined ? (
+                hint
+              ) : (
+                <>
+                  <span className="vote-left">{dotsLeft(left, dots)}</span>
+                  <span className="vote-left-hint">{dotsHint}</span>
+                </>
+              )}
             </p>
             {status === 'cast' ? (
               <span className="vote-done" ref={doneRef} tabIndex={-1}>
