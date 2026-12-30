@@ -1004,6 +1004,56 @@ describe('下端の帯', () => {
   });
 });
 
+describe('直している話題を消された時の知らせ', () => {
+  const editing = (title: string, draft?: string): void => {
+    openRow(title);
+    fireEvent.click(act_(title, copy.LIST_EDIT_BUTTON));
+    if (draft !== undefined) type(within(panel()).getByLabelText(copy.LIST_EDIT_LABEL), draft);
+  };
+  const clearAll = (): void => {
+    fireEvent.click(within(panel()).getByRole('button', { name: copy.LIST_CLEAR_BUTTON }));
+    fireEvent.click(within(panel()).getByRole('button', { name: copy.LIST_CLEAR_BUTTON }));
+  };
+
+  it('Given 前の「元に戻す」が残る / When 直している話題をほかの人が消す / Then 消えたと伝える', () => {
+    enterWith(stateOf('a', 'b', 'c'));
+    openRow('c');
+    fireEvent.click(act_('c', copy.LIST_REMOVE_BUTTON));
+    topic(stateOf('a', 'b'));
+    editing('a', '打った字');
+    topic(stateItems(item('t-2', 'b')));
+    expect(addField().value).toBe('打った字');
+    expect(status()).toBe(copy.LIST_GONE_STATUS);
+  });
+
+  it('Given 前の「全部消す」の帯が残る / When 後で足された話題を直していて消される / Then 消えたと伝える', () => {
+    enterWith(stateOf('a'));
+    clearAll();
+    topic(stateOf());
+    topic(stateItems(item('t-7', 'z')));
+    editing('z', '打った字');
+    topic(stateOf());
+    expect(status()).toBe(copy.LIST_GONE_STATUS);
+  });
+
+  it('Given 打っていない直す欄 / When ほかの人が消す / Then 足す欄へ入れず、消えたことだけを伝える', () => {
+    enterWith(stateOf('a', 'b'));
+    editing('a');
+    topic(stateItems(item('t-2', 'b')));
+    expect(addField().value).toBe('');
+    expect(status()).toBe(copy.LIST_GONE_ONLY_STATUS);
+  });
+
+  it('Given 打っていない直す欄 / When 自分で全部消す / Then 足す欄は空で、「元に戻す」が残る', () => {
+    enterWith(stateOf('a', 'b'));
+    editing('a');
+    clearAll();
+    topic(stateOf());
+    expect(addField().value).toBe('');
+    expect(status()).toBe(`2${copy.LIST_CLEARED_SUFFIX}`);
+  });
+});
+
 describe('足せなかった行のまとめ', () => {
   const lines = () => panel().querySelectorAll('.topic-list-rejected');
   const longs = (n: number) => Array.from({ length: n }, (_, i) => `${i}`.padEnd(41, 'x'));

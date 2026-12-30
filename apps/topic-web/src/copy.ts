@@ -113,7 +113,9 @@ export const LIST_UNDO_BUTTON = '元に戻す';
 export const LIST_UNDONE_STATUS = '元に戻しました';
 /** 帯を閉じるボタンの字（名前は `CLOSE`）。狭い幅でも知らせと 1 段に並ぶように記号にする */
 export const LIST_DISMISS_MARK = '×';
-export const LIST_GONE_STATUS = 'この話題は消されました。打った字は足す欄へ移しました。';
+/** 打っていない直す欄が消された時 */
+export const LIST_GONE_ONLY_STATUS = 'この話題は消されました。';
+export const LIST_GONE_STATUS = `${LIST_GONE_ONLY_STATUS}打った字は足す欄へ移しました。`;
 /** 行の印。色だけに頼らず字で出す */
 export const LIST_STAGE_MARK = '場に出ています';
 export const LIST_RAISED_MARK = '出した';

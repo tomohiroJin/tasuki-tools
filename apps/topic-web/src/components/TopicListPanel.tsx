@@ -21,6 +21,7 @@ import {
   LIST_CLEARED_SUFFIX,
   LIST_DISMISS_MARK,
   LIST_EMPTY_HINT,
+  LIST_GONE_ONLY_STATUS,
   LIST_GONE_STATUS,
   LIST_HEADING,
   LIST_LISTED_SUFFIX,
@@ -85,6 +86,8 @@ interface Notice {
   readonly text: string;
   readonly quoted?: string;
   readonly undo?: Undo;
+  /** 自分の「全部消す」で消えた話題（この中の直しかけが消えても、「元に戻す」を残す） */
+  readonly cleared?: ReadonlySet<string>;
 }
 
 /** 自分の操作が届いた一覧に映ったら伝える知らせ */
@@ -179,9 +182,12 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
     if (gone.length === 0) return;
     for (const e of gone) setEdit(e.id, null);
     setOpenId((current) => (gone.some((e) => e.id === current) ? null : current));
-    setAdd((s) => ({ ...s, text: restoreLines(s.text, gone.map((e) => e.draft)) }));
-    // 自分の「全部消す」で消えたときは、「元に戻す」を残す
-    setNotice((current) => (current?.undo === undefined ? { text: LIST_GONE_STATUS } : current));
+    // 打ち替えていない欄の字は、消された題そのものなので移さない
+    const typed = gone.filter((e) => e.draft !== e.from).map((e) => e.draft);
+    if (typed.length > 0) setAdd((s) => ({ ...s, text: restoreLines(s.text, typed) }));
+    // 「元に戻す」を残すのは、自分の「全部消す」で消えたときだけ。ほかは、消されたことを伝える
+    const told: Notice = { text: typed.length > 0 ? LIST_GONE_STATUS : LIST_GONE_ONLY_STATUS };
+    setNotice((current) => (gone.every((e) => current?.cleared?.has(e.id)) ? current : told));
   }, [list, topic, edits]);
 
   useEffect(() => {
@@ -417,6 +423,7 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
                 const cleared: Notice = {
                   text: `${count}${LIST_CLEARED_SUFFIX}`,
                   undo: { titles: list.items.map((i) => i.title), atIndex: 0 },
+                  cleared: new Set(list.items.map((i) => i.id)),
                 };
                 sending({ done: (l) => l.items.length === 0, notice: cleared }, onClear);
                 addRef.current?.focus();
