@@ -108,8 +108,7 @@
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
 }
-.builder-import-toggle,
-.builder-import-add {
+.builder-import-toggle {
   justify-self: start;
 }
 .builder-import-panel {
@@ -118,12 +117,15 @@
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-lg);
   background: var(--felt-900);
+  /* 開いた時に下へ理由の行の分を残して送る（分を変えて押せなくなった理由が、画面の外に出ない） */
+  scroll-margin-block-end: calc(var(--space-6) * 3);
 }
-/* 高さは件数で変えない（ほかの人が一覧を変えても、下の「足す」が動かない） */
+/* 高さは開いた時の件数で決めて固める（TopicListImport が置く。ほかの人が一覧を変えても下の「足す」が動かない）。
+   ここは上限だけ。多い時は行の途中で切る高さを同じく置き直す */
 .builder-import-scroll {
-  block-size: min(11rem, 40vh); /* scale-exempt: 並びの窓の高さ（4 件ほど） */
+  max-block-size: min(10rem, 40vh); /* scale-exempt: 並びの窓の上限（4 件半ほど） */
   overflow-y: auto;
-  border-block-end: 1px solid var(--line); /* 件数が少なくても、空いた所が窓の中と分かる */
+  border-block-end: 1px solid var(--line); /* 切れている所が窓の下端と分かる */
 }
 /* 文字を大きくした狭い幅では、−／分／＋ が区画を越えるので折り返す */
 .builder-import-each .builder-minutes {
@@ -148,6 +150,16 @@
   font-size: var(--font-size-xs);
   white-space: nowrap;
 }
+.builder-import-item--added .builder-import-title {
+  color: var(--ivory-dim);
+}
+/* 「1 件 −分＋」と「足す」は入る幅なら 1 行。理由はそのすぐ下 */
+.builder-import-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
 .builder-import-each {
   display: flex;
   flex-wrap: wrap;
@@ -162,7 +174,7 @@
 .builder-import-reason:empty {
   display: none;
 }
-/* 足した知らせ。「元に戻す」を隠しても高さを変えない */
+/* 足した知らせ */
 .builder-added {
   display: flex;
   flex-wrap: wrap;
@@ -172,7 +184,7 @@
   min-block-size: var(--tap-target);
   padding-inline: var(--space-3);
 }
-/* 足した・戻した直後は押下を受け付けない（二度押しの 2 回目が、ずれて来た操作に当たらない） */
+/* 足した・消した直後は押下を受け付けない（二度押しの 2 回目が、ずれて来た操作に当たらない） */
 .builder[data-guard] * {
   pointer-events: none;
 }

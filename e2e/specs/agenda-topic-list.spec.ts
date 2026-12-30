@@ -40,7 +40,7 @@ test.describe('お題の一覧から時間割を作る', () => {
     await expect(page.getByRole('textbox', { name: 'ステップ 1 の名前' })).toBeFocused();
     await expect(page.getByRole('textbox', { name: 'ステップ 3 の名前' })).toHaveValue(TITLES[2]!);
     await expect(page.getByRole('textbox', { name: 'ステップ 4 の名前' })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: '元に戻す', exact: true })).toBeInViewport();
+    await expect(page.getByRole('button', { name: '足した 3 件を消す', exact: true })).toBeInViewport();
 
     // When
     await page.getByRole('button', { name: 'ルームに読み込む', exact: true }).click();
@@ -50,4 +50,28 @@ test.describe('お題の一覧から時間割を作る', () => {
     await expect(dialName(viewer.page)).toHaveText(TITLES[0]!);
     expect(consoleWatcher.errors).toEqual([]);
   });
+
+  // 開くボタンが画面の下端にある時が、パネルが画面の外に出る形（#423 段 2）。jsdom は段組みを持たないのでここで見る
+  for (const count of [3, 30]) {
+    test(`Given PC の幅・お題 ${count} 件 / When 下端の開くボタンで開く / Then 「足す」と足せない理由が画面の中に見える`, async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await openTopicTool(page, 'e2e-import-c');
+      await page.getByRole('tab', { name: /^お題の一覧/ }).click();
+      const field = page.getByRole('region', { name: 'お題の一覧', exact: true }).getByLabel('足す話題');
+      await field.fill(Array.from({ length: count }, (_, i) => `話題 ${i + 1} を決める`).join('\n'));
+      await field.press('Enter');
+      await expect(page.getByRole('tab', { name: /^お題の一覧/ })).toHaveAccessibleName(`お題の一覧 ${count} 件`);
+      await page.getByRole('link', { name: '選択画面へ戻る', exact: true }).click();
+      await openAgendaFromHub(page);
+      // くりかえしを上限にして、開いた時点で足せない形にする（ステップ × くりかえしの上限を超える）
+      await page.getByRole('spinbutton', { name: 'くりかえし' }).fill('30');
+      const toggle = page.getByRole('button', { name: `お題の一覧から足す（${count} 件）`, exact: true });
+      await toggle.evaluate((el) => el.scrollIntoView({ block: 'end' }));
+
+      await toggle.click();
+
+      await expect(page.getByRole('button', { name: `${count} 件（${count * 5} 分）を足す`, exact: true })).toBeInViewport({ ratio: 1 });
+      await expect(page.getByText('ステップ × くりかえしは 60 までです', { exact: false })).toBeInViewport({ ratio: 1 });
+    });
+  }
 });

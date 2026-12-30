@@ -122,9 +122,13 @@ export const perRoundSummaryParts = (perRoundMin: number, rounds: number, totalM
 ];
 // お題の一覧から時間割を作る（#423）。題そのものは利用者の入力
 export const importOpenButton = (count: number): string => `お題の一覧から足す（${count} 件）`;
+export const IMPORT_ALL_ADDED = 'お題の一覧はすべて足しました';
 export const IMPORT_LIST_LABEL = '足すお題';
+/** 中で送れる並びの窓の名前 */
+export const IMPORT_WINDOW_LABEL = 'お題の一覧';
 /** 場に出したことがある話題の印（お題の画面と同じ語） */
 export const LIST_RAISED_MARK = '出した';
+export const LIST_ADDED_MARK = '足した';
 export const IMPORT_EACH_LABEL = '1 件';
 export const IMPORT_MINUTES_LABEL = '1 件の分';
 export const IMPORT_MINUS_LABEL = '1 件を 1 分へらす';
@@ -133,13 +137,15 @@ export const IMPORT_PLUS_LABEL = '1 件を 1 分ふやす';
 export const importAddButton = (count: number, total: number | null): string =>
   total === null ? `${count} 件を足す` : `${count} 件（${total} 分）を足す`;
 export const importAddedStatus = (count: number): string => `${count} 件を足しました`;
-export const IMPORT_UNDO_BUTTON = '元に戻す';
-export const IMPORT_UNDONE_STATUS = '元に戻しました';
+export const importUndoButton = (count: number): string => `足した ${count} 件を消す`;
+export const importRemovedStatus = (count: number): string => `${count} 件を消しました`;
 export const IMPORT_BLOCKED_ITEMS = `ステップは ${MAX_ITEMS} までです。ステップを消すと足せます`;
 export const IMPORT_BLOCKED_PLANNED = `ステップ × くりかえしは ${MAX_PLANNED_STEPS} までです。ステップを消すか、くりかえしをへらすと足せます`;
 export const IMPORT_BLOCKED_TOTAL = `合計は ${MAX_TOTAL_SEC / 60} 分までです。1 件の分かステップをへらすと足せます`;
-export const importBlockText = (block: 'items' | 'planned' | 'total'): string =>
-  ({ items: IMPORT_BLOCKED_ITEMS, planned: IMPORT_BLOCKED_PLANNED, total: IMPORT_BLOCKED_TOTAL })[block];
+export const IMPORT_BLOCKED_TOTAL_ROUNDS = `合計は ${MAX_TOTAL_SEC / 60} 分までです。1 件の分かステップ、くりかえしをへらすと足せます`;
+/** 合計超過は、くりかえしが 2 回以上ならくりかえしをへらす手もある */
+export const importBlockText = (block: 'items' | 'planned' | 'total', rounds: number): string =>
+  ({ items: IMPORT_BLOCKED_ITEMS, planned: IMPORT_BLOCKED_PLANNED, total: rounds >= 2 ? IMPORT_BLOCKED_TOTAL_ROUNDS : IMPORT_BLOCKED_TOTAL })[block];
 export const importMinutesRangeText = (): string => `1 件の分は ${STEP_SEC_MIN / 60}〜${STEP_SEC_MAX / 60} で入れてください`;
 
 // 端末への保存

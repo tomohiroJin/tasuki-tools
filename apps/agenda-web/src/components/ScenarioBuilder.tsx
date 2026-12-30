@@ -19,7 +19,7 @@ import {
   SCENARIO_TITLE_LABEL,
   START_BUTTON,
   plannedSummary,
-  IMPORT_UNDO_BUTTON,
+  importUndoButton,
   importAddedStatus,
 } from '../copy';
 import { usePrefersReducedMotion } from '@tasuki/web-kit/room';
@@ -47,6 +47,7 @@ import {
   perRoundMinutes,
   previewView,
   removeStep,
+  removeStepsByKey,
   roundsOfDraft,
   scenarioKey,
   totalMinutes,
@@ -77,14 +78,7 @@ interface Props {
   topicList?: readonly TopicListItem[] | undefined;
 }
 
-/** まとめて足した後の戻し方。`after` のままの下書きにだけ「元に戻す」を出す */
-interface Added {
-  readonly before: Draft;
-  readonly after: Draft;
-  readonly keys: ReadonlySet<number>;
-}
-
-/** 足した・戻した直後に押下を受け付けない長さ（中身がずれるので、二度押しの 2 回目が「消す」などに当たる） */
+/** 足した・消した直後に押下を受け付けない長さ（中身がずれるので、二度押しの 2 回目が「消す」などに当たる） */
 const GUARD_MS = 500;
 const NO_TOPICS: readonly TopicListItem[] = [];
 
@@ -125,8 +119,11 @@ export function ScenarioBuilder({ view, canOperate, onLoad, onStart, soundSettin
     setConfirming((c) => (c?.kind === 'clear' ? null : c));
   }, []);
   const focusAdd = useCallback((): void => setFocusRequest('add'), []);
-  const [added, setAdded] = useState<Added | null>(null);
-  const [importStatus, setImportStatus] = useState<ImportStatus>(null);
+  // まとめて足した行の key（直近の 1 回）。下書きが丸ごと入れ替わると行が無くなり、知らせの行も下りる
+  const [addedKeys, setAddedKeys] = useState<ReadonlySet<number> | null>(null);
+  // 消した知らせは、その下書きのままの間だけ出す
+  const [importStatus, setImportStatus] = useState<(NonNullable<ImportStatus> & { readonly draft: Draft }) | null>(null);
+  const importSeqRef = useRef(0);
   const [guard, setGuard] = useState(false);
   const [undone, setUndone] = useState(false);
   const importToggleRef = useRef<HTMLButtonElement>(null);
@@ -140,7 +137,7 @@ export function ScenarioBuilder({ view, canOperate, onLoad, onStart, soundSettin
     return () => clearTimeout(timer);
   }, [guard]);
 
-  // 戻した後は開くボタンへ（行が減った後の位置で送る）。一覧が空になって無ければ「ステップを追加」へ
+  // 消した後は開くボタンへ（行が減った後の位置で送る）。一覧が空になって無ければ「ステップを追加」へ
   useEffect(() => {
     if (!undone) return;
     setUndone(false);
@@ -201,22 +198,25 @@ export function ScenarioBuilder({ view, canOperate, onLoad, onStart, soundSettin
     const first = next.steps[draft.steps.length];
     if (next === draft || first === undefined) return;
     setDraft(next);
-    setAdded({ before: draft, after: next, keys: new Set(next.steps.slice(draft.steps.length).map((s) => s.key)) });
-    setImportStatus({ kind: 'added', count: titles.length });
+    setAddedKeys(new Set(next.steps.slice(draft.steps.length).map((s) => s.key)));
+    setImportStatus({ kind: 'added', count: titles.length, seq: ++importSeqRef.current, draft: next });
     setGuard(true);
     revealRef.current = true;
     setFocusRequest({ key: first.key, target: 'name' });
   };
-  const undoImport = (): void => {
-    if (added === null) return;
-    setDraft(added.before);
-    setAdded(null);
-    setImportStatus({ kind: 'undone' });
+  // 知らせの行は、残っている最初の足した行の前に置く
+  const remaining = addedKeys === null ? [] : draft.steps.filter((s) => addedKeys.has(s.key));
+  const noticeKey = remaining[0]?.key;
+  const removeImported = (): void => {
+    if (addedKeys === null) return;
+    const next = removeStepsByKey(draft, addedKeys);
+    setDraft(next);
+    setAddedKeys(null);
+    setImportStatus({ kind: 'removed', count: remaining.length, seq: ++importSeqRef.current, draft: next });
     setGuard(true);
     setUndone(true);
   };
-  // 知らせの行は、残っている最初の足した行の前に置く
-  const addedAt = added === null ? -1 : draft.steps.findIndex((s) => added.keys.has(s.key));
+  const shownStatus = importStatus?.kind === 'removed' && importStatus.draft !== draft ? null : importStatus;
 
   return (
     <div className="ui-workspace ui-workspace--side-end builder" data-guard={guard ? '' : undefined}
@@ -271,17 +271,11 @@ export function ScenarioBuilder({ view, canOperate, onLoad, onStart, soundSettin
             <ol className="builder-rows">
               {draft.steps.map((step, i) => (
                 <Fragment key={step.key}>
-                {i === addedAt && added !== null && (
+                {step.key === noticeKey && addedKeys !== null && (
                   <li ref={noticeRef} className="builder-added">
-                    <span className="ui-note">{importAddedStatus(added.keys.size)}</span>
-                    {/* 手で直した後は戻せない。行の高さは変えない（下の行がずれて、押す所が変わる） */}
-                    <button
-                      type="button"
-                      className="ui-button ui-button--quiet ui-button--sm"
-                      style={draft === added.after ? undefined : { visibility: 'hidden' }}
-                      onClick={undoImport}
-                    >
-                      {IMPORT_UNDO_BUTTON}
+                    <span className="ui-note">{importAddedStatus(addedKeys.size)}</span>
+                    <button type="button" className="ui-button ui-button--quiet ui-button--sm" onClick={removeImported}>
+                      {importUndoButton(remaining.length)}
                     </button>
                   </li>
                 )}
@@ -363,7 +357,7 @@ export function ScenarioBuilder({ view, canOperate, onLoad, onStart, soundSettin
           <TopicListImport
             items={topicList}
             draft={draft}
-            status={importStatus}
+            status={shownStatus}
             toggleRef={importToggleRef}
             onImport={importTopics}
             onFocusFallback={focusAdd}
@@ -411,6 +405,7 @@ export function ScenarioBuilder({ view, canOperate, onLoad, onStart, soundSettin
               onClick={() => {
                 if (!check.ok) return;
                 markSent(check.input);
+                setAddedKeys(null);
                 onLoad(check.input);
               }}
             >
