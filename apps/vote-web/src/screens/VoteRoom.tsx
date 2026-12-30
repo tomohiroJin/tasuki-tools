@@ -37,7 +37,8 @@ function useLandingFocus(key: string) {
     const active = document.activeElement;
     if (active === null || active === document.body) targetRef.current?.focus({ preventScroll: true });
     // 長い始める形の下で「始める」を押すと、スクロールの位置が残り、新しい板の頭（問いと最初の候補）が上へ外れて見えない。
-    // 外れているときだけ板の頭へ送る（見えているなら動かさない）
+    // 始める形から投票中へ移り、外れているときだけ板の頭へ送る（開票や次の投票では、読んでいる所を動かさない）
+    if (from !== 'open-form' || !key.endsWith(':open')) return;
     const board = targetRef.current?.closest('.vote-board');
     if (board && board.getBoundingClientRect().top < 0) board.scrollIntoView({ block: 'start' });
   }, [key]);
@@ -93,6 +94,7 @@ export function VoteRoom({ roomCode }: { roomCode: string }) {
             sending={sync.sending}
             onOpen={sync.openPoll}
             onCancel={composing ? () => setComposingSeq(null) : undefined}
+            previousDots={composing ? poll?.dots : undefined}
             headingRef={headingRef}
           />
         )}
