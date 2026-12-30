@@ -1,11 +1,13 @@
 diff --git a/apps/vote-web/src/components/BallotPanel.tsx b/apps/vote-web/src/components/BallotPanel.tsx
 --- a/apps/vote-web/src/components/BallotPanel.tsx
 +++ b/apps/vote-web/src/components/BallotPanel.tsx
-@@ -105,6 +105,5 @@
+@@ -105,8 +105,7 @@
+   const emptyRecast = status === 'changed' && selected.length === 0;
    // 使い切った [+] を押したら、入れ終えた後でも戻し方を言う（押しても無反応にしない。一言は「入れる」を押した時に下ろす）
    const dotsHint =
 -    emptyRecast ? DOTS_EMPTY_RECAST
--    : full ? DOTS_FULL
-+    full ? DOTS_FULL
+-    : full !== null ? full
++    full !== null ? full
      : status === 'pick' ? DOTS_PICK
      : status === 'ready' && left > 0 ? DOTS_SHORT_OK
+     : hint;

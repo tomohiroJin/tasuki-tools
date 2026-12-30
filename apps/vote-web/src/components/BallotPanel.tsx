@@ -22,6 +22,7 @@ import {
   CLOSE_POLL_NOTE,
   DONE_BADGE,
   DOTS_EMPTY_RECAST,
+  DOTS_ALL_HERE,
   DOTS_FULL,
   DOTS_PICK,
   DOTS_SHORT_OK,
@@ -65,7 +66,7 @@ export function BallotPanel({ poll, you, canOperate, sending, onCast, onClose, h
   const { dots } = poll;
   const left = dots === undefined ? 0 : dots - selected.length;
   // 残り 0 で [+] を押した（戻し方を一言で伝える。次に票を動かしたら下ろす）
-  const [full, setFull] = useState(false);
+  const [full, setFull] = useState<string | null>(null);
 
   // 「入れる」を押した後、ボタンが札に替わっても、フォーカスが body に落ちないよう札へ移す（読み上げが現在位置を伝える）
   const moveFocusToDone = useRef(false);
@@ -95,7 +96,7 @@ export function BallotPanel({ poll, you, canOperate, sending, onCast, onClose, h
 
   const changeDots = (next: readonly number[]): void => {
     moveFocusToDone.current = false;
-    setFull(false);
+    setFull(null);
     setSelected(next);
   };
 
@@ -105,7 +106,7 @@ export function BallotPanel({ poll, you, canOperate, sending, onCast, onClose, h
   // 使い切った [+] を押したら、入れ終えた後でも戻し方を言う（押しても無反応にしない。一言は「入れる」を押した時に下ろす）
   const dotsHint =
     emptyRecast ? DOTS_EMPTY_RECAST
-    : full ? DOTS_FULL
+    : full !== null ? full
     : status === 'pick' ? DOTS_PICK
     : status === 'ready' && left > 0 ? DOTS_SHORT_OK
     : hint;
@@ -126,7 +127,7 @@ export function BallotPanel({ poll, you, canOperate, sending, onCast, onClose, h
             if (disabled || selected.length === 0 || status === 'cast') return;
             // 押した「入れる」は返事が来ると「入れました」の札に替わって消える。フォーカスを札へ移すため覚えておく
             moveFocusToDone.current = true;
-            setFull(false);
+            setFull(null);
             onCast([...selected]);
           }}
         >
@@ -137,7 +138,7 @@ export function BallotPanel({ poll, you, canOperate, sending, onCast, onClose, h
               {dots === undefined ? BALLOT_LEGEND_SHORT[kind] : dotsLegendShort(dots)}
             </span>
             {dots !== undefined ? (
-              <DotRows poll={poll} dots={dots} selected={selected} status={status} onChange={changeDots} onFull={() => setFull(true)} />
+              <DotRows poll={poll} dots={dots} selected={selected} status={status} onChange={changeDots} onFull={(allHere) => setFull(allHere ? DOTS_ALL_HERE : DOTS_FULL)} />
             ) : (
               <div className="vote-rows" data-many={poll.options.length > 6 ? 'true' : 'false'}>
                 {poll.options.map((option, index) => {

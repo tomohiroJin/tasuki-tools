@@ -103,6 +103,12 @@ describe('開票後の画面（入れなかった本人への一言・#423）', 
     expect(NOT_CAST_BY_YOU).toBe('あなたは入れていません');
   });
 
+  it('Given 全員が入れて開票した後に来た人 / When 見る / Then 「あなたは入れていません」は出さない（「全員が入れて開票しました」と食い違う）', () => {
+    render(<ResultPanel poll={closedPoll({ yourChoices: null })} you="p9" onNew={vi.fn()} />);
+    expect(within(side()).getByText(ALL_VOTED_CLOSED)).toBeInTheDocument();
+    expect(screen.queryByText(NOT_CAST_BY_YOU)).toBeNull();
+  });
+
   it('Given 自分の票がある / When 見る / Then その一言は出さない', () => {
     renderPanel(closedPoll({ yourChoices: [1] }));
     expect(screen.queryByText(NOT_CAST_BY_YOU)).toBeNull();

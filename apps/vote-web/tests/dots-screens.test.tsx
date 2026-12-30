@@ -11,6 +11,7 @@ import {
   ADD_OPTION,
   CAST_BUTTON,
   DONE_BADGE,
+  DOTS_ALL_HERE,
   DOTS_BAR_NOTE,
   DOTS_EMPTY_RECAST,
   DOTS_FULL,
@@ -200,6 +201,16 @@ describe('持ち票: 投票中', () => {
     expect(plus).toHaveFocus();
     click(button(removeDotLabel('そば')));
     expect(screen.queryByText(DOTS_FULL)).toBeNull();
+  });
+
+  it('Given 全部の票を 1 つの候補に入れた / When その候補の [+] を押す / Then 「ほかの候補から戻す」とは言わず、全部ここに入っていると言う', () => {
+    renderBallot();
+    for (let i = 0; i < 3; i += 1) click(button(addDotLabel('そば')));
+    click(button(addDotLabel('そば')));
+    expect(screen.getByText(DOTS_ALL_HERE)).toBeInTheDocument();
+    expect(screen.queryByText(DOTS_FULL)).toBeNull();
+    click(button(addDotLabel('カレー')));
+    expect(screen.getByText(DOTS_FULL)).toBeInTheDocument();
   });
 
   it('Given 1 票だけ入れた / When 「入れる」を押す / Then 残っていても押せて残りを添え、繰り返しの並びを渡す', () => {

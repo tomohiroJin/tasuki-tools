@@ -113,6 +113,17 @@ test.describe('@core 持ち票の投票', () => {
     });
   }
 
+  test('Given 画面を 400% に拡大した大きさ（320×180） / When 候補 8 個の持ち票で [+] へ移る / Then 帯は留まらず、[+] の全体が見える', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 760 });
+    const options = Array.from({ length: 8 }, (_, i) => `話題 ${String(i + 1)}`);
+    await openVoteTool(page, NAME_A);
+    await openPoll(page, { options, kind: '持ち票' });
+    await page.setViewportSize({ width: 320, height: 180 });
+    await plus(page, options[2]!).focus();
+    await expect(plus(page, options[2]!)).toBeInViewport({ ratio: 0.99 });
+    await expect(page.locator('.vote-foot')).not.toBeInViewport();
+  });
+
   test('Given 幅 320 / When 候補 30 個の持ち票を開く / Then 横に溢れず、帯は下端に留まり、キーボードで移った先は帯に隠れない', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await openVoteTool(page, NAME_A);

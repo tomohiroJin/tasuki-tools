@@ -95,6 +95,8 @@ export const dotsLeft = (left: number, total: number): string => `残り ${left}
 export const DOTS_SHORT_OK = '残したままでも入れられます';
 export const DOTS_PICK = `「${PLUS_MARK}」で票を入れます`;
 export const DOTS_FULL = 'ほかの候補から戻すと、こちらへ移せます';
+/** 票が全部入っている候補の [+] を、さらに押したとき（ほかの候補には戻せる票が無い） */
+export const DOTS_ALL_HERE = '票は全部この候補に入っています';
 /** 入れた後に全部戻して「入れ直す」が押せないとき */
 export const DOTS_EMPTY_RECAST = '前の票のままです。直すには票が要ります';
 export const yourDots = (count: number): string => `あなた ${count} 票`;

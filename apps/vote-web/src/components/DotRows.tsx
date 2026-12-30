@@ -20,8 +20,8 @@ interface Props {
   selected: readonly number[];
   status: 'pick' | 'ready' | 'cast' | 'changed';
   onChange: (next: readonly number[]) => void;
-  /** 残り 0 で [+] を押した */
-  onFull: () => void;
+  /** 残り 0 で [+] を押した。`allHere` は、票が全部その候補に入っているとき */
+  onFull: (allHere: boolean) => void;
 }
 
 export function DotRows({ poll, dots, selected, status, onChange, onFull }: Props) {
@@ -66,7 +66,7 @@ export function DotRows({ poll, dots, selected, status, onChange, onFull }: Prop
                   aria-label={addDotLabel(option)}
                   aria-describedby={countId}
                   aria-disabled={full}
-                  onClick={() => (full ? onFull() : onChange(addDot(selected, index, dots)))}
+                  onClick={() => (full ? onFull(count === selected.length) : onChange(addDot(selected, index, dots)))}
                 >
                   {PLUS_MARK}
                 </button>

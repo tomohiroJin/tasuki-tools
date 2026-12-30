@@ -1383,3 +1383,12 @@
 html:has(.vote-stage[data-sticky]) {
   scroll-padding-block-end: 12rem;
 }
+/* 背の低い画面（400% に拡大した画面・文字を大きくした横向きのスマホ）でも留めない。帯と行 1 つが一緒に入らない */
+@media (height < 24rem) {
+  .vote-stage[data-sticky] .vote-foot {
+    position: static;
+  }
+  html:has(.vote-stage[data-sticky]) {
+    scroll-padding-block-end: auto;
+  }
+}

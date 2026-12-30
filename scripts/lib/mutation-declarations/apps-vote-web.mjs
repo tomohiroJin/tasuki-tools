@@ -684,4 +684,25 @@ export const PKG_MUTATIONS = [
     tests: ["tests/board-css.test.ts"],
     note: "#423 の試用とレビュー。持ち票の画面。",
   },
+  {
+    label: "開票の後に来た人にも「あなたは入れていません」と言う（「全員が入れて開票しました」と食い違う）",
+    patch: "apps-vote-web--not-cast-note-for-latecomer.patch",
+    pkg: "apps/vote-web",
+    tests: ["tests/result-panel.test.tsx"],
+    note: "#423 の 2 回目のレビュー。",
+  },
+  {
+    label: "票が全部入っている候補の [+] で、「ほかの候補から戻す」と当てはまらない案内を出す",
+    patch: "apps-vote-web--dots-full-same-for-own-row.patch",
+    pkg: "apps/vote-web",
+    tests: ["tests/dots-screens.test.tsx"],
+    note: "#423 の 2 回目のレビュー。",
+  },
+  {
+    label: "背の低い画面でも帯を留める（帯が画面の大半を覆い、行が読めない）",
+    patch: "apps-vote-web--dots-sticky-on-low-screen.patch",
+    pkg: "apps/vote-web",
+    tests: ["tests/board-css.test.ts"],
+    note: "#423 の 2 回目のレビュー。",
+  },
 ];

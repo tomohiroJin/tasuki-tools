@@ -1,11 +1,11 @@
 diff --git a/apps/vote-web/src/components/ResultPanel.tsx b/apps/vote-web/src/components/ResultPanel.tsx
 --- a/apps/vote-web/src/components/ResultPanel.tsx
 +++ b/apps/vote-web/src/components/ResultPanel.tsx
-@@ -136,7 +136,7 @@ export function ResultPanel({ poll, you, takeaway, onNew, headingRef }: Props) {
+@@ -136,7 +136,7 @@
          <Meter total={total} voted={voted} />
          {unvoted <= 0 ? <p className="vote-all">{ALL_VOTED_CLOSED}</p> : <p className="vote-hint">{notVotedText(unvoted)}</p>}
-         {/* 押しただけで送らないうちに開票されると、自分の票が無いことが分からない。本人にだけ言う */}
--        {poll.yourChoices === null && <p className="vote-hint">{NOT_CAST_BY_YOU}</p>}
+         {/* 押しただけで送らないうちに開票されると、自分の票が無いことが分からない。開票の時に席にいた本人にだけ言う（後から来た人には言わない） */}
+-        {poll.yourChoices === null && poll.voters.some((voter) => voter.id === you) && <p className="vote-hint">{NOT_CAST_BY_YOU}</p>}
 +        {false && <p className="vote-hint">{NOT_CAST_BY_YOU}</p>}
          <ResultExport view={{ you, poll }} takeaway={takeaway} />
        </aside>

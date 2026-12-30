@@ -289,6 +289,14 @@ describe('持ち票の行と帯（#423）', () => {
     expect(code.indexOf('position: static;')).toBeGreaterThan(code.indexOf('position: sticky;'));
   });
 
+  it('Given 背の低い画面（拡大した画面・文字の大きい横向き） / When 規則を読む / Then 帯を留めず、移った先の余白も取らない', () => {
+    const low = mediaBlock('(height < 24rem)');
+    expect(low).toMatch(/\.vote-stage\[data-sticky\] \.vote-foot\s*\{\s*position:\s*static;/);
+    expect(low).toMatch(/html:has\(\.vote-stage\[data-sticky\]\)\s*\{\s*scroll-padding-block-end:\s*auto;/);
+    // 留める規則と余白の規則より後ろに書く（同じ詳細度で後ろが勝つ）
+    expect(code.indexOf('@media (height < 24rem)')).toBeGreaterThan(code.indexOf('scroll-padding-block-end: 12rem;'));
+  });
+
   it('Given 下端に留める帯 / When 規則を読む / Then 足した下の余白は板の下の余白を同じだけ減らし、帯の下限も上げる（板の高さを変えない）', () => {
     expect(foundBody(rulesOf(code, '.vote-stage[data-sticky] .vote-board'), 'board')).toMatch(/padding-block-end:\s*calc\(var\(--space-4\) - var\(--space-2\)\);/);
     expect(code).toMatch(/:where\(\.vote-stage\[data-sticky\]\) \.vote-foot\[data-dots\]\s*\{\s*min-block-size:\s*calc\(3\.25rem \+ var\(--space-3\) \+ var\(--space-2\) \+ 1px\);/);

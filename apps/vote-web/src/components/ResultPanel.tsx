@@ -2,7 +2,7 @@
  * 開票後の画面（#573・設計 §4.4・§4.5・#765 の得票板）。
  *
  * - 投票中と**同じ位置・同じ形の行**。行の下辺に割合の帯が伸び、右に票数（大きく）と割合が出る。帯は字の地を変えない
- *   （字の後ろを塗らない）。候補の順（票数の多い順でない）。帯は飾りで読み上げから外し、数と字（「N 票」・「最多」）を正本にする
+ *   （字の後ろを塗らない）。候補の順（票数の多い順でない）。**持ち票だけは**票の多い順に順位をつけて並べ、割合は出さない。帯は飾りで読み上げから外し、数と字（「N 票」・「最多」）を正本にする
  * - 最多の印は同数なら全部、0 票には付けない（`topIndexes`）。自分が入れた行には「あなたの票」
  * - 記名なら候補ごとに入れた人の名前。匿名は名前のキーが無い（サーバーが作らない）ので出しようが無い
  * - 脇: 入れた人の数・「Markdown でコピー」と持ち帰り（`ResultExport`）。在席の人の並びは出さない（人数と「入れないまま」の数で足りる）。下の帯に「新しく始める」（始める形へ。送るのは次の `vote.open`）
@@ -135,8 +135,8 @@ export function ResultPanel({ poll, you, takeaway, onNew, headingRef }: Props) {
         <Headcount voted={voted} total={total} sentence={ballotsText(voted)} sentenceClass="vote-ballots" />
         <Meter total={total} voted={voted} />
         {unvoted <= 0 ? <p className="vote-all">{ALL_VOTED_CLOSED}</p> : <p className="vote-hint">{notVotedText(unvoted)}</p>}
-        {/* 押しただけで送らないうちに開票されると、自分の票が無いことが分からない。本人にだけ言う */}
-        {poll.yourChoices === null && <p className="vote-hint">{NOT_CAST_BY_YOU}</p>}
+        {/* 押しただけで送らないうちに開票されると、自分の票が無いことが分からない。開票の時に席にいた本人にだけ言う（後から来た人には言わない） */}
+        {poll.yourChoices === null && poll.voters.some((voter) => voter.id === you) && <p className="vote-hint">{NOT_CAST_BY_YOU}</p>}
         <ResultExport view={{ you, poll }} takeaway={takeaway} />
       </aside>
     </div>
