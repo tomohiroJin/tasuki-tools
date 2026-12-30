@@ -92,31 +92,6 @@ export function ResultPanel({ poll, you, takeaway, onNew, headingRef, apply }: P
             <span id={`${id}-legend`} className="vote-legend">
               {RESULT_LABEL}
             </span>
-            {poll.canApply === true && apply !== undefined && (
-              <div className="vote-apply">
-                {/* 送れない間も `disabled` にしない（フォーカスを保つ） */}
-                <button type="button" className="ui-button ui-button--secondary" aria-disabled={!apply.enabled} onClick={() => apply.enabled && apply.run()}>
-                  {APPLY_BUTTON}
-                </button>
-                {/* 知らせと行き方の場所は、戻す前から同じ大きさで取る（戻した後・ほかの人が戻した時に、下の並びや操作が動かない） */}
-                <div className="vote-apply-slot">
-                  <div className="vote-apply-text">
-                    <div role="status" className="vote-apply-status">
-                      <p key={apply.reply} className="vote-hint" data-done={poll.applied === true ? '' : undefined}>
-                        {poll.applied === true ? APPLY_DONE : APPLY_NOTE}
-                      </p>
-                    </div>
-                    {/* 戻す前の文（長い方）の大きさを、戻した後も保つ見えない写し */}
-                    <p className="vote-hint vote-apply-sizer" aria-hidden="true">
-                      {APPLY_NOTE}
-                    </p>
-                  </div>
-                  <a className="ui-button ui-button--quiet" href={apply.topicHref} data-hidden={poll.applied === true ? undefined : ''}>
-                    {APPLY_TOPIC_LINK}
-                  </a>
-                </div>
-              </div>
-            )}
             <ol className="vote-rows vote-tallies" data-many={poll.options.length > 6 ? 'true' : 'false'} aria-labelledby={`${id}-legend`}>
               {order.map((index) => {
                 const option = poll.options[index];
@@ -160,6 +135,32 @@ export function ResultPanel({ poll, you, takeaway, onNew, headingRef, apply }: P
                 );
               })}
             </ol>
+            {/* 結果を読み終えた所に置く（並びの上だと、狭い幅では開票した時に画面の上へ外れる） */}
+            {poll.canApply === true && apply !== undefined && (
+              <div className="vote-apply">
+                {/* 送れない間も `disabled` にしない（フォーカスを保つ） */}
+                <button type="button" className="ui-button ui-button--secondary" aria-disabled={!apply.enabled} onClick={() => apply.enabled && apply.run()}>
+                  {APPLY_BUTTON}
+                </button>
+                {/* 知らせと行き方の場所は、戻す前から同じ大きさで取る（戻した後・ほかの人が戻した時に、下の並びや操作が動かない） */}
+                <div className="vote-apply-slot">
+                  <div className="vote-apply-text">
+                    <div role="status" className="vote-apply-status">
+                      <p key={apply.reply} className="vote-hint" data-done={poll.applied === true ? '' : undefined}>
+                        {poll.applied === true ? APPLY_DONE : APPLY_NOTE}
+                      </p>
+                    </div>
+                    {/* 戻す前の文（長い方）の大きさを、戻した後も保つ見えない写し */}
+                    <p className="vote-hint vote-apply-sizer" aria-hidden="true">
+                      {APPLY_NOTE}
+                    </p>
+                  </div>
+                  <a className="ui-button ui-button--quiet" href={apply.topicHref} data-hidden={poll.applied === true ? undefined : ''}>
+                    {APPLY_TOPIC_LINK}
+                  </a>
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="vote-foot">

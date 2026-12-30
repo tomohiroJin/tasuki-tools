@@ -95,10 +95,10 @@ const note = (): string => document.querySelector('.vote-apply-status')?.textCon
 const applySends = () => sent('vote.applyOrder');
 
 describe('この順をお題の一覧に戻す', () => {
-  it('Given 戻せる投票 / When 見る / Then 結果の近くに操作と、今の順が消えることの 1 文がある', () => {
+  it('Given 戻せる投票 / When 見る / Then 結果の並びの下に操作と、今の順が消えることの 1 文がある', () => {
     renderRoom(dotsClosed());
     const list = screen.getByRole('list', { name: RESULT_LABEL });
-    expect(applyButton().compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(applyButton().compareDocumentPosition(list) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
     expect(note()).toBe(APPLY_NOTE);
     // 行き先の場所は取っておくが、戻すまでは見せない（CSS が data-hidden を visibility: hidden にする）
     expect(document.querySelector('.vote-apply-slot > a')).toHaveAttribute('data-hidden');
