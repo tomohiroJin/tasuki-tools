@@ -20,6 +20,10 @@ describe('お題の一覧の CSS', () => {
     expect(css).not.toMatch(/overflow-anchor\s*:/);
   });
 
+  it('Given 下ろした直後の帯 / When 規則を読む / Then 帯の場所が押下を受け止める', () => {
+    expect(css).toMatch(/\.topic-list-bar\[data-guard\]\s*\{\s*pointer-events:\s*auto;/);
+  });
+
   it('Given 続けて押す操作のボタン（上へ・下へ） / When 規則を読む / Then スマホの 2 度打ちの拡大を起こさない', () => {
     expect(css).toMatch(/\.topic-list-actions \.ui-button\s*\{[^}]*touch-action:\s*manipulation;/);
   });

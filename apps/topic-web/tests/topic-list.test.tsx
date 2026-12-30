@@ -1068,6 +1068,111 @@ describe('場に出ている行の「場に出す」', () => {
   });
 });
 
+describe('消した後のフォーカス', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it.each([
+    ['次の行がある', ['a', 'b'], 'a'],
+    ['唯一の行', ['a'], 'a'],
+  ])('Given %s / When 消す / Then 開いていた操作を畳んで描いた後に移す', (_label, titles, target) => {
+    enterWith(stateOf(...titles));
+    openRow(target);
+    const button = act_(target, copy.LIST_REMOVE_BUTTON);
+    const openAtFocus: boolean[] = [];
+    const focus = HTMLElement.prototype.focus;
+    vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(function (this: HTMLElement) {
+      openAtFocus.push(panel().querySelector('.topic-list-actions') !== null);
+      focus.call(this);
+    });
+    fireEvent.click(button);
+    expect(openAtFocus).toEqual([false]);
+    expect(document.activeElement).not.toBe(document.body);
+  });
+});
+
+describe('返事が重なった時', () => {
+  const goTo = (title: string, name: string) => fireEvent.click(act_(title, name));
+  const onStage = (title: string) => ({ ...stateOf('a', 'b'), topic: { title, body: '', source: 'manual' } });
+
+  it('Given 「下へ」と同時にほかの人が末尾を消した / When 「上へ」 / Then いまの位置から数える', () => {
+    enterWith(stateOf('a', 'b', 'c'));
+    openRow('b');
+    goTo('b', copy.LIST_DOWN_BUTTON);
+    topic(stateOf('a', 'b'));
+    topic(stateOf('a', 'b'));
+    expect(act_('b', copy.LIST_DOWN_BUTTON)).toHaveAttribute('aria-disabled', 'true');
+    goTo('b', copy.LIST_UP_BUTTON);
+    expect(listSends().at(-1)).toMatchObject({ toIndex: 0 });
+  });
+
+  it('Given 足した直後に消した / When 2 つの返事が同じ描画に入る / Then 「元に戻す」が残る', () => {
+    enterWith(stateOf('a', 'b'));
+    type(addField(), 'x');
+    enter(addField());
+    openRow('a');
+    goTo('a', copy.LIST_REMOVE_BUTTON);
+    act(() => {
+      latestSocket().deliver({ type: 'topic', state: stateOf('a', 'b', 'x') });
+      latestSocket().deliver({ type: 'topic.list.receipt', op: 'add', rejected: [] });
+      latestSocket().deliver({ type: 'topic', state: stateItems(item('t-2', 'b'), item('t-3', 'x')) });
+    });
+    expect(within(bar()).getByRole('button', { name: copy.LIST_UNDO_BUTTON })).toBeInTheDocument();
+  });
+
+  it('Given 消した / When ほかの人の変更が先に届き、次に自分の結果が届く / Then 「元に戻す」が出る', () => {
+    enterWith(stateOf('a', 'b'));
+    openRow('a');
+    goTo('a', copy.LIST_REMOVE_BUTTON);
+    topic(stateOf('a', 'b', 'c'));
+    topic(stateItems(item('t-2', 'b'), item('t-3', 'c')));
+    expect(within(bar()).getByRole('button', { name: copy.LIST_UNDO_BUTTON })).toBeInTheDocument();
+  });
+
+  it('Given 全部消した / When 空の一覧と、ほかの人の足した一覧が同じ描画に入る / Then 「元に戻す」が出る', () => {
+    enterWith(stateOf('a'));
+    fireEvent.click(within(panel()).getByRole('button', { name: copy.LIST_CLEAR_BUTTON }));
+    fireEvent.click(within(panel()).getByRole('button', { name: copy.LIST_CLEAR_BUTTON }));
+    act(() => {
+      latestSocket().deliver({ type: 'topic', state: stateOf() });
+      latestSocket().deliver({ type: 'topic', state: stateItems(item('t-9', 'z')) });
+    });
+    expect(status()).toBe(`1${copy.LIST_CLEARED_SUFFIX}`);
+  });
+
+  it('Given 場に出したのと同時にほかの人が別の話題を出した / When 後でほかの人が同じ話題を出す / Then 自分の知らせは出ない', () => {
+    enterWith(stateOf('a', 'b'));
+    openRow('a');
+    goTo('a', copy.SET_BUTTON);
+    act(() => {
+      latestSocket().deliver({ type: 'topic', state: onStage('a') });
+      latestSocket().deliver({ type: 'topic', state: onStage('b') });
+    });
+    topic(onStage('a'));
+    expect(status()).toBe('');
+  });
+});
+
+describe('帯を下ろした直後の押下', () => {
+  function removed(): void {
+    vi.useFakeTimers();
+    enterWith(stateOf('a', 'b'));
+    openRow('a');
+    fireEvent.click(act_('a', copy.LIST_REMOVE_BUTTON));
+    topic(stateItems(item('t-2', 'b')));
+  }
+
+  it.each([copy.CLOSE, copy.LIST_UNDO_BUTTON])('Given 帯の「%s」を押した / When 0.5 秒の間 / Then 帯の場所が押下を受け止める', (name) => {
+    removed();
+    expect(bar()).not.toHaveAttribute('data-guard');
+    fireEvent.click(within(bar()).getByRole('button', { name }));
+    expect(bar()).toHaveAttribute('data-guard');
+    act(() => vi.advanceTimersByTime(499));
+    expect(bar()).toHaveAttribute('data-guard');
+    act(() => vi.advanceTimersByTime(1));
+    expect(bar()).not.toHaveAttribute('data-guard');
+  });
+});
+
 describe('足せなかった行のまとめ', () => {
   const lines = () => panel().querySelectorAll('.topic-list-rejected');
   const longs = (n: number) => Array.from({ length: n }, (_, i) => `${i}`.padEnd(41, 'x'));

@@ -58,6 +58,8 @@ const MAX_ADD_ROWS = 8;
 const MAX_REJECTED_SHOWN = 3;
 /** 「元に戻す」の無い知らせを下ろすまで */
 const NOTICE_MS = 5000;
+/** 帯のボタンで帯を下ろした後、帯の場所が押下を受け止める長さ（二度押しの 2 回目が後ろの行を開かない） */
+const GUARD_MS = 500;
 
 interface Props {
   readonly list: TopicList;
@@ -90,8 +92,13 @@ interface Notice {
   readonly cleared?: ReadonlySet<string>;
 }
 
-/** 自分の操作が届いた一覧に映ったら伝える知らせ */
+/**
+ * 自分の操作が届いた一覧に映ったら伝える知らせ。`once` は、次に届いた写しに映っていなければ待つのをやめる
+ * （後でほかの人が同じ結果を作っても、自分の知らせにしない）。消す操作は付けない: 話題の id は使い回さないので
+ * 「消した話題が無い」は一度映れば変わらず、付けるとほかの人の変更が先に届いただけで「元に戻す」が出なくなる。
+ */
 interface Expected {
+  readonly once?: boolean;
   readonly done: (list: TopicList, topic: Topic | null) => boolean;
   readonly notice: Notice;
 }
@@ -110,6 +117,12 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
   const [barUsed, setBarUsed] = useState(false);
   if (notice !== null && !barUsed) setBarUsed(true);
   const barRef = useRef<HTMLDivElement>(null);
+  const [guard, setGuard] = useState(false);
+  useEffect(() => {
+    if (!guard) return;
+    const timer = setTimeout(() => setGuard(false), GUARD_MS);
+    return () => clearTimeout(timer);
+  }, [guard]);
   const expectedRef = useRef<Expected | null>(null);
   const sectionRef = useRef<HTMLElement>(null);
   const addRef = useRef<HTMLTextAreaElement>(null);
@@ -123,8 +136,8 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
   const active = typeof document === 'undefined' ? null : document.activeElement;
   const focused = active instanceof HTMLElement && sectionRef.current?.contains(active) === true ? active : null;
 
-  // 返事を待っている移動の行き先（続けて押すと、そこから数える）
-  const [moving, setMoving] = useState<{ id: string; toIndex: number } | null>(null);
+  // 返事を待っている移動の行き先（続けて押すと、そこから数える）。`left` は返事の来ていない回数
+  const [moving, setMoving] = useState<{ id: string; toIndex: number; left: number } | null>(null);
   // 一覧か場のお題が変わったら、触っている所（無ければ開いている行）の画面の上の位置を保つ
   useKeepInPlace(
     [list, topic],
@@ -172,11 +185,18 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
   // 届いた一覧に、自分の操作の結果が映ったかを見る
   useEffect(() => {
     const expected = expectedRef.current;
-    if (expected?.done(list, topic)) {
-      expectedRef.current = null;
-      setNotice(expected.notice);
-    }
-    setMoving((m) => (m !== null && list.items[m.toIndex]?.id === m.id ? null : m));
+    if (expected === null) return;
+    const done = expected.done(list, topic);
+    if (done) setNotice(expected.notice);
+    if (done || expected.once === true) expectedRef.current = null;
+  }, [list, topic]);
+
+  // 移動の待ちは、押した回数だけ写しが届いたら解く（行き先が端に丸められても、残らない）
+  useEffect(() => {
+    setMoving((m) => (m === null || m.left <= 1 || list.items[m.toIndex]?.id === m.id ? null : { ...m, left: m.left - 1 }));
+  }, [list]);
+
+  useEffect(() => {
     // 直している話題が消されたら、打った字を足す欄へ移す
     const gone = Object.values(edits).filter((e) => !list.items.some((i) => i.id === e.id));
     if (gone.length === 0) return;
@@ -188,14 +208,16 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
     // 「元に戻す」を残すのは、自分の「全部消す」で消えたときだけ。ほかは、消されたことを伝える
     const told: Notice = { text: typed.length > 0 ? LIST_GONE_STATUS : LIST_GONE_ONLY_STATUS };
     setNotice((current) => (gone.every((e) => current?.cleared?.has(e.id)) ? current : told));
-  }, [list, topic, edits]);
+  }, [list, edits]);
 
   useEffect(() => {
     if (addReply === null) return;
     const { count: sent, undone } = sentRef.current;
     const added = sent - addReply.refused.length;
     setAdd((s) => settleAdd(s, addReply.refused, addReply.list));
-    if (added > 0) setNotice({ text: undone ? LIST_UNDONE_STATUS : `${added}${LIST_ADDED_SUFFIX}` });
+    // 「元に戻す」の帯は上書きしない（足した後に続けて消すと、2 つの返事が重なる）
+    const told: Notice = { text: undone ? LIST_UNDONE_STATUS : `${added}${LIST_ADDED_SUFFIX}` };
+    if (added > 0) setNotice((current) => (current?.undo === undefined ? told : current));
   }, [addReply]);
 
   /** 受け終えた直しの返事（同じ返事で、後から送った直しを畳まない） */
@@ -257,6 +279,7 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
   const undo = ({ titles, atIndex }: Undo): void => {
     if (!canUndo) return;
     focusNear(atIndex);
+    setGuard(true);
     sentRef.current = { count: titles.length, undone: true };
     setAdd((s) => ({ ...s, sent: titles, rejected: [], listed: 0 }));
     sending(null, () => onAdd(titles, atIndex));
@@ -284,8 +307,9 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
     const atIndex = list.items.findIndex((i) => i.id === target);
     const title = list.items[atIndex]?.title ?? '';
     setOpenId(null);
-    // 次の行は閉じているので、続けて押しても操作が開くだけ
-    (next === null ? addRef.current : sectionRef.current?.querySelector<HTMLElement>(`[data-row="${next}"]`))?.focus();
+    // 次の行は閉じているので、続けて押しても操作が開くだけ。開いていた操作を畳んで描いた後に移す
+    // （先に移すと、畳んだ分だけ行が上がって、拡大した画面では外へ出る）
+    focusRef.current = next === null ? '.topic-list-add textarea' : `[data-row="${next}"]`;
     const removed: Notice = { quoted: `「${title}」`, text: LIST_REMOVED_SUFFIX, undo: { titles: [title], atIndex } };
     sending({ done: (l) => !l.items.some((i) => i.id === target), notice: removed }, () => onRemove(target));
   };
@@ -375,7 +399,7 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
                 waiting={waiting}
                 onToggle={() => setOpenId((current) => (current === item.id ? null : item.id))}
                 onRaise={() =>
-                  sending({ done: (_, t) => t?.title === item.title && t.body === '', notice: { text: LIST_RAISED_STATUS } }, () =>
+                  sending({ done: (_, t) => t?.title === item.title && t.body === '', notice: { text: LIST_RAISED_STATUS }, once: true }, () =>
                     onRaise(item.id),
                   )
                 }
@@ -390,10 +414,11 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
                   const from = moving?.id === item.id ? moving.toIndex : index;
                   const toIndex = toward === 'top' ? 0 : from + (toward === 'up' ? -1 : 1);
                   if (toIndex < 0 || toIndex >= count || toIndex === from) return;
-                  sending({ done: (l) => l.items[toIndex]?.id === item.id, notice: { text: LIST_MOVED_STATUS } }, () =>
+                  const left = moving?.id === item.id ? moving.left + 1 : 1;
+                  sending({ done: (l) => l.items[toIndex]?.id === item.id, notice: { text: LIST_MOVED_STATUS }, once: true }, () =>
                     onMove(item.id, toIndex),
                   );
-                  setMoving({ id: item.id, toIndex });
+                  setMoving({ id: item.id, toIndex, left });
                 }}
                 onRemove={() => remove(item.id)}
               />
@@ -425,7 +450,8 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
                   undo: { titles: list.items.map((i) => i.title), atIndex: 0 },
                   cleared: new Set(list.items.map((i) => i.id)),
                 };
-                sending({ done: (l) => l.items.length === 0, notice: cleared }, onClear);
+                // 空かどうかでなく、消した話題が残っていないかを見る（直後にほかの人が足しても映ったと分かる）
+                sending({ done: (l) => !l.items.some((i) => cleared.cleared?.has(i.id)), notice: cleared }, onClear);
                 addRef.current?.focus();
               }}
             />
@@ -438,6 +464,7 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
         ref={barRef}
         className={barUsed ? 'topic-list-bar' : 'topic-list-bar ui-visually-hidden'}
         data-shown={notice === null ? undefined : ''}
+        data-guard={guard ? '' : undefined}
       >
         <div className="topic-list-bar-status" role="status">
           {notice !== null && (
@@ -463,6 +490,7 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
               aria-label={CLOSE}
               onClick={() => {
                 focusNear(notice.undo!.atIndex);
+                setGuard(true);
                 setNotice(null);
               }}
             >
