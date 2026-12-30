@@ -29,6 +29,7 @@ export const TAKEAWAY_PANEL_TEXT = {
   titleLabel: '題（なくてもよい）',
   areaLabel: '持ち帰る Markdown',
   copy: 'まとめてコピー',
+  copied: 'コピーしました。',
   save: '.md で保存',
   remove: '外す',
   copyFailed: 'コピーできませんでした。下の欄から選んでコピーしてください',
@@ -94,8 +95,12 @@ export function TakeawayPage({ code, sections, connection, onRemove, serverError
   };
   const [localTaken, setLocalTaken] = useState<ReadonlySet<string>>(() => new Set());
   const [removeError, setRemoveError] = useState(false);
-  /** 「まとめてコピー」を押した回数。失敗が続いても、読み上げの中身を付け直して 2 回目も読ませる。 */
-  const [copyPresses, setCopyPresses] = useState(0);
+  /**
+   * 「まとめてコピー」を押した回と、結果が出た回。食い違う間は結果を出さない（前の「コピーしました」を、いまの回の結果に見せない）。
+   * 結果の回を読み上げの中身の key にして、同じ結果が続いても付け直して読ませる。
+   */
+  const [copyPress, setCopyPress] = useState(0);
+  const [copySettled, setCopySettled] = useState(0);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const listId = useId();
   const areaHeadingId = useId();
@@ -106,6 +111,15 @@ export function TakeawayPage({ code, sections, connection, onRemove, serverError
   const dateText = formatDateTime(Date.now(), tzOffsetMin()).slice(0, 10);
   const full = composeTakeaway(box, { dateText, title }, toolNameOf);
   const copy = useCopyText(full, { keepFailure: true });
+  const copyResult = copyPress === copySettled ? copy.state : 'idle';
+  const copyMessage =
+    copyResult === 'done' ? TAKEAWAY_PANEL_TEXT.copied : copyResult === 'failed' ? TAKEAWAY_PANEL_TEXT.copyFailed : null;
+  const pressCopy = (): void => {
+    const press = copyPress + 1;
+    setCopyPress(press);
+    // 古い回は結果を書かずに先に終わるので、回の番号は戻さない
+    void copy.copy().then(() => setCopySettled((settled) => Math.max(settled, press)));
+  };
 
   const markTaken = (marks: Iterable<string>): void => {
     if (onTake !== undefined) onTake(marks);
@@ -217,27 +231,23 @@ export function TakeawayPage({ code, sections, connection, onRemove, serverError
                 </button>
               </div>
               {/* 主のボタン（金）。この画面でいちばん押してほしいのは「まとめてコピー」で、保存は副 */}
-              <button
-                type="button"
-                className="ui-button"
-                disabled={empty}
-                onClick={() => {
-                  setCopyPresses((n) => n + 1);
-                  void copy.copy();
-                }}
-              >
+              <button type="button" className="ui-button" disabled={empty} onClick={pressCopy}>
                 {TAKEAWAY_PANEL_TEXT.copy}
               </button>
             </div>
+            {/* コピーの成功は、ボタンのすぐ下の字で見せる。行は常に在って場所を空けておく。読み上げは下の領域が受け持つ */}
+            <p className="ui-note tk-copied" aria-hidden="true">
+              {copyResult === 'done' ? TAKEAWAY_PANEL_TEXT.copied : null}
+            </p>
             <p className="ui-note tk-pending" aria-live="polite" aria-atomic="true">
               {TAKEAWAY_PANEL_TEXT.pending(pendingCount(sections, taken))}
             </p>
-            {/* コピーの失敗は、読み上げの領域（常に在る・目には見えない。役割 status・alert は名乗らない）へ流し、
-                見える文は読み上げから隠す（二重に読まれない）。押すたびに中身を付け直す */}
+            {/* コピーの結果（成功・失敗）は、読み上げの領域（常に在る・目には見えない。役割 status・alert は名乗らない）へ流し、
+                見える字は読み上げから隠す（二重に読まれない）。結果が出るたびに中身を付け直す */}
             <p className="ui-visually-hidden" aria-live="polite" aria-atomic="true">
-              {copy.state === 'failed' ? <span key={copyPresses}>{TAKEAWAY_PANEL_TEXT.copyFailed}</span> : null}
+              {copyMessage === null ? null : <span key={copySettled}>{copyMessage}</span>}
             </p>
-            {copy.state === 'failed' && (
+            {copyResult === 'failed' && (
               <p className="ui-note ui-note--error" aria-hidden="true">
                 {TAKEAWAY_PANEL_TEXT.copyFailed}
               </p>

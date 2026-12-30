@@ -11,8 +11,10 @@
  *
  * 凍結した `support/dice.ts`・`specs/dice.spec.ts` は直さない（玄関から入る道はここ・`support/dice-hub.ts`）。
  */
+import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
 import { expectScreenAcrossWidths } from '../support/a11y';
+import { measureSample, sampleInPage } from '../support/contrast';
 import {
   createHubRoom,
   expectDiceScreen,
@@ -35,8 +37,28 @@ const NAME_A = 'e2e-hub-a';
 const NAME_B = 'e2e-hub-b';
 
 
-/** 小道具の置き場を測る 4 つの幅（扇は 1280 以上）。 */
-const WIDTHS = [320, 768, 1280, 1920] as const;
+/** 小道具の置き場を測る 5 つの幅（扇は 1280 以上）。 */
+const WIDTHS = [320, 390, 768, 1280, 1920] as const;
+
+/** 計算後の色の字（`rgb(r, g, b)`）の相対輝度。 */
+function luminance(color: string): number {
+  const channels = color.match(/[\d.]+/g)?.slice(0, 3).map(Number);
+  if (channels === undefined || channels.length !== 3) throw new Error(`色を読めない: ${color}`);
+  const [r = 0, g = 0, b = 0] = channels.map((v) => {
+    const s = v / 255;
+    return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** 小道具の名前と説明が、地に対して AA（4.5:1）以上で読める。 */
+async function expectPropTextReadable(page: Page, where: string): Promise<void> {
+  for (const selector of ['.hub-prop-name', '.hub-prop-summary']) {
+    const measurement = measureSample(await page.locator(selector).evaluate(sampleInPage));
+    expect(measurement, `${where}: ${selector} の下地を決められる`).not.toBeNull();
+    expect(measurement!.ratio, `${where}: ${selector} の対比`).toBeGreaterThanOrEqual(measurement!.required);
+  }
+}
 
 /**
  * @requirements #725
@@ -152,6 +174,45 @@ test.describe('ダイスの玄関まわり', () => {
     await page.getByRole('button', { name: '記録を見る' }).click();
     await expect(page.getByRole('link', { name: /の記録$/ }).first()).toBeVisible();
     await expect(page.getByRole('link', { name: /Dice.*の記録$/ }), '記録の道にダイスは無い').toHaveCount(0);
+  });
+});
+
+test.describe('玄関の小道具の見た目', () => {
+  test('Given 選択画面（幅 390・1280） / When 小道具の面を読む / Then 卓より明るい緑の地と実線の縁を持ち、手をかざしても名前と説明が読める', async ({ page }) => {
+    // Given
+    await createHubRoom(page, NAME_A);
+
+    for (const width of [390, 1280]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.mouse.move(0, 0);
+      await settle(page);
+      const where = `幅 ${String(width)}`;
+
+      // When
+      const colors = await page.evaluate(() => {
+        const prop = getComputedStyle(document.querySelector('.hub-prop')!);
+        return {
+          table: getComputedStyle(document.body).backgroundColor,
+          prop: prop.backgroundColor,
+          gradient: prop.backgroundImage.match(/rgba?\([^)]*\)/g) ?? [],
+          borderStyle: prop.borderTopStyle,
+          borderWidth: parseFloat(prop.borderTopWidth),
+        };
+      });
+
+      // Then: 地は（面の色も、流した先の色も）卓の地より明るい
+      expect(colors.gradient.length, `${where}: 面の流しの色`).toBeGreaterThanOrEqual(2);
+      for (const color of [colors.prop, ...colors.gradient]) {
+        expect(luminance(color), `${where}: ${color} は卓の地 ${colors.table} より明るい`).toBeGreaterThan(luminance(colors.table));
+      }
+      expect(colors.borderStyle, `${where}: 縁`).toBe('solid');
+      expect(colors.borderWidth, `${where}: 縁の太さ`).toBeGreaterThanOrEqual(1);
+      await expectPropTextReadable(page, where);
+
+      // Then: 手をかざした面でも読める
+      await propLink(page).hover();
+      await expectPropTextReadable(page, `${where}（手をかざした）`);
+    }
   });
 });
 
