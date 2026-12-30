@@ -14,7 +14,7 @@
  */
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
-import { expectBlocksSeparated as scanOnce, settleAnimations, type BlockScanOptions } from '../support/block-gaps';
+import { collectBlocks, expectBlocksSeparated as scanOnce, findBlockProblems, settleAnimations, type BlockScanOptions } from '../support/block-gaps';
 import { openAgendaTool } from '../support/agenda';
 import { expectRecordsNotOverlapping } from '../support/records-overlap';
 import { fillButton, fillDestinations, joinAmidaTool, openAmidaTool, showList, startButton } from '../support/amida';
@@ -35,6 +35,44 @@ async function expectBlocksSeparated(page: Page, label: string, opts: BlockScanO
 
 /** 長い名前（全角 28 字）。席・行の折り返しを出す。 */
 const LONG = 'ながいなまえのさんかしゃでございますよろしくおねがいします';
+
+/** 80px の欄と 40px の欄を 8px 空けて並べる。左の欄の中の 1 行は欄より長い */
+const clippedRow = (line: string, total = ''): string =>
+  `<div style="display:grid;grid-template-columns:80px 40px;column-gap:8px;font:16px/20px sans-serif">
+    <span class="who"><span style="display:block;white-space:nowrap;${line}">ながいながいながいながいなまえ</span></span>
+    <span class="total" style="${total}">12</span>
+  </div>`;
+
+/** 重なりの判定が数える字は、画面で見える分だけ（検査そのものの試験） */
+test.describe('重なりの検査は、切られて見えない字を数えない', () => {
+  const overlapsOf = async (page: Page, html: string): Promise<string[]> => {
+    await page.setContent(html);
+    return findBlockProblems(await collectBlocks(page, 'body'))
+      .filter((problem) => problem.kind === 'overlap')
+      .map((problem) => problem.message);
+  };
+
+  test('Given 子が「…」で省く長い字 / When 隣の欄との重なりを調べる / Then 省いた字は重なりにしない', async ({ page }) => {
+    // Given / When
+    const overlaps = await overlapsOf(page, clippedRow('overflow:hidden;text-overflow:ellipsis'));
+    // Then
+    expect(overlaps).toEqual([]);
+  });
+
+  test('Given 切らずにはみ出す長い字 / When 調べる / Then 重なりを捕まえる', async ({ page }) => {
+    // Given / When
+    const overlaps = await overlapsOf(page, clippedRow(''));
+    // Then
+    expect(overlaps).toHaveLength(1);
+  });
+
+  test('Given 省いた字の見えている端に、隣の欄が食い込む / When 調べる / Then 重なりを捕まえる', async ({ page }) => {
+    // Given / When
+    const overlaps = await overlapsOf(page, clippedRow('overflow:hidden;text-overflow:ellipsis', 'margin-left:-40px'));
+    // Then
+    expect(overlaps).toHaveLength(1);
+  });
+});
 
 test.describe('主な画面は隣り合うブロックが重ならず、縦の間が空いている', () => {
   test('Given 説明のページ 4 つ（#767） / When 5 つの幅で開く / Then 区画・札・表の行・節が重ならず、縦の間が 8px 以上（文字 200% も）', async ({ page }) => {

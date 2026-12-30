@@ -5,7 +5,7 @@
  */
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
-import { createRoomAndOpenNumbersDice, joinRoomAndOpenDice, logEntries, openLog, rollButton, secretCheckbox } from '../support/dice';
+import { createRoomAndOpenNumbersDice, joinRoomAndOpenDice, logEntries, openLog, rollButton, secretCheckbox, settleRailLayout } from '../support/dice';
 import { lastCard, SETTLE_TIMEOUT_MS } from '../support/dice-result';
 import { settleStageFirstPaint } from '../support/dice-stage';
 import { parseFrames, watchWebSocketFrames } from '../support/ws-frames';
@@ -189,6 +189,8 @@ test.describe('ダイスの直前の札の名前', () => {
         const measured = [];
         for (const width of CARD_WIDTHS) {
           await page.setViewportSize({ width, height: 844 });
+          // 64rem をまたぐと札は作り直される。作り直しの前の要素は箱を持たないので、今の幅の作りに描き変わるのを待つ
+          await settleRailLayout(page);
           if (secret) await expect(card).toContainText('伏せ中');
           measured.push(await measureCard(page));
         }
