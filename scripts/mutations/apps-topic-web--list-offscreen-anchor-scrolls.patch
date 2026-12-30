@@ -1,8 +1,8 @@
 diff --git a/apps/topic-web/src/hooks/use-keep-in-place.ts b/apps/topic-web/src/hooks/use-keep-in-place.ts
-index 12088e084..96982b9ad 100644
+index d934ebda6..2f48d5d7d 100644
 --- a/apps/topic-web/src/hooks/use-keep-in-place.ts
 +++ b/apps/topic-web/src/hooks/use-keep-in-place.ts
-@@ -13,7 +13,7 @@ import { useLayoutEffect, useRef } from 'react';
+@@ -14,7 +14,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
  /** 画面に見えていれば上端の位置、見えていなければ null */
  function visibleTop(element: HTMLElement): number | null {
    const rect = element.getBoundingClientRect();
@@ -10,4 +10,4 @@ index 12088e084..96982b9ad 100644
 +  return rect.top;
  }
  
- /** `watched` のどれかが変わった描画でだけ送る */
+ const ANCHOR = 'overflow-anchor';

@@ -1,0 +1,13 @@
+diff --git a/apps/topic-web/src/components/TopicListPanel.tsx b/apps/topic-web/src/components/TopicListPanel.tsx
+index 6702a6f6b..1c83ad521 100644
+--- a/apps/topic-web/src/components/TopicListPanel.tsx
++++ b/apps/topic-web/src/components/TopicListPanel.tsx
+@@ -463,7 +463,7 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
+                   cleared: new Set(list.items.map((i) => i.id)),
+                 };
+                 // 空かどうかでなく、消した話題が残っていないかを見る（直後にほかの人が足しても映ったと分かる）
+-                sending({ done: (l) => !l.items.some((i) => cleared.cleared?.has(i.id)), notice: cleared }, onClear);
++                sending({ done: (l) => l.items.length === 0, notice: cleared }, onClear);
+                 addRef.current?.focus();
+               }}
+             />

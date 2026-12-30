@@ -1,0 +1,12 @@
+diff --git a/apps/topic-web/src/components/TopicListPanel.tsx b/apps/topic-web/src/components/TopicListPanel.tsx
+index 6702a6f6b..60fbbcf4c 100644
+--- a/apps/topic-web/src/components/TopicListPanel.tsx
++++ b/apps/topic-web/src/components/TopicListPanel.tsx
+@@ -502,7 +502,6 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
+               aria-label={CLOSE}
+               onClick={() => {
+                 focusNear(notice.undo!.atIndex);
+-                setGuard(true);
+                 setNotice(null);
+               }}
+             >

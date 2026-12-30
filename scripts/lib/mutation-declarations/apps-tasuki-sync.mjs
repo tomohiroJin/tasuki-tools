@@ -2415,4 +2415,11 @@ export const PKG_MUTATIONS = [
     tests: ["test/topic-handlers.test.ts"],
     note: "#448。「元に戻す」で話題が末尾へ移り、決めた順が崩れる。",
   },
+  {
+    label: "場の題と同じ話題を掲げただけで、進行中の生成を止める",
+    patch: "apps-tasuki-sync--topic-list-raise-same-title-cancels.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/topic-handlers.test.ts"],
+    note: "#448。お題は替わらないのに、AI の生成が捨てられる。",
+  },
 ];

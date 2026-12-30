@@ -1,0 +1,12 @@
+diff --git a/apps/topic-web/src/hooks/use-keep-in-place.ts b/apps/topic-web/src/hooks/use-keep-in-place.ts
+index d934ebda6..6eddf27f6 100644
+--- a/apps/topic-web/src/hooks/use-keep-in-place.ts
++++ b/apps/topic-web/src/hooks/use-keep-in-place.ts
+@@ -31,7 +31,6 @@ export function useKeepInPlace(watched: readonly unknown[], anchor: () => HTMLEl
+   if (before !== null) {
+     // DOM を変える前に切る。戻すのは、描いた結果が画面に出た後（次の次の描画）
+     const style = document.documentElement.style;
+-    style.setProperty(ANCHOR, 'none');
+     cancelAnimationFrame(frameRef.current);
+     frameRef.current = requestAnimationFrame(() => {
+       frameRef.current = requestAnimationFrame(() => style.removeProperty(ANCHOR));

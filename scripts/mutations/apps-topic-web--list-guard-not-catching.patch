@@ -1,0 +1,14 @@
+diff --git a/apps/topic-web/src/index.css b/apps/topic-web/src/index.css
+index 6354a134a..4bbacf38a 100644
+--- a/apps/topic-web/src/index.css
++++ b/apps/topic-web/src/index.css
+@@ -845,9 +845,6 @@
+ }
+ 
+ /* 帯のボタンを押した直後は、下ろした帯の場所が押下を受け止める（二度押しの 2 回目が後ろの行を開かない） */
+-.topic-list-bar[data-guard] {
+-  pointer-events: auto;
+-}
+ 
+ /* 面が狭ければ、ボタンを知らせの下の行へ回す（横に並べると知らせが 3 段に割れる）。場所もその高さで取る */
+ .topic-list {

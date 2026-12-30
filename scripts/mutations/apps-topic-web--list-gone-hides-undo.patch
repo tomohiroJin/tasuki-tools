@@ -1,13 +1,13 @@
 diff --git a/apps/topic-web/src/components/TopicListPanel.tsx b/apps/topic-web/src/components/TopicListPanel.tsx
-index d865dc849..ad12870de 100644
+index 6702a6f6b..501558dd6 100644
 --- a/apps/topic-web/src/components/TopicListPanel.tsx
 +++ b/apps/topic-web/src/components/TopicListPanel.tsx
-@@ -181,7 +181,7 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
-     setOpenId((current) => (gone.some((e) => e.id === current) ? null : current));
-     setAdd((s) => ({ ...s, text: restoreLines(s.text, gone.map((e) => e.draft)) }));
-     // 自分の「全部消す」で消えたときは、「元に戻す」を残す
--    setNotice((current) => (current?.undo === undefined ? { text: LIST_GONE_STATUS } : current));
-+    setNotice({ text: LIST_GONE_STATUS });
-   }, [list, topic, edits]);
+@@ -219,7 +219,7 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
+     if (typed.length > 0) setAdd((s) => ({ ...s, text: restoreLines(s.text, typed) }));
+     // 「元に戻す」を残すのは、自分の「全部消す」で消えたときだけ。ほかは、消されたことを伝える
+     const told: Notice = { text: typed.length > 0 ? LIST_GONE_STATUS : LIST_GONE_ONLY_STATUS };
+-    setNotice((current) => (gone.every((e) => current?.cleared?.has(e.id)) ? current : told));
++    setNotice(told);
+   }, [list, edits]);
  
    useEffect(() => {

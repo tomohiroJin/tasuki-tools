@@ -1,0 +1,13 @@
+diff --git a/apps/topic-web/src/hooks/use-keep-in-place.ts b/apps/topic-web/src/hooks/use-keep-in-place.ts
+index d934ebda6..767bcb715 100644
+--- a/apps/topic-web/src/hooks/use-keep-in-place.ts
++++ b/apps/topic-web/src/hooks/use-keep-in-place.ts
+@@ -34,7 +34,7 @@ export function useKeepInPlace(watched: readonly unknown[], anchor: () => HTMLEl
+     style.setProperty(ANCHOR, 'none');
+     cancelAnimationFrame(frameRef.current);
+     frameRef.current = requestAnimationFrame(() => {
+-      frameRef.current = requestAnimationFrame(() => style.removeProperty(ANCHOR));
++      frameRef.current = 0;
+     });
+   }
+ 

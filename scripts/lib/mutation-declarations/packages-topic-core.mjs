@@ -104,4 +104,11 @@ export const PKG_MUTATIONS = [
     tests: ["tests/topic-list.test.ts"],
     note: "#448。先の直しが黙って消える。",
   },
+  {
+    label: "場に出ている話題をもう一度掲げると、本文が消える",
+    patch: "packages-topic-core--list-raise-wipes-body.patch",
+    pkg: "packages/topic-core",
+    tests: ["tests/topic-list.test.ts"],
+    note: "#448。書き足した本文が全員の画面から消える。",
+  },
 ];

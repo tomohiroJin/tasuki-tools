@@ -1,8 +1,8 @@
 diff --git a/apps/topic-web/src/components/TopicListPanel.tsx b/apps/topic-web/src/components/TopicListPanel.tsx
-index d865dc849..af87bfa56 100644
+index 6702a6f6b..e0e764a21 100644
 --- a/apps/topic-web/src/components/TopicListPanel.tsx
 +++ b/apps/topic-web/src/components/TopicListPanel.tsx
-@@ -381,7 +381,7 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
+@@ -423,7 +423,7 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
                  }}
                  onCancel={() => cancelEdit(item.id)}
                  onMove={(toward) => {
@@ -10,4 +10,4 @@ index d865dc849..af87bfa56 100644
 +                  const from = index;
                    const toIndex = toward === 'top' ? 0 : from + (toward === 'up' ? -1 : 1);
                    if (toIndex < 0 || toIndex >= count || toIndex === from) return;
-                   sending({ done: (l) => l.items[toIndex]?.id === item.id, notice: { text: LIST_MOVED_STATUS } }, () =>
+                   const left = moving?.id === item.id ? moving.left + 1 : 1;

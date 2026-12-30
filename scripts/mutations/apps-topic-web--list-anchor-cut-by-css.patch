@@ -1,0 +1,13 @@
+diff --git a/apps/topic-web/src/index.css b/apps/topic-web/src/index.css
+index 6354a134a..a6a9c84e0 100644
+--- a/apps/topic-web/src/index.css
++++ b/apps/topic-web/src/index.css
+@@ -844,6 +844,8 @@
+   padding-inline: var(--space-3);
+ }
+ 
++.topic-list { overflow-anchor: none; }
++
+ /* 帯のボタンを押した直後は、下ろした帯の場所が押下を受け止める（二度押しの 2 回目が後ろの行を開かない） */
+ .topic-list-bar[data-guard] {
+   pointer-events: auto;
