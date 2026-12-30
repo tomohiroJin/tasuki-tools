@@ -181,7 +181,7 @@ const SCENES: readonly Scene[] = [
   "参加の試しすぎ",
 ];
 
-/** 期待値（まとめる前の実装で得たもの。ルーレットのフレームの `pickCount` は #401 で、`mode`・`order` は #401 順番に回すで足した）。キーは `入口 / 場面`。 */
+/** 期待値（まとめる前の実装で得たもの。ルーレットのフレームの `pickCount` は #401 で、`mode`・`order` は #401 順番に回すで足した。agenda のお題のフレームは #423 で足した）。キーは `入口 / 場面`。 */
 const EXPECTED: Record<string, unknown> = {
   "hub / 新しく参加する": [
     {
@@ -558,6 +558,19 @@ const EXPECTED: Record<string, unknown> = {
         "undo": null,
         "advanceSeq": 0
       }
+    },
+    {
+      "type": "topic",
+      "state": {
+        "topic": null,
+        "generating": false,
+        "degraded": false,
+        "aiUnlocked": false,
+        "list": {
+          "items": [],
+          "nextId": 1
+        }
+      }
     }
   ],
   "agenda / 復帰する": [
@@ -580,6 +593,19 @@ const EXPECTED: Record<string, unknown> = {
         "stepSpentMs": 0,
         "undo": null,
         "advanceSeq": 0
+      }
+    },
+    {
+      "type": "topic",
+      "state": {
+        "topic": null,
+        "generating": false,
+        "degraded": false,
+        "aiUnlocked": false,
+        "list": {
+          "items": [],
+          "nextId": 1
+        }
       }
     }
   ],
