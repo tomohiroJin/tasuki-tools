@@ -441,13 +441,20 @@ test.describe('3D の塊は、必要なときだけ届く', () => {
   });
 
   test('Given ビルドの成果物 / When 玄関・timer・ダイスの最初の束を集める / Then 印を含むものが無い', async ({ page, request }) => {
-    // 玄関と timer: 開いて届いた js を集める（届いていることを先に固定する）
+    const expectNoMark = async (src: string): Promise<void> => {
+      const body = await (await request.get(src)).text();
+      expect(body.length, `${src} の本文が読めている`).toBeGreaterThan(1_000);
+      expect(body.includes('THREE.WebGLRenderer') || body.includes('ConvexPolyhedronRepresentation'), `${src} に印が無い`).toBe(false);
+    };
+
+    // 玄関と timer: 開いて届いた js を集める（届いていることを先に固定する）。
+    // 本文は URL から取り直して読む。`/timer/` はルームが無いと玄関へ移るので、移る前の応答の本文は、重なると読めない
     for (const path of ['/', '/timer/']) {
       const scripts = watchScripts(page);
       await page.goto(path);
       await page.waitForLoadState('load');
       expect(scripts.urls.length, `${path} の js が届いている`).toBeGreaterThan(0);
-      expect(await scripts.markedUrls(), `${path} の js に three・cannon-es の印が無い`).toEqual([]);
+      for (const url of [...scripts.urls]) await expectNoMark(url);
     }
 
     // ダイスの最初の表示: html が参照する js（入口の束と先読み）だけを取って調べる。舞台の塊は動的 import なので参照に出ない
@@ -456,9 +463,7 @@ test.describe('3D の塊は、必要なときだけ届く', () => {
     expect(referenced.length, 'ダイスの html が js を参照している').toBeGreaterThan(0);
     for (const src of referenced) {
       expect(src, '舞台の塊は html から参照されない（先読みもしない）').not.toMatch(STAGE_CHUNK);
-      const body = await (await request.get(src)).text();
-      expect(body.length, `${src} の本文が読めている`).toBeGreaterThan(1_000);
-      expect(body.includes('THREE.WebGLRenderer') || body.includes('ConvexPolyhedronRepresentation'), `${src} に印が無い`).toBe(false);
+      await expectNoMark(src);
     }
   });
 });
