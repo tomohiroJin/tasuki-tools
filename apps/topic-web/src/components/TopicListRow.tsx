@@ -42,8 +42,7 @@ interface Props {
   onDraft(draft: string): void;
   onSave(): void;
   onCancel(): void;
-  /** `button` は押したボタン（動いた後も画面の上の位置を保つ） */
-  onMove(toward: 'top' | 'up' | 'down', button: HTMLElement): void;
+  onMove(toward: 'top' | 'up' | 'down'): void;
   onRemove(): void;
 }
 
@@ -62,13 +61,13 @@ export function TopicListRow({ item, index, position, count, open, edit, mark, e
   const canCancel = !enabled || edit?.sent == null;
 
   /** 操作の 1 つ。押せないときは押しても何もしない（フォーカスは残る） */
-  const action = (label: string, run: (button: HTMLButtonElement) => void, off = false, kind = 'ui-button--secondary', extra: Record<string, string> = {}) => (
+  const action = (label: string, run: () => void, off = false, kind = 'ui-button--secondary', extra: Record<string, string> = {}) => (
     <button
       type="button"
       className={`ui-button ${kind}`}
       aria-disabled={off || !enabled}
-      onClick={(event) => {
-        if (!off && enabled) run(event.currentTarget);
+      onClick={() => {
+        if (!off && enabled) run();
       }}
       {...extra}
     >
@@ -157,9 +156,9 @@ export function TopicListRow({ item, index, position, count, open, edit, mark, e
                 {action(LIST_EDIT_BUTTON, onStartEdit, false, 'ui-button--secondary', { 'data-edit': item.id })}
               </div>
               <div className="topic-list-actions-move">
-                {action(LIST_TOP_BUTTON, (button) => onMove('top', button), first)}
-                {action(LIST_UP_BUTTON, (button) => onMove('up', button), first)}
-                {action(LIST_DOWN_BUTTON, (button) => onMove('down', button), last)}
+                {action(LIST_TOP_BUTTON, () => onMove('top'), first)}
+                {action(LIST_UP_BUTTON, () => onMove('up'), first)}
+                {action(LIST_DOWN_BUTTON, () => onMove('down'), last)}
               </div>
               {action(LIST_REMOVE_BUTTON, onRemove, false, 'ui-button--danger topic-list-remove')}
             </div>

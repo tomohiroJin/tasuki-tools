@@ -236,6 +236,23 @@ test.describe('お題の一覧', () => {
     });
   }
 
+  // ブラウザのスクロールアンカーが上の行を追うと、触っている行が動く場面（画面の送りか index.css の指定のどちらかが効けばよい）
+  test('Given 下の行を開いている / When 画面の上端の行がほかの人の操作で下がる / Then 開いた行の画面の位置は変わらない', async ({ page, openPeer }) => {
+    await page.setViewportSize({ width: 390, height: 600 });
+    const titles = Array.from({ length: 12 }, (_, i) => `${i + 1} 番の話題`);
+    const other = await two(page, openPeer, titles, 'e2e-list-anchor');
+    await panel(page).locator('.topic-list-row').nth(5).click();
+    const touched = panel(page).getByRole('button', { name: '下へ', exact: true });
+    await panel(page).locator('.topic-list-row').nth(2).evaluate((el) => scrollBy(0, el.getBoundingClientRect().top));
+    const before = (await touched.boundingBox())!;
+
+    await panel(other).locator('.topic-list-row').nth(1).click();
+    await actionButton(other, '下へ').click();
+
+    await expect(rows(page).nth(2)).toHaveText(titles[1]!);
+    await expect.poll(async () => Math.abs((await touched.boundingBox())!.y - before.y)).toBeLessThanOrEqual(1);
+  });
+
   for (const width of [320, 390, 768, 1280]) {
     test(`Given 幅 ${width} / When 「全部消す」を押す / Then 確かめの「全部消す」は同じ場所に出ない`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });

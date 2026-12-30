@@ -123,15 +123,14 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
   // 返事を待っている移動の行き先（続けて押すと、そこから数える）
   const [moving, setMoving] = useState<{ id: string; toIndex: number } | null>(null);
   // 一覧か場のお題が変わったら、触っている所（無ければ開いている行）の画面の上の位置を保つ
-  const { keep: keepPlace, forget: forgetPlace } = useKeepInPlace({
-    watched: [list, topic],
-    anchor: () =>
+  useKeepInPlace(
+    [list, topic],
+    () =>
       focused ??
       (openId === null
         ? null
         : (sectionRef.current?.querySelector<HTMLElement>(`[data-row="${openId}"], [data-editor="${openId}"]`) ?? null)),
-    landed: ({ id: moved, toIndex }) => list.items[toIndex]?.id === moved,
-  });
+  );
 
   useLayoutEffect(() => {
     const section = sectionRef.current;
@@ -219,16 +218,14 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
     if (lostReply === null) return;
     expectedRef.current = null;
     setMoving(null);
-    forgetPlace();
     setAdd((s) => settleAdd(s, null, lostReply.list));
     setEdits((all) => Object.fromEntries(Object.entries(all).map(([key, e]) => [key, { ...e, sent: null }])));
-  }, [lostReply, forgetPlace]);
+  }, [lostReply]);
 
   /** 操作を送る。前の知らせは下ろし、結果が届いたら `expected` を伝える */
   const sending = (expected: Expected | null, run: () => void): void => {
     setNotice(null);
     setMoving(null);
-    forgetPlace();
     expectedRef.current = expected;
     run();
   };
@@ -383,7 +380,7 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
                   if (edit !== undefined) save(edit);
                 }}
                 onCancel={() => cancelEdit(item.id)}
-                onMove={(toward, button) => {
+                onMove={(toward) => {
                   const from = moving?.id === item.id ? moving.toIndex : index;
                   const toIndex = toward === 'top' ? 0 : from + (toward === 'up' ? -1 : 1);
                   if (toIndex < 0 || toIndex >= count || toIndex === from) return;
@@ -391,7 +388,6 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
                     onMove(item.id, toIndex),
                   );
                   setMoving({ id: item.id, toIndex });
-                  keepPlace(button, { id: item.id, toIndex });
                 }}
                 onRemove={() => remove(item.id)}
               />
