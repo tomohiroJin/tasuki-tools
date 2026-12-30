@@ -2017,4 +2017,11 @@ export const PKG_MUTATIONS = [
     tests: ["tests/topic-list-import.test.tsx"],
     note: "#423。ほかの人の操作で、打っている欄からフォーカスが飛ぶ。",
   },
+  {
+    label: "押下を止めている間、押し下げの既定の動きは止めない",
+    patch: "apps-agenda-web--import-guard-drops-focus.patch",
+    pkg: "apps/agenda-web",
+    tests: ["tests/topic-list-import.test.tsx"],
+    note: "#423。二度押しの 2 回目で、足した行へ移したフォーカスが外れる。",
+  },
 ];
