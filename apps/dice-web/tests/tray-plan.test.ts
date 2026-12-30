@@ -412,10 +412,16 @@ describe('traysFromPlan', () => {
     expect(trays[0]?.dice.map((d) => d.value)).toEqual([null, null]);
   });
 
-  it('Given 他人の伏せた振りが公開された / When traysFromPlan / Then 盤の札は value null のまま', () => {
+  it('Given 他人の伏せた振りが公開された / When traysFromPlan / Then 盤の札に出目が出る', () => {
+    // Given
     const revealed = roll('x', 'ゆう', { secret: true, revealed: true, elapsedMs: 1000 });
     const view = diceView([revealed]);
-    expect(traysFromPlan(plan(view.rolls), view, 0, false)[0]?.dice.map((d) => d.value)).toEqual([null, null]);
+
+    // When
+    const trays = traysFromPlan(plan(view.rolls), view, 0, false);
+
+    // Then
+    expect(trays[0]?.dice.map((d) => d.value)).toEqual([1, 2]);
   });
 
   it('Given 自分の伏せた振り / When traysFromPlan / Then 本人の盤には値が出る', () => {

@@ -115,13 +115,47 @@ describe('createTrayScene', () => {
     }
   });
 
-  it('Given 同じ場面に 2 度ダイスを足す / When addDice / Then 2 度目は無視する（描き直しで姿・字を変えない）', () => {
+  it('Given 数字つきで足した場面 / When もう一度ダイスを足す / Then 2 度目は無視する（描き直しで姿・字を変えない）', () => {
+    // Given
     const scene = createTrayScene(assets(), settingsOf('standard'), tokens, boardFor(2));
-    scene.addDice(build({ kind: 'none' }));
     scene.addDice(build(labelsFor6));
-    expect(diceMeshes(scene)).toHaveLength(2);
+    const before = diceMeshes(scene);
+    const atlasFor = vi.fn(() => new Texture());
+
+    // When
+    scene.addDice(build(labelsFor6, atlasFor));
+    scene.addDice(build({ kind: 'none' }));
+
+    // Then
+    expect(diceMeshes(scene)).toEqual(before);
+    expect(atlasFor).not.toHaveBeenCalled();
     expect(scene.hasDice).toBe(true);
   });
+
+  it.each(['standard', 'crystal', 'lite'] as const)(
+    'Given 数字なしで足した場面（%s） / When 数字つきで足し直す / Then ダイスは増えず数字が貼られ、前の材質は解かれる',
+    (quality) => {
+      // Given
+      const scene = createTrayScene(assets(), settingsOf(quality), tokens, boardFor(2));
+      scene.addDice(build({ kind: 'none' }));
+      const oldMeshes = diceMeshes(scene);
+      const disposed = oldMeshes.flatMap((mesh) => (mesh.material as Material[]).map((material) => vi.spyOn(material, 'dispose')));
+      const count = oldMeshes.length;
+      const atlasFor = vi.fn(() => new Texture());
+
+      // When
+      scene.addDice(build(labelsFor6, atlasFor));
+
+      // Then
+      expect(atlasFor).toHaveBeenCalledTimes(2);
+      expect(diceMeshes(scene).filter((mesh) => mesh.parent?.type === 'Group')).toHaveLength(count);
+      for (const mesh of oldMeshes) expect(mesh.parent).toBeNull();
+      expect(disposed.length).toBeGreaterThan(0);
+      for (const spy of disposed) expect(spy).toHaveBeenCalledTimes(1);
+      scene.dispose();
+      for (const spy of disposed) expect(spy).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it('Given standard / When 材質を見る / Then 透過 0.4 の物理材質で、影を落とす（前の既定のまま）', () => {
     const scene = createTrayScene(assets(), settingsOf('standard'), tokens, boardFor(2));

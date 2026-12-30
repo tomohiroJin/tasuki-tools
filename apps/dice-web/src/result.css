@@ -143,6 +143,7 @@
 /* ── 直前の札（盤のそば。真鍮の枠）──────────────────────────── */
 /* 「直前」の印・名前と式・大きな合計。ログを閉じていても直前の結果が分かる。空のときも同じ形・同じ高さの札（振る前後で下が動かない） */
 .dice-last {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas:
@@ -193,6 +194,45 @@
   display: inline-block;
   vertical-align: top;
   block-size: 1lh;
+}
+/* 自分の伏せた振り: 印は見出しの行の字の中に置く（行の高さを増やさない） */
+.dice-last-mark {
+  margin-inline-start: var(--space-2);
+  padding-inline: var(--space-2);
+  border: 1px solid var(--gold-edge);
+  border-radius: var(--radius-full);
+  letter-spacing: normal;
+}
+/* 「みんなに見せる」は右の列に 2 行で置く。札の高さは中身（見出し・名前・式）が決め、操作の有無で変わらない */
+.dice-last[data-reveal='true'] {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    'kicker kicker action'
+    'who total action';
+}
+.dice-last > .dice-reveal {
+  grid-area: action;
+  justify-self: end;
+  box-sizing: border-box;
+  inline-size: calc(4em + 2 * var(--space-2) + 2px);
+  min-block-size: var(--tap-target);
+  padding: 0 var(--space-2);
+  line-height: var(--line-tight);
+  white-space: normal;
+}
+/* 確かめは流れに入れず札の上に重ねる（狭い札では下へはみ出す）。札の高さも、下の操作の位置も動かない */
+.dice-last > .dice-reveal-confirm {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  z-index: 2;
+  box-sizing: border-box;
+  min-block-size: 100%;
+  align-content: center;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--gold-edge);
+  border-radius: var(--radius-md);
+  background: var(--felt-950);
 }
 .dice-last-total {
   grid-area: total;

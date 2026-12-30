@@ -116,6 +116,8 @@ export function DiceRoom({ roomCode }: { roomCode: string }) {
                 sinceReceivedMs={since}
                 reducedMotion={reducedMotion}
                 canReveal={sync.joined && !sync.sending}
+                sending={sync.sending}
+                error={sync.error}
                 onReveal={sync.reveal}
                 onClear={sync.clear}
                 cleared={sync.cleared}
