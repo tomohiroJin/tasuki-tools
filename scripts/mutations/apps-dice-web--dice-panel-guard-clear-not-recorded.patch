@@ -1,0 +1,14 @@
+diff --git a/apps/dice-web/src/components/rail/PatternPanel.tsx b/apps/dice-web/src/components/rail/PatternPanel.tsx
+--- a/apps/dice-web/src/components/rail/PatternPanel.tsx
++++ b/apps/dice-web/src/components/rail/PatternPanel.tsx
+@@ -231,7 +231,9 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
+     const hadTerms = spec.terms.length > 0;
+     const next = roll.clear();
+     // 行が消えて一覧が上がる時だけ控える（空のまま押した時は、何も動かない）。式は、空に戻した後の側
+-    if (hadTerms) done.current = { kind: 'cleared', at, spec: next.spec, name };
++    void hadTerms;
++    void next;
++    void at;
+   };
+ 
+   const rollHere = (at: number): void => {

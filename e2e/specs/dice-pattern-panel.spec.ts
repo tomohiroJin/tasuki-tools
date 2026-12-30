@@ -429,6 +429,38 @@ test.describe('直し始めた直後は、下端の操作を受けない', () =>
   }
 });
 
+test.describe('「やり直す」の直後は、上がって来た一覧の操作を受けない', () => {
+  test('Given 320×568 で文字 200%・直し中に 3 項足した / When 「やり直す」を二度押しする / Then 札は全部残り、直し中の札も変わらない', async ({ page }) => {
+    // Given（「これから振るダイス」の行がまとめて消えて一覧が上がり、押した所へ一覧の「消す」が来る）
+    await page.setViewportSize({ width: 320, height: 568 });
+    await openWithPatterns(page, MINE);
+    await page.evaluate(() => void (document.documentElement.style.fontSize = '200%'));
+    await freezePressTime(page);
+    const panel = await openPanel(page);
+    await pressAt(page, 1000);
+    await panel.getByRole('button', { name: '戦闘の命中5 2D6+5 を直す', exact: true }).click();
+    for (const sides of [4, 8, 20]) await addDieButton(page, sides).click();
+    await pressAt(page, 2000);
+    const clear = panel.getByRole('button', { name: 'やり直す', exact: true });
+    await clear.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    const box = (await clear.boundingBox())!;
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    await page.mouse.click(x, y);
+    // 2 回目が当たる所に、実際に「消す」がある（無ければ、守りが無くても通ってしまう）
+    await expect
+      .poll(() => page.evaluate(([a, b]) => document.elementFromPoint(a!, b!)?.closest('button')?.getAttribute('aria-label') ?? null, [x, y]), { message: '2 回目が当たる操作' })
+      .toMatch(/を消す$/);
+
+    // When
+    await page.mouse.click(x, y);
+
+    // Then
+    await expect(panel.locator('.dice-saved-row')).toHaveCount(MINE.length);
+    await expect(panel.locator('.dice-saved-editing')).toContainText('戦闘の命中5');
+    await expect(panel.getByRole('status')).toHaveText('');
+  });
+});
+
 test.describe('直し中の保存の直後は、送られて来た一覧の操作を受けない', () => {
   test('Given 390×844 で文字 200% / When 直し中の「この式を保存」を二度押しする / Then 札は 1 枚増えるだけで、ほかの札は残る', async ({ page }) => {
     // Given（下端を留めない大きさ。保存すると一覧が 1 行伸びて本文が送られ、押した所へ一覧の「消す」が来る）

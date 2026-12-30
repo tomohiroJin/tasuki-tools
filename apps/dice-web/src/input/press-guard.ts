@@ -13,8 +13,8 @@ import type { RollSpec } from '@tasuki/dice-core';
  */
 export const SETTLE_MS = 500;
 
-/** 済んだ操作。`saved-while-editing` は直している間の「この式を保存」、`edit-started` は一覧の「直す」 */
-export type DoneKind = 'saved' | 'saved-while-editing' | 'updated' | 'deleted' | 'edit-started';
+/** 済んだ操作。`saved-while-editing` は直している間の「この式を保存」、`edit-started` は一覧の「直す」、`cleared` は「やり直す」 */
+export type DoneKind = 'saved' | 'saved-while-editing' | 'updated' | 'deleted' | 'edit-started' | 'cleared';
 
 /** 守る押下。`roll`・`save`・`update` は下端の操作（`update` は「この式で直す」）、`edit`・`delete` は一覧の「直す」「消す」 */
 export type PressKind = 'roll' | 'save' | 'update' | 'edit' | 'delete';
@@ -42,6 +42,8 @@ const REFUSED: Readonly<Record<DoneKind, readonly PressKind[]>> = {
   // 下端の並びが「保存・直す」へ替わり、下端を留めない大きさでは本文も送られる。二度押しの 2 回目が、
   // 下端の操作にも、送られて同じ場所へ来た別の札の「直す」「消す」にも当たる
   'edit-started': ['roll', 'save', 'update', 'edit', 'delete'],
+  // 「これから振るダイス」の行がまとめて消えて一覧が上がり、同じ場所へ「直す」「消す」が来る
+  cleared: ['edit', 'delete'],
 };
 
 /**
