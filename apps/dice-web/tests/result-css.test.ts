@@ -298,3 +298,20 @@ describe('ログの続きの手がかりと面の種類の字', () => {
     expect(foundBody(rulesOf(css, '.dice-entry-die'), '.dice-entry-die')).toMatch(/display:\s*flex;/);
   });
 });
+
+describe('直前の札の公開の操作', () => {
+  it('Given 確かめと操作の規則 / When 読む / Then 確かめは流れに入れず札の上に重ね（札の高さを変えない）、操作は押せる大きさを持つ', () => {
+    // Given
+    const code = css;
+
+    // When
+    const confirm = foundBody(rulesOf(code, '.dice-last > .dice-reveal-confirm'), '.dice-last > .dice-reveal-confirm');
+    const button = foundBody(rulesOf(code, '.dice-last > .dice-reveal'), '.dice-last > .dice-reveal');
+    const card = foundBody(rulesOf(code, '.dice-last'), '.dice-last');
+
+    // Then
+    expect(confirm).toMatch(/position:\s*absolute;/);
+    expect(card).toMatch(/position:\s*relative;/);
+    expect(button).toMatch(/min-block-size:\s*var\(--tap-target\);/);
+  });
+});

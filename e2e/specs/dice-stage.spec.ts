@@ -13,7 +13,7 @@
  */
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
-import { closeSheets, createRoomAndOpenDice, joinRoomAndOpenDice, logEntries, notationInput, openLog, openPanel, readEntry, roll, rollButton, rollNow } from '../support/dice';
+import { closeSheets, createRoomAndOpenDice, joinRoomAndOpenDice, logEntries, notationInput, openLog, openPanel, readEntry, roll, rollButton, rollNow, createRoomAndOpenNumbersDice } from '../support/dice';
 import { presetButton, termColorSelect, variantButton } from '../support/dice-input';
 import { SETTLE_TIMEOUT_MS, revealButton } from '../support/dice-result';
 import { pauseClockNow } from '../support/clock';
@@ -278,6 +278,29 @@ test.describe('ダイスの 3D の舞台は、本番と同じ配信の上で can
  * @requirements #725 設計 §4.4・§12.4（他人の伏せた振りは、盤にも DOM にも出目を出さない）
  */
 test.describe('他人が伏せて振った振りは、3D の舞台の DOM に出目を出さない', () => {
+  test('Given ふたりとも数字の盤 / When 片方が伏せて振り、止まってから公開する / Then 公開の前はもう片方の札が「？」で、公開の後は同じ出目になる', async ({
+    page,
+    openPeer,
+  }) => {
+    // Given
+    const inviteUrl = await createRoomAndOpenNumbersDice(page, NAME_A);
+    const peer = await openPeer('stage-b');
+    const b = peer.page;
+    await denyWebgl2(b);
+    await joinRoomAndOpenDice(b, inviteUrl, NAME_B);
+    await expectNumbersOnly(b);
+    await roll(page, '2D6', { secret: true });
+    const reading = await settledEntry(page);
+    await expect(numbersValues(b)).toHaveText(['？', '？']);
+
+    // When
+    await revealButton(page).click();
+    await page.getByRole('button', { name: '見せる', exact: true }).click();
+
+    // Then
+    await expectNumbersValues(b, reading.values);
+  });
+
   test('Given ふたりで、片方がふせて振る / When もう片方の舞台を見る / Then 札は「？」で、舞台の DOM（属性と字）にその振りの出目が無い', async ({
     page,
     openPeer,
@@ -319,7 +342,7 @@ test.describe('他人が伏せて振った振りは、3D の舞台の DOM に出
     await expectNumbersValues(page, reading.values);
   });
 
-  test('Given 止まった後、振った本人が「みんなに見せる」で公開する / When もう片方の舞台を公開の前後で見る / Then ログの行には出目が出るが、もう片方の盤の絵と DOM は変わらず「？」のまま。本人の盤は数字のまま変わらない', async ({
+  test('Given 止まった後、振った本人が「みんなに見せる」で公開する / When もう片方の舞台を公開の前後で見る / Then ログの行ともう片方の盤に出目が出て、盤の絵は字が足されて変わる。本人の盤は数字のまま変わらない', async ({
     page,
     openPeer,
   }) => {
@@ -354,11 +377,10 @@ test.describe('他人が伏せて振った振りは、3D の舞台の DOM に出
     await expect(entryB.locator('.dice-entry-value')).toHaveCount(2, { timeout: SETTLE_TIMEOUT_MS });
     expect((await readEntry(entryB)).values, '公開で B のログに出た出目が、本人が見ていた出目').toEqual(reading.values);
 
-    // Then: B の盤は「？」のまま・舞台の DOM に出目が無い・盤の絵はバイトで同じ（公開で変わるのはログの行だけ）
-    await expect(numbersValues(b)).toHaveText(['？', '？']);
-    await expectStageDomHidesValues(b, [NAME_A]);
+    // Then: B の盤に出目が出る。3D は止まった向きのまま字が足される（絵が変わり、その後は落ち着いて変わらない）
+    await expectNumbersValues(b, reading.values);
+    await expect.poll(async () => (await shootBoard(b)).equals(beforeB), { message: '公開で B の盤に字が足されて絵が変わる', timeout: SETTLE_TIMEOUT_MS }).toBe(false);
     await expectBoardStill(b, 1_000);
-    expect((await shootBoard(b)).equals(beforeB), '公開の前後で、B の盤の絵が変わった').toBe(true);
 
     // Then: 本人の盤（A）は数字のまま・絵も変わらない
     await expectNumbersValues(page, reading.values);

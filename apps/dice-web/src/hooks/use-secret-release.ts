@@ -3,7 +3,7 @@
  * 拒まれた・切れた・見分けられないときは付けたままにする（次に、伏せるつもりの出目を見せてしまわないため）。
  *
  * 返事に送った操作の印は無いので、送る前に無かった自分の伏せた振りで、中身（面・修正値・強さ）が送ったものと同じ行を受け付けとみなす。
- * - 返事の前に送信中が下りた（拒まれた・ほかの人の振りで届いた）・切れた: 見張りを捨てる
+ * - 返事の前に送信中が下りた（拒まれた・ほかの人の振りで届いた・切れて入り直した）: 見張りを捨てる
  * - 同じ人の別のタブが同じ中身を先に振ると取り違えるが、そのとき自分の分は「転がっている」で拒まれるので、その失敗で付け直す
  */
 import { useState } from 'react';
@@ -56,11 +56,11 @@ export function useRollDraftWithSecretRelease({ rolls, you, sending, error, onRo
 
   // 描画の中で状態を調整する（React の型）
   if (sent !== null) {
-    if (options.canOperate && rolls.some((roll) => isAcceptance(roll, sent, you))) {
+    if (rolls.some((roll) => isAcceptance(roll, sent, you))) {
       setSent(null);
       setReleased(true);
       draft.setSecret(false);
-    } else if (!options.canOperate || !sending) {
+    } else if (!sending) {
       setSent(null);
     }
   } else if (released && error === diceErrorMessageFor('DICE_STILL_ROLLING')) {
