@@ -114,6 +114,94 @@ test.describe('枠の名前の欄・保存・知らせは、送らずに見え�
   });
 });
 
+/** 画面の大きさと文字の大きさ（%）。下端を留める大きさと、留めない大きさ（文字 200%）の両方 */
+const EDIT_SIZES = [
+  { width: 320, height: 568, scale: 100, pinned: true },
+  { width: 375, height: 667, scale: 100, pinned: true },
+  { width: 1280, height: 640, scale: 100, pinned: true },
+  { width: 390, height: 844, scale: 130, pinned: true },
+  { width: 390, height: 844, scale: 150, pinned: true },
+  { width: 390, height: 844, scale: 200, pinned: false },
+] as const;
+
+async function openScaled(page: Page, size: (typeof EDIT_SIZES)[number]): Promise<Locator> {
+  await page.setViewportSize({ width: size.width, height: size.height });
+  await openWithPatterns(page, MINE);
+  await page.evaluate((scale) => void (document.documentElement.style.fontSize = `${scale}%`), size.scale);
+  return openPanel(page);
+}
+
+test.describe('直す・消すの後、名前の欄と知らせが画面の中に全部見える', () => {
+  for (const size of EDIT_SIZES) {
+    test(`Given ${size.width}×${size.height} で文字 ${size.scale}% / When 札を直し始めて、別の札を消す / Then 名前の欄と知らせが全部見え、留めている下端の高さは変わらない`, async ({ page }) => {
+      // Given
+      const panel = await openScaled(page, size);
+      const foot = panel.locator('.dice-panel-foot');
+      const height = async (): Promise<number> => (await foot.boundingBox())?.height ?? Number.NaN;
+      const before = await height();
+      const name = panel.getByLabel('名前（なくてもよい）');
+
+      // When
+      await panel.getByRole('button', { name: '戦闘の命中3 2D6+3 を直す', exact: true }).click();
+
+      // Then
+      await expectInside(name, '.dice-panel-body', '名前の欄');
+      await expect(name).toBeInViewport({ ratio: 1 });
+      if (size.pinned) expect(await height(), '直している間の下端の高さ').toBeCloseTo(before, 0);
+
+      // When
+      await panel.getByRole('button', { name: '戦闘の命中5 2D6+5 を消す', exact: true }).click();
+
+      // Then
+      const status = panel.getByRole('status');
+      await expect(status).toHaveText('消しました');
+      await expectInside(status, '.dice-panel-body', '知らせ');
+      await expect(status).toBeInViewport({ ratio: 1 });
+      if (size.pinned) expect(await height(), '知らせがある間の下端の高さ').toBeCloseTo(before, 0);
+    });
+
+    test(`Given ${size.width}×${size.height} で文字 ${size.scale}% / When 枠の中を Tab で進む / Then フォーカスした操作は切れない`, async ({ page }) => {
+      // Given
+      const panel = await openScaled(page, size);
+      const cut: string[] = [];
+
+      // When
+      for (let i = 0; i < 60; i += 1) {
+        await page.keyboard.press('Tab');
+        const found = await panel.evaluate((dialog) => {
+          const el = document.activeElement;
+          const body = dialog.querySelector('.dice-panel-body')!;
+          if (el === null || !body.contains(el)) return null;
+          const foot = body.querySelector('.dice-panel-foot')!;
+          const box = el.getBoundingClientRect();
+          const view = body.getBoundingClientRect();
+          // 下端より上の操作は、留めた下端の下に入っても切れている
+          const bottom = foot.contains(el) ? view.bottom : Math.min(view.bottom, foot.getBoundingClientRect().top);
+          const hidden = Math.max(box.bottom - bottom, view.top - box.top);
+          return hidden > 1 ? `${el.getAttribute('aria-label') ?? el.textContent}: ${Math.round(hidden)}px` : null;
+        });
+        if (found !== null) cut.push(found);
+      }
+
+      // Then
+      expect(cut).toEqual([]);
+    });
+  }
+
+  test('Given 1280×640 で文字 150% / When 脇の札の一覧を見る / Then 1 枚目の札が一覧の中に全部見える', async ({ page }) => {
+    // Given
+    await page.setViewportSize({ width: 1280, height: 640 });
+    await openWithPatterns(page, MINE);
+    await page.evaluate(() => void (document.documentElement.style.fontSize = '150%'));
+
+    // When
+    await showPatterns(page);
+
+    // Then
+    await expectInside(page.locator('.dice-pattern-card').first(), '.dice-pattern-cards', '1 枚目の札');
+  });
+});
+
 test.describe('保存して枠を閉じた後、保存した札が一覧の見える所にある', () => {
   for (const viewport of SIZES) {
     test(`Given ${viewport.width}×${viewport.height} で札が多い / When 保存して枠を閉じる / Then 保存した札が一覧の中に見え、頁は送られない`, async ({ page }) => {
@@ -179,7 +267,9 @@ test.describe('枠と一覧の見出しは、どの幅でもはみ出さず重�
 
       // Then
       const foot = await panel.locator('.dice-panel-foot').evaluate((el) => {
-        const boxes = [...el.querySelectorAll(':scope > p, :scope > div.dice-saved-name, .dice-panel-actions > button')].map((part) => part.getBoundingClientRect());
+        const boxes = [...el.querySelectorAll('.dice-panel-name-head > :not(.ui-visually-hidden), .dice-saved-name > input, .dice-panel-actions > button')].map((part) =>
+          part.getBoundingClientRect(),
+        );
         const overlaps = boxes.flatMap((a, i) =>
           boxes.slice(i + 1).filter((b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5),
         );

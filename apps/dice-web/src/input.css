@@ -516,11 +516,15 @@
   flex-direction: column;
   gap: var(--space-4);
   padding-block-end: 0;
+  /* 下端を留めるかの条件は、これ 1 つ。正なら留め、負なら留めない。傾きを大きくして、境目の前後に中途半端な状態を作らない。
+     `.ui-drawer` の 85dvh が 26rem より低い画面・大きな字では留めない（`rem` は字の大きさに追従する）。
+     直している間も知らせがある間も変えない（変えると、操作した途端に留めが外れて下端が画面の外へ出る） */
+  --dice-foot-pin: calc((85dvh - 26rem) * 1000000);
 }
 /* 下端より上の操作へ Tab で送るとき、留めた下端の下に隠さない（`scroll-margin` は、本文の見える範囲にある操作には送りを起こさない）。
-   下端の中へフォーカスするときは外す（留めた欄を余白の外へ出そうとして、本文が末尾まで飛ぶ） */
+   下端の中へフォーカスするときは外す（留めた欄を余白の外へ出そうとして、本文が末尾まで飛ぶ）。留めないときは 0 */
 .dice-panel-body:not(:has(.dice-panel-foot:focus-within)) {
-  scroll-padding-block-end: min(18rem, 60dvh);
+  scroll-padding-block-end: clamp(0px, var(--dice-foot-pin), 14rem);
 }
 .dice-panel-build {
   display: grid;
@@ -548,12 +552,11 @@
 .dice-panel .dice-tile {
   color: var(--coal);
 }
-/* 知らせ → 名前の欄 → 操作。本文の下端に留めて、送らずに名前を付けて保存し、結果が見える。
-   下端の高さ（約 15rem）が枠（`.ui-drawer` の 85dvh）の半分を超える低い画面・大きな字では留めず、中身の末尾として一緒に送る
-   （`bottom` を大きく負にすると、留まらない。`rem` は字の大きさに追従する） */
+/* 名前の見出しの行 → 名前の欄 → 操作。本文の下端に留めて、送らずに名前を付けて保存し、結果が見える。
+   留めないとき（`--dice-foot-pin` が負）は、中身の末尾として一緒に送る（`bottom` を大きく負にすると、留まらない） */
 .dice-panel-foot {
   position: sticky;
-  inset-block-end: min(0px, calc((85dvh - 30rem) * 100));
+  inset-block-end: min(0px, var(--dice-foot-pin));
   display: grid;
   flex: none;
   grid-template-columns: minmax(0, 1fr);
@@ -562,10 +565,6 @@
   padding: var(--space-3) var(--space-5) calc(var(--space-4) + env(safe-area-inset-bottom));
   border-block-start: 1px solid var(--card-inline);
   background: var(--card-shade);
-}
-/* 直している間は、印と 3 つ目のボタンで下端が高くなる（約 18rem） */
-.dice-panel-foot:has(.dice-saved-editing) {
-  inset-block-end: min(0px, calc((85dvh - 36rem) * 100));
 }
 .dice-panel-actions {
   display: flex;
@@ -580,12 +579,40 @@
   display: grid;
   gap: var(--space-1);
 }
+/* 名前の見出しの行: 見出し（直している間は直している印）と、右端に知らせ */
+.dice-panel-name-head {
+  display: flex;
+  flex-wrap: wrap;
+  /* `baseline` は使わない（空の知らせの箱の下端が基線になり、行が高くなる） */
+  align-items: flex-end;
+  gap: var(--space-1) var(--space-2);
+  font-size: var(--font-size-sm);
+}
 .dice-saved-editing,
 .dice-saved-status {
   margin: 0;
 }
+/* 見出し（直している間は直している印）は、知らせが並ぶと末尾を省く（折り返すと下端が高くなる） */
+.dice-panel-name-head > label,
+.dice-saved-editing {
+  display: block;
+  flex: 1 1 0;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .dice-saved-status {
+  flex: none;
+  margin-inline-start: auto;
   min-block-size: 1lh;
+}
+/* 断りの知らせは長いので、下の段に全部の幅で出す（下端はそのぶん高くなるが、留める条件は変わらない） */
+.dice-saved-status:not(:empty):not([data-done]) {
+  flex-basis: 100%;
+}
+.dice-panel-error {
+  flex-basis: 100%;
 }
 /* 保存・直す・消すの結果は、下端の中で目に入る濃さにする（`.ui-note` の薄い字のままでは見落とす） */
 .dice-panel .dice-saved-status {

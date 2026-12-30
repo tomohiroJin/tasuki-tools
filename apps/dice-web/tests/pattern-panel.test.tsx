@@ -5,6 +5,7 @@ import { DiceRail } from '../src/components/DiceRail';
 import {
   BUILD_BUTTON,
   HOLD_HINT,
+  PANEL_ROLL,
   PANEL_SAVE,
   PANEL_UPDATE,
   PATTERNS_HEADING,
@@ -15,6 +16,7 @@ import {
   PATTERN_SAVED,
   PATTERN_TAP_HINT,
   addLabel,
+  editingNote,
   patternDeleteLabel,
   patternEditLabel,
   patternRollLabel,
@@ -77,24 +79,39 @@ beforeEach(() => localStorage.clear());
 afterEach(() => vi.unstubAllGlobals());
 
 describe('枠の下端', () => {
-  it('Given 枠を開いて札を直している / When 下端を見る / Then 知らせ・直している印・名前の欄・ボタンの順に並び、一覧の見出しの側には無い', () => {
+  it('Given 枠を開いて札を直している / When 下端を見る / Then 名前の見出しの行に直している印と知らせがあり、名前の欄・ボタンが続き、一覧の見出しの側には無い', () => {
     // Given
     renderRail();
     openPanel();
     fireEvent.click(screen.getByRole('button', { name: patternEditLabel('1D6') }));
     // When
-    const foot = screen.getByRole('dialog').querySelector('.dice-panel-foot')!;
-    const parts = [
-      foot.querySelector('[role="status"]')!,
-      foot.querySelector('.dice-saved-editing')!,
-      within(foot as HTMLElement).getByLabelText(PATTERN_NAME_LABEL),
-      within(foot as HTMLElement).getByRole('button', { name: PANEL_UPDATE }),
-      within(foot as HTMLElement).getByRole('button', { name: PANEL_SAVE }),
-    ];
+    const foot = screen.getByRole('dialog').querySelector<HTMLElement>('.dice-panel-foot')!;
+    const head = foot.querySelector('.dice-panel-name-head')!;
+    const input = within(foot).getByLabelText(PATTERN_NAME_LABEL);
     // Then
+    expect(head.querySelector('.dice-saved-editing')).toHaveTextContent(editingNote('1D6'));
+    expect(head.querySelector('[role="status"]')).not.toBeNull();
+    // 欄の名前は変えず、見える字だけを直している印に替える
+    expect(head.querySelector('label')).toHaveClass('ui-visually-hidden');
+    const parts = [head, input, foot.querySelector('.dice-panel-actions')!];
     parts.slice(1).forEach((part, i) => expect(parts[i]!.compareDocumentPosition(part) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0));
     expect(document.querySelector('.dice-saved input, .dice-saved [role="status"]')).toBeNull();
-    expect(screen.getByLabelText(PATTERN_NAME_LABEL)).toHaveFocus();
+    expect(input).toHaveFocus();
+  });
+
+  it('Given 枠を開いている / When 札を直し始める / Then ボタンは 2 つのままで、「この式で振る」の代わりに「この式で直す」が主になる', () => {
+    // Given
+    renderRail();
+    openPanel();
+    const actions = (): [string | null, boolean][] =>
+      [...screen.getByRole('dialog').querySelectorAll('.dice-panel-actions > button')].map((b) => [b.textContent, !b.classList.contains('ui-button--secondary')]);
+    const before = actions();
+    expect(screen.getByLabelText(PATTERN_NAME_LABEL).closest('.dice-panel-foot')!.querySelector('label')).not.toHaveClass('ui-visually-hidden');
+    // When
+    fireEvent.click(screen.getByRole('button', { name: patternEditLabel('1D6') }));
+    // Then
+    expect(before).toEqual([[PANEL_ROLL, false], [PANEL_SAVE, true]]);
+    expect(actions()).toEqual([[PANEL_SAVE, false], [PANEL_UPDATE, true]]);
   });
 
   it('Given 枠を開いた直後 / When 知らせの入れ物を見る / Then 空のまま下端にあり、保存すると同じ入れ物に知らせが入る', () => {
@@ -310,36 +327,126 @@ describe('保存して枠を閉じた後、保存した札が一覧の見える�
   });
 });
 
+/** 本文の見える範囲（0〜100）の外に、名前の欄（下）と知らせ（上）がある箱を作る */
+describe('下端を留めない大きさでも、操作の後に名前の欄と知らせが見える所にある', () => {
+  const scrolled = vi.fn<(options: ScrollToOptions) => void>();
+  const rect = (top: number, height: number): DOMRect =>
+    ({ left: 0, top, width: 100, height, right: 100, bottom: top + height, x: 0, y: top, toJSON: () => undefined }) as DOMRect;
+  let nameTop = 300;
+  let statusTop = -50;
+
+  beforeEach(() => {
+    scrolled.mockReset();
+    nameTop = 300;
+    statusTop = -50;
+    Element.prototype.scrollBy = function (this: Element, options?: ScrollToOptions | number) {
+      if (this.classList.contains('dice-panel-body')) scrolled(options as ScrollToOptions);
+    };
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      if (this.classList.contains('dice-panel-body')) return rect(0, 100);
+      if (this.matches('.dice-saved-name input')) return rect(nameTop, 40);
+      if (this.classList.contains('dice-saved-status')) return rect(statusTop, 20);
+      return rect(0, 0);
+    });
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    delete (Element.prototype as { scrollBy?: unknown }).scrollBy;
+  });
+
+  const click = (name: string): void => void fireEvent.click(screen.getByRole('button', { name }));
+
+  it('Given 名前の欄が本文の外 / When 「直す」を押す / Then 欄が全部見える所まで本文を送る', () => {
+    // Given
+    renderRail();
+    openPanel();
+    // When
+    click(patternEditLabel('1D6'));
+    // Then
+    expect(scrolled.mock.calls).toEqual([[{ top: 240, behavior: 'instant' }]]);
+  });
+
+  it.each([
+    ['保存する', [addLabel(6), PANEL_SAVE]],
+    ['直す', [patternEditLabel('1D6'), PANEL_UPDATE]],
+    ['消す', [patternDeleteLabel('1D6')]],
+    ['式が空のまま保存する', [PANEL_SAVE]],
+  ] as const)('Given 知らせが本文の外 / When %s / Then 知らせが全部見える所まで本文を送る', (_, buttons) => {
+    // Given
+    renderRail();
+    openPanel();
+    buttons.slice(0, -1).forEach(click);
+    scrolled.mockReset();
+    // When
+    click(buttons.at(-1)!);
+    // Then
+    expect(scrolled.mock.calls).toEqual([[{ top: -50, behavior: 'instant' }]]);
+  });
+
+  it('Given 名前の欄も知らせも本文の中 / When 直す・消す / Then 本文は送らない', () => {
+    // Given
+    nameTop = 40;
+    statusTop = 0;
+    renderRail();
+    openPanel();
+    // When
+    click(patternEditLabel('1D6'));
+    click(patternDeleteLabel('2D6'));
+    // Then
+    expect(scrolled).not.toHaveBeenCalled();
+  });
+});
+
 describe('枠の下端の CSS', () => {
   const css = read('src/input.css').replace(/\/\*[\s\S]*?\*\//g, '');
   const body = (selector: string): string => foundBody(rulesOf(css, selector), selector);
 
-  it('Given 下端 / When 規則を読む / Then 本文の下端に留め、下端が枠の半分を超える高さでは留めない', () => {
+  it('Given 下端 / When 規則を読む / Then 本文の下端に留め、留める条件は 1 つで、値は 0 か十分に大きな負の 2 通り', () => {
     // Given（前提の段は無い。describe の外で読んだ input.css を見る）
     // When
     const foot = body('.dice-panel-foot');
+    const panel = body('.dice-panel-body');
     // Then
     expect(foot).toMatch(/position:\s*sticky;/);
-    expect(foot).toMatch(/inset-block-end:\s*min\(0px, calc\(\(85dvh - 30rem\) \* 100\)\);/);
+    expect(foot).toMatch(/inset-block-end:\s*min\(0px, var\(--dice-foot-pin\)\);/);
     expect(foot).toMatch(/background:\s*var\(--card-shade\);/);
-    expect(body('.dice-panel-body')).toMatch(/padding-block-end:\s*0;/);
+    expect(panel).toMatch(/padding-block-end:\s*0;/);
+    // 傾きが大きいので、境目の前後に中途半端に沈んだ下端ができない
+    expect(panel).toMatch(/--dice-foot-pin:\s*calc\(\(85dvh - 26rem\) \* 1000000\);/);
+    // 直している間・知らせがある間で、境目を変えない
+    expect(css.match(/--dice-foot-pin:/g)).toHaveLength(1);
+    expect(css.match(/inset-block-end:[^;]*dvh/g)).toBeNull();
   });
 
-  it('Given 直している間の下端 / When 規則を読む / Then 高くなるぶん、留めない高さの境目を上げる', () => {
-    // Given（前提の段は無い）
-    // When
-    const foot = body('.dice-panel-foot:has(.dice-saved-editing)');
-    // Then
-    expect(foot).toMatch(/inset-block-end:\s*min\(0px, calc\(\(85dvh - 36rem\) \* 100\)\);/);
-  });
-
-  it('Given 本文 / When 下端より上の操作へフォーカスを移す・下端の中へ移す / Then 上の操作のときだけ、下端の下に隠れない余白で送る', () => {
+  it('Given 本文 / When 下端より上の操作へフォーカスを移す・下端の中へ移す / Then 留めているときの上の操作だけ、下端の下に隠れない余白で送る', () => {
     // Given（前提の段は無い）
     // When
     const outside = body('.dice-panel-body:not(:has(.dice-panel-foot:focus-within))');
-    // Then
-    expect(outside).toMatch(/scroll-padding-block-end:\s*min\(18rem, 60dvh\);/);
+    // Then: 留めない高さでは、同じ条件で余白が 0 になる
+    expect(outside).toMatch(/scroll-padding-block-end:\s*clamp\(0px, var\(--dice-foot-pin\), 14rem\);/);
     expect(body('.dice-panel-body')).not.toMatch(/scroll-padding/);
+  });
+
+  it('Given 断りの知らせ / When 規則を読む / Then 見出しの行の下の段に全部の幅で出し、成功の知らせと空の入れ物は見出しの行に収める', () => {
+    // Given（前提の段は無い）
+    // When
+    const head = body('.dice-panel-name-head');
+    const long = body('.dice-saved-status:not(:empty):not([data-done])');
+    // Then
+    expect(head).toMatch(/flex-wrap:\s*wrap;/);
+    expect(long).toMatch(/flex-basis:\s*100%;/);
+    expect(body('.dice-saved-status')).toMatch(/flex:\s*none;/);
+  });
+
+  it('Given 知らせと並ぶ見出し・直している印 / When 規則を読む / Then 折り返さず末尾を省き、行の高さを変えない', () => {
+    // Given（前提の段は無い）
+    // When
+    const head = body('.dice-panel-name-head');
+    const label = body('.dice-panel-name-head > label');
+    // Then
+    expect(head).toMatch(/align-items:\s*flex-end;/);
+    expect(label).toMatch(/white-space:\s*nowrap;/);
+    expect(label).toMatch(/text-overflow:\s*ellipsis;/);
   });
 
   it('Given 知らせ / When 規則を読む / Then 本文の濃さの太い字で、成功には印を描く', () => {

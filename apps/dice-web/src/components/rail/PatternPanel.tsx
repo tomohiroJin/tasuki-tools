@@ -3,9 +3,10 @@
  * 開閉はキーボードで操作でき（閉じるボタン・Esc）、閉じたら開いたボタンへフォーカスを戻す（`useSheet`）。
  *
  * 中身: ダイスを選ぶ・修正値・これから振るダイス（項の色）・ダイスの見た目（舞台が 3D を描いているときだけ。差し込み先 `onQualitySlot`）・
- * 保存したパターンの一覧（直す・消す。使う人のものが前）。下端に留めた所は、知らせ → 名前の欄 → 操作
- * （「この式で振る」「この式を保存」。直している間は「この式で直す」も）。保存したまま送らずに名前を付けられ、結果が見える。
- * 下端は本文の中の最後に置き、CSS で留める（下端が枠の半分を超える高さでは留めず、中身と一緒に送る。`input.css`）。
+ * 保存したパターンの一覧（直す・消す。使う人のものが前）。下端に留めた所は、名前の見出しの行（直している印・知らせもここ）→ 名前の欄 →
+ * 操作 2 つ（「この式で振る」「この式を保存」。直している間は「この式を保存」「この式で直す」）。保存したまま送らずに名前を付けられ、結果が見える。
+ * 下端は本文の中の最後に置き、CSS で留める（画面が低いときは留めず、中身と一緒に送る。`input.css`）。留めないときは、
+ * 「直す」の後に名前の欄へ、保存・直す・消すの後に知らせへ、本文を送る。
  * 組んでいる式は式の欄（脇・帯）と同じ 1 つ（`useRollDraft`）で、ここで変えると欄の文字も書き直される。
  *
  * - 消した後のフォーカスは、次の札の「直す」（無ければ一覧の見出し）へ移す
@@ -79,6 +80,15 @@ function outcomeText(outcome: PatternOutcome, shown: number, hidden: number): st
   }
 }
 
+/** `target` が本文の見える範囲の外なら、全部見える所まで本文だけを送る（中にあれば何もしない。下端を留めている間はいつも中） */
+function showInBody(body: HTMLElement | null, target: HTMLElement | null): void {
+  if (body === null || target === null) return;
+  const view = body.getBoundingClientRect();
+  const box = target.getBoundingClientRect();
+  const top = box.top < view.top ? box.top - view.top : Math.max(0, box.bottom - view.bottom);
+  if (top !== 0) body.scrollBy?.({ top, behavior: 'instant' });
+}
+
 export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: PatternPanelProps) {
   const titleId = useId();
   const listHeadingId = useId();
@@ -87,6 +97,10 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
   const [editingId, setEditingId] = useState<string | null>(null);
   const [status, setStatus] = useState('');
   const nameRef = useRef<HTMLInputElement>(null);
+  const statusRef = useRef<HTMLParagraphElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  /** 次の描画の後に、本文の見える所へ送る先（下端を留めない大きさでは、操作した所から離れている） */
+  const [reveal, setReveal] = useState<{ readonly target: 'name' | 'status' } | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const editButtons = useRef(new Map<string, HTMLButtonElement>());
   /** 消した後にフォーカスを移す先の添字（消した行の、見せる順での位置。無ければ見出し） */
@@ -126,7 +140,16 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
   const spec = roll.draft.spec;
   const specOk = validateSpec(spec).isOk();
 
-  const report = (outcome: PatternOutcome, shown = saved.items.length, hidden = saved.hidden): void => setStatus(outcomeText(outcome, shown, hidden) ?? '');
+  // 描き直した後に送る（札の増減で下端の位置が変わる）。消した後のフォーカスの移し替えより後に宣言する
+  useEffect(() => {
+    if (reveal === null) return;
+    showInBody(bodyRef.current, reveal.target === 'name' ? nameRef.current : statusRef.current);
+  }, [reveal]);
+
+  const report = (outcome: PatternOutcome, shown = saved.items.length, hidden = saved.hidden): void => {
+    setStatus(outcomeText(outcome, shown, hidden) ?? '');
+    setReveal({ target: 'status' });
+  };
 
   const save = (): void => {
     if (!specOk) return report('invalid');
@@ -157,6 +180,7 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
     setEditingId(pattern.id);
     setStatus('');
     nameRef.current?.focus();
+    setReveal({ target: 'name' });
   };
 
   const remove = (pattern: Pattern, index: number): void => {
@@ -185,7 +209,7 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
       </div>
       {sheet.open && (
         <>
-          <div className="ui-drawer-body dice-panel-body">
+          <div ref={bodyRef} className="ui-drawer-body dice-panel-body">
             <div className="dice-panel-build">
               <FaceButtons draft={draft} onAdd={(sides) => roll.apply(addDie(draft, sides))} onRemove={(sides) => roll.apply(removeDie(draft, sides))} />
               <ModifierControl draft={draft} onShift={(delta) => roll.apply(shiftModifier(draft, delta))} />
@@ -243,18 +267,24 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
               {saved.hidden > 0 && <p className="dice-hint ui-note dice-saved-hidden">{patternsHiddenText(saved.hidden)}</p>}
             </section>
             <div className="dice-panel-foot">
-              <p role="status" className="dice-saved-status ui-note" data-done={DONE_TEXTS.includes(status) ? 'true' : undefined}>
-                {status}
-              </p>
-              {/* 枠を開いている間、背景（外の式の欄）は操作・読み上げの外。「この式で振る」が振れなかった理由は枠の中に出す（外の欄の role=alert と二重に読み上げないよう status） */}
-              {roll.error !== null && (
-                <p role="status" className="dice-panel-error ui-note ui-note--error">
-                  {roll.error}
-                </p>
-              )}
-              {editing !== null && <p className="dice-saved-editing ui-note">{editingNote(patternLabel(editing))}</p>}
               <div className="dice-saved-name">
-                <label htmlFor={nameId}>{PATTERN_NAME_LABEL}</label>
+                {/* 直している印と知らせは名前の見出しの行に置く（出入りで段を増やさない） */}
+                <div className="dice-panel-name-head">
+                  {/* 直している間も欄の名前（読み上げ）は変えず、見える字だけを直している印に替える */}
+                  <label htmlFor={nameId} className={editing === null ? undefined : 'ui-visually-hidden'}>
+                    {PATTERN_NAME_LABEL}
+                  </label>
+                  {editing !== null && <p className="dice-saved-editing ui-note">{editingNote(patternLabel(editing))}</p>}
+                  <p ref={statusRef} role="status" className="dice-saved-status ui-note" data-done={DONE_TEXTS.includes(status) ? 'true' : undefined}>
+                    {status}
+                  </p>
+                  {/* 枠を開いている間、背景（外の式の欄）は操作・読み上げの外。「この式で振る」が振れなかった理由は枠の中に出す（外の欄の role=alert と二重に読み上げないよう status） */}
+                  {roll.error !== null && (
+                    <p role="status" className="dice-panel-error ui-note ui-note--error">
+                      {roll.error}
+                    </p>
+                  )}
+                </div>
                 <input
                   id={nameId}
                   ref={nameRef}
@@ -266,18 +296,28 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
                   onChange={(event) => setName(event.target.value)}
                 />
               </div>
+              {/* ボタンはいつも 2 つ（直している間に 3 つにすると、狭い幅で段が増える）。主の操作は右。
+                  直している間は「この式で振る」を引っ込める（組んだ式は外の欄と同じで、閉じれば「振る」で振れる） */}
               <div className="dice-panel-actions">
-                <button type="button" className="ui-button ui-button--secondary" disabled={!roll.canRoll} onClick={rollHere}>
-                  {PANEL_ROLL}
+                {editing === null && (
+                  <button key="roll" type="button" className="ui-button ui-button--secondary" disabled={!roll.canRoll} onClick={rollHere}>
+                    {PANEL_ROLL}
+                  </button>
+                )}
+                <button
+                  key="save"
+                  type="button"
+                  className={editing === null ? 'ui-button' : 'ui-button ui-button--secondary'}
+                  aria-disabled={specOk ? undefined : 'true'}
+                  onClick={save}
+                >
+                  {PANEL_SAVE}
                 </button>
                 {editing !== null && (
-                  <button type="button" className="ui-button ui-button--secondary" aria-disabled={specOk ? undefined : 'true'} onClick={update}>
+                  <button key="update" type="button" className="ui-button" aria-disabled={specOk ? undefined : 'true'} onClick={update}>
                     {PANEL_UPDATE}
                   </button>
                 )}
-                <button type="button" className="ui-button" aria-disabled={specOk ? undefined : 'true'} onClick={save}>
-                  {PANEL_SAVE}
-                </button>
               </div>
             </div>
           </div>
