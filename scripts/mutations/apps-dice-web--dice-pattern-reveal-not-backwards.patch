@@ -1,0 +1,22 @@
+# 変異: apps-dice-web--dice-pattern-reveal-not-backwards
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/pattern-panel.test.tsx
+#
+# #917 見える範囲より手前の札へは送らない
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-pattern-reveal-not-backwards.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-pattern-reveal-not-backwards.patch
+diff --git a/apps/dice-web/src/components/rail/PatternCards.tsx b/apps/dice-web/src/components/rail/PatternCards.tsx
+index 2ede94ee3..d56a60610 100644
+--- a/apps/dice-web/src/components/rail/PatternCards.tsx
++++ b/apps/dice-web/src/components/rail/PatternCards.tsx
+@@ -32,7 +32,6 @@ export interface PatternCardsProps {
+ 
+ /** 範囲 `lo`〜`hi` に `start`〜`end` を入れるための送りの量（入っていれば 0。範囲より長ければ先頭を合わせる） */
+ function scrollDelta(start: number, end: number, lo: number, hi: number): number {
+-  if (start < lo) return start - lo;
+   return end > hi ? Math.min(end - hi, start - lo) : 0;
+ }
+ 

@@ -1,0 +1,22 @@
+# 変異: apps-dice-web--dice-pattern-updated-not-revealed
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/pattern-panel.test.tsx
+#
+# #917 直した札の ID を伝えない
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-pattern-updated-not-revealed.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-pattern-updated-not-revealed.patch
+diff --git a/apps/dice-web/src/components/rail/PatternPanel.tsx b/apps/dice-web/src/components/rail/PatternPanel.tsx
+index d40e160b1..6c057f52f 100644
+--- a/apps/dice-web/src/components/rail/PatternPanel.tsx
++++ b/apps/dice-web/src/components/rail/PatternPanel.tsx
+@@ -142,7 +142,6 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
+     const outcome = saved.update(editingId, name, spec);
+     report(outcome);
+     if (outcome === 'updated' || outcome === 'write-failed') {
+-      onStored(editingId);
+       setName('');
+       setEditingId(null);
+     }

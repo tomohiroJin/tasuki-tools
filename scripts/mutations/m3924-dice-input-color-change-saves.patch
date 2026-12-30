@@ -1,14 +1,16 @@
+diff --git a/apps/dice-web/src/components/rail/PatternPanel.tsx b/apps/dice-web/src/components/rail/PatternPanel.tsx
+index d40e160b1..e2b07dfc5 100644
 --- a/apps/dice-web/src/components/rail/PatternPanel.tsx
 +++ b/apps/dice-web/src/components/rail/PatternPanel.tsx
-@@ -38,6 +38,7 @@
+@@ -42,6 +42,7 @@ import type { PatternOutcome, SavedPatterns } from '../../hooks/use-saved-patter
  import type { Sheet } from '../../hooks/use-sheet';
  import { addColorVariant, addDie, removeDie, setTermColor, shiftModifier } from '../../input/draft';
- import { MAX_PATTERNS, MAX_PATTERN_NAME, applyPattern, patternExpr, patternLabel, type Pattern } from '../../input/patterns';
+ import { MAX_PATTERNS, MAX_PATTERN_NAME, applyPattern, orderForDisplay, patternExpr, patternLabel, type Pattern } from '../../input/patterns';
 +import { saveRolledColors } from '../../storage/dice-colors';
  import { DicePreview } from '../input/DicePreview';
  import { FaceButtons } from '../input/FaceButtons';
  import { ModifierControl } from '../input/ModifierControl';
-@@ -166,7 +167,10 @@
+@@ -188,7 +189,10 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
                <ModifierControl draft={draft} onShift={(delta) => roll.apply(shiftModifier(draft, delta))} />
                <DicePreview
                  draft={draft}

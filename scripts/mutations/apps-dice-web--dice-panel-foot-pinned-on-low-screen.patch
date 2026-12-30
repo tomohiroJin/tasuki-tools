@@ -1,0 +1,23 @@
+# 変異: apps-dice-web--dice-panel-foot-pinned-on-low-screen
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/pattern-panel.test.tsx
+#
+# #917 低い画面・大きな字でも下端を留める
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-panel-foot-pinned-on-low-screen.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-panel-foot-pinned-on-low-screen.patch
+diff --git a/apps/dice-web/src/input.css b/apps/dice-web/src/input.css
+index 8be1b41a9..a166ac88a 100644
+--- a/apps/dice-web/src/input.css
++++ b/apps/dice-web/src/input.css
+@@ -549,7 +549,7 @@
+    （`bottom` を大きく負にすると、留まらない。`rem` は字の大きさに追従する） */
+ .dice-panel-foot {
+   position: sticky;
+-  inset-block-end: min(0px, calc((85dvh - 30rem) * 100));
++  inset-block-end: 0;
+   display: grid;
+   flex: none;
+   grid-template-columns: minmax(0, 1fr);

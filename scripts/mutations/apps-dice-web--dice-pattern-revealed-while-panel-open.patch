@@ -1,0 +1,23 @@
+# 変異: apps-dice-web--dice-pattern-revealed-while-panel-open
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/pattern-panel.test.tsx
+#
+# #917 枠を開いている間に札を送る
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-pattern-revealed-while-panel-open.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-pattern-revealed-while-panel-open.patch
+diff --git a/apps/dice-web/src/components/DiceRail.tsx b/apps/dice-web/src/components/DiceRail.tsx
+index ae4de393c..aa59109d9 100644
+--- a/apps/dice-web/src/components/DiceRail.tsx
++++ b/apps/dice-web/src/components/DiceRail.tsx
+@@ -95,7 +95,7 @@ export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceive
+     blocked: !roll.canRoll,
+     reducedMotion,
+     onPick: (pattern: Pattern, power?: RollPower) => roll.rollWith(applyPattern(roll.draft, pattern), power),
+-    reveal: panel.open ? null : stored,
++    reveal: stored,
+     onRevealed: forgetStored,
+   };
+   const [captionOpen, captionClose] = PATTERN_ROW_CAPTION.split(PATTERN_TAP_HINT);

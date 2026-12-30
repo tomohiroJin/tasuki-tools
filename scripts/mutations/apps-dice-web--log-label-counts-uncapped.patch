@@ -9,7 +9,7 @@
 #       git apply scripts/mutations/apps-dice-web--log-label-counts-uncapped.patch
 # 復元: git apply -R scripts/mutations/apps-dice-web--log-label-counts-uncapped.patch
 diff --git a/apps/dice-web/src/components/DiceRail.tsx b/apps/dice-web/src/components/DiceRail.tsx
-index caa182e..5970559 100644
+index ae4de393c..ca400f298 100644
 --- a/apps/dice-web/src/components/DiceRail.tsx
 +++ b/apps/dice-web/src/components/DiceRail.tsx
 @@ -25,7 +25,7 @@ import {
@@ -21,12 +21,12 @@ index caa182e..5970559 100644
  import type { LogScope } from '../dice-view';
  import { useRollDraft, type RollDraftOptions } from '../hooks/use-roll-draft';
  import { useSavedPatterns } from '../hooks/use-saved-patterns';
-@@ -84,7 +84,7 @@ export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceive
+@@ -85,7 +85,7 @@ export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceive
    }, [wide, resetLogSheet]);
  
    const shown = shownRollsOf(rolls, sinceReceivedMs, reducedMotion);
 -  const logLabel = logTabLabel(shown.length);
 +  const logLabel = logTabLabel(rolls.filter((r) => reducedMotion || isSettled(r, sinceReceivedMs)).length);
    const logProps = { rolls, you, sinceReceivedMs, reducedMotion, canOperate: canReveal, onReveal, onClear, cleared, exportStamp, scope: logScope, onScopeChange: setLogScope };
-   const patternProps = { items: saved.items, blocked: !roll.canRoll, reducedMotion, onPick: (pattern: Pattern, power?: RollPower) => roll.rollWith(applyPattern(roll.draft, pattern), power) };
- 
+   // 枠で保存・直した札。枠を閉じた時に一覧の中で見える所まで送り、送ったら忘れる
+   const [stored, setStored] = useState<{ readonly id: string } | null>(null);

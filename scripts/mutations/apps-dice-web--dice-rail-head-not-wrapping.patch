@@ -1,0 +1,22 @@
+# 変異: apps-dice-web--dice-rail-head-not-wrapping
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/pattern-panel.test.tsx
+#
+# #917 脇の見出しの行を折り返さない
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-rail-head-not-wrapping.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-rail-head-not-wrapping.patch
+diff --git a/apps/dice-web/src/input.css b/apps/dice-web/src/input.css
+index 8be1b41a9..ed3916b6b 100644
+--- a/apps/dice-web/src/input.css
++++ b/apps/dice-web/src/input.css
+@@ -335,7 +335,6 @@
+   align-items: center;
+   justify-content: flex-end;
+   /* 「押すと振る・長押しで強さ」とボタンが 1 行に並ばない幅（脇の幅）では、ボタンを次の行へ回し、字は折らない */
+-  flex-wrap: wrap;
+   gap: var(--space-1) var(--space-2);
+   flex: none;
+   /* 枠の外へはみ出すフォーカスの輪が切れないよう、内側に余白を取る */

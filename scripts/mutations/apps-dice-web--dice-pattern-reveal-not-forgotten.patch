@@ -1,0 +1,22 @@
+# 変異: apps-dice-web--dice-pattern-reveal-not-forgotten
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/pattern-panel.test.tsx
+#
+# #917 送った札を忘れない
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-pattern-reveal-not-forgotten.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-pattern-reveal-not-forgotten.patch
+diff --git a/apps/dice-web/src/components/rail/PatternCards.tsx b/apps/dice-web/src/components/rail/PatternCards.tsx
+index 2ede94ee3..ab582413d 100644
+--- a/apps/dice-web/src/components/rail/PatternCards.tsx
++++ b/apps/dice-web/src/components/rail/PatternCards.tsx
+@@ -59,7 +59,6 @@ export function PatternCards({ items, hint, blocked, reducedMotion, onPick, reve
+     if (reveal === null || list === null) return;
+     const card = [...list.querySelectorAll<HTMLElement>('li[data-pattern-id]')].find((li) => li.dataset['patternId'] === reveal.id);
+     if (card !== undefined) scrollInList(list, card, reducedMotion ? 'instant' : 'smooth');
+-    onRevealed?.();
+   }, [reveal, reducedMotion, onRevealed]);
+   const hintText =
+     hint === undefined ? null : (

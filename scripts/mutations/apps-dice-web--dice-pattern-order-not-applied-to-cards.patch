@@ -1,0 +1,23 @@
+# 変異: apps-dice-web--dice-pattern-order-not-applied-to-cards
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/pattern-panel.test.tsx
+#
+# #917 札の一覧が、使う人のパターンを初めの札より前に並べない
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-pattern-order-not-applied-to-cards.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-pattern-order-not-applied-to-cards.patch
+diff --git a/apps/dice-web/src/components/DiceRail.tsx b/apps/dice-web/src/components/DiceRail.tsx
+index ae4de393c..b150a2f95 100644
+--- a/apps/dice-web/src/components/DiceRail.tsx
++++ b/apps/dice-web/src/components/DiceRail.tsx
+@@ -91,7 +91,7 @@ export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceive
+   const [stored, setStored] = useState<{ readonly id: string } | null>(null);
+   const forgetStored = useCallback(() => setStored(null), []);
+   const patternProps = {
+-    items: orderForDisplay(saved.items),
++    items: saved.items,
+     blocked: !roll.canRoll,
+     reducedMotion,
+     onPick: (pattern: Pattern, power?: RollPower) => roll.rollWith(applyPattern(roll.draft, pattern), power),

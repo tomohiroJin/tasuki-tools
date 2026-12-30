@@ -1,0 +1,22 @@
+# 変異: apps-dice-web--dice-pattern-saved-not-revealed
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/pattern-panel.test.tsx
+#
+# #917 保存した札の ID を伝えない
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-pattern-saved-not-revealed.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-pattern-saved-not-revealed.patch
+diff --git a/apps/dice-web/src/components/rail/PatternPanel.tsx b/apps/dice-web/src/components/rail/PatternPanel.tsx
+index d40e160b1..d11488bd5 100644
+--- a/apps/dice-web/src/components/rail/PatternPanel.tsx
++++ b/apps/dice-web/src/components/rail/PatternPanel.tsx
+@@ -130,7 +130,6 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
+     const result = saved.add(name, spec);
+     report(result.outcome, result.shown, result.hidden);
+     if (result.outcome === 'saved' || result.outcome === 'write-failed') {
+-      if (result.id !== undefined) onStored(result.id);
+       setName('');
+       setEditingId(null);
+     }

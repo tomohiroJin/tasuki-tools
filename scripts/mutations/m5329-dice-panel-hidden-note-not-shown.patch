@@ -1,11 +1,13 @@
+diff --git a/apps/dice-web/src/components/rail/PatternPanel.tsx b/apps/dice-web/src/components/rail/PatternPanel.tsx
+index d40e160b1..10cb92e02 100644
 --- a/apps/dice-web/src/components/rail/PatternPanel.tsx
 +++ b/apps/dice-web/src/components/rail/PatternPanel.tsx
-@@ -245,7 +245,7 @@
+@@ -237,7 +237,7 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
                  </ul>
                )}
                {/* 端末には残しているが画面に出していない保存値がある（読めない項目・上限を超えた分）。一覧の件数と合わない理由を言う */}
 -              {saved.hidden > 0 && <p className="dice-hint ui-note dice-saved-hidden">{patternsHiddenText(saved.hidden)}</p>}
 +              {false && <p className="dice-hint ui-note dice-saved-hidden">{patternsHiddenText(saved.hidden)}</p>}
              </section>
-           </div>
-           <div className="dice-panel-foot">
+             <div className="dice-panel-foot">
+               <p role="status" className="dice-saved-status ui-note">

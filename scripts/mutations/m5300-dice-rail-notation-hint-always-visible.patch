@@ -1,11 +1,13 @@
+diff --git a/apps/dice-web/src/components/DiceRail.tsx b/apps/dice-web/src/components/DiceRail.tsx
+index ae4de393c..0397bd4a5 100644
 --- a/apps/dice-web/src/components/DiceRail.tsx
 +++ b/apps/dice-web/src/components/DiceRail.tsx
-@@ -146,7 +146,7 @@
+@@ -170,7 +170,7 @@ export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceive
            </div>
          </>
        )}
 -      <NotationForm roll={roll} errorId={errorId} notice={wide ? notice : null} hintHidden reducedMotion={reducedMotion} />
 +      <NotationForm roll={roll} errorId={errorId} notice={wide ? notice : null} reducedMotion={reducedMotion} />
-       <PatternPanel sheet={panel} roll={roll} saved={saved} onQualitySlot={onQualitySlot} />
+       <PatternPanel sheet={panel} roll={roll} saved={saved} onQualitySlot={onQualitySlot} onStored={(id) => setStored({ id })} />
        {!wide && (
          <dialog ref={logSheet.dialogRef} className="ui-drawer dice-log-sheet" aria-label={LOG_HEADING} onClose={logSheet.onClose}>
