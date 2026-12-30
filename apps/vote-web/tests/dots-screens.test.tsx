@@ -249,7 +249,7 @@ describe('持ち票: 投票中', () => {
   });
 
   it('Given ほかの型の投票 / When 見る / Then 帯は留めない', () => {
-    renderBallot({ dots: undefined });
+    render(<BallotPanel poll={openPoll()} you="p1" canOperate sending={false} onCast={vi.fn()} onClose={vi.fn()} />);
     expect(document.querySelector('.vote-stage')).not.toHaveAttribute('data-sticky');
   });
 

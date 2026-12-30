@@ -90,25 +90,25 @@ test.describe('@core 持ち票の投票', () => {
       await openVoteTool(page, NAME_A);
       const options = Array.from({ length: 15 }, (_, i) => `お題の候補 ${String(i + 1)}`);
       await openPoll(page, { options, kind: '持ち票' });
-      const scrollY = (): Promise<number> => page.evaluate(() => scrollY);
+      const offset = (): Promise<number> => page.evaluate(() => window.scrollY);
       const done = page.locator('.vote-done');
 
       await plus(page, options[0]!).click();
-      const beforeClick = await scrollY();
+      const beforeClick = await offset();
       // `locator.click()` は押す前に自分で画面を送るので、利用者と同じく見えている場所をそのまま押す
       const box = (await page.getByRole('button', { name: '入れる', exact: true }).boundingBox())!;
       await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
       await expect(done).toBeFocused();
-      expect(await scrollY()).toBe(beforeClick);
+      expect(await offset()).toBe(beforeClick);
       await expect(done).toBeInViewport({ ratio: 1 });
 
       await plus(page, options[1]!).click();
       const recast = page.getByRole('button', { name: '入れ直す', exact: true });
       await tabTo(page, recast);
-      const beforeEnter = await scrollY();
+      const beforeEnter = await offset();
       await page.keyboard.press('Enter');
       await expect(done).toBeFocused();
-      expect(await scrollY()).toBe(beforeEnter);
+      expect(await offset()).toBe(beforeEnter);
       await expect(done).toBeInViewport({ ratio: 1 });
     });
   }

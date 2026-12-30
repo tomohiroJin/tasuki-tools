@@ -6,7 +6,7 @@
  * **「締」「肢」「立」は base 層に無い**（「文」は 2026-12-08 に足した。言葉はそのまま）。 締め切る → 開票する、選択肢 → 候補、問いを立てる → 問いを出す、と書く。
  * 足す・変えるときは `outsideBase` で実測してから使う。
  */
-import { MAX_OPTIONS, MAX_QUESTION_LENGTH, MIN_OPTIONS } from '@tasuki/vote-core';
+import { MAX_QUESTION_LENGTH, MIN_OPTIONS } from '@tasuki/vote-core';
 
 export const PAGE_HEADING = '投票';
 
