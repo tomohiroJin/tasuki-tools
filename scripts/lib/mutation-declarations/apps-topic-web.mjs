@@ -493,4 +493,18 @@ export const PKG_MUTATIONS = [
     tests: ["tests/topic-list.test.tsx"],
     note: "#448。もう無い行の理由が出続ける。",
   },
+  {
+    label: "続けて押す「上へ」「下へ」で、スマホの 2 度打ちの拡大が起きる",
+    patch: "apps-topic-web--list-double-tap-zoom.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/topic-list-css.test.ts"],
+    note: "#448。PR #929 のレビューで投票の画面に出た指摘を、こちらにもそろえた。",
+  },
+  {
+    label: "背の低い画面でも一覧の下端の帯を留める（帯が行をほとんど隠す）",
+    patch: "apps-topic-web--list-bar-sticky-on-low-screen.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/topic-list-css.test.ts"],
+    note: "#448。PR #929 のレビューで投票の画面に出た指摘を、こちらにもそろえた。",
+  },
 ];

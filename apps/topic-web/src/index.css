@@ -765,10 +765,11 @@
   padding-block-start: var(--space-3);
 }
 
-/* 狭い幅で操作を詰めて並べる（押せる高さ 44px は部品が持つ） */
+/* 狭い幅で操作を詰めて並べる（押せる高さ 44px は部品が持つ）。「上へ」「下へ」は続けて押すので、スマホの 2 度打ちの拡大を止める */
 .topic-list-actions .ui-button {
   min-width: var(--tap-target);
   padding-inline: var(--space-3);
+  touch-action: manipulation;
 }
 
 /* 1 段目は「場に出す」「直す」と右端の「消す」、2 段目が移動。移動の 3 つは「消す」の左端より手前で終わる
@@ -863,6 +864,17 @@
 /* 帯の下に隠れた所へフォーカスを送らない */
 .topic-list :is(button, .ui-input) {
   scroll-margin-block-end: 7rem; /* scale-exempt: 帯の高さ（狭い幅の 2 段）+ 余白 */
+}
+
+/* 背の低い画面（400% に拡大した画面・文字を大きくした横向きのスマホ）では留めない。帯が行をほとんど隠す */
+@media (height < 24rem) {
+  .topic-list-bar:not(.ui-visually-hidden) {
+    position: static;
+  }
+
+  .topic-list :is(button, .ui-input) {
+    scroll-margin-block-end: 0;
+  }
 }
 
 /* 一覧を触っている間は、ほかの人の操作で動いた分を画面が自分で送る（use-keep-in-place）。
