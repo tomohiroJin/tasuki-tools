@@ -141,29 +141,86 @@ describe('直し終えた後の続け押し', () => {
     fireEvent.click(button(patternEditLabel('2D6')));
   }
 
-  it('Given 直し終えた直後 / When 同じ場所の続けての 2 回目が「この式を保存」に当たる / Then 札は増えず、1 回目の保存は受ける', () => {
+  /** 押下の時刻を決める（本物の時計に依らない） */
+  function stubClock(): (ms: number) => void {
+    let now = 1000;
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    return (ms) => {
+      now += ms;
+    };
+  }
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it.each([0, 1, 2])('Given 直し終えた直後 / When すぐ「この式を保存」が押される（detail %i） / Then 札は増えず「直しました」のままで、少し置いた 1 回は受ける', (detail) => {
     // Given
+    const pass = stubClock();
     startEditing();
     const before = rows();
-    fireEvent.click(button(PANEL_UPDATE), { detail: 1 });
+    fireEvent.click(button(PANEL_UPDATE));
     // When
-    fireEvent.click(button(PANEL_SAVE), { detail: 2 });
+    pass(499);
+    fireEvent.click(button(PANEL_SAVE), { detail });
     // Then
     expect(rows()).toBe(before);
     expect(screen.getByRole('status')).toHaveTextContent(PATTERN_UPDATED);
-    fireEvent.click(button(PANEL_SAVE), { detail: 1 });
+    pass(1);
+    fireEvent.click(button(PANEL_SAVE), { detail });
     expect(rows()).toBe(before + 1);
   });
 
-  it('Given 「この式を保存」 / When キーを押しっぱなしにする / Then 繰り返しの押下は取り消し、最初の押下は通す', () => {
+  it('Given 保存した直後 / When 式も名前も変えずにすぐもう一度押す / Then 札は増えない', () => {
+    // Given
+    stubClock();
+    renderRail();
+    openPanel();
+    fireEvent.click(button(addLabel(6)));
+    const before = rows();
+    fireEvent.click(button(PANEL_SAVE));
+    // When
+    fireEvent.click(button(PANEL_SAVE));
+    // Then
+    expect(rows()).toBe(before + 1);
+  });
+
+  it.each([
+    ['式を変えた', () => fireEvent.click(button(addLabel(8)))],
+    ['名前を打った', () => fireEvent.change(screen.getByLabelText(PATTERN_NAME_LABEL), { target: { value: '火球' } })],
+    ['札を直し始めた', () => fireEvent.click(button(patternEditLabel('2D6')))],
+    // 保存した札（使う人の札が先に並ぶ）を直し始めると、組んでいる式は保存した時と同じもの
+    ['今保存した札を直し始めた', () => fireEvent.click(screen.getAllByRole('button', { name: patternEditLabel('1D6') })[0]!)],
+  ])('Given 保存した直後 / When %s後すぐ「この式を保存」を押す / Then 受ける', (_, change) => {
+    // Given
+    stubClock();
+    renderRail();
+    openPanel();
+    fireEvent.click(button(addLabel(6)));
+    const before = rows();
+    fireEvent.click(button(PANEL_SAVE));
+    // When
+    change();
+    fireEvent.click(button(PANEL_SAVE));
+    // Then
+    expect(rows()).toBe(before + 2);
+  });
+
+  it.each([
+    ['この式を保存', () => button(PANEL_SAVE)],
+    ['一覧の「直す」', () => button(patternEditLabel('2D6'))],
+    ['一覧の「消す」', () => button(patternDeleteLabel('2D6'))],
+  ])('Given %s / When キーを押しっぱなしにする / Then Enter の繰り返しだけを取り消し、最初の Enter と Tab の繰り返しは通す', (_, target) => {
     // Given
     renderRail();
     openPanel();
     // When
-    const first = fireEvent.keyDown(button(PANEL_SAVE), { key: 'Enter' });
-    const repeated = fireEvent.keyDown(button(PANEL_SAVE), { key: 'Enter', repeat: true });
+    const passed = [
+      fireEvent.keyDown(target(), { key: 'Enter' }),
+      fireEvent.keyDown(target(), { key: 'Enter', repeat: true }),
+      fireEvent.keyDown(target(), { key: 'Tab', repeat: true }),
+      fireEvent.keyDown(target(), { key: 'Tab', shiftKey: true, repeat: true }),
+    ];
     // Then
-    expect([first, repeated]).toEqual([true, false]);
+    expect(passed).toEqual([true, false, true, true]);
   });
 
   it('Given 「この式で直す」にフォーカスがある / When 押す / Then 直した札の「直す」へ、画面を送らずにフォーカスを移す', () => {
@@ -516,6 +573,14 @@ describe('枠の中の行は、本文の幅に収まる', () => {
     expect(row).toMatch(/flex-wrap:\s*wrap;/);
     expect(body('.dice-face-actions')).toMatch(/flex-wrap:\s*wrap;/);
     expect(body('.dice-modifier')).toMatch(/flex-wrap:\s*wrap;/);
+  });
+
+  it('Given 名前の欄の入れ物 / When 規則を読む / Then 列は入れ物の幅を超えない（欄の既定の幅や折り返さない見出しに押し広げられない）', () => {
+    // Given（前提の段は無い）
+    // When
+    const name = body('.dice-saved-name');
+    // Then
+    expect(name).toMatch(/grid-template-columns:\s*minmax\(0, 1fr\);/);
   });
 
   it('Given 名前の見出しの行と欄 / When 規則を読む / Then 間はブロックの間（--space-2）', () => {

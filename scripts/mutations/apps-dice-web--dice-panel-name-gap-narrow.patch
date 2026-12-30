@@ -11,10 +11,10 @@
 diff --git a/apps/dice-web/src/input.css b/apps/dice-web/src/input.css
 --- a/apps/dice-web/src/input.css
 +++ b/apps/dice-web/src/input.css
-@@ -578,7 +578,7 @@
- }
+@@ -580,7 +580,7 @@
  .dice-saved-name {
    display: grid;
+   grid-template-columns: minmax(0, 1fr);
 -  gap: var(--space-2);
 +  gap: var(--space-1);
  }

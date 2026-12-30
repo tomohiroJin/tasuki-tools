@@ -12,8 +12,8 @@
  * - 消した後のフォーカスは、次の札の「直す」（無ければ一覧の見出し）へ移す
  * - 結果の知らせは `role="status"` の 1 か所（空でも置いたままにする）
  */
-import { Fragment, useEffect, useId, useRef, useState } from 'react';
-import { validateSpec } from '@tasuki/dice-core';
+import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { validateSpec, type RollSpec } from '@tasuki/dice-core';
 import { CLOSE_BUTTON } from '../../copy';
 import {
   CLEAR_BUTTON_INPUT,
@@ -59,6 +59,18 @@ export interface PatternPanelProps {
 
 /** 成功の知らせ（印を付ける） */
 const DONE_TEXTS: readonly string[] = [PATTERN_SAVED, PATTERN_UPDATED, PATTERN_DELETED];
+
+/**
+ * 保存・直しが済んだ直後、式も名前も変えないままの「この式を保存」を受けない時間（ミリ秒）。
+ * 「この式で直す」を二度押しすると、2 回目は同じ場所に来たこのボタンに当たる。指の二度押しで `click` の `detail` に何が入るかは
+ * ブラウザで違いうるので、押下の間隔で見分ける。値は OS のダブルクリックの間隔の既定（500ms）に合わせた
+ */
+const SAVE_SETTLE_MS = 500;
+
+/** Enter は押している間くり返し届き、そのたびに click になる。くり返しは捨てる（Tab などほかのキーの繰り返しは止めない） */
+function ignoreEnterRepeat(event: KeyboardEvent): void {
+  if (event.key === 'Enter' && event.repeat) event.preventDefault();
+}
 
 /** 結果の文言（無ければ null） */
 function outcomeText(outcome: PatternOutcome, shown: number, hidden: number): string | null {
@@ -107,6 +119,8 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
   const focusAfterDelete = useRef<{ index: number } | null>(null);
   /** 直し終えた後にフォーカスを移す札の ID */
   const focusAfterUpdate = useRef<string | null>(null);
+  /** 直前に保存・直しが済んだ時刻と式（名前を打つ・直し始めると捨てる） */
+  const stored = useRef<{ readonly at: number; readonly spec: RollSpec } | null>(null);
 
   const shownItems = orderForDisplay(saved.items);
 
@@ -159,10 +173,13 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
   };
 
   const save = (): void => {
+    const last = stored.current;
+    if (last !== null && last.spec === spec && performance.now() - last.at < SAVE_SETTLE_MS) return;
     if (!specOk) return report('invalid');
     const result = saved.add(name, spec);
     report(result.outcome, result.shown, result.hidden);
     if (result.outcome === 'saved' || result.outcome === 'write-failed') {
+      stored.current = { at: performance.now(), spec };
       if (result.id !== undefined) onStored(result.id);
       setName('');
       setEditingId(null);
@@ -175,6 +192,7 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
     const outcome = saved.update(editingId, name, spec);
     report(outcome);
     if (outcome === 'updated' || outcome === 'write-failed') {
+      stored.current = { at: performance.now(), spec };
       onStored(editingId);
       focusAfterUpdate.current = editingId;
       setName('');
@@ -183,6 +201,7 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
   };
 
   const startEdit = (pattern: Pattern): void => {
+    stored.current = null;
     roll.apply(applyPattern(roll.draft, pattern));
     setName(pattern.name);
     setEditingId(pattern.id);
@@ -268,6 +287,8 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
                           className="ui-button ui-button--secondary ui-button--sm"
                           aria-label={patternEditLabel(patternLabel(pattern))}
                           onClick={() => startEdit(pattern)}
+                          // 「この式で直す」を Enter で押しっぱなしにすると、フォーカスがここへ移って直し中に戻る
+                          onKeyDown={ignoreEnterRepeat}
                         >
                           {PATTERN_EDIT}
                         </button>
@@ -276,6 +297,8 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
                           className="ui-button ui-button--secondary ui-button--sm"
                           aria-label={patternDeleteLabel(patternLabel(pattern))}
                           onClick={() => remove(pattern, index)}
+                          // 消した後は次の札へフォーカスが移るので、押しっぱなしで次々に消える
+                          onKeyDown={ignoreEnterRepeat}
                         >
                           {PATTERN_DELETE}
                         </button>
@@ -314,7 +337,10 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
                   autoComplete="off"
                   maxLength={MAX_PATTERN_NAME}
                   value={name}
-                  onChange={(event) => setName(event.target.value)}
+                  onChange={(event) => {
+                    stored.current = null;
+                    setName(event.target.value);
+                  }}
                 />
               </div>
               {/* ボタンはいつも 2 つ（直している間に 3 つにすると、狭い幅で段が増える）。主の操作は右。
@@ -330,13 +356,8 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
                   type="button"
                   className={editing === null ? 'ui-button' : 'ui-button ui-button--secondary'}
                   aria-disabled={specOk ? undefined : 'true'}
-                  // 「この式で直す」を続けて押すと、2 回目は同じ場所に来るこのボタンに当たる。続けての 2 回目以降と、キーの繰り返しは受けない
-                  onClick={(event) => {
-                    if (event.detail <= 1) save();
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.repeat) event.preventDefault();
-                  }}
+                  onClick={save}
+                  onKeyDown={ignoreEnterRepeat}
                 >
                   {PANEL_SAVE}
                 </button>

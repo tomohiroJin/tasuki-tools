@@ -1,0 +1,12 @@
+diff --git a/apps/dice-web/src/components/rail/PatternPanel.tsx b/apps/dice-web/src/components/rail/PatternPanel.tsx
+--- a/apps/dice-web/src/components/rail/PatternPanel.tsx
++++ b/apps/dice-web/src/components/rail/PatternPanel.tsx
+@@ -69,7 +69,7 @@ const SAVE_SETTLE_MS = 500;
+ 
+ /** Enter は押している間くり返し届き、そのたびに click になる。くり返しは捨てる（Tab などほかのキーの繰り返しは止めない） */
+ function ignoreEnterRepeat(event: KeyboardEvent): void {
+-  if (event.key === 'Enter' && event.repeat) event.preventDefault();
++  if (event.repeat) event.preventDefault();
+ }
+ 
+ /** 結果の文言（無ければ null） */

@@ -1,0 +1,11 @@
+diff --git a/apps/dice-web/src/components/rail/PatternPanel.tsx b/apps/dice-web/src/components/rail/PatternPanel.tsx
+--- a/apps/dice-web/src/components/rail/PatternPanel.tsx
++++ b/apps/dice-web/src/components/rail/PatternPanel.tsx
+@@ -288,7 +288,6 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
+                           aria-label={patternEditLabel(patternLabel(pattern))}
+                           onClick={() => startEdit(pattern)}
+                           // 「この式で直す」を Enter で押しっぱなしにすると、フォーカスがここへ移って直し中に戻る
+-                          onKeyDown={ignoreEnterRepeat}
+                         >
+                           {PATTERN_EDIT}
+                         </button>

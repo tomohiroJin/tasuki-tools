@@ -1,0 +1,11 @@
+diff --git a/apps/dice-web/src/components/rail/PatternPanel.tsx b/apps/dice-web/src/components/rail/PatternPanel.tsx
+--- a/apps/dice-web/src/components/rail/PatternPanel.tsx
++++ b/apps/dice-web/src/components/rail/PatternPanel.tsx
+@@ -201,7 +201,6 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
+   };
+ 
+   const startEdit = (pattern: Pattern): void => {
+-    stored.current = null;
+     roll.apply(applyPattern(roll.draft, pattern));
+     setName(pattern.name);
+     setEditingId(pattern.id);

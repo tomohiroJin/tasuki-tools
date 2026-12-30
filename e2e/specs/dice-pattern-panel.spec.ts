@@ -222,9 +222,10 @@ test.describe('枠の本文は横にはみ出さず、保存した札の名前�
       const panel = await openPanel(page);
       await expect(panel.locator('.dice-saved-row')).toHaveCount(ROWS.length);
 
-      for (const scale of [100, 150, 200]) {
-        // When
+      for (const { scale, editing } of [false, true].flatMap((editing) => [100, 150, 200].map((scale) => ({ scale, editing })))) {
+        // When（直している間は、長い「直しています」の印が名前の欄の上に出る）
         await page.evaluate((s) => void (document.documentElement.style.fontSize = `${s}%`), scale);
+        if (editing && scale === 100) await panel.getByRole('button', { name: `${ROWS[0]!.name} 1D20 を直す`, exact: true }).click();
 
         // Then
         const found = await panel.locator('.dice-panel-body').evaluate((body) => {
@@ -233,15 +234,22 @@ test.describe('枠の本文は横にはみ出さず、保存した札の名前�
             const code = row.querySelector('code')!;
             const style = getComputedStyle(row);
             const content = row.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+            const label = row.querySelector('.dice-saved-label')!;
+            // 名前と式が 1 行ずつで切れていない札は、中身が 8rem より短ければ狭くてよい（ボタンを次の段へ送る理由が無い）
+            const unbroken = label.scrollWidth <= label.clientWidth + 1 && [...label.children].every((part) => part.getBoundingClientRect().height <= parseFloat(getComputedStyle(part).lineHeight) * 1.5);
             return {
               lines: Math.round(code.getBoundingClientRect().height / parseFloat(getComputedStyle(code).lineHeight)),
-              wideEnough: row.querySelector('.dice-saved-label')!.getBoundingClientRect().width >= Math.min(8 * rem, content) - 1,
+              readable: unbroken || label.getBoundingClientRect().width >= Math.min(8 * rem, content) - 1,
             };
           });
-          return { overflow: Math.max(0, body.scrollWidth - body.clientWidth), rows };
+          // 名前の欄は下端の中に収まる（本文の外へ出ると、フォーカスしても端が切れる）
+          const input = body.querySelector('.dice-saved-name input')!.getBoundingClientRect();
+          const foot = body.querySelector('.dice-panel-foot')!.getBoundingClientRect();
+          const inputOut = Math.max(0, Math.round(input.right - foot.right), Math.round(foot.left - input.left));
+          return { overflow: Math.max(0, body.scrollWidth - body.clientWidth), inputOut, rows };
         });
-        const row = { lines: 1, wideEnough: true };
-        expect(found, `文字 ${scale}%`).toEqual({ overflow: 0, rows: [row, row, row] });
+        const row = { lines: 1, readable: true };
+        expect(found, `文字 ${scale}%${editing ? '・直している間' : ''}`).toEqual({ overflow: 0, inputOut: 0, rows: [row, row, row] });
       }
     });
   }
@@ -297,6 +305,27 @@ test.describe('直し終えた後に続けて押しても、札は増えない',
 
     // Then
     await expect(panel.locator('.dice-saved-row')).toHaveCount(MINE.length + 1);
+  });
+});
+
+test.describe('指で二度押ししても、札は増えない', () => {
+  test.use({ hasTouch: true });
+
+  test('@webkit Given 390×844 で札を直している / When 「この式で直す」を指で 2 回押す / Then 札の数は変わらず「直しました」のまま', async ({ page }) => {
+    // Given
+    await page.setViewportSize(SIZES[1]);
+    await openWithPatterns(page, MINE);
+    const panel = await openPanel(page);
+    await panel.getByRole('button', { name: '戦闘の命中1 2D6+1 を直す', exact: true }).tap();
+    const box = (await panel.getByRole('button', { name: 'この式で直す', exact: true }).boundingBox())!;
+
+    // When（2 回目は、直し終えて同じ場所に来た「この式を保存」に当たる）
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+
+    // Then
+    await expect(panel.getByRole('status')).toHaveText('直しました');
+    await expect(panel.locator('.dice-saved-row')).toHaveCount(MINE.length);
   });
 });
 

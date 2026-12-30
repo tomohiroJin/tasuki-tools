@@ -1,0 +1,11 @@
+diff --git a/apps/dice-web/src/components/rail/PatternPanel.tsx b/apps/dice-web/src/components/rail/PatternPanel.tsx
+--- a/apps/dice-web/src/components/rail/PatternPanel.tsx
++++ b/apps/dice-web/src/components/rail/PatternPanel.tsx
+@@ -192,7 +192,6 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
+     const outcome = saved.update(editingId, name, spec);
+     report(outcome);
+     if (outcome === 'updated' || outcome === 'write-failed') {
+-      stored.current = { at: performance.now(), spec };
+       onStored(editingId);
+       focusAfterUpdate.current = editingId;
+       setName('');

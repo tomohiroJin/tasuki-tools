@@ -1,0 +1,11 @@
+diff --git a/apps/dice-web/src/components/rail/PatternPanel.tsx b/apps/dice-web/src/components/rail/PatternPanel.tsx
+--- a/apps/dice-web/src/components/rail/PatternPanel.tsx
++++ b/apps/dice-web/src/components/rail/PatternPanel.tsx
+@@ -338,7 +338,6 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
+                   maxLength={MAX_PATTERN_NAME}
+                   value={name}
+                   onChange={(event) => {
+-                    stored.current = null;
+                     setName(event.target.value);
+                   }}
+                 />
