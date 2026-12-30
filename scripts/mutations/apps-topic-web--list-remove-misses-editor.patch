@@ -1,0 +1,12 @@
+diff --git a/apps/topic-web/src/components/TopicListPanel.tsx b/apps/topic-web/src/components/TopicListPanel.tsx
+--- a/apps/topic-web/src/components/TopicListPanel.tsx
++++ b/apps/topic-web/src/components/TopicListPanel.tsx
+@@ -326,7 +326,7 @@
+     setOpenId(null);
+     // 次の行は閉じているので、続けて押しても操作が開くだけ。開いていた操作を畳んで描いた後に移す
+     // （先に移すと、畳んだ分だけ行が上がって、拡大した画面では外へ出る）
+-    focusRef.current = next === null ? '.topic-list-add textarea' : `[data-row="${next}"], [data-editor="${next}"] textarea`;
++    focusRef.current = next === null ? '.topic-list-add textarea' : `[data-row="${next}"]`;
+     const removed: Notice = { quoted: `「${title}」`, text: LIST_REMOVED_SUFFIX, undo: { titles: [title], atIndex } };
+     sending({ done: (l) => !l.items.some((i) => i.id === target), notice: removed }, () => onRemove(target));
+   };

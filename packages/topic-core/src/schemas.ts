@@ -16,6 +16,7 @@ import {
   MAX_AI_UNLOCK_KEY,
   MAX_LIST_ADD_LINES,
   MAX_LIST_ID_LENGTH,
+  MAX_LIST_ITEMS,
   MAX_LIST_RAW_TITLE,
   MAX_TOPIC_BODY,
   MAX_TOPIC_TITLE,
@@ -122,7 +123,11 @@ export const TopicCommandSchema = v.variant("command", [
   v.strictObject({ command: v.literal("topic.list.edit"), id: listId, title: listLine, from: listLine }),
   v.strictObject({ command: v.literal("topic.list.remove"), id: listId }),
   v.strictObject({ command: v.literal("topic.list.move"), id: listId, toIndex: v.pipe(v.number(), v.integer()) }),
-  v.strictObject({ command: v.literal("topic.list.clear") }),
+  // `ids` は押した人に見えていた話題（同時に足された話題は消さない）
+  v.strictObject({
+    command: v.literal("topic.list.clear"),
+    ids: v.pipe(v.array(listId), v.minLength(1), v.maxLength(MAX_LIST_ITEMS)),
+  }),
   v.strictObject({ command: v.literal("topic.list.raise"), id: listId }),
 ]);
 export type TopicCommand = v.InferOutput<typeof TopicCommandSchema>;

@@ -90,7 +90,7 @@ describe('足す欄の待ち', () => {
   });
 
   it('Given ほかの操作の失敗のコード / When 足すの失敗かを見る / Then 違う', () => {
-    expect(['AI_UNLOCK_FAILED', 'RATE_LIMITED', 'GENERATION_COOLDOWN'].map(failsList)).toEqual([false, false, false]);
+    expect(['AI_UNLOCK_FAILED', 'RATE_LIMITED', 'GENERATION_COOLDOWN', 'JOIN_RATE_LIMITED'].map(failsList)).toEqual([false, false, false, false]);
     expect(failsList('INVALID_COMMAND')).toBe(true);
   });
 });

@@ -858,8 +858,8 @@ describe("お題の一覧へのコマンド", () => {
     expect(listTitles(h)).toEqual(["B", "C", "A2"]);
     await h.handle("topic-1", { command: "topic.list.remove", id: "t-2" });
     expect(listTitles(h)).toEqual(["C", "A2"]);
-    await h.handle("topic-1", { command: "topic.list.clear" });
-    expect(listTitles(h)).toEqual([]);
+    await h.handle("topic-1", { command: "topic.list.clear", ids: ["t-1"] });
+    expect(listTitles(h)).toEqual(["C"]);
     expect(publishes(h)).toHaveLength(4);
   });
 

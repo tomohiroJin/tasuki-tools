@@ -1,0 +1,12 @@
+diff --git a/apps/topic-web/src/components/TopicListPanel.tsx b/apps/topic-web/src/components/TopicListPanel.tsx
+--- a/apps/topic-web/src/components/TopicListPanel.tsx
++++ b/apps/topic-web/src/components/TopicListPanel.tsx
+@@ -113,7 +113,7 @@
+ }
+ 
+ /** 各行でフォーカスを置く所（直している行は欄）。1 行に 1 つなので、並びの番号で引ける */
+-const ROW_STOPS = '[data-row], [data-editor] textarea';
++const ROW_STOPS = '[data-row]';
+ 
+ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editReply, lostReply, onAdd, onEdit, onRemove, onMove, onClear, onRaise }: Props) {
+   const [add, setAdd] = useState<AddState>(IDLE_ADD);

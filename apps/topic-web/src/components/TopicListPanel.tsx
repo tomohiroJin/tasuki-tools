@@ -73,7 +73,7 @@ interface Props {
   onEdit(id: string, title: string, from: string): void;
   onRemove(id: string): void;
   onMove(id: string, toIndex: number): void;
-  onClear(): void;
+  onClear(ids: readonly string[]): void;
   onRaise(id: string): void;
 }
 
@@ -111,6 +111,9 @@ function showWhole(element: HTMLElement): void {
   const { top, bottom } = element.getBoundingClientRect();
   if (top < 0 || bottom > window.innerHeight) element.scrollIntoView?.({ block: 'start' });
 }
+
+/** 各行でフォーカスを置く所（直している行は欄）。1 行に 1 つなので、並びの番号で引ける */
+const ROW_STOPS = '[data-row], [data-editor] textarea';
 
 export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editReply, lostReply, onAdd, onEdit, onRemove, onMove, onClear, onRaise }: Props) {
   const [add, setAdd] = useState<AddState>(IDLE_ADD);
@@ -171,7 +174,7 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
     if (focused === null || focused.isConnected || document.activeElement !== document.body) return;
     // 消えた。直していた欄なら足す欄へ（打った字もそこへ移る）、行なら同じ位置の行へ
     const at = focused.closest('[data-editor]') === null ? focused.closest('li')?.dataset['index'] : undefined;
-    const rows = section.querySelectorAll<HTMLElement>('[data-row]');
+    const rows = section.querySelectorAll<HTMLElement>(ROW_STOPS);
     const next = at === undefined ? undefined : rows[Math.min(Number(at), rows.length - 1)];
     (next ?? addRef.current)?.focus();
   });
@@ -284,7 +287,7 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
 
   /** 帯のボタンは消えるので、戻す位置の行（無ければ足す欄）へフォーカスを移す */
   const focusNear = (index: number): void => {
-    const rows = sectionRef.current?.querySelectorAll<HTMLElement>('[data-row]') ?? [];
+    const rows = sectionRef.current?.querySelectorAll<HTMLElement>(ROW_STOPS) ?? [];
     (rows[Math.min(index, rows.length - 1)] ?? addRef.current)?.focus();
   };
 
@@ -323,7 +326,7 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
     setOpenId(null);
     // 次の行は閉じているので、続けて押しても操作が開くだけ。開いていた操作を畳んで描いた後に移す
     // （先に移すと、畳んだ分だけ行が上がって、拡大した画面では外へ出る）
-    focusRef.current = next === null ? '.topic-list-add textarea' : `[data-row="${next}"]`;
+    focusRef.current = next === null ? '.topic-list-add textarea' : `[data-row="${next}"], [data-editor="${next}"] textarea`;
     const removed: Notice = { quoted: `「${title}」`, text: LIST_REMOVED_SUFFIX, undo: { titles: [title], atIndex } };
     sending({ done: (l) => !l.items.some((i) => i.id === target), notice: removed }, () => onRemove(target));
   };
@@ -459,13 +462,14 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
                 yes: 'ui-button ui-button--danger',
               }}
               onConfirm={() => {
+                const ids = list.items.map((i) => i.id);
                 const cleared: Notice = {
                   text: `${count}${LIST_CLEARED_SUFFIX}`,
                   undo: { titles: list.items.map((i) => i.title), atIndex: 0 },
-                  cleared: new Set(list.items.map((i) => i.id)),
+                  cleared: new Set(ids),
                 };
                 // 空かどうかでなく、消した話題が残っていないかを見る（直後にほかの人が足しても映ったと分かる）
-                sending({ done: (l) => !l.items.some((i) => cleared.cleared?.has(i.id)), notice: cleared }, onClear);
+                sending({ done: (l) => !l.items.some((i) => cleared.cleared?.has(i.id)), notice: cleared }, () => onClear(ids));
                 addRef.current?.focus();
               }}
             />

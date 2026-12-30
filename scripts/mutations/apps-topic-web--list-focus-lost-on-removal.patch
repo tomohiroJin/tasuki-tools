@@ -1,10 +1,9 @@
 diff --git a/apps/topic-web/src/components/TopicListPanel.tsx b/apps/topic-web/src/components/TopicListPanel.tsx
-index d865dc849..8018cf8da 100644
 --- a/apps/topic-web/src/components/TopicListPanel.tsx
 +++ b/apps/topic-web/src/components/TopicListPanel.tsx
-@@ -146,7 +146,6 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
+@@ -176,7 +176,6 @@
      const at = focused.closest('[data-editor]') === null ? focused.closest('li')?.dataset['index'] : undefined;
-     const rows = section.querySelectorAll<HTMLElement>('[data-row]');
+     const rows = section.querySelectorAll<HTMLElement>(ROW_STOPS);
      const next = at === undefined ? undefined : rows[Math.min(Number(at), rows.length - 1)];
 -    (next ?? addRef.current)?.focus();
    });

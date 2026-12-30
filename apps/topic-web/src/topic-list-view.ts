@@ -90,6 +90,8 @@ const OTHER_FAILURES: ReadonlySet<string> = new Set([
   'AI_UNLOCK_FAILED',
   'RATE_LIMITED',
   'GENERATION_COOLDOWN',
+  // 入り直しの拒否。操作が通ったかは、入れた後に届く一覧で決める
+  'JOIN_RATE_LIMITED',
 ]);
 
 export function failsList(code: string): boolean {

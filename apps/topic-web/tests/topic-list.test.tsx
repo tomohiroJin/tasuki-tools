@@ -434,7 +434,7 @@ describe('全部消す', () => {
     expect(within(panel()).getByText(`3${copy.LIST_CLEAR_TEXT_SUFFIX}`)).toBeInTheDocument();
     expect(listSends()).toEqual([]);
     fireEvent.click(within(panel()).getByRole('button', { name: copy.LIST_CLEAR_BUTTON }));
-    expect(listSends()).toEqual([{ command: 'topic.list.clear' }]);
+    expect(listSends()).toEqual([{ command: 'topic.list.clear', ids: ['t-1', 't-2', 't-3'] }]);
     expect(document.activeElement).toBe(addField());
     topic(stateOf());
     expect(status()).toBe(`3${copy.LIST_CLEARED_SUFFIX}`);
@@ -1310,5 +1310,48 @@ describe('続けて押した操作の知らせ', () => {
     expect(fireEvent.mouseDown(bar())).toBe(true);
     fireEvent.click(bar().querySelector('.topic-list-bar-close')!);
     expect(fireEvent.mouseDown(bar())).toBe(false);
+  });
+});
+
+describe('同時の操作と入り直し', () => {
+  it('Given 全部消すと同時にほかの人が足した / When 届く / Then 足された話題は残り、見えていた分の「元に戻す」が出る', () => {
+    enterWith(stateOf('a', 'b'));
+    fireEvent.click(within(panel()).getByRole('button', { name: copy.LIST_CLEAR_BUTTON }));
+    fireEvent.click(within(panel()).getByRole('button', { name: copy.LIST_CLEAR_BUTTON }));
+    topic(stateItems(item('t-1', 'a'), item('t-2', 'b'), item('t-3', 'c')));
+    topic(stateItems(item('t-3', 'c')));
+    expect(rowTitles()).toEqual(['c']);
+    expect(status()).toBe(`2${copy.LIST_CLEARED_SUFFIX}`);
+  });
+
+  it('Given 足した返事の前に切れた / When 入り直しが混雑で断られてから入れた / Then 足せていた行を欄へ戻さない', () => {
+    enterWith();
+    type(addField(), 'a');
+    enter(addField());
+    deliver({ type: 'error', code: 'JOIN_RATE_LIMITED', message: 'x' });
+    expect(addField().value).toBe('');
+    deliver({ type: 'room.joined', code: 'R1', participantId: 'p1', resumeToken: 't1' });
+    topic(stateOf('a'));
+    expect(addField().value).toBe('');
+    expect(rowTitles()).toEqual(['a']);
+  });
+
+  it('Given 次の行を直している / When 手前の行を消す / Then フォーカスは直している欄へ移る', () => {
+    enterWith(stateOf('a', 'b'));
+    openRow('b');
+    fireEvent.click(act_('b', copy.LIST_EDIT_BUTTON));
+    openRow('a');
+    act_('a', copy.LIST_REMOVE_BUTTON).focus();
+    fireEvent.click(act_('a', copy.LIST_REMOVE_BUTTON));
+    expect(document.activeElement).toBe(screen.getByLabelText(copy.LIST_EDIT_LABEL));
+  });
+
+  it('Given 手前の行を直している / When ほかの人が触っている行を消す / Then 直している行も数えて、同じ位置の行へ移る', () => {
+    enterWith(stateOf('a', 'b', 'c', 'd'));
+    openRow('a');
+    fireEvent.click(act_('a', copy.LIST_EDIT_BUTTON));
+    row('b').focus();
+    topic(stateItems(item('t-1', 'a'), item('t-3', 'c'), item('t-4', 'd')));
+    expect(document.activeElement).toBe(row('c'));
   });
 });

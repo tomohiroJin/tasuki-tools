@@ -190,7 +190,7 @@ export function makeTopicHandlers(deps: TopicHandlerDeps): TopicHandlers {
         commitList(connId, roomCode, (s) => moveInList(s, cmd.id, cmd.toIndex));
         return;
       case "topic.list.clear":
-        commitList(connId, roomCode, clearList);
+        commitList(connId, roomCode, (s) => clearList(s, cmd.ids));
         return;
       case "topic.list.raise": {
         const current = currentState(roomCode);

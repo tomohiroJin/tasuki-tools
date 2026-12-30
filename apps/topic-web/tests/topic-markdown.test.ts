@@ -88,6 +88,13 @@ describe('場のお題の Markdown', () => {
     expect(lines).toEqual(['~~~', '# a', '```', '# b', '~~~', '````', '# c', '```', '# d', '````', '#### e']);
   });
 
+  it('Given 1 行で閉じたコード / When 一覧を足す / Then フェンスと見なさず、後ろの見出しも下げる', () => {
+    const body = '```npm test``` を流す\n# 見出し';
+    expect(topicMarkdown({ topic: { title: 't', body }, list: listOf('a') })).toBe(
+      '## お題\n\n### t\n\n```npm test``` を流す\n#### 見出し\n\n### お題の一覧\n\n1. a',
+    );
+  });
+
   it('Given 閉じないフェンス / When 作る / Then 以降は下げない', () => {
     const lines = only({ title: 't', body: '```\n# a\n# b' }).split('\n').slice(4);
     expect(lines).toEqual(['```', '# a', '# b']);

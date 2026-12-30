@@ -640,4 +640,32 @@ export const PKG_MUTATIONS = [
     tests: ["tests/topic-list.test.tsx"],
     note: "#448 の 3 回目のレビュー。",
   },
+  {
+    label: "手前の行を消すと、直している次の行へ移れずにフォーカスが落ちる",
+    patch: "apps-topic-web--list-remove-misses-editor.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/topic-list.test.tsx"],
+    note: "#448。PR #930 のコードレビュー。",
+  },
+  {
+    label: "直している行を数えず、消えた後に別の行へフォーカスが移る",
+    patch: "apps-topic-web--list-editor-not-counted.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/topic-list.test.tsx"],
+    note: "#448。PR #930 のコードレビュー。",
+  },
+  {
+    label: "入り直しが混雑で断られると、足せていた行が欄へ戻る",
+    patch: "apps-topic-web--list-rejoin-refused-fails-add.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/topic-list.test.tsx"],
+    note: "#448。PR #930 のコードレビュー。",
+  },
+  {
+    label: "1 行で閉じたコードをフェンスと見なし、後ろの一覧がコードに飲まれる",
+    patch: "apps-topic-web--md-inline-code-as-fence.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/topic-markdown.test.ts"],
+    note: "#448。PR #930 のコードレビュー。",
+  },
 ];
