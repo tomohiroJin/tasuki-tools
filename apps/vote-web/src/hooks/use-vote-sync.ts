@@ -5,7 +5,8 @@
  * `@tasuki/sync-client` を直接 import せず、ここが返す値と操作だけを使う。
  *
  * - 接続・参加・失敗の扱い・混雑のやり直しは `@tasuki/web-kit/sync` の `useToolRoomSync` が持つ。
- *   ここが持つのは、`vote` フレーム（受け手ごとの見え方）とコマンドだけ。状態は受けた形のまま持つ（加工・補完しない）
+ *   ここが持つのは、`vote` フレーム（受け手ごとの見え方）・お題の一覧（`topic` フレーム。候補にするため・#423）とコマンドだけ。
+ *   状態は受けた形のまま持つ（加工・補完しない）
  * - **送ったコマンドの返事（結果を映した `vote` フレームか失敗）が来るまで `sending` を立てる。** 画面は同じボタンを二重に押させない
  *   （ダイスの「振る」の直しと同じ）。名簿の変化や他の人の操作で届いたフレームでは下ろさない（見分けは `pending-reply.ts`）。
  *   返事が来ないまま切れて入り直したら（`room.joined`）下ろす（固まらない）
@@ -18,6 +19,7 @@ import { useMemo, useRef, useState } from 'react';
 import { takeawayPutCommand, type RoomCall } from '@tasuki/room-core';
 import { buildSyncUrl } from '@tasuki/sync-client';
 import { useToolRoomSync, type ToolRoomView } from '@tasuki/web-kit/sync';
+import type { TopicListItem } from '@tasuki/topic-core';
 import type { PollView, VoteCommand, VoteView } from '@tasuki/vote-core';
 import type { OpenInput } from '../draft';
 import { isReplyTo, pendingFor, type Pending, type SentCommand } from '../pending-reply';
@@ -31,6 +33,8 @@ export function voteSyncUrl(location: { protocol: string; host: string }): strin
 export interface VoteSync extends ToolRoomView<RoomCall> {
   /** 自分に見える投票の状態（最初の `vote` フレームまで null） */
   readonly vote: VoteView | null;
+  /** お題の一覧（古いサーバーや、届く前は空） */
+  readonly topics: readonly TopicListItem[];
   /** 送ってから返事（`vote` フレームか失敗）がまだ届いていない（同じボタンを二重に押させない） */
   readonly sending: boolean;
   /** 投票を始める（前後の空白は呼ぶ側が落としてある） */
@@ -43,6 +47,7 @@ export interface VoteSync extends ToolRoomView<RoomCall> {
 
 export function useVoteSync(roomCode: string): VoteSync {
   const [vote, setVote] = useState<VoteView | null>(null);
+  const [topics, setTopics] = useState<readonly TopicListItem[]>([]);
   /** いま見えている投票（送った時点の見え方から返事の手がかりを作る） */
   const pollRef = useRef<PollView | null>(null);
   /** 自分の操作を送ってから、その返事（結果を映したフレームか失敗）をまだ受けていない。手がかりつき */
@@ -68,6 +73,9 @@ export function useVoteSync(roomCode: string): VoteSync {
             pendingRef.current = null;
             setSending(false);
           }
+          return;
+        case 'topic':
+          setTopics(msg.state.list.items);
           return;
         case 'room.joined':
           // 返事が来ないまま切れて入り直したら、送信中のまま固まらない（切断中に送った操作は届かない）
@@ -104,6 +112,7 @@ export function useVoteSync(roomCode: string): VoteSync {
             multiple: input.multiple,
             visibility: input.visibility,
             ...(input.dots === undefined ? {} : { dots: input.dots }),
+            ...(input.optionKeys === undefined ? {} : { optionKeys: [...input.optionKeys] }),
           },
           { command: 'open' },
         ),
@@ -117,9 +126,10 @@ export function useVoteSync(roomCode: string): VoteSync {
     () => ({
       ...room,
       vote,
+      topics,
       sending,
       ...actions,
     }),
-    [room, vote, sending, actions],
+    [room, vote, topics, sending, actions],
   );
 }

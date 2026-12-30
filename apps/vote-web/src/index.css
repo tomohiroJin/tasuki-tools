@@ -137,6 +137,32 @@
   min-inline-size: 0;
 }
 
+/* 始め方の切り替えから下（一覧を候補にする入口が現れる・消えるときに、画面の位置を保つひとまとまり） */
+.vote-form-below {
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+/* お題の一覧を候補にする（#423）。始め方の切り替えの上の操作。狭い板は全幅 */
+.vote-import {
+  display: grid;
+  justify-items: start;
+}
+@container (width < 30rem) {
+  .vote-import {
+    justify-items: stretch;
+  }
+}
+/* その場の確かめは、文を上に置く（二度押しの 2 回目が「置き換える」に当たらない） */
+.vote-import-confirm {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+}
+.vote-import-confirm > .vote-hint {
+  color: var(--ivory);
+}
+
 .vote-head {
   display: grid;
   gap: var(--space-2);
@@ -770,6 +796,10 @@
   margin: 0;
   min-inline-size: 0;
 }
+.vote-own-title:focus-visible {
+  outline: 3px solid var(--gold-bright);
+  outline-offset: 2px;
+}
 .vote-option-rows {
   display: grid;
   gap: var(--space-2);
@@ -1318,7 +1348,8 @@
   display: flex;
   flex-direction: column;
 }
-.vote-stage[data-sticky] .vote-pick {
+.vote-stage[data-sticky] .vote-pick,
+.vote-stage[data-sticky] .vote-form-main {
   flex: 1 0 auto;
 }
 .vote-stage[data-sticky] .vote-foot {

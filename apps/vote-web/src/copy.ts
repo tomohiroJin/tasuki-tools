@@ -105,6 +105,20 @@ export const DOT_VOTER_SEPARATOR = '・';
 export const DOTS_BAR_NOTE = '票の多い順に並べています';
 export const DOTS_NO_VOTES = '票は入りませんでした';
 
+// ---- お題の一覧とつなぐ（#423） ----
+export const importButton = (count: number): string => `お題の一覧を候補にする（${count} 件）`;
+export const IMPORT_CONFIRM_TEXT = '書いた候補を消して、お題の一覧を候補にします';
+export const IMPORT_CONFIRM_NO = 'やめる';
+export const IMPORT_CONFIRM_YES = '候補を消して入れる';
+/** 取り込んだ知らせ。持ち票なら、選び方が変わったことも言う（狭い幅では脇の要約が下にある） */
+export const importedText = (count: number, dots?: number): string =>
+  `${count} 件を候補にしました${dots === undefined ? '' : `。選び方は${DOTS_KIND} ${dots} です`}`;
+export const APPLY_ONLY_DOTS = '順を一覧に戻せるのは持ち票の時だけです';
+export const APPLY_BUTTON = 'この順をお題の一覧に戻す';
+export const APPLY_NOTE = 'お題の一覧の今の順は消えて、この順になります';
+export const APPLY_DONE = 'お題の一覧をこの順にしました';
+export const APPLY_TOPIC_LINK = 'お題の一覧を見る';
+
 // ---- ひな形（#765）。名前と候補。「1〜5」は両端の意味を添える ----
 export const TEMPLATE_TITLES = {
   yesNo: 'はい／いいえ',

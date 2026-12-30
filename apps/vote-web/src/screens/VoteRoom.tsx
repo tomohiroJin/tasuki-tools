@@ -96,6 +96,7 @@ export function VoteRoom({ roomCode }: { roomCode: string }) {
             onCancel={composing ? () => setComposingSeq(null) : undefined}
             previousDots={composing ? poll?.dots : undefined}
             headingRef={headingRef}
+            topics={sync.topics}
           />
         )}
         {view !== null && poll !== null && !composing && closed && (
