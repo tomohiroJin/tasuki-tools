@@ -615,8 +615,8 @@ export const PKG_MUTATIONS = [
     note: "#423 の試用とレビュー。持ち票の画面。",
   },
   {
-    label: "入れ終えた状態でも、戻し方の一言を出す（横の「入れる」の話に読める）",
-    patch: "apps-vote-web--dots-full-shown-when-cast.patch",
+    label: "入れ終えた後に、使い切った [+] を押しても戻し方を言わない（押しても無反応に見える）",
+    patch: "apps-vote-web--dots-full-silent-after-cast.patch",
     pkg: "apps/vote-web",
     tests: ["tests/dots-screens.test.tsx"],
     note: "#423 の試用とレビュー。持ち票の画面。",

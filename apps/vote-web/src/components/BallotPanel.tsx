@@ -102,10 +102,9 @@ export function BallotPanel({ poll, you, canOperate, sending, onCast, onClose, h
   const hint = status === 'pick' ? HINT_PICK : status === 'ready' ? HINT_READY : status === 'cast' ? HINT_CAST : HINT_NOT_SENT;
   // 入れた後に全部戻すと「入れ直す」が押せない。前の票が残っていることと、理由を言う
   const emptyRecast = status === 'changed' && selected.length === 0;
-  // 入れ終えた状態では、戻し方の一言を出さない（横の「入れる」の話に読める）
+  // 使い切った [+] を押したら、入れ終えた後でも戻し方を言う（押しても無反応にしない。一言は「入れる」を押した時に下ろす）
   const dotsHint =
-    status === 'cast' ? HINT_CAST
-    : emptyRecast ? DOTS_EMPTY_RECAST
+    emptyRecast ? DOTS_EMPTY_RECAST
     : full ? DOTS_FULL
     : status === 'pick' ? DOTS_PICK
     : status === 'ready' && left > 0 ? DOTS_SHORT_OK

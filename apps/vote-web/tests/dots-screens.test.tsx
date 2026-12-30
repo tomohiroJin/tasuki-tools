@@ -264,10 +264,10 @@ describe('持ち票: 投票中', () => {
     expect(screen.queryByText(DOTS_FULL)).toBeNull();
     rerender(<BallotPanel poll={openPoll({ dots: 3, yourChoices: [0, 0, 0] })} {...props} />);
     expect(screen.getByText(HINT_CAST)).toBeInTheDocument();
-    // 入れ終えた状態で使い切った [+] を押しても、横の「入れる」の話に読める一言は出さない
-    click(button(addDotLabel('カレー')));
-    expect(screen.getByText(HINT_CAST)).toBeInTheDocument();
     expect(screen.queryByText(DOTS_FULL)).toBeNull();
+    // 入れ終えた後も、使い切った [+] を押したら戻し方を言う（押しても無反応にしない）
+    click(button(addDotLabel('カレー')));
+    expect(screen.getByText(DOTS_FULL)).toBeInTheDocument();
     expect(DOTS_FULL).toBe('ほかの候補から戻すと、こちらへ移せます');
   });
 
