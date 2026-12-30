@@ -1,0 +1,23 @@
+# 変異: apps-tasuki-sync--dice-clear-hits-roll-limit
+#
+# 検出を期待するテスト:
+#   - apps/tasuki-sync/test/dice-handlers.test.ts
+#
+# #909 リセットにも振る枠の拒否を掛ける
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-tasuki-sync--dice-clear-hits-roll-limit.patch
+# 復元: git apply -R scripts/mutations/apps-tasuki-sync--dice-clear-hits-roll-limit.patch
+diff --git a/apps/tasuki-sync/src/application/dice-handlers.ts b/apps/tasuki-sync/src/application/dice-handlers.ts
+index 5853e55..5215dfe 100644
+--- a/apps/tasuki-sync/src/application/dice-handlers.ts
++++ b/apps/tasuki-sync/src/application/dice-handlers.ts
+@@ -100,7 +100,7 @@ export function makeDiceHandlers(deps: DiceHandlerDeps): DiceHandlers {
+     // （同じ事務所の人たちが 1 つの枠を食い合わない）。**判定 → 振る → 成功したときだけ消費**の順
+     // （`DICE_STILL_ROLLING` などで拒まれた振りは枠を減らさない）。
+     const limitKey = `${room.code}:${me.id}`;
+-    if (cmd.command === "dice.roll" && rollLimiter.shouldReject(limitKey, now)) {
++    if (cmd.command !== "dice.reveal" && rollLimiter.shouldReject(limitKey, now)) {
+       fail(connId, "RATE_LIMITED");
+       return;
+     }

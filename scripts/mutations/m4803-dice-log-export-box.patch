@@ -1,12 +1,13 @@
 diff --git a/apps/dice-web/src/result.css b/apps/dice-web/src/result.css
+index c8dfbf3..03a91b5 100644
 --- a/apps/dice-web/src/result.css
 +++ b/apps/dice-web/src/result.css
-@@ -580,7 +580,7 @@
-   flex: none;
+@@ -599,7 +599,7 @@
+   position: relative;
  }
  .dice-log-export {
 -  display: contents;
 +  display: flex;
  }
- /* 全員 / 自分の切り替え（#899）。見出しの行の中の、書き出しのボタンの後ろ。2 文字のボタンなので部品の最小幅（6rem）と余白は使わず、
-    当たりの下限（44px）と狭い余白にする（脇の幅で「CSV で保存」と 1 行に入れ、見出しの行の高さを増やさない）。選んだ側は地と内側の線で示す（色だけに頼らない。内側の線なので大きさは動かない） */
+ /* 全員 / 自分の切り替え（#899・#910）。見出し「ログ」の隣の、1 つの枠の中の 2 つ。書き出しのボタン（丸いチップ）と見分けるため、角は四角寄りにする。
+    選んだ側は地を塗り、字の色と太さも変える（色だけに頼らない）。枠は `outline` で描く（幅と高さを取らないので行が伸びず、強制カラーでも残る） */

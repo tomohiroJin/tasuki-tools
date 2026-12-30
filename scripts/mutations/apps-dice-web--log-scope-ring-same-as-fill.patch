@@ -1,0 +1,22 @@
+# 変異: apps-dice-web--log-scope-ring-same-as-fill
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/result-css.test.ts
+#
+# #910 選んだ側のフォーカスの輪を、塗った地と同じ金にする
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--log-scope-ring-same-as-fill.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--log-scope-ring-same-as-fill.patch
+diff --git a/apps/dice-web/src/result.css b/apps/dice-web/src/result.css
+--- a/apps/dice-web/src/result.css
++++ b/apps/dice-web/src/result.css
+@@ -615,7 +615,7 @@
+ }
+ /* 塗った地（金）の上では、金の輪が見えない */
+ .dice-log-scope-option[aria-pressed='true']:focus-visible {
+-  outline-color: var(--coal);
++  outline-color: var(--gold);
+ }
+ .dice-log-scope-option {
+   box-sizing: border-box;

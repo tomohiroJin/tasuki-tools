@@ -1,0 +1,22 @@
+# 変異: apps-dice-web--log-scope-ring-clipped
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/result-css.test.ts
+#
+# #910 切り替えのフォーカスの輪を外側に描く
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--log-scope-ring-clipped.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--log-scope-ring-clipped.patch
+diff --git a/apps/dice-web/src/result.css b/apps/dice-web/src/result.css
+--- a/apps/dice-web/src/result.css
++++ b/apps/dice-web/src/result.css
+@@ -611,7 +611,7 @@
+   outline-offset: -1px;
+ }
+ .dice-log-scope-option:focus-visible {
+-  outline-offset: calc(var(--space-1) * -1);
++  outline-offset: 3px;
+ }
+ /* 塗った地（金）の上では、金の輪が見えない */
+ .dice-log-scope-option[aria-pressed='true']:focus-visible {

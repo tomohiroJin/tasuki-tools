@@ -1,0 +1,23 @@
+# 変異: packages-dice-core--clear-new-ref-when-nothing
+#
+# 検出を期待するテスト:
+#   - packages/dice-core/tests/dice.test.ts
+#
+# #909 消すものが無くても新しい状態を返す
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/packages-dice-core--clear-new-ref-when-nothing.patch
+# 復元: git apply -R scripts/mutations/packages-dice-core--clear-new-ref-when-nothing.patch
+diff --git a/packages/dice-core/src/dice.ts b/packages/dice-core/src/dice.ts
+index 7603883..d695295 100644
+--- a/packages/dice-core/src/dice.ts
++++ b/packages/dice-core/src/dice.ts
+@@ -112,7 +112,7 @@ export function roll(
+  */
+ export function clear(s: DiceState, now: number): DiceState {
+   const rolls = s.rolls.filter((r) => isRolling(r, now));
+-  return rolls.length === s.rolls.length ? s : { ...s, rolls };
++  return { ...s, rolls };
+ }
+ 
+ export function reveal(

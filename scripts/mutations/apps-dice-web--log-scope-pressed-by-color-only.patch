@@ -1,11 +1,12 @@
 diff --git a/apps/dice-web/src/result.css b/apps/dice-web/src/result.css
+index c8dfbf3..1a5e098 100644
 --- a/apps/dice-web/src/result.css
 +++ b/apps/dice-web/src/result.css
-@@ -612,7 +612,6 @@
+@@ -622,7 +622,6 @@
+ .dice-log-scope-option[aria-pressed='true'] {
+   background: var(--gold);
+   color: var(--coal);
+-  font-weight: 700;
  }
- .dice-log-scope > .ui-button[aria-pressed='true'] {
-   background: var(--gold-tint);
--  box-shadow: inset 0 0 0 2px var(--gold-deep);
- }
- /* 強制カラーでは影と地の色が消え、2 つが同じに見える。選んだ側の字に下線を引く */
- @media (forced-colors: active) {
+ /* 象牙のシートの上の、選んでいない側の字は墨色 */
+ .dice-log-sheet .dice-log-scope-option[aria-pressed='false'] {

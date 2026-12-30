@@ -32,6 +32,8 @@ function renderLog(
       scope="all"
       onScopeChange={() => undefined}
       onReveal={over.onReveal ?? (() => undefined)}
+      onClear={() => undefined}
+      cleared={0}
     />,
   );
 }
@@ -44,7 +46,7 @@ describe('RollLog の組み（#769 レビュー 1）', () => {
   it('Given 止まった振り / When 見る / Then 書き出しは一覧のスクロール領域の外（領域の上の見出しの行）にある', () => {
     const { container } = renderLog([rollView({ elapsedMs: 1000 })]);
     expect(container.querySelector('.dice-log-scroll .dice-log-export')).toBeNull();
-    // 見出しの行（見出し「ログ」の隣）に置く（#763・利用者の決め 2026-12-12）
+    // 見出しの行の中に置く（#763・利用者の決め 2026-12-12。行の中の順は #910）
     expect(container.querySelector('.dice-log > .dice-log-head > .dice-log-export')).not.toBeNull();
     expect(container.querySelector('.dice-log-head > h2')).toHaveTextContent('ログ');
   });
@@ -91,7 +93,7 @@ describe('RollLog の面の種類の字と続きの手がかり（#769 レビュ
     const region = container.querySelector<HTMLElement>('.dice-log-scroll')!;
     define(region, { scrollTop: 0, clientHeight: 200, scrollHeight: 500 });
     // 描き直すたびに取り直す
-    rerender(<RollLog rolls={[rollView({ elapsedMs: 1000 })]} you="p1" sinceReceivedMs={0} reducedMotion={false} canOperate scope="all" onScopeChange={() => undefined} onReveal={() => undefined} />);
+    rerender(<RollLog rolls={[rollView({ elapsedMs: 1000 })]} you="p1" sinceReceivedMs={0} reducedMotion={false} canOperate scope="all" onScopeChange={() => undefined} onReveal={() => undefined} onClear={() => undefined} cleared={0} />);
     expect(region.dataset.moreBelow).toBe('true');
     define(region, { scrollTop: 300, clientHeight: 200, scrollHeight: 500 });
     fireEvent.scroll(region);
@@ -315,7 +317,7 @@ describe('RollLog', () => {
         // 新しい順 c・b・a。b は top 100。150 まで読み進めると b が先頭で、上へ 50 はみ出している
         scrollTo(region, 150);
         rerender(
-          <RollLog rolls={[at('a'), at('b'), at('c'), at('d')]} you="p1" sinceReceivedMs={0} reducedMotion={false} canOperate scope="all" onScopeChange={() => undefined} onReveal={() => undefined} />,
+          <RollLog rolls={[at('a'), at('b'), at('c'), at('d')]} you="p1" sinceReceivedMs={0} reducedMotion={false} canOperate scope="all" onScopeChange={() => undefined} onReveal={() => undefined} onClear={() => undefined} cleared={0} />,
         );
         // d が先頭に入り、b の top は 200。同じ位置（50 はみ出し）に合わせる
         expect(region.scrollTop).toBe(250);
@@ -326,7 +328,7 @@ describe('RollLog', () => {
         const { rerender } = renderLog([at('a'), at('b')]);
         const region = screen.getByRole('region', { name: LOG_SCROLL_LABEL });
         scrollTo(region, 0);
-        rerender(<RollLog rolls={[at('a'), at('b'), at('c')]} you="p1" sinceReceivedMs={0} reducedMotion={false} canOperate scope="all" onScopeChange={() => undefined} onReveal={() => undefined} />);
+        rerender(<RollLog rolls={[at('a'), at('b'), at('c')]} you="p1" sinceReceivedMs={0} reducedMotion={false} canOperate scope="all" onScopeChange={() => undefined} onReveal={() => undefined} onClear={() => undefined} cleared={0} />);
         expect(region.scrollTop).toBe(0);
       });
     });
@@ -369,7 +371,7 @@ describe('RollLog', () => {
       const { rerender } = renderLog([rolling], { reducedMotion: true, since: 500 });
       expect(screen.getByRole('listitem', { name: /あや/ })).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: REVEAL_BUTTON })).not.toBeInTheDocument();
-      rerender(<RollLog rolls={[rolling]} you="p1" sinceReceivedMs={1000} reducedMotion canOperate scope="all" onScopeChange={() => undefined} onReveal={() => undefined} />);
+      rerender(<RollLog rolls={[rolling]} you="p1" sinceReceivedMs={1000} reducedMotion canOperate scope="all" onScopeChange={() => undefined} onReveal={() => undefined} onClear={() => undefined} cleared={0} />);
       expect(screen.getByRole('button', { name: REVEAL_BUTTON })).toBeInTheDocument();
     });
 

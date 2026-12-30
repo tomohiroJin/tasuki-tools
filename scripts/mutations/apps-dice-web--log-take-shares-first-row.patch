@@ -1,0 +1,23 @@
+# 変異: apps-dice-web--log-take-shares-first-row
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/result-css.test.ts
+#
+# #910 書き出しを見出しの行に詰める
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--log-take-shares-first-row.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--log-take-shares-first-row.patch
+diff --git a/apps/dice-web/src/result.css b/apps/dice-web/src/result.css
+index c8dfbf3..09cfef0 100644
+--- a/apps/dice-web/src/result.css
++++ b/apps/dice-web/src/result.css
+@@ -672,7 +672,7 @@
+ }
+ /* 書き出しの 2 つは、見出し・切り替えの行の下の 1 行（#910） */
+ .dice-log-take {
+-  flex: 1 1 100%;
++  flex: 0 1 auto;
+   display: flex;
+   flex-wrap: wrap;
+   gap: var(--space-2);

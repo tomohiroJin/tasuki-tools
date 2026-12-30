@@ -49,7 +49,7 @@ const NAME_B = 'e2e-dres-b';
 const SERVER_LOG_ROWS = 220;
 const SHOWN_LOG_ROWS = 200;
 /** 上限に届いている間の知らせ（`apps/dice-web/src/copy-result.ts` の `logFullText`） */
-const LOG_FULL_NOTICE = `直近 ${SHOWN_LOG_ROWS} 件まで。コピーで残せます`;
+const LOG_FULL_NOTICE = `直近 ${SHOWN_LOG_ROWS} 件まで。リセットできます`;
 
 /**
  * @requirements #725 設計 §4.4・§12（ふせた振りの公開。公開で変わるのはログの行だけ）
@@ -290,7 +290,7 @@ test.describe('ダイスのログは自分の領域の中でスクロールし�
     await openLog(page);
 
     // Then: Tab で領域に入り、キーで動かせる（タブ「ログ」の次の Tab は見出しの行のボタン、その次がログの領域）
-    // 見出しの行の書き出しのボタン（3 つ）が一覧の前にある（#763・#769）。Tab を進めて領域に着く
+    // 見出しの行のボタン（切り替え・「リセット」・書き出し）が一覧の前にある（#763・#769・#910）。Tab を進めて領域に着く
     await page.getByRole('tab', { name: /^ログ/ }).focus();
     for (let i = 0; i < 8; i += 1) {
       await page.keyboard.press('Tab');

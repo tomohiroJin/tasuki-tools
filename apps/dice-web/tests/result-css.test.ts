@@ -10,27 +10,152 @@ const css = read('src/result.css');
 const code = css.replace(/\/\*[\s\S]*?\*\//g, '');
 
 describe('ログの見出しの行（#763）', () => {
-  it('Given result.css / When 出力の箱の規則を読む / Then 外側の箱を作らず（display: contents）、ボタンを見出しと同じ行に並べる（高い箱の中央に見出しが落ちない）', () => {
+  it('Given result.css / When 出力の箱の規則を読む / Then 外側の箱を作らず（display: contents）、ボタンと知らせを見出しの行の直接の子にする（高い箱の中央に見出しが落ちない）', () => {
+    // Given（前提は無い。読み込み済みの result.css を見る）
+
+    // When
     const body = foundBody(rulesOf(css, '.dice-log-export'), '.dice-log-export');
+
+    // Then
     expect(body).toMatch(/display:\s*contents;/);
   });
 
-  it('Given result.css / When 狭い幅の規則を読む / Then 40rem 未満では見出しが 1 行を使う', () => {
-    expect(code).toMatch(/@media\s*\(width\s*<\s*40rem\)\s*\{\s*\.dice-log-head\s*>\s*h2\s*\{\s*flex:\s*1 1 100%;/);
+  it('Given result.css / When 見出しの規則を探す / Then 見出しに 1 行を丸ごと使わせない（切り替えが見出しのすぐ隣に並ぶ）', () => {
+    // Given（前提は無い。読み込み済みの result.css を見る）
+
+    // When
+    const rules = rulesOf(css, '.dice-log-head > h2');
+
+    // Then
+    expect(rules).toEqual([]);
+  });
+
+  it('Given result.css / When 書き出しの行と「リセット」の規則を読む / Then 書き出しは次の行を丸ごと使い、「リセット」は行の右端に寄る', () => {
+    // Given
+    const take = foundBody(rulesOf(css, '.dice-log-take'), '.dice-log-take');
+
+    // When
+    const reset = foundBody(rulesOf(css, '.dice-log-clear'), '.dice-log-clear');
+
+    // Then
+    expect(take).toMatch(/flex:\s*1 1 100%;/);
+    expect(reset).toMatch(/margin-inline-start:\s*auto;/);
   });
 });
 
-/** @requirements #899（ログを「自分の振り」に絞る。選んだ側は色だけに頼らず示す） */
-describe('ログの切り替え', () => {
-  it('Given 選んだ側のボタン / When 規則を読む / Then 地の色だけでなく、内側の線で示す（色だけに頼らない。大きさは動かない）', () => {
-    const selector = ".dice-log-scope > .ui-button[aria-pressed='true']";
-    expect(foundBody(rulesOf(css, selector), selector)).toMatch(/box-shadow:\s*inset 0 0 0 2px var\(--gold-deep\);/);
+/** @requirements #909（確かめは一覧を押し下げない） */
+describe('リセットの確かめの置き方', () => {
+  it('Given result.css / When 確かめの規則を読む / Then 見出しの行を基準に重ね、行の高さ以上を覆う', () => {
+    // Given
+    const head = foundBody(rulesOf(css, '.dice-log-head'), '.dice-log-head');
+
+    // When
+    const confirm = foundBody(rulesOf(css, '.dice-log-clear-confirm'), '.dice-log-clear-confirm');
+
+    // Then
+    expect(head).toMatch(/position:\s*relative;/);
+    expect(confirm).toMatch(/position:\s*absolute;/);
+    expect(confirm).toMatch(/min-block-size:\s*100%;/);
   });
 
-  it('Given 強制カラー / When 選んだ側の規則を読む / Then 字に下線を引く（影と地の色は消えて、両方が同じに見える）', () => {
-    expect(code).toMatch(
-      /@media\s*\(forced-colors:\s*active\)\s*\{\s*\.dice-log-scope\s*>\s*\.ui-button\[aria-pressed='true'\]\s*\{\s*text-decoration:\s*underline 2px;/,
-    );
+  it('Given 見出しの行の中身 / When 遷移の規則を読む / Then 部品のボタンを除いて遷移させない（動きを減らす設定で表示の切り替えに遷移が付くと、隠れたままの操作へフォーカスを移せない）', () => {
+    // Given
+    const selector = '.dice-log-head :not(.ui-button)';
+
+    // When
+    const rule = foundBody(rulesOf(css, selector), selector);
+
+    // Then
+    expect(rule).toMatch(/transition-property:\s*none;/);
+  });
+
+  it('Given 確かめ中 / When 下の操作の規則を読む / Then 隠して、押せず・Tab も止まらないようにする', () => {
+    // Given
+    const selector = '.dice-log-head:has(.dice-log-clear-confirm) > :not(.dice-log-clear-slot)';
+
+    // When
+    const rule = foundBody(rulesOf(css, selector), selector);
+
+    // Then
+    expect(rule).toMatch(/visibility:\s*hidden;/);
+  });
+});
+
+/** @requirements #899・#910（ログを「自分の振り」に絞る。1 つの切り替えとして見せ、選んだ側は色だけに頼らず示す） */
+describe('ログの切り替え', () => {
+  const option = '.dice-log-scope-option';
+  const pressed = ".dice-log-scope-option[aria-pressed='true']";
+
+  it('Given 切り替えの枠 / When 規則を読む / Then 1 つの枠で囲み、高さを取らない線（outline）で描く', () => {
+    // Given（前提は無い。読み込み済みの result.css を見る）
+
+    // When
+    const body = foundBody(rulesOf(css, '.dice-log-scope'), '.dice-log-scope');
+
+    // Then
+    expect(body).toMatch(/outline:\s*1px solid var\(--gold-deep\);/);
+    expect(body).not.toMatch(/(^|[;{\s])border:/);
+    expect(body).not.toMatch(/gap:/);
+  });
+
+  it('Given 脇の区画の上端に接する切り替え / When 枠とフォーカスの輪の規則を読む / Then どちらも内側に描く（区画の overflow に上の線を切られない）', () => {
+    // Given
+    const focused = `${option}:focus-visible`;
+
+    // When
+    const frame = foundBody(rulesOf(css, '.dice-log-scope'), '.dice-log-scope');
+    const ring = foundBody(rulesOf(css, focused), focused);
+
+    // Then
+    expect(frame).toMatch(/outline-offset:\s*-1px;/);
+    expect(ring).toMatch(/outline-offset:\s*calc\(var\(--space-1\) \* -1\);/);
+  });
+
+  it('Given 地を塗った側 / When フォーカスの輪の規則を読む / Then 塗った地と違う墨色にする（金の地に金の輪は見えない）', () => {
+    // Given
+    const selector = `${pressed}:focus-visible`;
+
+    // When
+    const rule = foundBody(rulesOf(css, selector), selector);
+
+    // Then
+    expect(rule).toMatch(/outline-color:\s*var\(--coal\);/);
+  });
+
+  it('Given 2 つの側 / When 規則を読む / Then 当たりは 44px 以上で、角は書き出しの丸いボタンと違う四角寄り', () => {
+    // Given（前提は無い。読み込み済みの result.css を見る）
+
+    // When
+    const body = foundBody(rulesOf(css, option), option);
+
+    // Then
+    expect(body).toMatch(/min-inline-size:\s*var\(--tap-target\);/);
+    expect(body).toMatch(/min-block-size:\s*var\(--tap-target\);/);
+    expect(body).toMatch(/border-radius:\s*var\(--radius-sm\);/);
+    expect(body).toMatch(/background:\s*transparent;/);
+  });
+
+  it('Given 選んだ側 / When 規則を読む / Then 地を塗り、字の色と太さも変える', () => {
+    // Given（前提は無い。読み込み済みの result.css を見る）
+
+    // When
+    const body = foundBody(rulesOf(css, pressed), pressed);
+
+    // Then
+    expect(body).toMatch(/background:\s*var\(--gold\);/);
+    expect(body).toMatch(/color:\s*var\(--coal\);/);
+    expect(body).toMatch(/font-weight:\s*700;/);
+  });
+
+  it('Given 強制カラー / When 選んだ側の規則を読む / Then 字に下線を引く（地の色は消えて、両方が同じに見える）', () => {
+    // Given
+    const underlined = /@media\s*\(forced-colors:\s*active\)\s*\{\s*\.dice-log-scope-option\[aria-pressed='true'\]\s*\{\s*text-decoration:\s*underline 2px;/;
+
+    // When
+    const rules = code;
+
+    // Then
+    expect(rules).toMatch(underlined);
   });
 });
 
@@ -129,18 +254,25 @@ describe('ログの行の詰め方', () => {
     expect(hit).toMatch(/inset-block:\s*-0\.4375rem;/);
   });
 
-  /** @requirements #763（コピー・CSV の 2 つのボタンは、他の道具のボタンと同じ 44px・同じ字の大きさ。小さい変種・高さ・字・余白を上書きしない）・#769 6 回目（7 回目で、36px＋::before の作りを #763 の約束に合わせて直した） */
-  it('Given 書き出しの行 / When 規則を読む / Then 2 つのボタンは行の幅を超えず、部品の大きさ（44px・字・余白）を上書きせず、段は見出しの行が折り返して並べる', () => {
-    const button = foundBody(rulesOf(css, '.dice-log-export > .ui-button'), '.dice-log-export > .ui-button');
+  /** @requirements #763（コピー・CSV の 2 つのボタンは、他の道具のボタンと同じ 44px・同じ字の大きさ。小さい変種・高さ・字の大きさは上書きしない。左右の余白と字間だけは #910 で詰めた）・#769 6 回目（7 回目で、36px＋::before の作りを #763 の約束に合わせて直した） */
+  it('Given 書き出しの行 / When 規則を読む / Then 2 つのボタンは行の幅を超えず、部品の高さと字の大きさを上書きせず、左右の余白だけを詰める', () => {
+    // Given（前提は無い。読み込み済みの result.css を見る）
+
+    // When
+    const button = foundBody(rulesOf(css, '.dice-log-take > .ui-button'), '.dice-log-take > .ui-button');
+    const row = foundBody(rulesOf(css, '.dice-log-export'), '.dice-log-export');
+
+    // Then
     // 行の幅（シートの幅）を超えない。字は行に収まるときは折れず、文字 200% の狭い幅では折れて収まる（#769 レビュー 8 回目 1）
     expect(button).toMatch(/max-inline-size:\s*100%;/);
     expect(button).not.toMatch(/white-space:\s*nowrap/);
     // 語の途中では折れない（シートの overflow-wrap: anywhere を継がない。「Markdown」が「Markdow／n」に折れない・#769 レビュー 9 回目 2）
     expect(button).toMatch(/overflow-wrap:\s*normal;/);
     expect(button).toMatch(/word-break:\s*normal;/);
-    expect(button).not.toMatch(/min-height|min-block-size|font-size|padding/);
-    expect(rulesOf(css, '.dice-log-export > .ui-button::before')).toEqual([]);
-    const row = foundBody(rulesOf(css, '.dice-log-export'), '.dice-log-export');
+    expect(button).not.toMatch(/min-height|min-block-size|font-size|padding-block|padding:/);
+    // 脇の幅の 1 行に 2 つを収める（#910）
+    expect(button).toMatch(/padding-inline:\s*var\(--space-2\);/);
+    expect(rulesOf(css, '.dice-log-take > .ui-button::before')).toEqual([]);
     // 外側の箱は作らず（見出しの行の直接の子として並べる。折り返しと間は見出しの行 `.ui-section-head` が持つ・#763）
     expect(row).toMatch(/display:\s*contents;/);
     expect(row).not.toMatch(/flex-wrap/);

@@ -55,6 +55,9 @@ export interface DiceRailProps {
   /** 公開を押せるか（参加中で、送信中でない） */
   readonly canReveal: boolean;
   readonly onReveal: (rollId: string) => void;
+  readonly onClear: (ids: readonly string[]) => void;
+  /** 自分のリセットが通った回数 */
+  readonly cleared: number;
   /** 書き出しの文の見出しの時刻の置き場（作り直されない親が持つ。持ち帰りの帯と書き出しで同じ文にする・#766） */
   readonly exportStamp?: ExportStampStore | undefined;
   /** 枠の中の「ダイスの見た目」の差し込み先を舞台へ渡す */
@@ -63,7 +66,7 @@ export interface DiceRailProps {
 
 type RailTabId = 'patterns' | 'log';
 
-export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceivedMs, reducedMotion, canReveal, onReveal, exportStamp, onQualitySlot }: DiceRailProps) {
+export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceivedMs, reducedMotion, canReveal, onReveal, onClear, cleared, exportStamp, onQualitySlot }: DiceRailProps) {
   const wide = useWideRail();
   const baseId = useId();
   const [tab, setTab] = useState<RailTabId>('patterns');
@@ -82,7 +85,7 @@ export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceive
 
   const shown = shownRollsOf(rolls, sinceReceivedMs, reducedMotion);
   const logLabel = logTabLabel(shown.length);
-  const logProps = { rolls, you, sinceReceivedMs, reducedMotion, canOperate: canReveal, onReveal, exportStamp, scope: logScope, onScopeChange: setLogScope };
+  const logProps = { rolls, you, sinceReceivedMs, reducedMotion, canOperate: canReveal, onReveal, onClear, cleared, exportStamp, scope: logScope, onScopeChange: setLogScope };
   const patternProps = { items: saved.items, blocked: !roll.canRoll, reducedMotion, onPick: (pattern: Pattern, power?: RollPower) => roll.rollWith(applyPattern(roll.draft, pattern), power) };
 
   const buildButton = (label: string, className: string) => (
@@ -149,7 +152,7 @@ export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceive
       <PatternPanel sheet={panel} roll={roll} saved={saved} onQualitySlot={onQualitySlot} />
       {!wide && (
         <dialog ref={logSheet.dialogRef} className="ui-drawer dice-log-sheet" aria-label={LOG_HEADING} onClose={logSheet.onClose}>
-          {/* 見出し「ログ」は中のログの見出しの行（書き出しのボタンの隣）が持つ。ここは閉じるだけ（#763） */}
+          {/* 見出し「ログ」は中のログの見出しの行が持つ。ここは閉じるだけ（#763） */}
           <div className="ui-drawer-head dice-log-sheet-head">
             <button type="button" className="ui-button ui-button--secondary ui-button--sm" onClick={logSheet.hide}>
               {CLOSE_BUTTON}

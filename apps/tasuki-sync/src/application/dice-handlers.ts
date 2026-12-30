@@ -15,12 +15,15 @@
  *   道具の接続に共通のコマンド単位の制限は無い（ルーレット等には掛かっていない。掛かるのは参加の総当たりだけ）ので、
  *   ダイス専用の枠を `assembly/dice.ts` が作って渡す。参加の総当たり用の `RateLimiter` とは別のインスタンス
  *   （意味が違い、枠を食い合う）。判定 → 振る → **成功したときだけ**消費（`DICE_STILL_ROLLING` で拒まれた振りは枠を減らさない）。
- *   `dice.reveal` には掛けない。バケツの上限・掃除は limiter 自身（満タンに戻ったエントリを件数しきい値で捨てる）に任せる
+ *   `dice.reveal`・`dice.clear` には掛けない。バケツの上限・掃除は limiter 自身（満タンに戻ったエントリを件数しきい値で捨てる）に任せる
+ * - `dice.clear`（ログのリセット・#909）は参加者の誰でも送れる（名簿に居ることだけを見る）。止まった振りを消し、
+ *   消すものが無ければ全員へは配らない
  * - **ログを書かない。** 表示名は利用者の入力で、ログへ出さない
  */
 import { findParticipantByConnId } from "@tasuki/room-core";
 import type { RateLimiter } from "@tasuki/rate-limit";
 import {
+  clear,
   diceErrorMessageFor,
   DiceCommandSchema,
   INITIAL_DICE_STATE,
@@ -93,7 +96,7 @@ export function makeDiceHandlers(deps: DiceHandlerDeps): DiceHandlers {
     const base = stored ?? INITIAL_DICE_STATE;
     const now = monotonicClock.now();
 
-    // 振るコマンドだけに枠を掛ける（`dice.reveal` には掛けない）。鍵は IP でなくルーム + 参加者
+    // 振るコマンドだけに枠を掛ける（`dice.reveal`・`dice.clear` には掛けない）。鍵は IP でなくルーム + 参加者
     // （同じ事務所の人たちが 1 つの枠を食い合わない）。**判定 → 振る → 成功したときだけ消費**の順
     // （`DICE_STILL_ROLLING` などで拒まれた振りは枠を減らさない）。
     const limitKey = `${room.code}:${me.id}`;
@@ -101,29 +104,35 @@ export function makeDiceHandlers(deps: DiceHandlerDeps): DiceHandlers {
       fail(connId, "RATE_LIMITED");
       return;
     }
-    const result =
-      cmd.command === "dice.roll"
-        ? roll(base, {
-            by: { id: me.id, name: me.displayName },
-            spec: { terms: cmd.terms, modifier: cmd.modifier },
-            secret: cmd.secret,
-            power: cmd.power,
-            now,
-            randomInt: random.randomInt,
-          })
-        : reveal(base, { rollId: cmd.rollId, by: me.id, now });
-    if (result.isErr()) {
-      failDomain(connId, result.error.code);
-      return;
+    let next: DiceState;
+    if (cmd.command === "dice.clear") {
+      next = clear(base, now);
+    } else {
+      const result =
+        cmd.command === "dice.roll"
+          ? roll(base, {
+              by: { id: me.id, name: me.displayName },
+              spec: { terms: cmd.terms, modifier: cmd.modifier },
+              secret: cmd.secret,
+              power: cmd.power,
+              now,
+              randomInt: random.randomInt,
+            })
+          : reveal(base, { rollId: cmd.rollId, by: me.id, now });
+      if (result.isErr()) {
+        failDomain(connId, result.error.code);
+        return;
+      }
+      next = result.value;
     }
     if (cmd.command === "dice.roll") rollLimiter.consume(limitKey, now);
     // 変わらなければ（保管している状態と同じ参照なら）全員へは配らず、送り主にだけ今の状態を返す。
-    if (result.value === base) {
+    if (next === base) {
       broadcaster.sendCurrent(connId, room.code);
       return;
     }
     // 保管してから配る。**保管と配信は必ず対にする。**
-    dices.put(room.code, result.value);
+    dices.put(room.code, next);
     broadcaster.publish(room.code);
   }
 

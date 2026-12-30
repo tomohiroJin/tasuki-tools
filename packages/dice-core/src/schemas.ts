@@ -39,6 +39,8 @@ export const DiceCommandSchema = v.variant("command", [
     command: v.literal("dice.reveal"),
     rollId: v.pipe(v.string(), v.minLength(1), v.maxLength(MAX_ROLL_ID_LENGTH)),
   }),
+  /** ログのリセット（#909）。引数は無い。参加者の誰でも送れる */
+  v.strictObject({ command: v.literal("dice.clear") }),
 ]);
 export type DiceCommand = v.InferOutput<typeof DiceCommandSchema>;
 

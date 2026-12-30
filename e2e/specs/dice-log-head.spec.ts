@@ -1,5 +1,5 @@
 /**
- * ダイスのログの見出し行（「ログ」と「Markdown でコピー」「CSV で保存」、#899 の「全員」「自分」。持ち帰りに入れる帯は #766 で主の列へ出した）が、重ならず・詰まらず・揃うこと（#763）。
+ * ダイスのログの見出し行（「ログ」・「全員 / 自分」の切り替え・「リセット」と、その下の「Markdown でコピー」「CSV で保存」。#910。持ち帰りに入れる帯は #766 で主の列へ出した）が、重ならず・詰まらず・揃うこと（#763）。
  *
  * 利用者の言葉（当時）:「（ダイス）ログタイトルと持ち帰りに入れるやマークダウン CSV が横並びにかぶっている」。いまは持ち帰りに入れる帯が見出しの行に無い。
  * 直す前の実測（幅 320〜1280 の 14 通り × 文字 100%・200% = 28 通り）では、箱どうしの食い込みは 0 件だったが、
@@ -8,9 +8,9 @@
  *
  * 測るのは
  *   - 見出しとボタンの箱が重ならない
- *   - 同じ行に並ぶ箱どうしの横の間が 8px（`--space-2`）以上
+ *   - 同じ行に並ぶ箱どうしの横の間が 8px（`--space-2`）以上（1 つの切り替えの 2 つは、つながっているので除く）
  *   - 同じ行に並ぶ見出しとボタンは、縦の中心が 2px 以内で揃う
- *   - 640px（40rem）未満では、見出しは 1 行を使い、ボタンは次の行から始まる
+ *   - 書き出しの 2 つは、見出しの行より下から始まる（#910）
  *   - 見出しは行の左端
  * タグを付けない（`local` 専用）。
  */
@@ -47,7 +47,7 @@ const overlapH = (a: Box, b: Box): number => Math.min(a.bottom, b.bottom) - Math
 
 async function expectHeadClean(page: Page, label: string): Promise<void> {
   const { head, items } = await headBoxes(page);
-  expect(items.length, `${label}: 見出し 1 つと、書き出しのボタン 2 つ・全員 / 自分の 2 つ（#899。持ち帰りに入れる帯は主の列。#766・2026-12-14）`).toBe(5);
+  expect(items.length, `${label}: 見出し 1 つと、全員 / 自分の 2 つ・「リセット」・書き出しの 2 つ（持ち帰りに入れる帯は主の列。#766）`).toBe(6);
   const [title, ...buttons] = items as [Box, ...Box[]];
   expect(Math.abs(title.left - head.left), `${label}: 見出しは行の左端`).toBeLessThan(1);
   for (let i = 0; i < items.length; i += 1) {
@@ -58,7 +58,8 @@ async function expectHeadClean(page: Page, label: string): Promise<void> {
       const h = overlapH(a, b);
       expect(w > 0.5 && h > 0.5, `${label}: 「${a.name}」と「${b.name}」の箱が重なる`).toBe(false);
       // 同じ行（縦に半分以上重なる）に並ぶ 2 つは、横の間が 8px 以上
-      if (h > Math.min(a.bottom - a.top, b.bottom - b.top) / 2) {
+      const inOneSwitch = [a.name, b.name].every((name) => name === '全員' || name === '自分');
+      if (!inOneSwitch && h > Math.min(a.bottom - a.top, b.bottom - b.top) / 2) {
         const gap = a.left < b.left ? b.left - a.right : a.left - b.right;
         expect(gap, `${label}: 「${a.name}」と「${b.name}」の横の間`).toBeGreaterThanOrEqual(8);
       }
@@ -70,14 +71,12 @@ async function expectHeadClean(page: Page, label: string): Promise<void> {
       expect(centerGap, `${label}: 同じ行の見出しと「${b.name}」の縦の中心`).toBeLessThanOrEqual(2);
     }
   }
-  const width = page.viewportSize()?.width ?? 0;
-  if (width < 640) {
-    for (const b of buttons) expect(b.top, `${label}: 狭い幅ではボタンは見出しの下の行から`).toBeGreaterThanOrEqual(title.bottom - 0.5);
-  }
+  const [all, , reset, ...takes] = buttons as [Box, Box, Box, ...Box[]];
+  for (const b of takes) expect(b.top, `${label}: 書き出しは、見出し・切り替え・「リセット」より下の行`).toBeGreaterThanOrEqual(Math.max(title.bottom, all.bottom, reset.bottom) - 0.5);
 }
 
 test.describe('ダイスのログの見出し行は、見出しとボタンが重ならず詰まらず揃う', () => {
-  test('Given 1 回振ったログ / When 幅 320〜1280（640 の前後 1px を含む）と文字 100%・200% で測る / Then 重ならず・横の間が 8px 以上・同じ行の中心が揃い・狭い幅は見出しが 1 行を使う', async ({ page }) => {
+  test('Given 1 回振ったログ / When 幅 320〜1280（640 の前後 1px を含む）と文字 100%・200% で測る / Then 重ならず・横の間が 8px 以上・同じ行の中心が揃い・書き出しは下の行', async ({ page }) => {
     test.setTimeout(150_000);
     await createRoomAndOpenDice(page, 'dice-head');
     await roll(page, '2d6');
@@ -117,7 +116,7 @@ test.describe('ダイスのログの見出し行は、見出しとボタンが�
         // 箱が収まっても、字だけがはみ出すことがある（箱は max-inline-size で収まり、nowrap の字が箱の外へ出る。#769 レビュー 9 回目 1）。字の範囲（Range の右端）と scrollWidth で測る
         const texts = await page.evaluate(() => {
           const head = document.querySelector('.dice-log-head');
-          return [...(head?.querySelectorAll('.dice-log-export > .ui-button') ?? [])].map((button) => {
+          return [...(head?.querySelectorAll('.dice-log-take > .ui-button') ?? [])].map((button) => {
             const range = document.createRange();
             range.selectNodeContents(button);
             const box = button.getBoundingClientRect();

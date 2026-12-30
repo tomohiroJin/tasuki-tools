@@ -8,6 +8,8 @@
  *   ここが持つのは、`dice` フレーム（受け手ごとの見え方）とコマンドだけ
  * - **見え方と受け取った時刻は組で持ち、`dice` フレームを受けるたびに取り直す。** フレームは送る時点の
  *   経過（`elapsedMs`）を運ぶので、古い基準に新しい時間を足さない
+ * - ログのリセット（#909）の成功は、**送る時点で消えるはずだった振りが無いフレーム**で数える（`cleared`）。
+ *   ほかの人の振りのフレームが先に届いても成功と数えず、失敗と入り直しで見張りを下ろす
  * - 操作の失敗の文は、**自分が次の操作を送ったあとの最初の `dice` フレーム**で下ろす
  *   （他の人の振りで届いたフレームで、読む前に消さない。checkin-web と同じ考え方）
  * - 切断中に押された操作は入り直しより先に届いて `NOT_IN_ROOM` になるので、画面は押させない（`joined` を見る）
@@ -37,6 +39,10 @@ export interface DiceSync extends ToolRoomView<RoomCall> {
   roll(spec: RollSpec, secret: boolean, power?: RollPower): void;
   /** 自分の伏せた振りを公開する（`dice.reveal`）。止まっていない振り・他人の振りはサーバーが拒む */
   reveal(rollId: string): void;
+  /** ログをリセットする（`dice.clear`・全員分）。`ids` は消えるはずの振り（止まった振り） */
+  clear(ids: readonly string[]): void;
+  /** 自分のリセットが通った回数 */
+  readonly cleared: number;
 }
 
 export function useDiceSync(roomCode: string): DiceSync {
@@ -46,6 +52,9 @@ export function useDiceSync(roomCode: string): DiceSync {
   const awaitingReplyRef = useRef(false);
   /** 画面が見る「送信中」（二重押しを止める）。返事（dice フレーム・失敗）か入り直し（`room.joined`）で下りる */
   const [awaiting, setAwaiting] = useState(false);
+  /** リセットを送ってから、消えたのをまだ見ていない振りの id */
+  const clearingRef = useRef<readonly string[] | null>(null);
+  const [cleared, setCleared] = useState(0);
 
   const room = useToolRoomSync({
     roomCode,
@@ -61,14 +70,20 @@ export function useDiceSync(roomCode: string): DiceSync {
           if (awaitingReplyRef.current) handlers.clearError();
           awaitingReplyRef.current = false;
           setAwaiting(false);
+          if (clearingRef.current !== null && !msg.state.rolls.some((r) => clearingRef.current?.includes(r.id))) {
+            clearingRef.current = null;
+            setCleared((n) => n + 1);
+          }
           return;
         case 'room.joined':
           // 返事が来ないまま切れて入り直したら、送信中のまま固まらない（切断中に送った操作は届かない）
+          clearingRef.current = null;
           awaitingReplyRef.current = false;
           setAwaiting(false);
           handlers.joined(msg);
           return;
         case 'error':
+          clearingRef.current = null;
           awaitingReplyRef.current = false;
           setAwaiting(false);
           handlers.failed(msg.code, msg.message);
@@ -111,6 +126,18 @@ export function useDiceSync(roomCode: string): DiceSync {
     [send],
   );
 
+  const clear = useMemo(
+    () =>
+      (ids: readonly string[]): void => {
+        clearingRef.current = ids;
+        awaitingReplyRef.current = true;
+        setAwaiting(true);
+        const command: DiceCommand = { command: 'dice.clear' };
+        send(command as unknown as Record<string, unknown>);
+      },
+    [send],
+  );
+
   return useMemo(
     () => ({
       ...room,
@@ -119,7 +146,9 @@ export function useDiceSync(roomCode: string): DiceSync {
       sending: awaiting,
       roll,
       reveal,
+      clear,
+      cleared,
     }),
-    [room, slot, roll, reveal, awaiting],
+    [room, slot, roll, reveal, clear, cleared, awaiting],
   );
 }

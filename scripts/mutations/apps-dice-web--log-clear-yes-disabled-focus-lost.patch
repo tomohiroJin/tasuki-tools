@@ -1,0 +1,23 @@
+# 変異: apps-dice-web--log-clear-yes-disabled-focus-lost
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/log-clear.test.tsx
+#
+# #909 確かめの「リセットする」が押せなくなっても、フォーカスを移さない
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--log-clear-yes-disabled-focus-lost.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--log-clear-yes-disabled-focus-lost.patch
+diff --git a/apps/dice-web/src/components/result/LogClear.tsx b/apps/dice-web/src/components/result/LogClear.tsx
+index baf24fb..3c6c0c4 100644
+--- a/apps/dice-web/src/components/result/LogClear.tsx
++++ b/apps/dice-web/src/components/result/LogClear.tsx
+@@ -28,7 +28,7 @@ export function LogClear({
+   useLayoutEffect(() => {
+     if (!disabled) return;
+     const yes = slotRef.current?.querySelector('.dice-log-clear-actions .ui-button--danger');
+-    if (yes && document.activeElement === yes) (yes.previousElementSibling as HTMLElement | null)?.focus();
++    void yes;
+   }, [disabled]);
+ 
+   // 確かめの中のフォーカスの移り（部品の effect）が先に走るので、ここで body にあれば行き先が無かったと分かる

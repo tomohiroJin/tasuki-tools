@@ -133,7 +133,7 @@ describe('ダイスの持ち帰り（ログ）', () => {
     renderRoom([settled()]);
     fireEvent.click(screen.getByRole('tab', { name: /^ログ/ }));
     const head = document.querySelector<HTMLElement>('.dice-log-head')!;
-    const names = [...head.querySelectorAll('.dice-log-export > .ui-button')].map((b) => b.textContent);
+    const names = [...head.querySelectorAll('.dice-log-take > .ui-button')].map((b) => b.textContent);
     expect(names.at(-1)).toBe(CSV_BUTTON);
     expect(document.querySelector('.dice-log')!.querySelector('[data-takeaway-put]')).toBeNull();
   });

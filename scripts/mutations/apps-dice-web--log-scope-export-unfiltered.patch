@@ -9,11 +9,12 @@
 #       git apply scripts/mutations/apps-dice-web--log-scope-export-unfiltered.patch
 # 復元: git apply -R scripts/mutations/apps-dice-web--log-scope-export-unfiltered.patch
 diff --git a/apps/dice-web/src/components/RollLog.tsx b/apps/dice-web/src/components/RollLog.tsx
+index 9e07143..e32f9b1 100644
 --- a/apps/dice-web/src/components/RollLog.tsx
 +++ b/apps/dice-web/src/components/RollLog.tsx
-@@ -153,7 +153,7 @@
-   const inScope = (roll: RollView): boolean => isInLogScope(roll, scope, you);
-   const listed = shown.filter(inScope);
+@@ -160,7 +160,7 @@ export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate
+   // 消えるのは実際の時計で止まった振りだけ（動きを減らす設定では、転がっている振りも行に出る）
+   const settledIds = rolls.filter((roll) => isSettled(roll, sinceReceivedMs)).map((roll) => roll.id);
    // 出力の行は、ログの行と同じ見える行（未公開の伏せた出目は本人の端末でも入れない。`exportRowsOf`）
 -  const exportRows = logExportRowsOf(rolls, sinceReceivedMs, reducedMotion, inScope);
 +  const exportRows = logExportRowsOf(rolls, sinceReceivedMs, reducedMotion);

@@ -2317,4 +2317,32 @@ export const PKG_MUTATIONS = [
     note: "#900。全員の画面が「ふつう」で転がる。",
   },
 
+  {
+    label: "振ったことのある人しかリセットできない",
+    patch: "apps-tasuki-sync--dice-clear-only-own-roller.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/dice-handlers.test.ts"],
+    note: "#909。参加者の誰でも消せる約束が崩れる。",
+  },
+  {
+    label: "リセットにも振る枠の拒否を掛ける",
+    patch: "apps-tasuki-sync--dice-clear-hits-roll-limit.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/dice-handlers.test.ts"],
+    note: "#909。振りすぎた人がログを消せない。",
+  },
+  {
+    label: "リセットが振る枠を減らす",
+    patch: "apps-tasuki-sync--dice-clear-consumes-roll-limit.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/dice-handlers.test.ts"],
+    note: "#909。リセットした後に振れなくなる。",
+  },
+  {
+    label: "リセットを送り主にしか返さない",
+    patch: "apps-tasuki-sync--dice-clear-not-published.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/dice-handlers.test.ts"],
+    note: "#909。ほかの人の画面に消した振りが残る。",
+  },
 ];

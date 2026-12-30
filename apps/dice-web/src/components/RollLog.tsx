@@ -13,7 +13,7 @@
  *   書き出しの知らせの行に知らせを出す（`logNoticeOf`・`LogExport`）
  * - 「自分」に絞る（#899）のは、行と書き出しだけ。`shownRollsOf` の結果に掛ける（`isInLogScope`）。件数の知らせは全員分で決める。
  *   状態は `DiceRail` が持つ。切り替えたら一覧は先頭から
- * - 区画の名前は見出し「ログ」（`LogHeader`。見出しの横に書き出しのボタンを並べる 1 行・#763）。
+ * - 区画の名前は見出し「ログ」（`LogHeader`。1 行目は見出し・切り替え・「リセット」、2 行目は書き出し・#763・#910）。
  *   書き出し（「Markdown でコピー」「CSV で保存」。`LogExport`。持ち帰りに入れる帯は主の列の `LogTakeaway`）は見出しの行に置く（一覧の上。#763）。
  *   出す行はログの行と同じ見える行で、未公開の伏せた出目は本人の端末でも入れない（`result/export-rows.ts`）
  * - 集計（平均・中央値・最大・最小）と色の名前つきの内訳は「内訳」（`details`）で開く。ダイスが 2 個以上の行にだけ置く
@@ -41,6 +41,7 @@ import {
 import { isHiddenRoll, isInLogScope, isSettled, logNoticeOf, shownRollsOf } from '../dice-view';
 import type { LogScope } from '../dice-view';
 import { logExportRowsOf } from '../result/export-rows';
+import { LogClear } from './result/LogClear';
 import { LogExport } from './result/LogExport';
 import { LogScopeToggle } from './result/LogScopeToggle';
 import type { ExportStampStore } from './result/use-log-markdown';
@@ -59,13 +60,17 @@ export interface RollLogProps {
   /** フレームを受け取ってからの時間（画面の時計） */
   readonly sinceReceivedMs: number;
   readonly reducedMotion: boolean;
-  /** 公開を押せるか（参加中で、送信中でない） */
+  /** 公開・リセットを押せるか（参加中で、送信中でない） */
   readonly canOperate: boolean;
   /** 出す範囲（全員 / 自分）。作り直されない親が持つ */
   readonly scope: LogScope;
   readonly onScopeChange: (scope: LogScope) => void;
   /** 伏せた振りを公開する（`dice.reveal` を送る） */
   readonly onReveal: (rollId: string) => void;
+  /** ログをリセットする（`dice.clear` を送る）。引数は消えるはずの振り */
+  readonly onClear: (ids: readonly string[]) => void;
+  /** 自分のリセットが通った回数（増えたら知らせる） */
+  readonly cleared: number;
   /** 書き出しの文の見出しの時刻の置き場（作り直されない親が渡す。広い幅のタブと積む幅のシートで時刻を揃える・#766） */
   readonly exportStamp?: ExportStampStore | undefined;
 }
@@ -148,10 +153,12 @@ function Entry({
   );
 }
 
-export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate, scope, onScopeChange, onReveal, exportStamp }: RollLogProps) {
+export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate, scope, onScopeChange, onReveal, onClear, cleared, exportStamp }: RollLogProps) {
   const shown = shownRollsOf(rolls, sinceReceivedMs, reducedMotion);
   const inScope = (roll: RollView): boolean => isInLogScope(roll, scope, you);
   const listed = shown.filter(inScope);
+  // 消えるのは実際の時計で止まった振りだけ（動きを減らす設定では、転がっている振りも行に出る）
+  const settledIds = rolls.filter((roll) => isSettled(roll, sinceReceivedMs)).map((roll) => roll.id);
   // 出力の行は、ログの行と同じ見える行（未公開の伏せた出目は本人の端末でも入れない。`exportRowsOf`）
   const exportRows = logExportRowsOf(rolls, sinceReceivedMs, reducedMotion, inScope);
   const notice = logNoticeOf(shown.length);
@@ -160,12 +167,12 @@ export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate
 
   return (
     <section ref={logRef} className="dice-log" aria-labelledby={LOG_HEADING_ID}>
-      {/* 見出し「ログ」と書き出しのボタンを 1 行に（#763・利用者の決め）。知らせと手で選ぶ欄は、この行の下へ全幅で落ちる */}
+      {/* 1 行目は見出し・切り替え・リセット、2 行目は書き出し（#910）。知らせと手で選ぶ欄は、その下へ全幅で落ちる */}
       <LogHeader>
+        <LogScopeToggle scope={scope} onChange={onScopeChange} />
+        <LogClear canOperate={canOperate} settledIds={settledIds} onClear={onClear} />
         {/* 時刻の置き場は持ち帰りの帯（全員分）と共有する。絞った行で上書きすると帯の見出しの時刻が変わるので、絞っている間は渡さない */}
-        <LogExport rows={exportRows} exportStamp={scope === 'all' ? exportStamp : undefined} idleNote={idleNote}>
-          <LogScopeToggle scope={scope} onChange={onScopeChange} />
-        </LogExport>
+        <LogExport rows={exportRows} exportStamp={scope === 'all' ? exportStamp : undefined} idleNote={idleNote} cleared={cleared} logEmpty={shown.length === 0} />
       </LogHeader>
       <div
         ref={regionRef}

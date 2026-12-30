@@ -1,8 +1,10 @@
+diff --git a/apps/dice-web/src/result.css b/apps/dice-web/src/result.css
+index c8dfbf3..2fc3812 100644
 --- a/apps/dice-web/src/result.css
 +++ b/apps/dice-web/src/result.css
-@@ -551,8 +551,6 @@
+@@ -680,8 +680,6 @@
  }
- .dice-log-export > .ui-button {
+ .dice-log-take > .ui-button {
    flex: 0 0 auto;
 -  /* 行の幅（シートの幅）を超えない。広い幅では字が収まるので折れず、文字 200% の狭い幅では字が折れて行の中に収まる（#763 が認める形。#769 レビュー 8 回目 1） */
 -  max-inline-size: 100%;

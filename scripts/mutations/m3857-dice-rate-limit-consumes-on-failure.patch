@@ -9,21 +9,22 @@
 #       git apply scripts/mutations/m3857-*.patch
 # 復元: git apply -R scripts/mutations/m3857-*.patch
 diff --git a/apps/tasuki-sync/src/application/dice-handlers.ts b/apps/tasuki-sync/src/application/dice-handlers.ts
+index 5853e55..d34b5a8 100644
 --- a/apps/tasuki-sync/src/application/dice-handlers.ts
 +++ b/apps/tasuki-sync/src/application/dice-handlers.ts
-@@ -100,6 +100,7 @@
+@@ -104,6 +104,7 @@ export function makeDiceHandlers(deps: DiceHandlerDeps): DiceHandlers {
        fail(connId, "RATE_LIMITED");
        return;
      }
 +    if (cmd.command === "dice.roll") rollLimiter.consume(limitKey, now);
-     const result =
-       cmd.command === "dice.roll"
-         ? roll(base, {
-@@ -114,7 +115,6 @@
-       failDomain(connId, result.error.code);
-       return;
+     let next: DiceState;
+     if (cmd.command === "dice.clear") {
+       next = clear(base, now);
+@@ -125,7 +126,6 @@ export function makeDiceHandlers(deps: DiceHandlerDeps): DiceHandlers {
+       }
+       next = result.value;
      }
 -    if (cmd.command === "dice.roll") rollLimiter.consume(limitKey, now);
      // 変わらなければ（保管している状態と同じ参照なら）全員へは配らず、送り主にだけ今の状態を返す。
-     if (result.value === base) {
+     if (next === base) {
        broadcaster.sendCurrent(connId, room.code);

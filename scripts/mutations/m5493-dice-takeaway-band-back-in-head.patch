@@ -1,18 +1,20 @@
+diff --git a/apps/dice-web/src/components/result/LogExport.tsx b/apps/dice-web/src/components/result/LogExport.tsx
+index ea3ffd4..a3ba2bb 100644
 --- a/apps/dice-web/src/components/result/LogExport.tsx
 +++ b/apps/dice-web/src/components/result/LogExport.tsx
-@@ -17,6 +17,7 @@
+@@ -18,6 +18,7 @@ import { downloadTextFile } from '../../platform/download';
  import { localTzOffsetMin } from '../../platform/timezone';
  import type { ExportRow } from '../../result/export-rows';
  import { csvFileName, logCsv } from '../../result/log-csv';
 +import { TakeawayPutButton } from '@tasuki/web-kit/room';
  import { useLogMarkdown, type ExportStampStore } from './use-log-markdown';
-
- /** 「保存しました」を、行が変わっても残す長さ（ms）。「コピーしました」が消えるまでと同じ */
-@@ -60,6 +61,7 @@
-
+ 
+ /** 「保存しました」「リセットしました」を、行が変わっても残す長さ（ms）。「コピーしました」が消えるまでと同じ */
+@@ -89,6 +90,7 @@ export function LogExport({
+ 
    return (
      <div className="dice-log-export">
 +      <TakeawayPutButton port={{ put: () => undefined, statusOf: () => 'idle' }} slot="log" markdown={markdown} disabled={empty} />
+       <div className="dice-log-take">
        <button
          type="button"
-         className="ui-button ui-button--secondary"

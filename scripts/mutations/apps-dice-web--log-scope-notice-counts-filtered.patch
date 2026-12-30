@@ -9,10 +9,11 @@
 #       git apply scripts/mutations/apps-dice-web--log-scope-notice-counts-filtered.patch
 # 復元: git apply -R scripts/mutations/apps-dice-web--log-scope-notice-counts-filtered.patch
 diff --git a/apps/dice-web/src/components/RollLog.tsx b/apps/dice-web/src/components/RollLog.tsx
+index 9e07143..b9d1e14 100644
 --- a/apps/dice-web/src/components/RollLog.tsx
 +++ b/apps/dice-web/src/components/RollLog.tsx
-@@ -154,7 +154,7 @@
-   const listed = shown.filter(inScope);
+@@ -161,7 +161,7 @@ export function RollLog({ rolls, you, sinceReceivedMs, reducedMotion, canOperate
+   const settledIds = rolls.filter((roll) => isSettled(roll, sinceReceivedMs)).map((roll) => roll.id);
    // 出力の行は、ログの行と同じ見える行（未公開の伏せた出目は本人の端末でも入れない。`exportRowsOf`）
    const exportRows = logExportRowsOf(rolls, sinceReceivedMs, reducedMotion, inScope);
 -  const notice = logNoticeOf(shown.length);

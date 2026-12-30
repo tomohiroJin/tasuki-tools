@@ -43,6 +43,8 @@ function setup(props: Partial<{ canOperate: boolean; rolling: boolean }> = {}) {
       reducedMotion={false}
       canReveal
       onReveal={vi.fn()}
+      onClear={vi.fn()}
+      cleared={0}
       onQualitySlot={vi.fn()}
     />,
   );

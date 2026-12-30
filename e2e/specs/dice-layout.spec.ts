@@ -458,7 +458,7 @@ test.describe('ダイスの画面は文字 200% でも横に溢れず、「振�
  */
 test.describe('ダイスのログは広い幅でも流し読みできる', () => {
   /**
-   * 利用者の決め（2026-12-12）: 見出しの行（見出し「ログ」の隣に 44px のボタン 2 つ（コピー・CSV）・#763）を保つので、低い画面は 1 行とする。
+   * 利用者の決め（2026-12-12）: 見出しの行（書き出しの 44px のボタン 2 つ（コピー・CSV）を一覧の上に置く・#763）を保つので、低い画面は 1 行とする。
    * 画面の高さ 700px 以上は全体が見える行が 2 行以上（1920 は 4 行）、700px 未満は 1 行以上で、送ると続きの行が読める。
    * 行は「その時に送る側」（送る形の中ほど、そうでなければ一覧）の見える範囲で数える（送る形では一覧は送らず、一覧の箱だけで数えると全部が見えて見える）。
    */
@@ -569,7 +569,7 @@ test.describe('上に続きがある印は、字にかからない', () => {
   /** 上端を薄く消すマスク（先頭の色が透明の線形グラデーション）を持つか。 */
   const fadesTop = (mask: string): boolean => /^linear-gradient\(\s*(?:to bottom,\s*|180deg,\s*)?(?:transparent|rgba\([^)]*,\s*0\))/.test(mask);
 
-  test('Given 4 回振ったログ / When 文字 100%・150%・200% の広い 3 つで開く / Then 先頭の行の名前と式の字、Shift+Tab でフォーカスしたボタンの字が、印の帯の外にあり、上端を薄く消さない', async ({ page }) => {
+  test('Given 4 回振ったログ / When 文字 100%・150%・200% の広い 3 つで開く / Then 先頭の行の名前と式の字、Tab と Shift+Tab でフォーカスした見出しの行のどのボタンの字も、印の帯の外にあり、上端を薄く消さない', async ({ page }) => {
     test.setTimeout(240_000);
     await page.setViewportSize({ width: 1280, height: 800 });
     await createRoomAndOpenNumbersDice(page, NAME);
@@ -618,23 +618,31 @@ test.describe('上に続きがある印は、字にかからない', () => {
           measured += 1;
           expect(open!.nameTop, `${label}: 先頭の行の名前の字が印の帯の外`).toBeGreaterThanOrEqual(MARK_BAND_PX);
           expect(open!.exprTop, `${label}: 先頭の行の式の字が印の帯の外`).toBeGreaterThanOrEqual(MARK_BAND_PX);
-          // 書き出しのボタンへフォーカスを動かす（送る形の中ほどは、中ほど自身が先のキーの停止点。Tab で最初のボタン・次のボタン・Shift+Tab で 1 つ戻る）。
+          // 見出しの行のボタンを順にたどる（送る形の中ほどは、中ほど自身が先のキーの停止点。Tab で切り替え・リセット・書き出しの全部を通り、Shift+Tab で 1 つ戻る）。
           // フォーカスしたボタンが見える所へ送られても、ボタンの字が印の帯の外にある
           await page.getByRole('tab', { name: /^ログ/ }).focus();
           await tabToLogScroll(page);
-          for (const key of ['Tab', 'Tab', 'Shift+Tab']) {
+          for (const [key, expected] of [
+            ['Tab', '全員'],
+            ['Tab', '自分'],
+            ['Tab', 'リセット'],
+            ['Tab', 'Markdown でコピー'],
+            ['Tab', 'CSV で保存'],
+            ['Shift+Tab', 'Markdown でコピー'],
+          ] as const) {
             await page.keyboard.press(key);
             const button = await page.evaluate(() => {
               const el = document.activeElement;
               const panel = document.querySelector<HTMLElement>('.dice-rail-panel');
-              if (!(el instanceof HTMLElement) || panel === null || !el.classList.contains('ui-button')) return { found: false, top: 0, mask: '', name: `${el?.tagName ?? '-'}.${el?.className ?? ''}` };
+              if (!(el instanceof HTMLButtonElement) || panel === null || el.closest('.dice-log-head') === null) return { found: false, top: 0, mask: '', name: `${el?.tagName ?? '-'}.${el?.className ?? ''}` };
               const r = document.createRange();
               r.selectNodeContents(el);
               const top = Math.min(...[...r.getClientRects()].map((x) => x.top));
-              return { found: true, top: top - panel.getBoundingClientRect().top, mask: getComputedStyle(panel).maskImage, name: el.className };
+              return { found: true, top: top - panel.getBoundingClientRect().top, mask: getComputedStyle(panel).maskImage, name: el.textContent?.trim() ?? '' };
             });
-            expect(button.found, `${label}: ${key} でフォーカスが書き出しのボタンへ動く（今: ${button.name}）`).toBe(true);
-            expect(button.top, `${label}: ${key} でフォーカスしたボタンの字が印の帯の外`).toBeGreaterThanOrEqual(MARK_BAND_PX);
+            expect(button.found, `${label}: ${key} でフォーカスが見出しの行のボタンへ動く（今: ${button.name}）`).toBe(true);
+            expect(button.name, `${label}: ${key} でフォーカスが動く順`).toBe(expected);
+            expect(button.top, `${label}: ${key} で「${expected}」にフォーカスした字が印の帯の外`).toBeGreaterThanOrEqual(MARK_BAND_PX);
             expect(fadesTop(button.mask), `${label}: ${key} でボタンにフォーカスした時も上端を薄く消さない`).toBe(false);
           }
         }
@@ -895,7 +903,7 @@ test.describe('広い幅のパターンの札は、文字 200% でも 1 枚が�
 const WIDE_SIZES = [{ width: 1024, height: 640 }, SIZES[3], SIZES[4], SIZES[5]] as const;
 
 /**
- * タブ「ログ」から Tab を押して、送る領域（送る形の中ほどか一覧）に入る。見出しの行のボタン（コピー・CSV）が先にあるので、
+ * タブ「ログ」から Tab を押して、送る領域（送る形の中ほどか一覧）に入る。見出しの行のボタン（切り替え・「リセット」・コピー・CSV）が先にあるので、
  * 押すたびに止まった先を見て、送る領域に着くまで進める（最大 8 回）
  */
 async function tabToLogScroll(page: Page): Promise<void> {
@@ -928,7 +936,7 @@ async function readLogTab(page: Page, send: boolean) {
       list: box(document.querySelector('.dice-log-scroll')),
       entry: box(document.querySelector('.dice-log-scroll .dice-entry')),
       panel: box(panelEl),
-      buttons: [...document.querySelectorAll('.dice-log-export > .ui-button')].map((b) => box(b)),
+      buttons: [...document.querySelectorAll('.dice-log-take > .ui-button')].map((b) => box(b)),
       status: box(document.querySelector('.dice-log-export-status')),
       statusText: document.querySelector('.dice-log-export-status')?.textContent ?? '',
       overflow: panelEl === null ? 0 : panelEl.scrollHeight - panelEl.clientHeight,
@@ -1049,17 +1057,17 @@ test.describe('広い幅のログのタブは、文字 200% でも 1 行が丸�
         expect(reading.list, `${label}: ログの一覧がある`).not.toBeNull();
         expect(reading.entry, `${label}: 1 行目がある`).not.toBeNull();
         const mid = await expectFirstRowReachable(page, label);
-        // 見出しの行（44px のボタン 2 つ（コピー・CSV）・#763）を保つ決め（2026-12-12）で、低い画面（高さ 700 未満）は 100% でも中ほどが送る形になる。承認待ちの調整（まとめ役の確認が要る）
+        // 見出しの行（切り替え・「リセット」・コピー・CSV・#763・#910）を保つ決め（2026-12-12）で、低い画面（高さ 700 未満）は 100% でも中ほどが送る形になる。承認待ちの調整（まとめ役の確認が要る）
         if (scale === 100 && size.height >= 700) expect(mid, `${label}: 100% は中ほどが送る形にならない`).toBe(false);
         expect(reading.buttons.length, `${label}: 書き出しのボタンがある（コピー・CSV）`).toBeGreaterThanOrEqual(2);
         // 100% は中ほどを送らなくても全部が入る。200% の低い画面は、中ほどの中を末尾まで送れば入る
         if (scale === 100 && size.height >= 700) expect(reading.overflow, `${label}: 100% は中ほどが溢れない`).toBeLessThanOrEqual(1);
-        // 書き出しのボタンは見出しの行（中ほどの先頭）にあり、44px（#763）。200% の低い画面では 3 つ合わせて中ほどの高さを超えうるので、
+        // 書き出しのボタンは見出しの行（中ほどの先頭）にあり、44px（#763）。200% の低い画面では合わせて中ほどの高さを超えうるので、
         // 1 つずつ中ほどを送って見える範囲に丸ごと入ることを確かめる（以前は末尾まで送って 3 つが同時に入ることを見ていた。見出しの行の決めで位置が先頭に変わった）
         for (let i = 0; i < reading.buttons.length; i += 1) {
           const seen = await page.evaluate((index) => {
             const panelEl = document.querySelector<HTMLElement>('.dice-rail-panel');
-            const el = document.querySelectorAll('.dice-log-export > .ui-button')[index];
+            const el = document.querySelectorAll('.dice-log-take > .ui-button')[index];
             if (panelEl === null || el === undefined) return null;
             el.scrollIntoView({ block: 'nearest' });
             const p = panelEl.getBoundingClientRect();
@@ -1234,7 +1242,7 @@ test.describe('広い幅のログのタブは、文字 200% でも 1 行が丸�
         page.evaluate(() => {
           const panel = document.querySelector<HTMLElement>('.dice-rail-panel');
           const list = document.querySelector<HTMLElement>('.dice-log-scroll');
-          const btn = [...document.querySelectorAll<HTMLElement>('.dice-log-export > .ui-button')].find((b) => b.textContent?.includes('Markdown'));
+          const btn = [...document.querySelectorAll<HTMLElement>('.dice-log-take > .ui-button')].find((b) => b.textContent?.includes('Markdown'));
           const status = document.querySelector('.dice-log-export-status');
           const p = panel?.getBoundingClientRect();
           const within = (el: Element | null | undefined): boolean => {
@@ -1310,8 +1318,8 @@ test.describe('広い幅のログのタブは、文字 200% でも 1 行が丸�
           const innerInset = -offset + width;
           const innerLeft = rect.left + innerInset;
           const innerRight = rect.right - innerInset;
-          // 行の字に加えて、見出しの行（見出し「ログ」と書き出しのボタン）も、輪の内側の端と 2px 以上離す（送る形の中ほどは見出しの行を含む。#769 レビュー 8 回目 2）
-          const texts = [...host.querySelectorAll<HTMLElement>('.dice-entry-head, .dice-entry-kind, .dice-entry-total, .dice-entry-total-label, .dice-entry-more summary, .dice-log-head > h2, .dice-log-head .ui-button')];
+          // 行の字に加えて、見出しの行（見出し「ログ」とボタン）も、輪の内側の端と 2px 以上離す（送る形の中ほどは見出しの行を含む。#769 レビュー 8 回目 2）
+          const texts = [...host.querySelectorAll<HTMLElement>('.dice-entry-head, .dice-entry-kind, .dice-entry-total, .dice-entry-total-label, .dice-entry-more summary, .dice-log-head > h2, .dice-log-head .ui-button, .dice-log-scope-option')];
           const box = (el: HTMLElement): { left: number; right: number } | null => {
             if (el.classList.contains('ui-button')) {
               const r = el.getBoundingClientRect();

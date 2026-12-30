@@ -68,6 +68,8 @@ const rail = (rolls: RollView[]) => (
     reducedMotion={false}
     canReveal
     onReveal={vi.fn()}
+    onClear={vi.fn()}
+    cleared={0}
     onQualitySlot={vi.fn()}
   />
 );
@@ -103,6 +105,22 @@ afterEach(() => {
 });
 
 describe('切り替え（全員 / 自分）', () => {
+  /** @requirements #910（切り替えと、取り出す操作を、形と置き場所の両方で分ける） */
+  it('Given ログを開いた / When 見出しの行を見る / Then 切り替えは部品の丸いボタンでなく、見出し → 切り替え → 「リセット」 → 書き出しの順に並ぶ', () => {
+    // Given
+    render(rail([mine('1')]));
+
+    // When
+    openLog();
+
+    // Then
+    const head = document.querySelector('.dice-log-head')!;
+    const names = [...head.querySelectorAll('h2, button')].map((el) => el.textContent);
+    expect(names).toEqual(['ログ', LOG_SCOPE_ALL, LOG_SCOPE_MINE, 'リセット', COPY_BUTTON, CSV_BUTTON]);
+    expect([scopeButton(LOG_SCOPE_ALL), scopeButton(LOG_SCOPE_MINE)].map((b) => b.classList.contains('ui-button'))).toEqual([false, false]);
+    expect([...head.querySelectorAll('.dice-log-take > button')].map((b) => b.textContent)).toEqual([COPY_BUTTON, CSV_BUTTON]);
+  });
+
   it('Given ログを開いた / When 見る / Then 「全員」「自分」の組があり、はじめは「全員」が選ばれ、全員の行が出る', () => {
     // Given
     render(rail([mine('1'), theirs('2')]));

@@ -1,0 +1,22 @@
+# 変異: apps-dice-web--log-clear-notice-not-held
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/log-clear.test.tsx
+#
+# #909 行がまた出たら、読む間もなく「リセットしました」を消す
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--log-clear-notice-not-held.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--log-clear-notice-not-held.patch
+diff --git a/apps/dice-web/src/components/result/LogExport.tsx b/apps/dice-web/src/components/result/LogExport.tsx
+index ea3ffd4..74de8d7 100644
+--- a/apps/dice-web/src/components/result/LogExport.tsx
++++ b/apps/dice-web/src/components/result/LogExport.tsx
+@@ -63,7 +63,6 @@ export function LogExport({
+     clearedSeen.current = cleared;
+     setLast('clear');
+     setClearShown(true);
+-    setClearHeld(true);
+     clearTimeout(clearTimer.current);
+     clearTimer.current = setTimeout(() => setClearHeld(false), DONE_HOLD_MS);
+     setPressed((n) => n + 1);

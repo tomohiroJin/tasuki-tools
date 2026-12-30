@@ -592,47 +592,117 @@
 /* ── 出力（Markdown でコピー・CSV で保存。持ち帰りに入れる帯は主の列の `LogTakeaway`）──────── */
 /* 見出しの行（`.ui-section-head`・`.dice-log-head`）の中に置く（一覧の上。#763・#769 の利用者の決め）。外側の箱は作らず（`display: contents`）、ボタン・知らせ・選べる欄を
    見出しの行の直接の子として並べる。外側の箱があると、見出しが「知らせの行」まで含む高い箱の中央に寄って、ボタンの行より下に落ちた（#763）。
-   ボタンは見出しと同じ行の中心で揃い（部品の 44px のまま。小さい変種も上書きも持たない）、知らせと選べる欄は下の行へ全幅で落ちる。 */
+   書き出しのボタンは見出し・切り替え・「リセット」の次の行（`.dice-log-take`）に置き、知らせと選べる欄はその下へ全幅で落ちる（#910）。
+   ボタンの高さと字の大きさは部品のまま（小さい変種は持たない）。上書きするのは左右の余白と字間だけ（下の `.dice-log-take > .ui-button`）。 */
 .dice-log-head {
   flex: none;
+  /* リセットの確かめを重ねる基準（#909） */
+  position: relative;
 }
 .dice-log-export {
   display: contents;
 }
-/* 全員 / 自分の切り替え（#899）。見出しの行の中の、書き出しのボタンの後ろ。2 文字のボタンなので部品の最小幅（6rem）と余白は使わず、
-   当たりの下限（44px）と狭い余白にする（脇の幅で「CSV で保存」と 1 行に入れ、見出しの行の高さを増やさない）。選んだ側は地と内側の線で示す（色だけに頼らない。内側の線なので大きさは動かない） */
+/* 全員 / 自分の切り替え（#899・#910）。見出し「ログ」の隣の、1 つの枠の中の 2 つ。書き出しのボタン（丸いチップ）と見分けるため、角は四角寄りにする。
+   選んだ側は地を塗り、字の色と太さも変える（色だけに頼らない）。枠は `outline` で描く（幅と高さを取らないので行が伸びず、強制カラーでも残る） */
 .dice-log-scope {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
+  border-radius: var(--radius-sm);
+  outline: 1px solid var(--gold-deep);
+  /* 広い幅では脇の区画の上端に接する。外側に描くと、区画の `overflow` に上の線を切られる（フォーカスの輪も同じ） */
+  outline-offset: -1px;
 }
-.dice-log-scope > .ui-button {
+.dice-log-scope-option:focus-visible {
+  outline-offset: calc(var(--space-1) * -1);
+}
+/* 塗った地（金）の上では、金の輪が見えない */
+.dice-log-scope-option[aria-pressed='true']:focus-visible {
+  outline-color: var(--coal);
+}
+.dice-log-scope-option {
+  box-sizing: border-box;
   min-inline-size: var(--tap-target);
+  min-block-size: var(--tap-target);
   padding-inline: var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ivory-dim);
+  font-size: var(--font-size-xs);
 }
-.dice-log-scope > .ui-button[aria-pressed='true'] {
-  background: var(--gold-tint);
-  box-shadow: inset 0 0 0 2px var(--gold-deep);
+.dice-log-scope-option[aria-pressed='true'] {
+  background: var(--gold);
+  color: var(--coal);
+  font-weight: 700;
 }
-/* 強制カラーでは影と地の色が消え、2 つが同じに見える。選んだ側の字に下線を引く */
+/* 象牙のシートの上の、選んでいない側の字は墨色 */
+.dice-log-sheet .dice-log-scope-option[aria-pressed='false'] {
+  color: var(--coal-soft);
+}
+/* 強制カラーでは地の色が消え、2 つが同じに見える。選んだ側の字に下線を引く */
 @media (forced-colors: active) {
-  .dice-log-scope > .ui-button[aria-pressed='true'] {
+  .dice-log-scope-option[aria-pressed='true'] {
     text-decoration: underline 2px;
   }
 }
-.dice-log-export > .ui-button {
+/* 「リセット」は行の右端（#909） */
+.dice-log-clear {
+  margin-inline-start: auto;
+}
+/* 部品の箱は作らない（開くボタンを見出しの行の直接の子にする） */
+.dice-log-clear-slot {
+  display: contents;
+}
+/* 見出しの行の中身は、部品のボタン（自分の遷移を持ち、`visibility` を含まない）を除いて遷移させない。動きを減らす設定の reset（`elements/reset.css`）は全要素に `transition-duration: 0.01ms` を付け、
+   遷移の指定が無い要素は `visibility` も遷移する。確かめを閉じた直後の `focus()` の時点でまだ隠れていて、フォーカスが body へ落ちる */
+.dice-log-head :not(.ui-button) {
+  transition-property: none;
+}
+/* 確かめは見出しの行の上に重ねる（行の流れに置くと、一覧が下へ跳ねる）。下の操作は隠し、押せず・Tab も止まらないようにする。
+   文字が大きく行からはみ出す時は、一覧の上に重なる（地を塗る） */
+.dice-log-head:has(.dice-log-clear-confirm) > :not(.dice-log-clear-slot) {
+  visibility: hidden;
+}
+.dice-log-clear-confirm {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: 0;
+  inset-inline: 0;
+  box-sizing: border-box;
+  min-block-size: 100%;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--space-2);
+  background: var(--felt-900);
+  text-align: center;
+}
+.dice-log-sheet .dice-log-clear-confirm {
+  background: var(--card-sheen);
+}
+.dice-log-clear-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+}
+/* 書き出しの 2 つは、見出し・切り替えの行の下の 1 行（#910） */
+.dice-log-take {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+.dice-log-take > .ui-button {
   flex: 0 0 auto;
   /* 行の幅（シートの幅）を超えない。広い幅では字が収まるので折れず、文字 200% の狭い幅では字が折れて行の中に収まる（#763 が認める形。#769 レビュー 8 回目 1） */
   max-inline-size: 100%;
   /* 語の途中では折れない（シートの `overflow-wrap: anywhere` を継がない）。空白・和文の字の間で折れる（#769 レビュー 9 回目 2） */
   overflow-wrap: normal;
   word-break: normal;
-}
-/* 狭い幅（40rem 未満）では見出しが 1 行を使い、ボタンは次の行から並ぶ（見出しの横に 1 つだけ付いて残りが折れるのを避ける） */
-@media (width < 40rem) {
-  .dice-log-head > h2 {
-    flex: 1 1 100%;
-  }
+  /* 2 つを脇の幅（279px）と 320 幅の 1 行に収める（#910）。高さと字の大きさは部品のまま、左右の余白と字間だけを詰める */
+  padding-inline: var(--space-2);
+  letter-spacing: normal;
 }
 /* 象牙のシートの中では、見出しは墨色（要素層の見出しの色は暗い地の字用） */
 .dice-log-sheet .dice-log-head > h2 {

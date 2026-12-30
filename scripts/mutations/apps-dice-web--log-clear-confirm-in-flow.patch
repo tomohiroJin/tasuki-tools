@@ -1,0 +1,23 @@
+# 変異: apps-dice-web--log-clear-confirm-in-flow
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/result-css.test.ts
+#
+# #909 リセットの確かめを行の流れに置く
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--log-clear-confirm-in-flow.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--log-clear-confirm-in-flow.patch
+diff --git a/apps/dice-web/src/result.css b/apps/dice-web/src/result.css
+index c8dfbf3..7e012f9 100644
+--- a/apps/dice-web/src/result.css
++++ b/apps/dice-web/src/result.css
+@@ -648,7 +648,7 @@
+   visibility: hidden;
+ }
+ .dice-log-clear-confirm {
+-  position: absolute;
++  position: static;
+   z-index: 1;
+   inset-block-start: 0;
+   inset-inline: 0;

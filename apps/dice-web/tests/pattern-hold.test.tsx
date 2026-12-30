@@ -42,6 +42,8 @@ function setup(over: { reducedMotion?: boolean; canOperate?: boolean } = {}) {
     reducedMotion: over.reducedMotion ?? false,
     canReveal: true,
     onReveal: vi.fn(),
+    onClear: vi.fn(),
+    cleared: 0,
     onQualitySlot: vi.fn(),
   };
   const canOperate = over.canOperate ?? true;

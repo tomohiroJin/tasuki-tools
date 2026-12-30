@@ -1,0 +1,22 @@
+# 変異: apps-dice-web--log-clear-done-after-rejoin
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/log-clear.test.tsx
+#
+# #909 入り直しても成功の見張りを下ろさない
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--log-clear-done-after-rejoin.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--log-clear-done-after-rejoin.patch
+diff --git a/apps/dice-web/src/hooks/use-dice-sync.ts b/apps/dice-web/src/hooks/use-dice-sync.ts
+index 9b43eaf..fb3125e 100644
+--- a/apps/dice-web/src/hooks/use-dice-sync.ts
++++ b/apps/dice-web/src/hooks/use-dice-sync.ts
+@@ -77,7 +77,6 @@ export function useDiceSync(roomCode: string): DiceSync {
+           return;
+         case 'room.joined':
+           // 返事が来ないまま切れて入り直したら、送信中のまま固まらない（切断中に送った操作は届かない）
+-          clearingRef.current = null;
+           awaitingReplyRef.current = false;
+           setAwaiting(false);
+           handlers.joined(msg);

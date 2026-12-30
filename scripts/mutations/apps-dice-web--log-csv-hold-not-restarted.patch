@@ -1,11 +1,12 @@
 diff --git a/apps/dice-web/src/components/result/LogExport.tsx b/apps/dice-web/src/components/result/LogExport.tsx
+index ea3ffd4..5105624 100644
 --- a/apps/dice-web/src/components/result/LogExport.tsx
 +++ b/apps/dice-web/src/components/result/LogExport.tsx
-@@ -90,7 +90,6 @@
+@@ -114,7 +114,6 @@ export function LogExport({
            downloadTextFile(csvFileName(Date.now(), localTzOffsetMin()), logCsv(rows));
            setCsvSaved(true);
            setCsvHeld(true);
 -          clearTimeout(holdTimer.current);
-           holdTimer.current = setTimeout(() => setCsvHeld(false), CSV_DONE_HOLD_MS);
+           holdTimer.current = setTimeout(() => setCsvHeld(false), DONE_HOLD_MS);
            setPressed((n) => n + 1);
          }}

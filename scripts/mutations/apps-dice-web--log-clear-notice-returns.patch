@@ -1,0 +1,23 @@
+# 変異: apps-dice-web--log-clear-notice-returns
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/log-clear.test.tsx
+#
+# #909 「リセットしました」を下ろさず、次に空になると出し直す
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--log-clear-notice-returns.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--log-clear-notice-returns.patch
+diff --git a/apps/dice-web/src/components/result/LogExport.tsx b/apps/dice-web/src/components/result/LogExport.tsx
+index 3bd0bf9..d9151d9 100644
+--- a/apps/dice-web/src/components/result/LogExport.tsx
++++ b/apps/dice-web/src/components/result/LogExport.tsx
+@@ -72,7 +72,7 @@ export function LogExport({
+     setPressed((n) => n + 1);
+   }, [cleared]);
+   useEffect(() => {
+-    if (!clearHeld && !logEmpty) setClearShown(false);
++    if (!clearHeld && !logEmpty) return;
+   }, [clearHeld, logEmpty]);
+   const result =
+     last === 'copy' ? (state === 'done' ? COPY_DONE : state === 'failed' ? COPY_FAILED : '')

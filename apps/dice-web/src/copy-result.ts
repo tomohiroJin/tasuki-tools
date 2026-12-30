@@ -27,12 +27,18 @@ export const SECRET_ROLL_TEXT = '伏せて振った';
 /** 自分の伏せた未公開の振りの印（出目は本人には見える） */
 export const SECRET_MARK = '伏せ中';
 export const TOTAL_LABEL = '合計';
+// ── ログのリセット（#909）。消えるのは全員分なので「自分」に絞っていても同じ文 ─────────
+export const LOG_CLEAR_BUTTON = 'リセット';
+export const LOG_CLEAR_CONFIRM_TEXT = '全員のログを消します。元に戻せません';
+export const LOG_CLEAR_YES = 'リセットする';
+export const LOG_CLEAR_NO = 'やめる';
+export const LOG_CLEARED = 'ログをリセットしました';
 /**
  * 件数の上限の知らせ（#896）。件数は呼ぶ側が渡す。**1 行に収まる短さにする**: 見出しの行の下の 1 行ぶんの場所に出すので、
- * 2 行になると一覧が押し下がる。書き出しのボタンはすぐ上に見えているので、残し方は「コピー」とだけ言う
+ * 2 行になると一覧が押し下がる。書き出しとリセットのボタンはすぐ上に見えているので、できることは名前だけ言う
  */
 export const logNearLimitText = (limit: number): string => `もうすぐ ${limit} 件。コピーで残せます`;
-export const logFullText = (limit: number): string => `直近 ${limit} 件まで。コピーで残せます`;
+export const logFullText = (limit: number): string => `直近 ${limit} 件まで。リセットできます`;
 /** スクロールする領域の名前。外側の区画の名前（`LOG_HEADING`）とは別にする（名前がちょうど「ログ」の region は 1 つ） */
 export const LOG_SCROLL_LABEL = 'ログの一覧';
 

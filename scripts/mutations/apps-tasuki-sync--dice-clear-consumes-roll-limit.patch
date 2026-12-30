@@ -1,0 +1,23 @@
+# 変異: apps-tasuki-sync--dice-clear-consumes-roll-limit
+#
+# 検出を期待するテスト:
+#   - apps/tasuki-sync/test/dice-handlers.test.ts
+#
+# #909 リセットが振る枠を減らす
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-tasuki-sync--dice-clear-consumes-roll-limit.patch
+# 復元: git apply -R scripts/mutations/apps-tasuki-sync--dice-clear-consumes-roll-limit.patch
+diff --git a/apps/tasuki-sync/src/application/dice-handlers.ts b/apps/tasuki-sync/src/application/dice-handlers.ts
+index 5853e55..12ed08a 100644
+--- a/apps/tasuki-sync/src/application/dice-handlers.ts
++++ b/apps/tasuki-sync/src/application/dice-handlers.ts
+@@ -125,7 +125,7 @@ export function makeDiceHandlers(deps: DiceHandlerDeps): DiceHandlers {
+       }
+       next = result.value;
+     }
+-    if (cmd.command === "dice.roll") rollLimiter.consume(limitKey, now);
++    if (cmd.command !== "dice.reveal") rollLimiter.consume(limitKey, now);
+     // 変わらなければ（保管している状態と同じ参照なら）全員へは配らず、送り主にだけ今の状態を返す。
+     if (next === base) {
+       broadcaster.sendCurrent(connId, room.code);

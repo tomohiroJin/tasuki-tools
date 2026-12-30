@@ -9,9 +9,10 @@
 #       git apply scripts/mutations/m3842-*.patch
 # 復元: git apply -R scripts/mutations/m3842-*.patch
 diff --git a/packages/dice-core/src/dice.ts b/packages/dice-core/src/dice.ts
+index 7603883..f8a6c47 100644
 --- a/packages/dice-core/src/dice.ts
 +++ b/packages/dice-core/src/dice.ts
-@@ -102,7 +102,7 @@
+@@ -102,7 +102,7 @@ export function roll(
      power: input.power ?? DEFAULT_ROLL_POWER,
      startedAt: input.now,
    };
@@ -19,4 +20,4 @@ diff --git a/packages/dice-core/src/dice.ts b/packages/dice-core/src/dice.ts
 +  return ok({ nextSeq: s.nextSeq + 1, rolls: [...s.rolls, made] });
  }
  
- export function reveal(
+ /**
