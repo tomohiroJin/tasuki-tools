@@ -1,0 +1,22 @@
+# 変異 apps-vote-web--apply-none-says-done
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/topic-room.test.tsx
+#
+# #423 1 つも結べないのに「この順にしました」と言う。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-vote-web--apply-none-says-done.patch
+# 復元: git apply -R scripts/mutations/apps-vote-web--apply-none-says-done.patch
+diff --git a/apps/vote-web/src/components/ApplyBlock.tsx b/apps/vote-web/src/components/ApplyBlock.tsx
+--- a/apps/vote-web/src/components/ApplyBlock.tsx
++++ b/apps/vote-web/src/components/ApplyBlock.tsx
+@@ -50,7 +50,7 @@ export function ApplyBlock({ poll, apply }: { poll: PollView; apply: ApplyOrder
+           <div className="vote-apply-result">
+             <div role="status" className="vote-apply-status">
+               <p key={apply.reply} className="vote-hint" data-done={applied ? '' : undefined}>
+-                {none ? APPLY_NONE : applied ? APPLY_DONE : APPLY_NOTE}
++                {applied ? APPLY_DONE : APPLY_NOTE}
+               </p>
+               {ordered && skipped.length > 0 && <p className="vote-hint vote-apply-skipped">{skippedNotice(skipped.map((index) => poll.options[index] ?? ''))}</p>}
+             </div>

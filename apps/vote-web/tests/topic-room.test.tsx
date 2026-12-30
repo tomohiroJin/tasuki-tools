@@ -8,7 +8,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { saveResumeIdentity } from '@tasuki/sync-client';
 import type { PollView } from '@tasuki/vote-core';
 import { App } from '../src/App';
-import { APPLY_BUTTON, APPLY_DONE, APPLY_NOTE, APPLY_TOPIC_LINK, OPEN_BUTTON, RESULT_LABEL, importButton } from '../src/copy';
+import {
+  APPLY_AGAIN,
+  APPLY_AGENDA_LINK,
+  APPLY_BUTTON,
+  APPLY_DONE,
+  APPLY_NONE,
+  APPLY_NOTE,
+  APPLY_TOPIC_LINK,
+  OPEN_BUTTON,
+  RESULT_LABEL,
+  importButton,
+} from '../src/copy';
+import { skippedNotice } from '../src/vote-view';
 import { JOINED, RESUME, ROSTER_FRAME, ScriptedWebSocket, closedPoll, latestSocket, voteFrame } from './support/vote-states';
 
 vi.mock('../src/router', async (importOriginal) => ({
@@ -164,5 +176,59 @@ describe('この順をお題の一覧に戻す', () => {
     deliver(JOINED);
     deliver(voteFrame(dotsClosed()));
     expect(applyButton()).toHaveAttribute('aria-disabled', 'false');
+  });
+});
+
+describe('一覧に無かった候補を伝える・戻した後の行き先', () => {
+  const links = (): HTMLAnchorElement[] => [...document.querySelectorAll<HTMLAnchorElement>('.vote-apply-slot > a')];
+  const shownLinks = (): (string | null)[] => links().filter((a) => !a.hasAttribute('data-hidden')).map((a) => a.textContent);
+  const applied = (skipped: number[], over: Partial<PollView> = {}): PollView => dotsClosed({ applied: true, skipped, ...over });
+  const applyText = (): string => document.querySelector('.vote-apply-result')?.textContent ?? '';
+
+  it('Given 戻す前 / When 見る / Then 行き先は 2 つとも場所だけ取り、もう一度の注意はまだ出さない', () => {
+    renderRoom(dotsClosed());
+    expect(links()).toHaveLength(2);
+    expect(shownLinks()).toEqual([]);
+    expect(applyText()).toBe(APPLY_NOTE);
+  });
+
+  it('Given 全部結べた / When 戻した / Then 「この順にしました」ともう一度の注意、行き先は 2 つ', () => {
+    renderRoom(applied([]));
+    expect(note()).toBe(APPLY_DONE);
+    expect(applyText()).toBe(`${APPLY_DONE}${APPLY_AGAIN}`);
+    expect(shownLinks()).toEqual([APPLY_TOPIC_LINK, APPLY_AGENDA_LINK]);
+    expect(screen.getByRole('link', { name: APPLY_AGENDA_LINK })).toHaveAttribute('href', '/agenda/?room=R1');
+  });
+
+  it('Given 一部が結べない / When 戻した / Then 入れなかった候補の名前を、写しの並び（票の多い順）で出す', () => {
+    renderRoom(applied([2, 0]));
+    expect(note()).toBe(`${APPLY_DONE}${skippedNotice(['パン', 'そば'])}`);
+    expect(skippedNotice(['パン', 'そば'])).toBe('一覧に無い候補は入れていません: パン、そば');
+    expect(shownLinks()).toHaveLength(2);
+  });
+
+  it('Given 4 件以上が結べない / When 文にする / Then 名前は 3 件まで、残りは件数', () => {
+    expect(skippedNotice(['a', 'b', 'c', 'd', 'e'])).toBe('一覧に無い候補は入れていません: a、b、c、ほか 2 件');
+    expect(skippedNotice(['a', 'b', 'c'])).toBe('一覧に無い候補は入れていません: a、b、c');
+  });
+
+  it('Given 1 つも結べない / When 戻した / Then 「しました」と言わず、時間割への行き先は出さない', () => {
+    renderRoom(applied([0, 1, 2]));
+    expect(note()).toBe(APPLY_NONE);
+    expect(applyText()).toBe(APPLY_NONE);
+    expect(shownLinks()).toEqual([APPLY_TOPIC_LINK]);
+  });
+
+  it('Given 戻せる投票 / When 見る / Then 見えない写しが、入れない候補が最も長い名前だった時の文の大きさを持つ', () => {
+    renderRoom(dotsClosed({ options: ['あ', 'いいいい', 'うう'] }));
+    const sizer = document.querySelector('.vote-apply-sizer')!;
+    expect(sizer).toHaveAttribute('aria-hidden', 'true');
+    // 1 つは結べた形が最大（全部結べなければ短い文になる）
+    expect(sizer.textContent).toBe(`${APPLY_DONE}${skippedNotice(['いいいい', 'うう'])}${APPLY_AGAIN}`);
+  });
+
+  it('Given skipped の無い写し（古いサーバー） / When 戻した後 / Then 全部結べた形で読む', () => {
+    renderRoom(dotsClosed({ applied: true }));
+    expect(note()).toBe(APPLY_DONE);
   });
 });

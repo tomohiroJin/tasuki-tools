@@ -5,7 +5,7 @@
  *   （字の後ろを塗らない）。候補の順（票数の多い順でない）。**持ち票だけは**票の多い順に順位をつけて並べ、割合は出さない。帯は飾りで読み上げから外し、数と字（「N 票」・「最多」）を正本にする
  * - 最多の印は同数なら全部、0 票には付けない（`topIndexes`）。自分が入れた行には「あなたの票」
  * - 記名なら候補ごとに入れた人の名前。匿名は名前のキーが無い（サーバーが作らない）ので出しようが無い
- * - お題の一覧を候補にした持ち票（`canApply`）は、並びの上に「この順をお題の一覧に戻す」。戻した後（ほかの人が戻しても同じ）は、できた字とお題の一覧への行き方を同じ場所に出す
+ * - お題の一覧を候補にした持ち票（`canApply`）は、並びの下に「この順をお題の一覧に戻す」（`ApplyBlock`）
  * - 脇: 入れた人の数・「Markdown でコピー」と持ち帰り（`ResultExport`）。在席の人の並びは出さない（人数と「入れないまま」の数で足りる）。下の帯に「新しく始める」（始める形へ。送るのは次の `vote.open`）
  */
 import { useId, type CSSProperties, type Ref } from 'react';
@@ -14,10 +14,6 @@ import { dotCount, ranksOf } from '../dots-view';
 import type { TakeawayPort } from '@tasuki/web-kit/room';
 import {
   ALL_VOTED_CLOSED,
-  APPLY_BUTTON,
-  APPLY_DONE,
-  APPLY_NOTE,
-  APPLY_TOPIC_LINK,
   COUNT_UNIT,
   DOTS_BAR_NOTE,
   DOTS_NO_VOTES,
@@ -39,6 +35,7 @@ import {
 import { sharePercent, topIndexes } from '../vote-view';
 import { Headcount, Meter, OptionText, PollHead, indexLetter } from './board-parts';
 import { ResultExport } from './ResultExport';
+import { ApplyBlock, type ApplyOrder } from './ApplyBlock';
 
 interface Props {
   /** 開票した投票（`result` を持つ。持たなければ何も描かない） */
@@ -50,15 +47,6 @@ interface Props {
   headingRef?: Ref<HTMLHeadingElement> | undefined;
   /** 順をお題の一覧に戻す操作（`poll.canApply` のときだけ描く） */
   apply?: ApplyOrder | undefined;
-}
-
-export interface ApplyOrder {
-  /** 押して送れるか（切断中と返事待ちは偽） */
-  readonly enabled: boolean;
-  /** 自分の返事を受けた回数（知らせを作り直す） */
-  readonly reply: number;
-  readonly topicHref: string;
-  readonly run: () => void;
 }
 
 export function ResultPanel({ poll, you, takeaway, onNew, headingRef, apply }: Props) {
@@ -136,31 +124,7 @@ export function ResultPanel({ poll, you, takeaway, onNew, headingRef, apply }: P
               })}
             </ol>
             {/* 結果を読み終えた所に置く（並びの上だと、狭い幅では開票した時に画面の上へ外れる） */}
-            {poll.canApply === true && apply !== undefined && (
-              <div className="vote-apply">
-                {/* 送れない間も `disabled` にしない（フォーカスを保つ） */}
-                <button type="button" className="ui-button ui-button--secondary" aria-disabled={!apply.enabled} onClick={() => apply.enabled && apply.run()}>
-                  {APPLY_BUTTON}
-                </button>
-                {/* 知らせと行き方の場所は、戻す前から同じ大きさで取る（戻した後・ほかの人が戻した時に、下の並びや操作が動かない） */}
-                <div className="vote-apply-slot">
-                  <div className="vote-apply-text">
-                    <div role="status" className="vote-apply-status">
-                      <p key={apply.reply} className="vote-hint" data-done={poll.applied === true ? '' : undefined}>
-                        {poll.applied === true ? APPLY_DONE : APPLY_NOTE}
-                      </p>
-                    </div>
-                    {/* 戻す前の文（長い方）の大きさを、戻した後も保つ見えない写し */}
-                    <p className="vote-hint vote-apply-sizer" aria-hidden="true">
-                      {APPLY_NOTE}
-                    </p>
-                  </div>
-                  <a className="ui-button ui-button--quiet" href={apply.topicHref} data-hidden={poll.applied === true ? undefined : ''}>
-                    {APPLY_TOPIC_LINK}
-                  </a>
-                </div>
-              </div>
-            )}
+            {poll.canApply === true && apply !== undefined && <ApplyBlock poll={poll} apply={apply} />}
           </div>
 
           <div className="vote-foot">

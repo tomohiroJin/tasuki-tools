@@ -1,8 +1,12 @@
 diff --git a/apps/vote-web/src/components/ResultPanel.tsx b/apps/vote-web/src/components/ResultPanel.tsx
 --- a/apps/vote-web/src/components/ResultPanel.tsx
 +++ b/apps/vote-web/src/components/ResultPanel.tsx
-@@ -95,3 +95,3 @@
--            {poll.canApply === true && apply !== undefined && (
-+            {apply !== undefined && (
-               <div className="vote-apply">
-                 {/* 送れない間も `disabled` にしない（フォーカスを保つ） */}
+@@ -124,7 +124,7 @@ export function ResultPanel({ poll, you, takeaway, onNew, headingRef, apply }: P
+               })}
+             </ol>
+             {/* 結果を読み終えた所に置く（並びの上だと、狭い幅では開票した時に画面の上へ外れる） */}
+-            {poll.canApply === true && apply !== undefined && <ApplyBlock poll={poll} apply={apply} />}
++            {apply !== undefined && <ApplyBlock poll={poll} apply={apply} />}
+           </div>
+ 
+           <div className="vote-foot">

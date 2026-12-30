@@ -11,6 +11,7 @@ import {
   LIST_SEPARATOR,
   closedTopAnnouncement,
   progressText,
+  skippedText,
   startedByHeading,
   templateHeading,
 } from './copy';
@@ -75,4 +76,12 @@ export function rowState(index: number, selected: readonly number[], yourChoices
 export function castStatus(selected: readonly number[], yourChoices: readonly number[] | null): 'pick' | 'ready' | 'cast' | 'changed' {
   if (yourChoices === null) return selected.length === 0 ? 'pick' : 'ready';
   return sameSet(selected, yourChoices) ? 'cast' : 'changed';
+}
+
+/** 名前を出す、入れなかった候補の数 */
+const SKIPPED_SHOWN = 3;
+
+/** 順を一覧に戻した時に入れなかった候補の一言（#423）。名前は 3 件まで、残りは件数 */
+export function skippedNotice(titles: readonly string[]): string {
+  return skippedText(titles.slice(0, SKIPPED_SHOWN).join(LIST_SEPARATOR), titles.length - SKIPPED_SHOWN);
 }

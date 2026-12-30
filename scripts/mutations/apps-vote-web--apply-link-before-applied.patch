@@ -1,8 +1,12 @@
-diff --git a/apps/vote-web/src/components/ResultPanel.tsx b/apps/vote-web/src/components/ResultPanel.tsx
---- a/apps/vote-web/src/components/ResultPanel.tsx
-+++ b/apps/vote-web/src/components/ResultPanel.tsx
-@@ -114,3 +114,3 @@
--                  <a className="ui-button ui-button--quiet" href={apply.topicHref} data-hidden={poll.applied === true ? undefined : ''}>
-+                  <a className="ui-button ui-button--quiet" href={apply.topicHref}>
-                     {APPLY_TOPIC_LINK}
-                   </a>
+diff --git a/apps/vote-web/src/components/ApplyBlock.tsx b/apps/vote-web/src/components/ApplyBlock.tsx
+--- a/apps/vote-web/src/components/ApplyBlock.tsx
++++ b/apps/vote-web/src/components/ApplyBlock.tsx
+@@ -34,7 +34,7 @@ export function ApplyBlock({ poll, apply }: { poll: PollView; apply: ApplyOrder
+   // いちばん長くなるのは、1 つだけ結べて、残り（長い名前から）が入らない時
+   const longest = [...poll.options].sort((a, b) => b.length - a.length).slice(0, poll.options.length - 1);
+   const link = (href: string, label: string, shown: boolean) => (
+-    <a className="ui-button ui-button--quiet" href={href} data-hidden={shown ? undefined : ''}>
++    <a className="ui-button ui-button--quiet" href={href} data-hidden={undefined}>
+       {label}
+     </a>
+   );

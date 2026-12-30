@@ -1102,27 +1102,54 @@
   align-content: start;
   min-inline-size: 0;
 }
-/* 開票の「この順をお題の一覧に戻す」（#423）。知らせと行き方の場所は、戻す前から 2 行分を取る（下の並びを動かさない） */
+/* 開票の「この順をお題の一覧に戻す」（#423）。知らせと行き方の場所は、戻す前から取る（下の並びを動かさない） */
 .vote-apply {
   display: grid;
   justify-items: start;
   gap: var(--space-2);
 }
+/* 文は 1 段を丸ごと、行き先の 2 つは横に並べる。狭い板では字をボタンの中で折り、2 段に積まずに場所を小さくする */
 .vote-apply-slot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, max-content));
+  align-items: stretch;
   gap: var(--space-2) var(--space-3);
-  min-block-size: var(--tap-target);
+  min-inline-size: 0;
+}
+.vote-apply-slot > a {
+  text-align: center;
+  white-space: normal;
+  word-break: auto-phrase;
+}
+@container (width < 30rem) {
+  .vote-apply-slot {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    justify-self: stretch;
+  }
+}
+@container (width < 16rem) {
+  .vote-apply-slot {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .vote-apply-text {
   display: grid;
+  grid-column: 1 / -1;
   min-inline-size: 0;
 }
 .vote-apply-text > * {
   grid-area: 1 / 1;
 }
+.vote-apply-result,
+.vote-apply-sizer {
+  display: grid;
+  gap: var(--space-1);
+  align-content: start;
+  min-inline-size: 0;
+}
 .vote-apply-status {
+  display: grid;
+  gap: var(--space-1);
   min-inline-size: 0;
 }
 /* 見えない置き場は、読み上げからも Tab の順からも外れる */

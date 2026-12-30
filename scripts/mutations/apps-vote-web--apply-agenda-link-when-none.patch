@@ -1,0 +1,22 @@
+# 変異 apps-vote-web--apply-agenda-link-when-none
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/topic-room.test.tsx
+#
+# #423 順を入れられなかったのに、時間割を作る先へ案内する。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-vote-web--apply-agenda-link-when-none.patch
+# 復元: git apply -R scripts/mutations/apps-vote-web--apply-agenda-link-when-none.patch
+diff --git a/apps/vote-web/src/components/ApplyBlock.tsx b/apps/vote-web/src/components/ApplyBlock.tsx
+--- a/apps/vote-web/src/components/ApplyBlock.tsx
++++ b/apps/vote-web/src/components/ApplyBlock.tsx
+@@ -63,7 +63,7 @@ export function ApplyBlock({ poll, apply }: { poll: PollView; apply: ApplyOrder
+           </div>
+         </div>
+         {link(apply.topicHref, APPLY_TOPIC_LINK, applied)}
+-        {link(apply.agendaHref, APPLY_AGENDA_LINK, ordered)}
++        {link(apply.agendaHref, APPLY_AGENDA_LINK, applied)}
+       </div>
+     </div>
+   );

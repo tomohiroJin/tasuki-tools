@@ -1,0 +1,22 @@
+# 変異 apps-vote-web--apply-skipped-silent
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/topic-room.test.tsx
+#
+# #423 一覧に無くて入れなかった候補を言わない。抜けたのに気づけない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-vote-web--apply-skipped-silent.patch
+# 復元: git apply -R scripts/mutations/apps-vote-web--apply-skipped-silent.patch
+diff --git a/apps/vote-web/src/components/ApplyBlock.tsx b/apps/vote-web/src/components/ApplyBlock.tsx
+--- a/apps/vote-web/src/components/ApplyBlock.tsx
++++ b/apps/vote-web/src/components/ApplyBlock.tsx
+@@ -52,7 +52,7 @@ export function ApplyBlock({ poll, apply }: { poll: PollView; apply: ApplyOrder
+               <p key={apply.reply} className="vote-hint" data-done={applied ? '' : undefined}>
+                 {none ? APPLY_NONE : applied ? APPLY_DONE : APPLY_NOTE}
+               </p>
+-              {ordered && skipped.length > 0 && <p className="vote-hint vote-apply-skipped">{skippedNotice(skipped.map((index) => poll.options[index] ?? ''))}</p>}
++              {ordered && skipped.length > poll.options.length && <p className="vote-hint vote-apply-skipped">{skippedNotice(skipped.map((index) => poll.options[index] ?? ''))}</p>}
+             </div>
+             {ordered && <p className="vote-hint">{APPLY_AGAIN}</p>}
+           </div>

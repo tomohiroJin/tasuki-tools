@@ -110,6 +110,7 @@ export function VoteRoom({ roomCode }: { roomCode: string }) {
               enabled: canOperate && !sync.sending,
               reply: sync.applyReply,
               topicHref: `${TOOL_DESTINATIONS.topic.href}?room=${encodeURIComponent(roomCode)}`,
+              agendaHref: `${TOOL_DESTINATIONS.agenda.href}?room=${encodeURIComponent(roomCode)}`,
               run: () => sync.applyOrder(poll.seq),
             }}
           />

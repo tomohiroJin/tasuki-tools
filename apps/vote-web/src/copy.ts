@@ -118,6 +118,13 @@ export const APPLY_BUTTON = 'この順をお題の一覧に戻す';
 export const APPLY_NOTE = 'お題の一覧の今の順は消えて、この順になります';
 export const APPLY_DONE = 'お題の一覧をこの順にしました';
 export const APPLY_TOPIC_LINK = 'お題の一覧を見る';
+export const APPLY_AGENDA_LINK = '進行タイマーで時間割を作る';
+/** 戻した後も、もう一度押すと今の順（手で並べ替えた分も）が消える */
+export const APPLY_AGAIN = 'もう一度戻すと、今の順は消えます';
+export const APPLY_NONE = '候補が一覧に残っていないので、順は変えていません';
+/** 入れなかった候補。`names` は `LIST_SEPARATOR` でつないだ名前（題は中身なので普通の字）、`rest` は名前を出さない件数 */
+export const skippedText = (names: string, rest: number): string =>
+  `一覧に無い候補は入れていません: ${names}${rest > 0 ? `${LIST_SEPARATOR}ほか ${rest} 件` : ''}`;
 
 // ---- ひな形（#765）。名前と候補。「1〜5」は両端の意味を添える ----
 export const TEMPLATE_TITLES = {

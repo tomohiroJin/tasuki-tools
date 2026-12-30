@@ -1,0 +1,22 @@
+# 変異 apps-vote-web--apply-sizer-shortest
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/topic-room.test.tsx
+#
+# #423 戻す前に取る場所が短い文の大きさになり、戻した後に下の並びが動く。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-vote-web--apply-sizer-shortest.patch
+# 復元: git apply -R scripts/mutations/apps-vote-web--apply-sizer-shortest.patch
+diff --git a/apps/vote-web/src/components/ApplyBlock.tsx b/apps/vote-web/src/components/ApplyBlock.tsx
+--- a/apps/vote-web/src/components/ApplyBlock.tsx
++++ b/apps/vote-web/src/components/ApplyBlock.tsx
+@@ -58,7 +58,7 @@ export function ApplyBlock({ poll, apply }: { poll: PollView; apply: ApplyOrder
+           </div>
+           <div className="vote-apply-sizer" aria-hidden="true">
+             <p className="vote-hint">{APPLY_DONE}</p>
+-            <p className="vote-hint vote-apply-skipped">{skippedNotice(longest)}</p>
++            <p className="vote-hint vote-apply-skipped">{skippedNotice([])}</p>
+             <p className="vote-hint">{APPLY_AGAIN}</p>
+           </div>
+         </div>
