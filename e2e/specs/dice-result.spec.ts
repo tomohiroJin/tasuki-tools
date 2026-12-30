@@ -617,7 +617,7 @@ test.describe('ダイスのログは「自分」の振りに絞れる', () => {
     await expect(page.locator('.dice-log-export-status')).toHaveText('コピーしました');
     const rows = (await page.evaluate(() => navigator.clipboard.readText())).split('\n').slice(4).filter((line) => line !== '');
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatch(new RegExp(`^\\| 1 \\| ${NAME_A} \\| 2D6 \\|`));
+    expect(rows[0]).toMatch(new RegExp(`^\\| 1 \\| ${NAME_A} \\|  \\| 2D6 \\|`));
   });
 });
 
