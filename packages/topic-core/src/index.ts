@@ -32,6 +32,7 @@ export {
   removeFromList,
   moveInList,
   clearList,
+  applyListOrder,
   raiseFromList,
   isOnStage,
 } from "./topic-list.js";

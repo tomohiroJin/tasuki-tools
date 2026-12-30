@@ -136,6 +136,26 @@ export function moveInList(s: TopicState, id: string, toIndex: number): TopicSta
   return withItems(s, items);
 }
 
+/**
+ * 渡された順と票数に並べ替える（#423）。一覧に無い `id` は飛ばし、渡されなかった話題は今の順で末尾に残して票数を外す。
+ * 渡された話題が 1 つも残っていなければ、何も変えない（前に付いた票数を消すだけの操作にしない）。
+ * 変わるのは順と票数だけで、変わらなければ同じ参照。
+ */
+export function applyListOrder(s: TopicState, ranked: readonly { readonly id: string; readonly votes: number }[]): TopicState {
+  const rest = new Map(s.list.items.map((i) => [i.id, i]));
+  const head: TopicListItem[] = [];
+  for (const { id, votes } of ranked) {
+    const item = rest.get(id);
+    if (item === undefined) continue;
+    rest.delete(id);
+    head.push(item.votes === votes ? item : { ...item, votes });
+  }
+  if (head.length === 0) return s;
+  const tail = [...rest.values()].map((i) => (i.votes === null ? i : { ...i, votes: null }));
+  const items = [...head, ...tail];
+  return items.every((item, at) => item === s.list.items[at]) ? s : withItems(s, items);
+}
+
 /** `ids` の話題をまとめて消す（押した人に見えていた話題だけ。同時に足された話題を、知らせずに消さない）。 */
 export function clearList(s: TopicState, ids: readonly string[]): TopicState {
   const items = s.list.items.filter((i) => !ids.includes(i.id));
