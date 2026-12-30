@@ -9,15 +9,15 @@
 #       git apply scripts/mutations/m2635-*.patch
 # 復元: git apply -R scripts/mutations/m2635-*.patch
 diff --git a/apps/topic-web/src/screens/TopicRoom.tsx b/apps/topic-web/src/screens/TopicRoom.tsx
-index ffb1417d7..bede518a8 100644
+index fafa0ef4e..3f976b7fd 100644
 --- a/apps/topic-web/src/screens/TopicRoom.tsx
 +++ b/apps/topic-web/src/screens/TopicRoom.tsx
-@@ -66,7 +66,7 @@ export function TopicRoom({ roomCode }: { roomCode: string }) {
-           <div className="ui-workspace-main topic-tools">
-             {/* 書くが主役。作るはその下のたためる欄（最初はたたむ）。#313 構成案 1 は作るが先だったが、
-                 利用者が実物を見て #316 PR 1 で逆にした（設計正本 §10.1） */}
--            <TopicEditor fillRequest={fillRequest} enabled={enabled} onDraftChange={onDraftChange} onSubmit={sync.setTopic} />
-+            <TopicEditor fillRequest={fillRequest} enabled={enabled && !(sync.topicState?.generating ?? false)} onDraftChange={onDraftChange} onSubmit={sync.setTopic} />
-             {/* 一覧（#448）は書くの次。届くまでは描かない（空と取り違えない） */}
-             {sync.topicState !== null && (
-               <TopicListPanel
+@@ -84,7 +84,7 @@ export function TopicRoom({ roomCode }: { roomCode: string }) {
+               onSelect={setFace}
+               write={
+                 <>
+-                  <TopicEditor fillRequest={fillRequest} enabled={enabled} onDraftChange={onDraftChange} onSubmit={sync.setTopic} />
++                  <TopicEditor fillRequest={fillRequest} enabled={enabled && !(sync.topicState?.generating ?? false)} onDraftChange={onDraftChange} onSubmit={sync.setTopic} />
+                   <TopicMaker aiUnlocked={sync.topicState?.aiUnlocked ?? false} enabled={enabled} generating={sync.topicState?.generating ?? false} onGenerate={sync.generate} onUnlock={sync.unlock} />
+                 </>
+               }

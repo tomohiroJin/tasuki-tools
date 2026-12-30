@@ -1,0 +1,12 @@
+diff --git a/apps/topic-web/src/hooks/use-keep-in-place.ts b/apps/topic-web/src/hooks/use-keep-in-place.ts
+index cd7216942..e3e258ca1 100644
+--- a/apps/topic-web/src/hooks/use-keep-in-place.ts
++++ b/apps/topic-web/src/hooks/use-keep-in-place.ts
+@@ -26,7 +26,6 @@ export function useKeepInPlace(landed: (key: { id: string; toIndex: number }) =>
+     pendingRef.current = null;
+     if (before === null) return;
+     const moved = pending.element.getBoundingClientRect().top - before;
+-    if (moved !== 0) window.scrollBy(0, moved);
+   });
+ 
+   return {

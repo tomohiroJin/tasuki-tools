@@ -1,0 +1,13 @@
+diff --git a/apps/topic-web/src/topic-list-view.ts b/apps/topic-web/src/topic-list-view.ts
+index c37a15e78..603a00768 100644
+--- a/apps/topic-web/src/topic-list-view.ts
++++ b/apps/topic-web/src/topic-list-view.ts
+@@ -23,7 +23,7 @@ export type Face = 'write' | 'list';
+  * 呼ぶのは最初の一覧が届いた時だけ。その後は、ほかの人の操作で切り替えない。
+  */
+ export function initialFace(list: TopicList, draftBlank: boolean): Face {
+-  return list.items.length > 0 && draftBlank ? 'list' : 'write';
++  return list.items.length > 0 && !draftBlank ? 'list' : 'write';
+ }
+ 
+ /** 貼り付けた字から、送る行と、欄に残す行（理由つき）を決める。 */
