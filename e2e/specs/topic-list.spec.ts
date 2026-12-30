@@ -124,4 +124,137 @@ test.describe('お題の一覧', () => {
       await expect.poll(async () => Math.abs((await down.boundingBox())!.y - before.y)).toBeLessThanOrEqual(1);
     }
   });
+
+  /** 2 人で開き、A が足した一覧が B にも並ぶところまで。 */
+  async function two(page: Page, openPeer: (label: string) => Promise<{ page: Page }>, titles: readonly string[], name: string): Promise<Page> {
+    const inviteUrl = await openTopicTool(page, `${name}-a`);
+    const guest = await openPeer(`${name}-guest`);
+    await joinTopicTool(guest.page, inviteUrl, `${name}-b`);
+    await listTab(page).click();
+    await addTopics(page, titles);
+    await listTab(guest.page).click();
+    await expect(rows(guest.page)).toHaveText([...titles]);
+    return guest.page;
+  }
+
+  async function addTopics(page: Page, titles: readonly string[]): Promise<void> {
+    const field = panel(page).getByLabel('足す話題');
+    await field.fill(titles.join('\n'));
+    await field.press('Enter');
+    await expect(rows(page)).toHaveCount(titles.length);
+  }
+
+  const openRow = (page: Page, title: string): Promise<void> =>
+    panel(page).getByRole('button', { name: new RegExp(`^\\d*\\s*${title}`) }).click();
+  const actionButton = (page: Page, name: string): Locator => panel(page).getByRole('button', { name, exact: true });
+
+  test('Given 2 人が同じ話題を直している / When 後の人が保存する / Then 先の直しは黙って消えず、もう一度の保存で上書きする', async ({ page, openPeer }) => {
+    const other = await two(page, openPeer, TITLES, 'e2e-list-edit');
+    for (const p of [page, other]) {
+      await openRow(p, TITLES[0]!);
+      await actionButton(p, '直す').click();
+    }
+    const field = (p: Page) => panel(p).getByRole('textbox', { name: '話題を直す' });
+    await field(page).fill('先の直し');
+    await field(other).fill('後の直し');
+
+    await field(page).press('Enter');
+    await expect(rows(page).first()).toHaveText('先の直し');
+    await field(other).press('Enter');
+
+    await expect(panel(other).getByRole('alert')).toContainText('ほかの人が直しました');
+    await expect(panel(other).getByRole('alert')).toContainText('先の直し');
+    await expect(field(other)).toHaveValue('後の直し');
+    await expect(rows(page).first()).toHaveText('先の直し');
+
+    await field(other).press('Enter');
+    await expect(rows(page).first()).toHaveText('後の直し');
+    await expect(rows(other).first()).toHaveText('後の直し');
+  });
+
+  test('Given 話題を消した / When 「元に戻す」 / Then 全員の一覧の同じ位置へ戻る', async ({ page, openPeer }) => {
+    const other = await two(page, openPeer, TITLES, 'e2e-list-undo');
+    await openRow(page, TITLES[1]!);
+    await actionButton(page, '消す').click();
+    await expect(rows(other)).toHaveText([TITLES[0]!, TITLES[2]!]);
+    await expect(actionButton(other, '元に戻す')).toHaveCount(0);
+
+    await actionButton(page, '元に戻す').click();
+    await expect(rows(page)).toHaveText(TITLES);
+    await expect(rows(other)).toHaveText(TITLES);
+  });
+
+  test('Given 場に出した / When 次を出す / Then 印がほかの人の画面にも出る', async ({ page, openPeer }) => {
+    const other = await two(page, openPeer, TITLES, 'e2e-list-mark');
+    const marks = panel(other).locator('.topic-list-mark');
+    await openRow(page, TITLES[0]!);
+    await actionButton(page, '場に出す').click();
+    await expect(marks).toHaveText(['場に出ています']);
+    await openRow(page, TITLES[1]!);
+    await actionButton(page, '場に出す').click();
+    await expect(marks).toHaveText(['出した', '場に出ています']);
+  });
+
+  test('Given 幅 390 / When 下のほうの行を押す / Then 知らせと押したボタンが画面の中に見える', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 600 });
+    await openTopicTool(page, 'e2e-list-bar');
+    await listTab(page).click();
+    const titles = Array.from({ length: 12 }, (_, i) => `${i + 1} 番の話題`);
+    await addTopics(page, titles);
+    await openRow(page, titles[9]!);
+    const down = actionButton(page, '下へ');
+    // 押すボタンが画面の下端の近くに来る位置まで送ってから、そのまま押す
+    await down.evaluate((el) => scrollBy(0, el.getBoundingClientRect().bottom - innerHeight + 4));
+    await down.click();
+    await expect(rows(page).nth(10)).toHaveText(titles[9]!);
+    const notice = panel(page).getByText('動かしました');
+    await expect(notice).toBeInViewport({ ratio: 1 });
+    await expect(down).toBeInViewport({ ratio: 1 });
+    const covered = async () => {
+      const bar = (await panel(page).locator('.topic-list-bar').boundingBox())!;
+      const button = (await down.boundingBox())!;
+      return button.y + button.height > bar.y && button.y < bar.y + bar.height;
+    };
+    await expect.poll(covered, { message: '帯が押したボタンを隠している' }).toBe(false);
+  });
+
+  for (const width of [390, 1280]) {
+    test(`Given 幅 ${width} で足す欄に書いている / When ほかの人が場に出す / Then 欄の画面の位置は変わらない`, async ({ page, openPeer }) => {
+      await page.setViewportSize({ width, height: 600 });
+      const other = await two(page, openPeer, TITLES, 'e2e-list-still');
+      const field = panel(page).getByLabel('足す話題');
+      await field.fill('書いている途中');
+      await field.evaluate((el) => scrollBy(0, el.getBoundingClientRect().top - 200));
+      const before = (await field.boundingBox())!;
+
+      await openRow(other, TITLES[0]!);
+      await actionButton(other, '場に出す').click();
+
+      await expect(page.getByRole('region', { name: 'お題', exact: true }).getByRole('heading', { level: 3, name: TITLES[0]! })).toBeVisible();
+      await expect.poll(async () => Math.abs((await field.boundingBox())!.y - before.y)).toBeLessThanOrEqual(1);
+      await expect(field).toHaveValue('書いている途中');
+    });
+  }
+
+  for (const width of [320, 390, 768, 1280]) {
+    test(`Given 幅 ${width} / When 「全部消す」を押す / Then 確かめの「全部消す」は同じ場所に出ない`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await openTopicTool(page, 'e2e-list-clear');
+      await listTab(page).click();
+      await addTopics(page, TITLES);
+      const button = actionButton(page, '全部消す');
+      await button.scrollIntoViewIfNeeded();
+      const at = async () => {
+        const box = (await button.boundingBox())!;
+        return { ...box, y: box.y + (await page.evaluate(() => scrollY)) };
+      };
+      const open = await at();
+      await button.click();
+      await expect(actionButton(page, 'やめる')).toBeVisible();
+      const yes = await at();
+      const overlaps =
+        open.x < yes.x + yes.width && yes.x < open.x + open.width && open.y < yes.y + yes.height && yes.y < open.y + open.height;
+      expect(overlaps, `開くボタン ${JSON.stringify(open)} と確かめ ${JSON.stringify(yes)} が重なる`).toBe(false);
+    });
+  }
 });

@@ -20,11 +20,12 @@ const listOf = (...titles: string[]): TopicList => ({
 });
 
 describe('足す行を決める（planAdd）', () => {
-  it('Given 長い行と重複 / When 決める / Then 入る行だけを送り、残りは理由つきで残す', () => {
+  it('Given 長い行と重複 / When 決める / Then 入る行だけを送り、もうある題は数え、残りは理由つきで残す', () => {
     const long = 'あ'.repeat(201);
     expect(planAdd(listOf('a'), `a\nb\n${long}`)).toEqual({
       send: ['b'],
-      keep: [{ title: 'a', reason: 'duplicate' }, { title: long, reason: 'too-long' }],
+      keep: [{ title: long, reason: 'too-long' }],
+      listed: 1,
     });
   });
 
@@ -53,7 +54,7 @@ describe('足す欄の待ち', () => {
   it('Given 送った / When もう一度送る / Then 送らない（字は残る）', () => {
     const first = submitAdd({ ...IDLE_ADD, text: 'a' }, listOf());
     expect(first.send).toEqual(['a']);
-    expect(first.state).toEqual({ text: '', sent: ['a'], rejected: [] });
+    expect(first.state).toEqual({ text: '', sent: ['a'], rejected: [], listed: 0 });
     const second = submitAdd({ ...first.state, text: 'b' }, listOf());
     expect(second.send).toBeNull();
     expect(second.state.text).toBe('b');
@@ -62,7 +63,7 @@ describe('足す欄の待ち', () => {
   it('Given 入る行が無い / When 送る / Then 送らず待ちにもしない', () => {
     const r = submitAdd({ ...IDLE_ADD, text: 'a' }, listOf('a'));
     expect(r.send).toBeNull();
-    expect(r.state).toEqual({ text: 'a', sent: null, rejected: [{ title: 'a', reason: 'duplicate' }] });
+    expect(r.state).toEqual({ text: '', sent: null, rejected: [], listed: 1 });
   });
 
   it('Given 空の欄 / When 送る / Then 何も変わらない', () => {
@@ -70,17 +71,18 @@ describe('足す欄の待ち', () => {
   });
 
   it('Given 受け取りで 1 行が足せなかった / When 受ける / Then その行だけが欄の先頭へ戻る', () => {
-    const waiting = { text: 'あとで', sent: ['a', 'b'], rejected: [] };
+    const waiting = { text: 'あとで', sent: ['a', 'b'], rejected: [], listed: 0 };
     expect(settleAdd(waiting, [{ title: 'b', reason: 'full' }], listOf('a'))).toEqual({
       text: 'b\nあとで',
       sent: null,
       rejected: [{ title: 'b', reason: 'full' }],
+      listed: 0,
     });
   });
 
   it('Given 失敗か入り直し / When 受ける / Then 控えた行を全部戻し、一覧にある題は除く', () => {
-    const waiting = { text: 'あとで', sent: ['a', 'b'], rejected: [] };
-    expect(settleAdd(waiting, null, listOf('a'))).toEqual({ text: 'b\nあとで', sent: null, rejected: [] });
+    const waiting = { text: 'あとで', sent: ['a', 'b'], rejected: [], listed: 0 };
+    expect(settleAdd(waiting, null, listOf('a'))).toEqual({ text: 'b\nあとで', sent: null, rejected: [], listed: 0 });
   });
 
   it('Given 待っていない / When 受ける / Then 同じ参照（二度届いても二度戻さない）', () => {
@@ -155,5 +157,13 @@ describe('最初に出す面（initialFace）', () => {
     ['一覧があり、書きかけがある', listOf('a'), false, 'write'],
   ])('Given %s / When 決める / Then %s', (_label, list, blank, face) => {
     expect(initialFace(list, blank)).toBe(face);
+  });
+});
+
+describe('もう一覧にある題', () => {
+  it('Given サーバーが重複で断った / When 受ける / Then 欄へ戻さず、件数に足す', () => {
+    const waiting = { text: '', sent: ['a', 'b'], rejected: [], listed: 1 };
+    const refused = [{ title: 'a', reason: 'duplicate' }, { title: 'b', reason: 'full' }] as const;
+    expect(settleAdd(waiting, refused, listOf('a'))).toEqual({ text: 'b', sent: null, rejected: [refused[1]], listed: 2 });
   });
 });

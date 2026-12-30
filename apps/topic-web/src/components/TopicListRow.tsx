@@ -25,6 +25,8 @@ import type { EditState } from '../topic-list-view';
 interface Props {
   readonly item: TopicListItem;
   readonly index: number;
+  /** 移動の返事を待っているときは、行き先の位置（端の判定に使う） */
+  readonly position: number;
   readonly count: number;
   readonly open: boolean;
   /** この行を直しているときだけ渡す */
@@ -41,7 +43,7 @@ interface Props {
   onSave(): void;
   onCancel(): void;
   /** `button` は押したボタン（動いた後も画面の上の位置を保つ） */
-  onMove(toIndex: number, button: HTMLElement): void;
+  onMove(toward: 'top' | 'up' | 'down', button: HTMLElement): void;
   onRemove(): void;
 }
 
@@ -50,10 +52,10 @@ export function isComposingEnter(event: KeyboardEvent): boolean {
   return event.nativeEvent.isComposing || event.keyCode === 229;
 }
 
-export function TopicListRow({ item, index, count, open, edit, mark, enabled, waiting, onToggle, onRaise, onStartEdit, onDraft, onSave, onCancel, onMove, onRemove }: Props) {
+export function TopicListRow({ item, index, position, count, open, edit, mark, enabled, waiting, onToggle, onRaise, onStartEdit, onDraft, onSave, onCancel, onMove, onRemove }: Props) {
   const id = useId();
-  const first = index === 0;
-  const last = index === count - 1;
+  const first = position === 0;
+  const last = position === count - 1;
   const editField = useSingleLineField(edit?.draft ?? '', onDraft);
   const canSave = enabled && !waiting;
   // 返事を待つ間は閉じさせない。切れている間は返事が来ないかもしれないので、やめられる
@@ -155,9 +157,9 @@ export function TopicListRow({ item, index, count, open, edit, mark, enabled, wa
                 {action(LIST_EDIT_BUTTON, onStartEdit, false, 'ui-button--secondary', { 'data-edit': item.id })}
               </div>
               <div className="topic-list-actions-move">
-                {action(LIST_TOP_BUTTON, (button) => onMove(0, button), first)}
-                {action(LIST_UP_BUTTON, (button) => onMove(index - 1, button), first)}
-                {action(LIST_DOWN_BUTTON, (button) => onMove(index + 1, button), last)}
+                {action(LIST_TOP_BUTTON, (button) => onMove('top', button), first)}
+                {action(LIST_UP_BUTTON, (button) => onMove('up', button), first)}
+                {action(LIST_DOWN_BUTTON, (button) => onMove('down', button), last)}
               </div>
               {action(LIST_REMOVE_BUTTON, onRemove, false, 'ui-button--danger topic-list-remove')}
             </div>

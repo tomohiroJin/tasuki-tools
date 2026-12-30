@@ -28,10 +28,16 @@ export function initialFace(list: TopicList, draftBlank: boolean): Face {
   return list.items.length > 0 && draftBlank ? 'list' : 'write';
 }
 
-/** 貼り付けた字から、送る行と、欄に残す行（理由つき）を決める。 */
-export function planAdd(list: TopicList, text: string): { send: string[]; keep: ListRejectedLine[] } {
+/** 足せなかった行を、欄に残す行と、もう一覧にある行の数に分ける（もうある題は欄に戻さない） */
+function sortRejected(rejected: readonly ListRejectedLine[]): { keep: ListRejectedLine[]; listed: number } {
+  const keep = rejected.filter((line) => line.reason !== 'duplicate');
+  return { keep, listed: rejected.length - keep.length };
+}
+
+/** 貼り付けた字から、送る行、欄に残す行（理由つき）、もう一覧にある行の数を決める。 */
+export function planAdd(list: TopicList, text: string): { send: string[]; keep: ListRejectedLine[]; listed: number } {
   const { state, rejected } = addToList({ ...INITIAL_TOPIC_STATE, list }, splitListLines(text));
-  return { send: state.list.items.slice(list.items.length).map((i) => i.title), keep: rejected };
+  return { send: state.list.items.slice(list.items.length).map((i) => i.title), ...sortRejected(rejected) };
 }
 
 /** 戻す行を欄の先頭へ置く。待つ間に書いた字は消さない。 */
@@ -39,24 +45,27 @@ export function restoreLines(current: string, lines: readonly string[]): string 
   return [...lines, current].filter((line) => line !== '').join('\n');
 }
 
-/** 足す欄。`sent` は返事を待っている行（待っていなければ null）。 */
+/**
+ * 足す欄。`sent` は返事を待っている行（待っていなければ null）。`rejected` は理由を出して欄に残した行、
+ * `listed` はもう一覧にあったので除いた行の数。
+ */
 export interface AddState {
   readonly text: string;
   readonly sent: readonly string[] | null;
   readonly rejected: readonly ListRejectedLine[];
+  readonly listed: number;
 }
 
-export const IDLE_ADD: AddState = { text: '', sent: null, rejected: [] };
+export const IDLE_ADD: AddState = { text: '', sent: null, rejected: [], listed: 0 };
 
 /** 「足す」を押した。返事を待つ間と、入る行が無いときは送らない（`send` が null）。 */
 export function submitAdd(state: AddState, list: TopicList): { state: AddState; send: readonly string[] | null } {
   if (state.sent !== null) return { state, send: null };
-  const { send, keep } = planAdd(list, state.text);
-  if (send.length === 0 && keep.length === 0) return { state, send: null };
+  const { send, keep, listed } = planAdd(list, state.text);
+  if (send.length === 0 && keep.length === 0 && listed === 0) return { state, send: null };
   const text = keep.map((line) => line.title).join('\n');
-  return send.length === 0
-    ? { state: { text, sent: null, rejected: keep }, send: null }
-    : { state: { text, sent: send, rejected: keep }, send };
+  const sent = send.length === 0 ? null : send;
+  return { state: { text, sent, rejected: keep, listed }, send: sent };
 }
 
 /**
@@ -65,12 +74,14 @@ export function submitAdd(state: AddState, list: TopicList): { state: AddState; 
  */
 export function settleAdd(state: AddState, refused: readonly ListRejectedLine[] | null, list: TopicList): AddState {
   if (state.sent === null) return state;
-  const listed = new Set(list.items.map((i) => i.title));
-  const back = (refused?.map((line) => line.title) ?? state.sent).filter((title) => !listed.has(title));
+  const { keep, listed } = sortRejected(refused ?? []);
+  const titles = new Set(list.items.map((i) => i.title));
+  const back = refused === null ? state.sent.filter((title) => !titles.has(title)) : keep.map((line) => line.title);
   return {
     text: restoreLines(state.text, back),
     sent: null,
-    rejected: [...(refused ?? []).filter((line) => !listed.has(line.title)), ...state.rejected],
+    rejected: [...keep, ...state.rejected],
+    listed: state.listed + listed,
   };
 }
 

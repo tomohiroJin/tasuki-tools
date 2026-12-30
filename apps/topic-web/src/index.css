@@ -759,6 +759,12 @@
   justify-content: flex-end;
 }
 
+/* 「全部消す」を二度押ししても、確かめの「全部消す」に当たらないように、文の上を空ける
+   （空けないと、広い幅では確かめのボタンが開くボタンに重なる） */
+.topic-list .topic-list-confirm {
+  padding-block-start: var(--space-3);
+}
+
 /* 狭い幅で操作を詰めて並べる（押せる高さ 44px は部品が持つ） */
 .topic-list-actions .ui-button {
   min-width: var(--tap-target);
@@ -785,4 +791,79 @@
    timer の詰めた見出し（`.app-room-header-compact`）と margin が相殺して、詰めた間隔が space-5 に戻るため（#472 レビュー）。 */
 .ui-room-header {
   margin-block-end: var(--space-5);
+}
+
+/* 一覧の下端の帯（#448）。面の末尾に置き、画面の下端に留める。
+   高さは知らせの有無・ボタンの有無で変えない（消えた時にページが縮んで行がずれないように） */
+.topic-list-bar:not(.ui-visually-hidden) {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  min-width: 0; /* 切る題（nowrap）の幅で、帯が押し広げられないように */
+  min-block-size: calc(2.75rem + 2 * var(--space-2) + 2px); /* scale-exempt: 44px の的 + 上下の余白 + 枠 */
+  padding: var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  pointer-events: none;
+}
+
+.topic-list-bar[data-shown] {
+  border-color: var(--line-strong);
+  background: var(--felt-900);
+  pointer-events: auto;
+}
+
+.topic-list-bar-status {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* 題は 1 行で切り、「を消しました」は必ず見せる（入らなければ次の行へ回る） */
+.topic-list-bar-text {
+  display: flex;
+  flex-wrap: wrap;
+  line-height: 1.35;
+}
+
+.topic-list-bar-quoted {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.topic-list-bar .ui-button {
+  flex: none;
+  min-width: 2.75rem; /* scale-exempt: 44px の的 */
+  padding-inline: var(--space-3);
+}
+
+/* 狭い幅では、ボタンを知らせの下の行へ回す（横に並べると知らせが 3 段に割れる）。場所もその高さで取る */
+@media (width < 22.5rem) {
+  .topic-list-bar:not(.ui-visually-hidden) {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    min-block-size: calc(2.75rem + 2.7em + 3 * var(--space-2) + 2px); /* scale-exempt: 知らせ 2 行 + 44px の的 + 余白 + 枠 */
+  }
+
+  .topic-list-bar-status {
+    flex-basis: 100%;
+  }
+}
+
+/* 帯の下に隠れた所へフォーカスを送らない */
+.topic-list :is(button, textarea) {
+  scroll-margin-block-end: 7rem; /* scale-exempt: 帯の高さ（狭い幅の 2 段）+ 余白 */
+}
+
+/* 一覧を触っている間は、ほかの人の操作で動いた分を画面が自分で送る（use-keep-in-place）。
+   ブラウザのスクロールアンカーも効くと二重に送られるので切る */
+html:has(.topic-face:not([hidden]) .topic-list :focus),
+html:has(.topic-face:not([hidden]) .topic-list [aria-expanded='true']) {
+  overflow-anchor: none;
 }

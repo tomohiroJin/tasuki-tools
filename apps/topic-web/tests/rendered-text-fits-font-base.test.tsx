@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { LIST_ADD_BUTTON, LIST_ADD_LABEL, LIST_CLEAR_BUTTON, LIST_CLEAR_TEXT_SUFFIX, LIST_REJECTED_HEADING, LIST_REMOVE_BUTTON } from '../src/copy';
+import { LIST_ADD_BUTTON, LIST_ADD_LABEL, LIST_CLEAR_BUTTON, LIST_CLEAR_TEXT_SUFFIX, LIST_REJECTED_HEADING, LIST_LISTED_SUFFIX, LIST_MORE_PREFIX, LIST_REMOVE_BUTTON } from '../src/copy';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { saveResumeIdentity } from '@tasuki/sync-client';
 import { App } from '../src/App';
@@ -77,11 +77,13 @@ describe('描いたお題ツールの文字は書体の常用の層に収まる'
       latestSocket().deliver({ type: 'room.joined', code: 'R1', participantId: 'p1', resumeToken: 't1' });
       latestSocket().deliver({ type: 'topic', state: { ...IDLE_STATE, list: { items: [{ id: 't-1', title: 'a', votes: null, raised: false }], nextId: 2 } } });
     });
-    fireEvent.change(screen.getByLabelText(LIST_ADD_LABEL), { target: { value: 'a' } });
+    fireEvent.change(screen.getByLabelText(LIST_ADD_LABEL), { target: { value: `a\n${'x'.repeat(41)}\n${'y'.repeat(41)}\n${'z'.repeat(41)}\n${'w'.repeat(41)}` } });
     fireEvent.click(screen.getByRole('button', { name: LIST_ADD_BUTTON }));
     fireEvent.click(screen.getByRole('button', { name: 'a' }));
     fireEvent.click(screen.getByRole('button', { name: LIST_CLEAR_BUTTON }));
     expect(renderedText()).toContain(LIST_REJECTED_HEADING);
+    expect(renderedText()).toContain(LIST_LISTED_SUFFIX);
+    expect(renderedText()).toContain(LIST_MORE_PREFIX);
     expect(renderedText()).toContain(LIST_REMOVE_BUTTON);
     expect(renderedText()).toContain(LIST_CLEAR_TEXT_SUFFIX);
     expect(outsideBase([renderedText()])).toEqual([]);

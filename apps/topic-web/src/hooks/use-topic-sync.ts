@@ -72,7 +72,8 @@ export interface TopicSync extends ToolRoomView<RoomCall> {
   readonly addReply: AddReply | null;
   readonly editReply: EditReply | null;
   readonly lostReply: LostReply | null;
-  addTopics(titles: readonly string[]): void;
+  /** `atIndex` は入れる位置（省けば末尾） */
+  addTopics(titles: readonly string[], atIndex?: number): void;
   editTopic(id: string, title: string, from: string): void;
   removeTopic(id: string): void;
   moveTopic(id: string, toIndex: number): void;
@@ -133,7 +134,8 @@ export function useTopicSync(roomCode: string): TopicSync {
       generate: (mode: 'ai' | 'fallback', language: Language, difficulty: Difficulty, category: Category) =>
         sendCommand({ command: 'topic.generate', mode, language, difficulty, category }),
       unlock: (key: string) => sendCommand({ command: 'ai.unlock', key }),
-      addTopics: (titles: readonly string[]) => sendCommand({ command: 'topic.list.add', titles: [...titles] }),
+      addTopics: (titles: readonly string[], atIndex?: number) =>
+        sendCommand({ command: 'topic.list.add', titles: [...titles], ...(atIndex === undefined ? {} : { atIndex }) }),
       editTopic: (id: string, title: string, from: string) => sendCommand({ command: 'topic.list.edit', id, title, from }),
       removeTopic: (id: string) => sendCommand({ command: 'topic.list.remove', id }),
       moveTopic: (id: string, toIndex: number) => sendCommand({ command: 'topic.list.move', id, toIndex }),
