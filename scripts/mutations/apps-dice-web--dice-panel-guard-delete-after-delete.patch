@@ -1,0 +1,12 @@
+diff --git a/apps/dice-web/src/input/press-guard.ts b/apps/dice-web/src/input/press-guard.ts
+--- a/apps/dice-web/src/input/press-guard.ts
++++ b/apps/dice-web/src/input/press-guard.ts
+@@ -37,7 +37,7 @@ const REFUSED: Readonly<Record<DoneKind, readonly PressKind[]>> = {
+   'saved-while-editing': ['roll', 'save'],
+   updated: ['roll', 'save'],
+   // 次の札が同じ場所へ上がる
+-  deleted: ['edit', 'delete'],
++  deleted: ['edit'],
+ };
+ 
+ /**

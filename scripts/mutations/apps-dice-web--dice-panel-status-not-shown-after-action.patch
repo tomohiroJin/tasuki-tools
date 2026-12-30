@@ -11,12 +11,12 @@
 diff --git a/apps/dice-web/src/components/rail/PatternPanel.tsx b/apps/dice-web/src/components/rail/PatternPanel.tsx
 --- a/apps/dice-web/src/components/rail/PatternPanel.tsx
 +++ b/apps/dice-web/src/components/rail/PatternPanel.tsx
-@@ -148,7 +148,7 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
+@@ -171,7 +171,7 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
  
    const report = (outcome: PatternOutcome, shown = saved.items.length, hidden = saved.hidden): void => {
      setStatus(outcomeText(outcome, shown, hidden) ?? '');
 -    setReveal({ target: 'status' });
-+    
++
    };
  
-   const save = (): void => {
+   const save = (at: number): void => {

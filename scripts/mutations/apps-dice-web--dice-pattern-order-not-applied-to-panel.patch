@@ -11,9 +11,9 @@
 diff --git a/apps/dice-web/src/components/rail/PatternPanel.tsx b/apps/dice-web/src/components/rail/PatternPanel.tsx
 --- a/apps/dice-web/src/components/rail/PatternPanel.tsx
 +++ b/apps/dice-web/src/components/rail/PatternPanel.tsx
-@@ -122,7 +122,7 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
-   /** 直前に保存・直しが済んだ時刻と式（名前を打つ・直し始めると捨てる） */
-   const stored = useRef<{ readonly at: number; readonly spec: RollSpec } | null>(null);
+@@ -116,7 +116,7 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
+   /** 直前に済んだ操作。続けての押下を受けるかを、押すたびに突き合わせる（`input/press-guard.ts`） */
+   const done = useRef<DonePress | null>(null);
  
 -  const shownItems = orderForDisplay(saved.items);
 +  const shownItems = saved.items;

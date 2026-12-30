@@ -1,0 +1,12 @@
+diff --git a/apps/dice-web/src/components/rail/PatternPanel.tsx b/apps/dice-web/src/components/rail/PatternPanel.tsx
+--- a/apps/dice-web/src/components/rail/PatternPanel.tsx
++++ b/apps/dice-web/src/components/rail/PatternPanel.tsx
+@@ -226,7 +226,7 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
+   };
+ 
+   const rollHere = (at: number): void => {
+-    if (accepts('roll', at) && roll.submit()) sheet.hide();
++    if (roll.submit()) sheet.hide();
+   };
+ 
+   const draft = roll.draft;

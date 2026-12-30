@@ -13,7 +13,7 @@
  * - 結果の知らせは `role="status"` の 1 か所（空でも置いたままにする）
  */
 import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
-import { validateSpec, type RollSpec } from '@tasuki/dice-core';
+import { validateSpec } from '@tasuki/dice-core';
 import { CLOSE_BUTTON } from '../../copy';
 import {
   CLEAR_BUTTON_INPUT,
@@ -43,6 +43,7 @@ import type { PatternOutcome, SavedPatterns } from '../../hooks/use-saved-patter
 import type { Sheet } from '../../hooks/use-sheet';
 import { addColorVariant, addDie, removeDie, setTermColor, shiftModifier } from '../../input/draft';
 import { MAX_PATTERNS, MAX_PATTERN_NAME, applyPattern, orderForDisplay, patternExpr, patternLabel, type Pattern } from '../../input/patterns';
+import { acceptsPress, type DoneKind, type DonePress, type PressKind } from '../../input/press-guard';
 import { DicePreview } from '../input/DicePreview';
 import { FaceButtons } from '../input/FaceButtons';
 import { ModifierControl } from '../input/ModifierControl';
@@ -59,13 +60,6 @@ export interface PatternPanelProps {
 
 /** 成功の知らせ（印を付ける） */
 const DONE_TEXTS: readonly string[] = [PATTERN_SAVED, PATTERN_UPDATED, PATTERN_DELETED];
-
-/**
- * 保存・直しが済んだ直後、式も名前も変えないままの「この式を保存」を受けない時間（ミリ秒）。
- * 「この式で直す」を二度押しすると、2 回目は同じ場所に来たこのボタンに当たる。指の二度押しで `click` の `detail` に何が入るかは
- * ブラウザで違いうるので、押下の間隔で見分ける。値は OS のダブルクリックの間隔の既定（500ms）に合わせた
- */
-const SAVE_SETTLE_MS = 500;
 
 /** Enter は押している間くり返し届き、そのたびに click になる。くり返しは捨てる（Tab などほかのキーの繰り返しは止めない） */
 function ignoreEnterRepeat(event: KeyboardEvent): void {
@@ -119,14 +113,15 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
   const focusAfterDelete = useRef<{ index: number } | null>(null);
   /** 直し終えた後にフォーカスを移す札の ID */
   const focusAfterUpdate = useRef<string | null>(null);
-  /** 直前に保存・直しが済んだ時刻と式（名前を打つ・直し始めると捨てる） */
-  const stored = useRef<{ readonly at: number; readonly spec: RollSpec } | null>(null);
+  /** 直前に済んだ操作。続けての押下を受けるかを、押すたびに突き合わせる（`input/press-guard.ts`） */
+  const done = useRef<DonePress | null>(null);
 
   const shownItems = orderForDisplay(saved.items);
 
   // 枠を閉じたら、直している途中の状態と知らせを片付ける（次に開いたとき、前の知らせが残らない）
   useEffect(() => {
     if (sheet.open) return;
+    done.current = null;
     setName('');
     setEditingId(null);
     setStatus('');
@@ -167,32 +162,38 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
     showInBody(bodyRef.current, reveal.target === 'name' ? nameRef.current : statusRef.current);
   }, [reveal]);
 
+  /** `at` は押した時刻（`event.timeStamp`） */
+  const accepts = (kind: PressKind, at: number): boolean => acceptsPress(done.current, { kind, at }, { spec, name });
+  /** 済んだ操作を控える。`nameAfter` は操作の後の欄の名前 */
+  const settle = (kind: DoneKind, at: number, nameAfter: string): void => {
+    done.current = { kind, at, spec, name: nameAfter };
+  };
+
   const report = (outcome: PatternOutcome, shown = saved.items.length, hidden = saved.hidden): void => {
     setStatus(outcomeText(outcome, shown, hidden) ?? '');
     setReveal({ target: 'status' });
   };
 
-  const save = (): void => {
-    const last = stored.current;
-    if (last !== null && last.spec === spec && performance.now() - last.at < SAVE_SETTLE_MS) return;
+  const save = (at: number): void => {
+    if (!accepts('save', at)) return;
     if (!specOk) return report('invalid');
     const result = saved.add(name, spec);
     report(result.outcome, result.shown, result.hidden);
     if (result.outcome === 'saved' || result.outcome === 'write-failed') {
-      stored.current = { at: performance.now(), spec };
+      settle(editingId === null ? 'saved' : 'saved-while-editing', at, '');
       if (result.id !== undefined) onStored(result.id);
       setName('');
       setEditingId(null);
     }
   };
 
-  const update = (): void => {
+  const update = (at: number): void => {
     if (editingId === null) return;
     if (!specOk) return report('invalid');
     const outcome = saved.update(editingId, name, spec);
     report(outcome);
     if (outcome === 'updated' || outcome === 'write-failed') {
-      stored.current = { at: performance.now(), spec };
+      settle('updated', at, '');
       onStored(editingId);
       focusAfterUpdate.current = editingId;
       setName('');
@@ -200,8 +201,9 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
     }
   };
 
-  const startEdit = (pattern: Pattern): void => {
-    stored.current = null;
+  const startEdit = (pattern: Pattern, at: number): void => {
+    if (!accepts('edit', at)) return;
+    done.current = null;
     roll.apply(applyPattern(roll.draft, pattern));
     setName(pattern.name);
     setEditingId(pattern.id);
@@ -210,7 +212,8 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
     setReveal({ target: 'name' });
   };
 
-  const remove = (pattern: Pattern, index: number): void => {
+  const remove = (pattern: Pattern, index: number, at: number): void => {
+    if (!accepts('delete', at)) return;
     if (editingId === pattern.id) {
       setEditingId(null);
       setName('');
@@ -218,11 +221,12 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
     const outcome = saved.remove(pattern.id);
     // 消えていなかった（他のタブが先に消した）ときは、フォーカスの移し先を残さない
     focusAfterDelete.current = outcome === 'missing' ? null : { index };
+    if (outcome !== 'missing') settle('deleted', at, editingId === pattern.id ? '' : name);
     report(outcome);
   };
 
-  const rollHere = (): void => {
-    if (roll.submit()) sheet.hide();
+  const rollHere = (at: number): void => {
+    if (accepts('roll', at) && roll.submit()) sheet.hide();
   };
 
   const draft = roll.draft;
@@ -286,7 +290,7 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
                           }}
                           className="ui-button ui-button--secondary ui-button--sm"
                           aria-label={patternEditLabel(patternLabel(pattern))}
-                          onClick={() => startEdit(pattern)}
+                          onClick={(event) => startEdit(pattern, event.timeStamp)}
                           // 「この式で直す」を Enter で押しっぱなしにすると、フォーカスがここへ移って直し中に戻る
                           onKeyDown={ignoreEnterRepeat}
                         >
@@ -296,7 +300,7 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
                           type="button"
                           className="ui-button ui-button--secondary ui-button--sm"
                           aria-label={patternDeleteLabel(patternLabel(pattern))}
-                          onClick={() => remove(pattern, index)}
+                          onClick={(event) => remove(pattern, index, event.timeStamp)}
                           // 消した後は次の札へフォーカスが移るので、押しっぱなしで次々に消える
                           onKeyDown={ignoreEnterRepeat}
                         >
@@ -337,17 +341,14 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
                   autoComplete="off"
                   maxLength={MAX_PATTERN_NAME}
                   value={name}
-                  onChange={(event) => {
-                    stored.current = null;
-                    setName(event.target.value);
-                  }}
+                  onChange={(event) => setName(event.target.value)}
                 />
               </div>
               {/* ボタンはいつも 2 つ（直している間に 3 つにすると、狭い幅で段が増える）。主の操作は右。
                   直している間は「この式で振る」を引っ込める（組んだ式は外の欄と同じで、閉じれば「振る」で振れる） */}
               <div className="dice-panel-actions">
                 {editing === null && (
-                  <button key="roll" type="button" className="ui-button ui-button--secondary" disabled={!roll.canRoll} onClick={rollHere}>
+                  <button key="roll" type="button" className="ui-button ui-button--secondary" disabled={!roll.canRoll} onClick={(event) => rollHere(event.timeStamp)}>
                     {PANEL_ROLL}
                   </button>
                 )}
@@ -356,13 +357,13 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
                   type="button"
                   className={editing === null ? 'ui-button' : 'ui-button ui-button--secondary'}
                   aria-disabled={specOk ? undefined : 'true'}
-                  onClick={save}
+                  onClick={(event) => save(event.timeStamp)}
                   onKeyDown={ignoreEnterRepeat}
                 >
                   {PANEL_SAVE}
                 </button>
                 {editing !== null && (
-                  <button key="update" type="button" className="ui-button" aria-disabled={specOk ? undefined : 'true'} onClick={update}>
+                  <button key="update" type="button" className="ui-button" aria-disabled={specOk ? undefined : 'true'} onClick={(event) => update(event.timeStamp)}>
                     {PANEL_UPDATE}
                   </button>
                 )}

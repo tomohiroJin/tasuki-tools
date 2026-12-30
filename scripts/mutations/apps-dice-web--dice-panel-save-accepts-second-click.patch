@@ -1,12 +1,12 @@
-diff --git a/apps/dice-web/src/components/rail/PatternPanel.tsx b/apps/dice-web/src/components/rail/PatternPanel.tsx
---- a/apps/dice-web/src/components/rail/PatternPanel.tsx
-+++ b/apps/dice-web/src/components/rail/PatternPanel.tsx
-@@ -174,7 +174,7 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
+diff --git a/apps/dice-web/src/input/press-guard.ts b/apps/dice-web/src/input/press-guard.ts
+--- a/apps/dice-web/src/input/press-guard.ts
++++ b/apps/dice-web/src/input/press-guard.ts
+@@ -32,7 +32,7 @@ export interface DonePress extends Content {
  
-   const save = (): void => {
-     const last = stored.current;
--    if (last !== null && last.spec === spec && performance.now() - last.at < SAVE_SETTLE_MS) return;
-+    if (last !== null && last.spec !== spec) stored.current = null;
-     if (!specOk) return report('invalid');
-     const result = saved.add(name, spec);
-     report(result.outcome, result.shown, result.hidden);
+ const REFUSED: Readonly<Record<DoneKind, readonly PressKind[]>> = {
+   // 下端の並びは替わらないので、同じ中身をもう 1 枚作る押下だけ（保存してすぐ振るのは受ける）
+-  saved: ['save'],
++  saved: [],
+   // 下端の並びが「保存・直す」から「振る・保存」へ替わるので、下端の 2 つとも
+   'saved-while-editing': ['roll', 'save'],
+   updated: ['roll', 'save'],

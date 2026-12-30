@@ -1,11 +1,12 @@
-diff --git a/apps/dice-web/src/components/rail/PatternPanel.tsx b/apps/dice-web/src/components/rail/PatternPanel.tsx
---- a/apps/dice-web/src/components/rail/PatternPanel.tsx
-+++ b/apps/dice-web/src/components/rail/PatternPanel.tsx
-@@ -338,7 +338,6 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
-                   maxLength={MAX_PATTERN_NAME}
-                   value={name}
-                   onChange={(event) => {
--                    stored.current = null;
-                     setName(event.target.value);
-                   }}
-                 />
+diff --git a/apps/dice-web/src/input/press-guard.ts b/apps/dice-web/src/input/press-guard.ts
+--- a/apps/dice-web/src/input/press-guard.ts
++++ b/apps/dice-web/src/input/press-guard.ts
+@@ -45,7 +45,7 @@ const REFUSED: Readonly<Record<DoneKind, readonly PressKind[]>> = {
+  * `done` の後に式か名前を変えていれば、意図した操作なので受ける
+  */
+ export function acceptsPress(done: DonePress | null, press: { readonly kind: PressKind; readonly at: number }, content: Content): boolean {
+-  if (done === null || done.spec !== content.spec || done.name !== content.name) return true;
++  if (done === null || done.spec !== content.spec) return true;
+   if (press.at - done.at >= SETTLE_MS) return true;
+   return !REFUSED[done.kind].includes(press.kind);
+ }

@@ -7,6 +7,7 @@ import { expect, test } from '../fixtures/test';
 import { closeSheets, createRoomAndOpenDice, createRoomAndOpenNumbersDice, openPanel, showPatterns } from '../support/dice';
 import { addDieButton, presetButton } from '../support/dice-input';
 import { settleStageFirstPaint } from '../support/dice-stage';
+import { parseFrames, watchSentFrames } from '../support/ws-frames';
 
 const NAME = 'e2e-pattern-panel';
 /** 使う人の札を多めに持つ（保存した札は使う人の札の末尾へ入り、送らないと一覧の外にある） */
@@ -38,6 +39,14 @@ async function saveOne(panel: Locator, page: Page): Promise<void> {
   await addDieButton(page, 8).click();
   await panel.getByLabel('名前（なくてもよい）').fill(SAVED_NAME);
   await panel.getByRole('button', { name: 'この式を保存', exact: true }).click();
+}
+
+/**
+ * この先の押下の時刻（`click` の `timeStamp`）を同じ値にする。二度押しの試験は「2 回目がどのボタンに当たり、何が起きるか」を見る。
+ * 混んだ機械では実際の 2 回の押下が 500ms より離れ、守りの対象の外になって揺れる（間隔の境目は単体が見る）
+ */
+async function freezePressTime(page: Page): Promise<void> {
+  await page.evaluate(() => window.addEventListener('click', (event) => Object.defineProperty(event, 'timeStamp', { value: 1000 }), true));
 }
 
 /** `target` が `scroller` の見える範囲に全部入っている */
@@ -261,6 +270,7 @@ test.describe('直し終えた後に続けて押しても、札は増えない',
       // Given
       await page.setViewportSize(viewport);
       await openWithPatterns(page, MINE);
+      await freezePressTime(page);
       const panel = await openPanel(page);
       const rows = panel.locator('.dice-saved-row');
       const edit = panel.getByRole('button', { name: '戦闘の命中1 2D6+1 を直す', exact: true });
@@ -308,26 +318,50 @@ test.describe('直し終えた後に続けて押しても、札は増えない',
   });
 });
 
-test.describe('指で二度押ししても、札は増えない', () => {
-  test.use({ hasTouch: true });
+/** 二度押しする操作。`rows` は終わった後の札の枚数の増減（1 回分だけ） */
+const DOUBLE_PRESSES = [
+  { target: 'この式を保存', editing: true, rows: 1, status: '保存しました' },
+  { target: 'この式で直す', editing: true, rows: 0, status: '直しました' },
+  { target: '戦闘の命中1 2D6+1 を消す', editing: false, rows: -1, status: '消しました' },
+] as const;
 
-  test('@webkit Given 390×844 で札を直している / When 「この式で直す」を指で 2 回押す / Then 札の数は変わらず「直しました」のまま', async ({ page }) => {
-    // Given
-    await page.setViewportSize(SIZES[1]);
-    await openWithPatterns(page, MINE);
-    const panel = await openPanel(page);
-    await panel.getByRole('button', { name: '戦闘の命中1 2D6+1 を直す', exact: true }).tap();
-    const box = (await panel.getByRole('button', { name: 'この式で直す', exact: true }).boundingBox())!;
+for (const pointer of ['マウス', '指'] as const) {
+  test.describe(`${pointer}で二度押ししても、1 回分しか効かない`, () => {
+    test.use({ hasTouch: pointer === '指' });
 
-    // When（2 回目は、直し終えて同じ場所に来た「この式を保存」に当たる）
-    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
-    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    for (const viewport of [SIZES[1], SIZES[3]]) {
+      for (const { target, editing, rows, status } of DOUBLE_PRESSES) {
+        const tag = pointer === '指' ? '@webkit ' : '';
+        test(`${tag}Given ${viewport.width}×${viewport.height} / When 「${target}」を${pointer}で 2 回押す / Then 振らず、枠は開いたまま、札の増減は 1 回分`, async ({ page }) => {
+          // Given
+          const sent = watchSentFrames(page);
+          await page.setViewportSize(viewport);
+          await openWithPatterns(page, MINE);
+          await freezePressTime(page);
+          const panel = await openPanel(page);
+          if (editing) await panel.getByRole('button', { name: '戦闘の命中1 2D6+1 を直す', exact: true }).click();
+          const button = panel.getByRole('button', { name: target, exact: true });
+          await button.scrollIntoViewIfNeeded();
+          const box = (await button.boundingBox())!;
+          const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
 
-    // Then
-    await expect(panel.getByRole('status')).toHaveText('直しました');
-    await expect(panel.locator('.dice-saved-row')).toHaveCount(MINE.length);
+          // When（2 回目は、1 回目で入れ替わった同じ場所のボタンに当たる）
+          if (pointer === 'マウス') await page.mouse.dblclick(x, y);
+          else {
+            await page.touchscreen.tap(x, y);
+            await page.touchscreen.tap(x, y);
+          }
+
+          // Then
+          await expect(panel.getByRole('status')).toHaveText(status);
+          await expect(panel).toBeVisible();
+          await expect(panel.locator('.dice-saved-row')).toHaveCount(MINE.length + rows);
+          expect(parseFrames(sent.payloads).filter((frame) => (frame as { command?: unknown }).command === 'dice.roll')).toEqual([]);
+        });
+      }
+    }
   });
-});
+}
 
 test.describe('保存して枠を閉じた後、保存した札が一覧の見える所にある', () => {
   for (const viewport of SIZES) {

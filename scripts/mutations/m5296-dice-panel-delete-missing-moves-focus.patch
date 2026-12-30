@@ -1,11 +1,12 @@
+diff --git a/apps/dice-web/src/components/rail/PatternPanel.tsx b/apps/dice-web/src/components/rail/PatternPanel.tsx
 --- a/apps/dice-web/src/components/rail/PatternPanel.tsx
 +++ b/apps/dice-web/src/components/rail/PatternPanel.tsx
-@@ -143,7 +143,7 @@
+@@ -220,7 +220,7 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
      }
      const outcome = saved.remove(pattern.id);
      // 消えていなかった（他のタブが先に消した）ときは、フォーカスの移し先を残さない
 -    focusAfterDelete.current = outcome === 'missing' ? null : { index };
 +    focusAfterDelete.current = { index };
+     if (outcome !== 'missing') settle('deleted', at, editingId === pattern.id ? '' : name);
      report(outcome);
    };
- 

@@ -11,12 +11,12 @@
 diff --git a/apps/dice-web/src/components/rail/PatternPanel.tsx b/apps/dice-web/src/components/rail/PatternPanel.tsx
 --- a/apps/dice-web/src/components/rail/PatternPanel.tsx
 +++ b/apps/dice-web/src/components/rail/PatternPanel.tsx
-@@ -180,7 +180,7 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
+@@ -209,7 +209,7 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
      setEditingId(pattern.id);
      setStatus('');
      nameRef.current?.focus();
 -    setReveal({ target: 'name' });
-+    
++
    };
  
-   const remove = (pattern: Pattern, index: number): void => {
+   const remove = (pattern: Pattern, index: number, at: number): void => {

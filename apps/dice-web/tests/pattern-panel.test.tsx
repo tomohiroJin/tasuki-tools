@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, createEvent, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { foundBody, readFromCwd as read, rulesOf } from '@tasuki/test-css/css-rules';
 import { DiceRail } from '../src/components/DiceRail';
@@ -36,12 +36,12 @@ function stubWide(wide: boolean): void {
   }));
 }
 
-function renderRail({ reducedMotion = false }: { reducedMotion?: boolean } = {}) {
+function renderRail({ reducedMotion = false, onRoll = vi.fn() }: { reducedMotion?: boolean; onRoll?: () => void } = {}) {
   render(
     <DiceRail
       canOperate
       rolling={false}
-      onRoll={vi.fn()}
+      onRoll={onRoll}
       rolls={[]}
       you="p1"
       sinceReceivedMs={0}
@@ -131,93 +131,127 @@ describe('枠の下端', () => {
   });
 });
 
-describe('直し終えた後の続け押し', () => {
+describe('終わった直後の続け押し', () => {
   const rows = (): number => screen.getByRole('dialog').querySelectorAll('.dice-saved-row').length;
   const button = (name: string): HTMLElement => screen.getByRole('button', { name });
+  /** 押した時刻（`event.timeStamp`）を決めて押す */
+  function press(name: string, at: number, element: HTMLElement = button(name)): void {
+    const event = createEvent.click(element);
+    Object.defineProperty(event, 'timeStamp', { value: at });
+    fireEvent(element, event);
+  }
 
-  function startEditing(): void {
-    renderRail();
+  function startEditing(onRoll = vi.fn()): void {
+    renderRail({ onRoll });
     openPanel();
     fireEvent.click(button(patternEditLabel('2D6')));
   }
 
-  /** 押下の時刻を決める（本物の時計に依らない） */
-  function stubClock(): (ms: number) => void {
-    let now = 1000;
-    vi.spyOn(performance, 'now').mockImplementation(() => now);
-    return (ms) => {
-      now += ms;
-    };
-  }
-
-  afterEach(() => vi.restoreAllMocks());
-
-  it.each([0, 1, 2])('Given 直し終えた直後 / When すぐ「この式を保存」が押される（detail %i） / Then 札は増えず「直しました」のままで、少し置いた 1 回は受ける', (detail) => {
-    // Given
-    const pass = stubClock();
-    startEditing();
-    const before = rows();
-    fireEvent.click(button(PANEL_UPDATE));
-    // When
-    pass(499);
-    fireEvent.click(button(PANEL_SAVE), { detail });
-    // Then
-    expect(rows()).toBe(before);
-    expect(screen.getByRole('status')).toHaveTextContent(PATTERN_UPDATED);
-    pass(1);
-    fireEvent.click(button(PANEL_SAVE), { detail });
-    expect(rows()).toBe(before + 1);
-  });
-
-  it('Given 保存した直後 / When 式も名前も変えずにすぐもう一度押す / Then 札は増えない', () => {
-    // Given
-    stubClock();
-    renderRail();
+  function saveNew(onRoll = vi.fn()): number {
+    renderRail({ onRoll });
     openPanel();
     fireEvent.click(button(addLabel(6)));
     const before = rows();
-    fireEvent.click(button(PANEL_SAVE));
+    press(PANEL_SAVE, 1000);
+    return before;
+  }
+
+  it.each([
+    ['この式で直す', PANEL_UPDATE, 0, PATTERN_UPDATED],
+    ['直している間の「この式を保存」', PANEL_SAVE, 1, PATTERN_SAVED],
+  ])('Given %sを押した直後 / When 同じ場所へ来た「この式で振る」「この式を保存」が押される / Then どちらも受けず、少し置けば受ける', (_, first, added, status) => {
+    // Given
+    const onRoll = vi.fn();
+    startEditing(onRoll);
+    const before = rows();
+    press(first, 1000);
     // When
-    fireEvent.click(button(PANEL_SAVE));
+    press(PANEL_ROLL, 1499);
+    press(PANEL_SAVE, 1499);
     // Then
-    expect(rows()).toBe(before + 1);
+    expect([onRoll.mock.calls.length, rows(), screen.getByRole('dialog').hasAttribute('open')]).toEqual([0, before + added, true]);
+    expect(screen.getByRole('status')).toHaveTextContent(status);
+    press(PANEL_SAVE, 1500);
+    expect(rows()).toBe(before + added + 1);
+  });
+
+  it('Given 保存した直後 / When 式も名前も変えずに「この式を保存」と「この式で振る」を押す / Then 札は増えず、振るのは受ける', () => {
+    // Given
+    const onRoll = vi.fn();
+    const before = saveNew(onRoll);
+    // When
+    press(PANEL_SAVE, 1001);
+    const saved = rows();
+    press(PANEL_ROLL, 1002);
+    // Then
+    expect([saved, onRoll.mock.calls.length]).toEqual([before + 1, 1]);
+  });
+
+  it('Given 札を消した直後 / When 同じ場所へ上がった札の「消す」「直す」が押される / Then どちらも受けず、少し置けば受ける', () => {
+    // Given
+    renderRail();
+    openPanel();
+    const before = rows();
+    press(patternDeleteLabel('2D6'), 1000);
+    // When
+    press(patternDeleteLabel('1D6'), 1499);
+    press(patternEditLabel('1D6'), 1499);
+    // Then
+    expect([rows(), document.querySelector('.dice-saved-editing')]).toEqual([before - 1, null]);
+    press(patternDeleteLabel('1D6'), 1500);
+    expect(rows()).toBe(before - 2);
+  });
+
+  it('Given 直している札を消した直後（名前の欄は空に戻る） / When 上がった札の「消す」が押される / Then 受けない', () => {
+    // Given
+    renderRail();
+    openPanel();
+    fireEvent.click(button(patternEditLabel('2D6')));
+    fireEvent.change(screen.getByLabelText(PATTERN_NAME_LABEL), { target: { value: '火球' } });
+    const before = rows();
+    press(patternDeleteLabel('2D6'), 1000);
+    // When
+    press(patternDeleteLabel('1D6'), 1001);
+    // Then
+    expect(rows()).toBe(before - 1);
   });
 
   it.each([
     ['式を変えた', () => fireEvent.click(button(addLabel(8)))],
     ['名前を打った', () => fireEvent.change(screen.getByLabelText(PATTERN_NAME_LABEL), { target: { value: '火球' } })],
-    ['札を直し始めた', () => fireEvent.click(button(patternEditLabel('2D6')))],
+    ['札を消した', () => press(patternDeleteLabel('2D6'), 1001)],
+    ['別の札を直し始めた', () => press(patternEditLabel('2D6'), 1001)],
+    [
+      '枠を閉じて開き直した',
+      () => {
+        closePanel();
+        openPanel();
+      },
+    ],
   ])('Given 保存した直後 / When %s後すぐ「この式を保存」を押す / Then 受ける', (_, change) => {
     // Given
-    stubClock();
-    renderRail();
-    openPanel();
-    fireEvent.click(button(addLabel(6)));
-    const before = rows();
-    fireEvent.click(button(PANEL_SAVE));
-    // When
+    saveNew();
     change();
-    fireEvent.click(button(PANEL_SAVE));
+    const before = rows();
+    // When
+    press(PANEL_SAVE, 1002);
     // Then
-    expect(rows()).toBe(before + 2);
+    expect(rows()).toBe(before + 1);
   });
 
   it('Given 端末に書けず保存した直後 / When その札を直し始めてすぐ「この式を保存」を押す / Then 受ける（組んでいる式は保存した時と同じもの）', () => {
     // Given（書けない時の札は、端末から読み直さず、保存した式そのものを持つ）
-    stubClock();
-    renderRail();
-    openPanel();
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('quota');
     });
-    fireEvent.click(button(addLabel(6)));
+    saveNew();
     const before = rows();
-    fireEvent.click(button(PANEL_SAVE));
-    fireEvent.click(screen.getAllByRole('button', { name: patternEditLabel('1D6') })[0]!);
+    press('', 1001, screen.getAllByRole('button', { name: patternEditLabel('1D6') })[0]!);
     // When
-    fireEvent.click(button(PANEL_SAVE));
+    press(PANEL_SAVE, 1002);
     // Then
-    expect(rows()).toBe(before + 2);
+    expect(rows()).toBe(before + 1);
+    vi.restoreAllMocks();
   });
 
   it.each([

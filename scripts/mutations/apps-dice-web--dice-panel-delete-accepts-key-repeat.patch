@@ -1,9 +1,9 @@
 diff --git a/apps/dice-web/src/components/rail/PatternPanel.tsx b/apps/dice-web/src/components/rail/PatternPanel.tsx
 --- a/apps/dice-web/src/components/rail/PatternPanel.tsx
 +++ b/apps/dice-web/src/components/rail/PatternPanel.tsx
-@@ -298,7 +298,6 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
+@@ -302,7 +302,6 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
                            aria-label={patternDeleteLabel(patternLabel(pattern))}
-                           onClick={() => remove(pattern, index)}
+                           onClick={(event) => remove(pattern, index, event.timeStamp)}
                            // 消した後は次の札へフォーカスが移るので、押しっぱなしで次々に消える
 -                          onKeyDown={ignoreEnterRepeat}
                          >
