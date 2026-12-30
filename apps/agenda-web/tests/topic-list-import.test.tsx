@@ -131,10 +131,13 @@ describe('お題の一覧から時間割を作る', () => {
     open(3);
     fireEvent.click(addButton(3, 15));
     expect(builder()).toHaveAttribute('data-guard');
+    // 2 回目の押し下げが何も無い所に当たっても、移したフォーカスは外さない（既定の動きを止める）
+    expect(fireEvent.mouseDown(builder())).toBe(false);
     act(() => {
       vi.advanceTimersByTime(600);
     });
     expect(builder()).not.toHaveAttribute('data-guard');
+    expect(fireEvent.mouseDown(builder())).toBe(true);
   });
 
   it('Given 足した直後 / When 元に戻す / Then 足す前の下書きになり、戻したと伝えて開くボタンへフォーカス', () => {

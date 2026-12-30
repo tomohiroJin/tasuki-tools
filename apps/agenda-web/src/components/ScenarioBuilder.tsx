@@ -219,7 +219,10 @@ export function ScenarioBuilder({ view, canOperate, onLoad, onStart, soundSettin
   const addedAt = added === null ? -1 : draft.steps.findIndex((s) => added.keys.has(s.key));
 
   return (
-    <div className="ui-workspace ui-workspace--side-end builder" data-guard={guard ? '' : undefined}>
+    <div className="ui-workspace ui-workspace--side-end builder" data-guard={guard ? '' : undefined}
+      // 止めた押下はここに当たる。既定の動きのままだと、足した行へ移したフォーカスが外れる
+      onMouseDown={guard ? (event) => event.preventDefault() : undefined}
+    >
       <div className="ui-workspace-main builder-main">
         <div className={showBack ? 'builder-changed' : 'builder-changed builder-changed--idle'}>
           {/* ライブリージョンは常に置き、文だけを差し替える（入れた瞬間の領域は読み上げられないことがある）。
