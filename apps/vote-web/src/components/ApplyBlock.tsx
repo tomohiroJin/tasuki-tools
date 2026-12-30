@@ -56,10 +56,11 @@ export function ApplyBlock({ poll, apply }: { poll: PollView; apply: ApplyOrder 
             </div>
             {ordered && <p className="vote-hint">{APPLY_AGAIN}</p>}
           </div>
+          {/* 字は CSS が描く（文字ノードにすると、同じ文が画面に 2 つあることになる） */}
           <div className="vote-apply-sizer" aria-hidden="true">
-            <p className="vote-hint">{APPLY_DONE}</p>
-            <p className="vote-hint vote-apply-skipped">{skippedNotice(longest)}</p>
-            <p className="vote-hint">{APPLY_AGAIN}</p>
+            {[APPLY_DONE, skippedNotice(longest), APPLY_AGAIN].map((text, i) => (
+              <p key={i} className="vote-hint" data-text={text} />
+            ))}
           </div>
         </div>
         {link(apply.topicHref, APPLY_TOPIC_LINK, applied)}

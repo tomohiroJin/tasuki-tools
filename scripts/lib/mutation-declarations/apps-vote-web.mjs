@@ -922,4 +922,32 @@ export const PKG_MUTATIONS = [
     tests: ["tests/topic-import.test.tsx"],
     note: "#423。押しただけで知らせが消える。",
   },
+  {
+    label: "見えない写しが字を描かない",
+    patch: "apps-vote-web--apply-sizer-empty.patch",
+    pkg: "apps/vote-web",
+    tests: ["tests/topic-room.test.tsx"],
+    note: "#423。戻した後に下の並びが動く。",
+  },
+  {
+    label: "直すところを画面に入れない",
+    patch: "apps-vote-web--import-problems-off-screen.patch",
+    pkg: "apps/vote-web",
+    tests: ["tests/topic-import.test.tsx"],
+    note: "#423。帯を留めた形で理由が画面の外に残る。",
+  },
+  {
+    label: "取り込んでも「一度押した」を残す",
+    patch: "apps-vote-web--import-keeps-tried.patch",
+    pkg: "apps/vote-web",
+    tests: ["tests/topic-import.test.tsx"],
+    note: "#423。押していないのに空の欄の理由が出る。",
+  },
+  {
+    label: "切断中にも順を戻すコマンドを送る",
+    patch: "apps-vote-web--apply-while-disconnected.patch",
+    pkg: "apps/vote-web",
+    tests: ["tests/topic-room.test.tsx"],
+    note: "#423。届かない操作を送り、NOT_IN_ROOM が出る。",
+  },
 ];

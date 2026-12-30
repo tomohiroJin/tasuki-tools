@@ -224,11 +224,32 @@ describe('一覧に無かった候補を伝える・戻した後の行き先', (
     const sizer = document.querySelector('.vote-apply-sizer')!;
     expect(sizer).toHaveAttribute('aria-hidden', 'true');
     // 1 つは結べた形が最大（全部結べなければ短い文になる）
-    expect(sizer.textContent).toBe(`${APPLY_DONE}${skippedNotice(['いいいい', 'うう'])}${APPLY_AGAIN}`);
+    expect([...sizer.children].map((p) => p.getAttribute('data-text'))).toEqual([APPLY_DONE, skippedNotice(['いいいい', 'うう']), APPLY_AGAIN]);
+    expect(sizer.textContent).toBe('');
   });
 
   it('Given skipped の無い写し（古いサーバー） / When 戻した後 / Then 全部結べた形で読む', () => {
     renderRoom(dotsClosed({ applied: true }));
     expect(note()).toBe(APPLY_DONE);
+  });
+});
+
+describe('見えない写しの CSS', () => {
+  it('Given 写し / When 規則を読む / Then 字を擬似要素で描いて大きさを持つ', () => {
+    expect(css).toMatch(/\.vote-apply-sizer > p::before\s*\{\s*content:\s*attr\(data-text\);/);
+  });
+});
+
+describe('切断中は順を戻さない', () => {
+  it('Given 戻せる投票 / When 接続が切れた間に押す / Then 何も送らず、aria-disabled', () => {
+    renderRoom(dotsClosed());
+    act(() => {
+      latestSocket().drop();
+    });
+    const before = applySends().length;
+    fireEvent.click(applyButton());
+    expect(applySends()).toHaveLength(before);
+    expect(applyButton()).toHaveAttribute('aria-disabled', 'true');
+    expect(ScriptedWebSocket.instances.flatMap((ws) => ws.sentJson()).filter((m) => m.command === 'vote.applyOrder')).toEqual([]);
   });
 });

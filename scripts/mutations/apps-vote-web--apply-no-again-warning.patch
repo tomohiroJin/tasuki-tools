@@ -18,5 +18,5 @@ diff --git a/apps/vote-web/src/components/ApplyBlock.tsx b/apps/vote-web/src/com
 -            {ordered && <p className="vote-hint">{APPLY_AGAIN}</p>}
 +            
            </div>
+           {/* 字は CSS が描く（文字ノードにすると、同じ文が画面に 2 つあることになる） */}
            <div className="vote-apply-sizer" aria-hidden="true">
-             <p className="vote-hint">{APPLY_DONE}</p>

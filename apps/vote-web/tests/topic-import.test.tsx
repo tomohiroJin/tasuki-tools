@@ -372,3 +372,29 @@ describe('知らせの置き場の CSS', () => {
     expect(css).toMatch(/\.vote-import-shown\[data-stale\]\s*\{\s*visibility:\s*hidden;\s*\}/);
   });
 });
+
+describe('帯を留めた形の理由と、取り込みの後の理由', () => {
+  afterEach(() => {
+    delete (HTMLElement.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+  });
+
+  it('Given 直すところがある / When 「始める」を押す / Then 理由を画面に入れる（帯を留めていると画面の外に出る）', () => {
+    const scrollIntoView = vi.fn();
+    HTMLElement.prototype.scrollIntoView = scrollIntoView;
+    renderForm();
+    own();
+    click(button(OPEN_BUTTON));
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+    expect(scrollIntoView.mock.contexts[0]).toBe(screen.getByRole('alert'));
+  });
+
+  it('Given 「始める」を一度押して空の理由が出た / When 一覧を取り込んで候補を足す / Then 押す前の形に戻り、空の欄の理由は出さない', () => {
+    renderForm();
+    own();
+    click(button(OPEN_BUTTON));
+    click(button(importName()));
+    click(button(ADD_OPTION));
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+});

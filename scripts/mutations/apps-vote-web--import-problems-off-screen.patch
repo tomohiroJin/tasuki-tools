@@ -1,0 +1,21 @@
+# 変異 apps-vote-web--import-problems-off-screen
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/topic-import.test.tsx
+#
+# #423 帯を留めた形で「始める」を押しても、理由が画面の外のまま。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-vote-web--import-problems-off-screen.patch
+# 復元: git apply -R scripts/mutations/apps-vote-web--import-problems-off-screen.patch
+diff --git a/apps/vote-web/src/components/OpenForm.tsx b/apps/vote-web/src/components/OpenForm.tsx
+--- a/apps/vote-web/src/components/OpenForm.tsx
++++ b/apps/vote-web/src/components/OpenForm.tsx
+@@ -174,7 +174,6 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, previousDots,
+     }
+     if (toProblems.current) {
+       toProblems.current = false;
+-      alertRef.current?.scrollIntoView?.({ block: 'nearest' });
+     }
+   });
+   const importList = (): void => {
