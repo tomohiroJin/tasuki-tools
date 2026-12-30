@@ -1,0 +1,23 @@
+# 変異: apps-dice-web--dice-panel-refusal-beside-label
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/pattern-panel.test.tsx
+#
+# #917 断りの知らせも見出しの右の狭い所へ置く
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-panel-refusal-beside-label.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-panel-refusal-beside-label.patch
+diff --git a/apps/dice-web/src/input.css b/apps/dice-web/src/input.css
+--- a/apps/dice-web/src/input.css
++++ b/apps/dice-web/src/input.css
+@@ -608,9 +608,6 @@
+   min-block-size: 1lh;
+ }
+ /* 断りの知らせは長いので、下の段に全部の幅で出す（下端はそのぶん高くなるが、留める条件は変わらない） */
+-.dice-saved-status:not(:empty):not([data-done]) {
+-  flex-basis: 100%;
+-}
+ .dice-panel-error {
+   flex-basis: 100%;
+ }

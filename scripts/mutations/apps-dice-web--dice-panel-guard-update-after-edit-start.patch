@@ -1,0 +1,12 @@
+diff --git a/apps/dice-web/src/input/press-guard.ts b/apps/dice-web/src/input/press-guard.ts
+--- a/apps/dice-web/src/input/press-guard.ts
++++ b/apps/dice-web/src/input/press-guard.ts
+@@ -40,7 +40,7 @@ const REFUSED: Readonly<Record<DoneKind, readonly PressKind[]>> = {
+   deleted: ['edit', 'delete'],
+   // 下端の並びが「保存・直す」へ替わり、下端を留めない大きさでは本文も送られる。二度押しの 2 回目が、
+   // 下端の操作にも、送られて同じ場所へ来た別の札の「直す」「消す」にも当たる
+-  'edit-started': ['roll', 'save', 'update', 'edit', 'delete'],
++  'edit-started': ['roll', 'save', 'edit', 'delete'],
+ };
+ 
+ /**

@@ -1,0 +1,22 @@
+# 変異: apps-dice-web--dice-pattern-order-not-applied-to-panel
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/pattern-panel.test.tsx
+#
+# #917 枠の中の一覧が、使う人のパターンを前に並べない
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-pattern-order-not-applied-to-panel.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-pattern-order-not-applied-to-panel.patch
+diff --git a/apps/dice-web/src/components/rail/PatternPanel.tsx b/apps/dice-web/src/components/rail/PatternPanel.tsx
+--- a/apps/dice-web/src/components/rail/PatternPanel.tsx
++++ b/apps/dice-web/src/components/rail/PatternPanel.tsx
+@@ -116,7 +116,7 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
+   /** 直前に済んだ操作。続けての押下を受けるかを、押すたびに突き合わせる（`input/press-guard.ts`） */
+   const done = useRef<DonePress | null>(null);
+ 
+-  const shownItems = orderForDisplay(saved.items);
++  const shownItems = saved.items;
+ 
+   // 枠を閉じたら、直している途中の状態と知らせを片付ける（次に開いたとき、前の知らせが残らない）
+   useEffect(() => {

@@ -1,0 +1,23 @@
+# 変異: apps-dice-web--dice-pattern-named-initial-kept-behind
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/input-patterns.test.ts
+#
+# #917 名前だけ付けた初めの札を、使う人のものとして扱わない
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-pattern-named-initial-kept-behind.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-pattern-named-initial-kept-behind.patch
+diff --git a/apps/dice-web/src/input/patterns.ts b/apps/dice-web/src/input/patterns.ts
+index b94e4d470..8e8751465 100644
+--- a/apps/dice-web/src/input/patterns.ts
++++ b/apps/dice-web/src/input/patterns.ts
+@@ -101,7 +101,7 @@ function isUntouchedInitial(pattern: Pattern): boolean {
+  * それぞれの中は渡された並びのまま。端末の保存の並びは変えない。
+  */
+ export function orderForDisplay(items: readonly Pattern[]): readonly Pattern[] {
+-  const untouched = (p: Pattern): boolean => p.name === '' && isUntouchedInitial(p);
++  const untouched = (p: Pattern): boolean => isUntouchedInitial(p);
+   return [...items.filter((p) => !untouched(p)), ...items.filter(untouched)];
+ }
+ 

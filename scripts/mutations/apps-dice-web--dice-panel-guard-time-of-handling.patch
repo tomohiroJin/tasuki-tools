@@ -1,0 +1,12 @@
+diff --git a/apps/dice-web/src/components/rail/PatternPanel.tsx b/apps/dice-web/src/components/rail/PatternPanel.tsx
+--- a/apps/dice-web/src/components/rail/PatternPanel.tsx
++++ b/apps/dice-web/src/components/rail/PatternPanel.tsx
+@@ -166,7 +166,7 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
+   const accepts = (kind: PressKind, at: number): boolean => acceptsPress(done.current, { kind, at }, { spec, name });
+   /** 済んだ操作を控える。`nameAfter` は操作の後の欄の名前 */
+   const settle = (kind: DoneKind, at: number, nameAfter: string): void => {
+-    done.current = { kind, at, spec, name: nameAfter };
++    done.current = { kind, at: performance.now(), spec, name: nameAfter };
+   };
+ 
+   const report = (outcome: PatternOutcome, shown = saved.items.length, hidden = saved.hidden): void => {

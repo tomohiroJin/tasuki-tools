@@ -256,7 +256,7 @@ test.describe('ダイスの積む幅の最初の画面に、盤の全体と「�
 });
 
 test.describe('ダイスの手元はキーボードだけで操作でき、読み上げに名前と状態が出る', () => {
-  test('Given 広い幅 / When タブを矢印・Home・End で移し、Tab を進める / Then 選んだタブが切り替わり、フォーカスはそのタブにあり、次の Tab は「式を組む・保存」', async ({ page }) => {
+  test('Given 広い幅 / When タブを矢印・Home・End で移し、Tab を進める / Then 選んだタブが切り替わり、フォーカスはそのタブにあり、次の Tab は「式を組む」', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await createRoomAndOpenNumbersDice(page, NAME);
     const tablist = page.getByRole('tablist', { name: '手元の面' });
@@ -282,15 +282,15 @@ test.describe('ダイスの手元はキーボードだけで操作でき、読�
     await page.keyboard.press('ArrowLeft');
     await expect(patterns).toBeFocused();
 
-    // Tab の順: タブ → 式を組む・保存 → 札 … → 式の欄 → 振る
+    // Tab の順: タブ → 式を組む → 札 … → 式の欄 → 振る
     await page.keyboard.press('Tab');
-    await expect(page.getByRole('button', { name: '式を組む・保存', exact: true })).toBeFocused();
+    await expect(page.getByRole('button', { name: '式を組む', exact: true })).toBeFocused();
   });
 
-  test('Given 広い幅 / When 枠を Enter で開いて Esc で閉じる / Then 開くとフォーカスは枠の中に入り、閉じると「式を組む・保存」へ戻る。枠には名前がある', async ({ page }) => {
+  test('Given 広い幅 / When 枠を Enter で開いて Esc で閉じる / Then 開くとフォーカスは枠の中に入り、閉じると「式を組む」へ戻る。枠には名前がある', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await createRoomAndOpenDice(page, NAME);
-    const opener = page.getByRole('button', { name: '式を組む・保存', exact: true });
+    const opener = page.getByRole('button', { name: '式を組む', exact: true });
     await opener.focus();
     await page.keyboard.press('Enter');
     const panel = page.getByRole('dialog', { name: '式を組む・保存する' });

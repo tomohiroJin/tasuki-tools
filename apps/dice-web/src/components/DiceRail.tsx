@@ -11,12 +11,11 @@
  * - ログは既定で閉じる。開いている間だけ中身（行・書き出し）を DOM に持つ
  * - 幅の判定は `useWideRail`（CSS の 64rem の段と同じ境目）
  */
-import { useEffect, useId, useState } from 'react';
+import { useCallback, useEffect, useId, useState } from 'react';
 import type { RollPower, RollView } from '@tasuki/dice-core';
 import { CLOSE_BUTTON } from '../copy';
 import {
   BUILD_BUTTON,
-  BUILD_BUTTON_WIDE,
   NOTATION_HINT,
   PATTERN_ROW_CAPTION,
   PATTERN_TAB,
@@ -32,11 +31,12 @@ import { useRollDraftWithSecretRelease } from '../hooks/use-secret-release';
 import { useSavedPatterns } from '../hooks/use-saved-patterns';
 import { useSheet } from '../hooks/use-sheet';
 import { useWideRail } from '../hooks/use-wide-rail';
-import { applyPattern, type Pattern } from '../input/patterns';
+import { applyPattern, orderForDisplay, type Pattern } from '../input/patterns';
 import { LastRoll } from './rail/LastRoll';
 import { NotationForm } from './rail/NotationForm';
 import { PatternCards } from './rail/PatternCards';
 import { PatternPanel } from './rail/PatternPanel';
+import { PatternTapHint } from './rail/PatternTapHint';
 import { RollNotice } from './rail/RollNotice';
 import { RailTabs, panelId, tabId } from './rail/RailTabs';
 import { RollLog } from './RollLog';
@@ -89,7 +89,18 @@ export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceive
   const shown = shownRollsOf(rolls, sinceReceivedMs, reducedMotion);
   const logLabel = logTabLabel(shown.length);
   const logProps = { rolls, you, sinceReceivedMs, reducedMotion, canOperate: canReveal, onReveal, onClear, cleared, exportStamp, scope: logScope, onScopeChange: setLogScope };
-  const patternProps = { items: saved.items, blocked: !roll.canRoll, reducedMotion, onPick: (pattern: Pattern, power?: RollPower) => roll.rollWith(applyPattern(roll.draft, pattern), power, pattern.name) };
+  // 枠で保存・直した札。枠を閉じた時に一覧の中で見える所まで送り、送ったら忘れる
+  const [stored, setStored] = useState<{ readonly id: string } | null>(null);
+  const forgetStored = useCallback(() => setStored(null), []);
+  const patternProps = {
+    items: orderForDisplay(saved.items),
+    blocked: !roll.canRoll,
+    reducedMotion,
+    onPick: (pattern: Pattern, power?: RollPower) => roll.rollWith(applyPattern(roll.draft, pattern), power, pattern.name),
+    reveal: panel.open ? null : stored,
+    onRevealed: forgetStored,
+  };
+  const [captionOpen, captionClose] = PATTERN_ROW_CAPTION.split(PATTERN_TAP_HINT);
 
   const buildButton = (label: string, className: string) => (
     <button ref={panel.triggerRef} type="button" className={className} aria-haspopup="dialog" onClick={panel.show}>
@@ -119,8 +130,12 @@ export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceive
             {tab === 'patterns' ? (
               <>
                 <div className="dice-rail-panel-head">
-                  {saved.items.length > 0 && <p className="dice-hint ui-note dice-tap-hint">{PATTERN_TAP_HINT}</p>}
-                  {buildButton(BUILD_BUTTON_WIDE, 'ui-button ui-button--quiet ui-button--sm')}
+                  {saved.items.length > 0 && (
+                    <p className="dice-hint ui-note dice-tap-hint">
+                      <PatternTapHint reducedMotion={reducedMotion} />
+                    </p>
+                  )}
+                  {buildButton(BUILD_BUTTON, 'ui-button ui-button--quiet ui-button--sm')}
                 </div>
                 {/* 式の説明は一覧の末尾に見せる（ログのタブでは見せず、一覧に行を譲る）。欄の読み上げの説明は式の欄の側の隠した文が持つので、ここは見た目だけ */}
                 <PatternCards {...patternProps} hint={NOTATION_HINT} />
@@ -141,7 +156,13 @@ export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceive
           <div className="dice-pick">
             {/* 見出しと知らせは同じ升に重ね、知らせがある間は見出しを隠す（`input.css`）。幅いっぱいを取り、いちばん長い知らせが 320 幅で 1 行に入る */}
             <div className="dice-pick-head">
-              {saved.items.length > 0 && <p className="dice-hint ui-note dice-pick-caption">{PATTERN_ROW_CAPTION}</p>}
+              {saved.items.length > 0 && (
+                <p className="dice-hint ui-note dice-pick-caption">
+                  {captionOpen}
+                  <PatternTapHint reducedMotion={reducedMotion} />
+                  {captionClose}
+                </p>
+              )}
               {notice}
             </div>
             {/* 札より先に置く（札の列の外にあっていつも見える。Tab は札を通り過ぎずに届く） */}
@@ -153,7 +174,7 @@ export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceive
         </>
       )}
       <NotationForm roll={roll} errorId={errorId} notice={wide ? notice : null} hintHidden reducedMotion={reducedMotion} />
-      <PatternPanel sheet={panel} roll={roll} saved={saved} onQualitySlot={onQualitySlot} />
+      <PatternPanel sheet={panel} roll={roll} saved={saved} onQualitySlot={onQualitySlot} onStored={(id) => setStored({ id })} />
       {!wide && (
         <dialog ref={logSheet.dialogRef} className="ui-drawer dice-log-sheet" aria-label={LOG_HEADING} onClose={logSheet.onClose}>
           {/* 見出し「ログ」は中のログの見出しの行が持つ。ここは閉じるだけ（#763） */}

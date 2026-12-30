@@ -1,0 +1,23 @@
+# 変異: apps-dice-web--dice-panel-status-faint
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/pattern-panel.test.tsx
+#
+# #917 知らせの字を薄い注の色のままにする
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-panel-status-faint.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-panel-status-faint.patch
+diff --git a/apps/dice-web/src/input.css b/apps/dice-web/src/input.css
+index 8b82210e7..2f3839c12 100644
+--- a/apps/dice-web/src/input.css
++++ b/apps/dice-web/src/input.css
+@@ -589,7 +589,7 @@
+ }
+ /* 保存・直す・消すの結果は、下端の中で目に入る濃さにする（`.ui-note` の薄い字のままでは見落とす） */
+ .dice-panel .dice-saved-status {
+-  color: var(--coal);
++  color: var(--coal-soft);
+   font-size: var(--font-size-sm);
+   font-weight: 700;
+ }

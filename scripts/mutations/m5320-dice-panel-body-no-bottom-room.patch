@@ -1,10 +1,11 @@
+diff --git a/apps/dice-web/src/input.css b/apps/dice-web/src/input.css
 --- a/apps/dice-web/src/input.css
 +++ b/apps/dice-web/src/input.css
-@@ -314,7 +314,6 @@
-   gap: var(--space-4);
-   align-content: start;
-   /* 中身の下に、固定の帯の分の余白（いちばん下までスクロールすると、最後の操作が帯の上に余白つきで出る。#769 レビュー 2 回目 6） */
--  padding-block-end: var(--space-5);
- }
- .dice-panel-build {
-   display: grid;
+@@ -514,7 +514,6 @@
+ .dice-panel-body {
+   display: flex;
+   flex-direction: column;
+-  gap: var(--space-4);
+   padding-block-end: 0;
+   /* 下端を留めるかの条件は、これ 1 つ。正なら留め、負なら留めない。傾きを大きくして、境目の前後に中途半端な状態を作らない。
+      `.ui-drawer` の 85dvh が 26rem より低い画面・大きな字では留めない（`rem` は字の大きさに追従する）。

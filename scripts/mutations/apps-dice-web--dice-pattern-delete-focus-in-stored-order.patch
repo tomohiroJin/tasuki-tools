@@ -1,0 +1,23 @@
+# 変異: apps-dice-web--dice-pattern-delete-focus-in-stored-order
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/pattern-panel.test.tsx
+#
+# #917 消した後のフォーカスを、端末の並びの添字で移す
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-pattern-delete-focus-in-stored-order.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-pattern-delete-focus-in-stored-order.patch
+diff --git a/apps/dice-web/src/components/rail/PatternPanel.tsx b/apps/dice-web/src/components/rail/PatternPanel.tsx
+index d40e160b1..baa24c18b 100644
+--- a/apps/dice-web/src/components/rail/PatternPanel.tsx
++++ b/apps/dice-web/src/components/rail/PatternPanel.tsx
+@@ -104,7 +104,7 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
+     const pending = focusAfterDelete.current;
+     if (pending === null) return;
+     focusAfterDelete.current = null;
+-    const list = orderForDisplay(saved.items);
++    const list = saved.items;
+     const next = list[Math.min(pending.index, list.length - 1)];
+     const target = next === undefined ? headingRef.current : editButtons.current.get(next.id);
+     target?.focus();

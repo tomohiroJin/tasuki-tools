@@ -1,0 +1,12 @@
+diff --git a/apps/dice-web/src/components/rail/PatternPanel.tsx b/apps/dice-web/src/components/rail/PatternPanel.tsx
+--- a/apps/dice-web/src/components/rail/PatternPanel.tsx
++++ b/apps/dice-web/src/components/rail/PatternPanel.tsx
+@@ -206,7 +206,7 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
+     const next = applyPattern(roll.draft, pattern);
+     roll.apply(next);
+     // 式と名前は、この操作で欄に入る側を控える
+-    done.current = { kind: 'edit-started', at, spec: next.spec, name: pattern.name };
++    done.current = null;
+     setName(pattern.name);
+     setEditingId(pattern.id);
+     setStatus('');

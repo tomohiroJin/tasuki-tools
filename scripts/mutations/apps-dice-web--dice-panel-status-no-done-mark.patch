@@ -1,0 +1,22 @@
+# 変異: apps-dice-web--dice-panel-status-no-done-mark
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/pattern-panel.test.tsx
+#
+# #917 成功の知らせに印を付けない
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-panel-status-no-done-mark.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-panel-status-no-done-mark.patch
+diff --git a/apps/dice-web/src/components/rail/PatternPanel.tsx b/apps/dice-web/src/components/rail/PatternPanel.tsx
+--- a/apps/dice-web/src/components/rail/PatternPanel.tsx
++++ b/apps/dice-web/src/components/rail/PatternPanel.tsx
+@@ -275,7 +275,7 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
+                     {PATTERN_NAME_LABEL}
+                   </label>
+                   {editing !== null && <p className="dice-saved-editing ui-note">{editingNote(patternLabel(editing))}</p>}
+-                  <p ref={statusRef} role="status" className="dice-saved-status ui-note" data-done={DONE_TEXTS.includes(status) ? 'true' : undefined}>
++                  <p ref={statusRef} role="status" className="dice-saved-status ui-note" data-done={undefined}>
+                     {status}
+                   </p>
+                   {/* 枠を開いている間、背景（外の式の欄）は操作・読み上げの外。「この式で振る」が振れなかった理由は枠の中に出す（外の欄の role=alert と二重に読み上げないよう status） */}

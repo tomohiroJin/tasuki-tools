@@ -9,15 +9,15 @@
 #       git apply scripts/mutations/apps-dice-web--dice-pattern-hold-no-description.patch
 # 復元: git apply -R scripts/mutations/apps-dice-web--dice-pattern-hold-no-description.patch
 diff --git a/apps/dice-web/src/components/rail/PatternCards.tsx b/apps/dice-web/src/components/rail/PatternCards.tsx
-index 404d30260..41366969f 100644
+index 2ede94ee3..6775641a9 100644
 --- a/apps/dice-web/src/components/rail/PatternCards.tsx
 +++ b/apps/dice-web/src/components/rail/PatternCards.tsx
-@@ -59,7 +59,7 @@ export function PatternCards({ items, hint, blocked, reducedMotion, onPick }: Pa
+@@ -90,7 +90,7 @@ export function PatternCards({ items, hint, blocked, reducedMotion, onPick, reve
        <span className="ui-visually-hidden dice-pattern-live" aria-live="polite">
          {held !== null && HOLD_POWER_LABELS[held]}
        </span>
--      <ul className="dice-pattern-cards" aria-label={PATTERNS_HEADING} aria-describedby={reducedMotion ? undefined : holdHintId}>
-+      <ul className="dice-pattern-cards" aria-label={PATTERNS_HEADING} aria-describedby={undefined}>
+-      <ul ref={listRef} className="dice-pattern-cards" aria-label={PATTERNS_HEADING} aria-describedby={reducedMotion ? undefined : holdHintId}>
++      <ul ref={listRef} className="dice-pattern-cards" aria-label={PATTERNS_HEADING} aria-describedby={undefined}>
          {items.map((pattern) => (
-           <li key={pattern.id}>
+           <li key={pattern.id} data-pattern-id={pattern.id}>
              <PatternCard pattern={pattern} blocked={blocked} reducedMotion={reducedMotion} onPick={onPick} onHeld={setHeld} />

@@ -1,0 +1,22 @@
+# 変異: apps-dice-web--dice-panel-editing-label-kept
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/pattern-panel.test.tsx
+#
+# #917 直している間も、名前の見出しを見えるまま置く
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-panel-editing-label-kept.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-panel-editing-label-kept.patch
+diff --git a/apps/dice-web/src/components/rail/PatternPanel.tsx b/apps/dice-web/src/components/rail/PatternPanel.tsx
+--- a/apps/dice-web/src/components/rail/PatternPanel.tsx
++++ b/apps/dice-web/src/components/rail/PatternPanel.tsx
+@@ -271,7 +271,7 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
+                 {/* 直している印と知らせは名前の見出しの行に置く（出入りで段を増やさない） */}
+                 <div className="dice-panel-name-head">
+                   {/* 直している間も欄の名前（読み上げ）は変えず、見える字だけを直している印に替える */}
+-                  <label htmlFor={nameId} className={editing === null ? undefined : 'ui-visually-hidden'}>
++                  <label htmlFor={nameId} className={undefined}>
+                     {PATTERN_NAME_LABEL}
+                   </label>
+                   {editing !== null && <p className="dice-saved-editing ui-note">{editingNote(patternLabel(editing))}</p>}

@@ -9,14 +9,15 @@
 #       git apply scripts/mutations/apps-dice-web--dice-notice-over-caption.patch
 # 復元: git apply -R scripts/mutations/apps-dice-web--dice-notice-over-caption.patch
 diff --git a/apps/dice-web/src/input.css b/apps/dice-web/src/input.css
+index 8b82210e7..8d75c4a85 100644
 --- a/apps/dice-web/src/input.css
 +++ b/apps/dice-web/src/input.css
-@@ -196,7 +196,7 @@
-   grid-area: 1 / 1;
+@@ -293,7 +293,7 @@
+   visibility: hidden;
  }
  .dice-pick-head:has(.dice-notice-text) > .dice-pick-caption {
 -  visibility: hidden;
 +  visibility: visible;
  }
- .dice-pick-caption {
-   overflow: hidden;
+ /* 広い幅: 脇のタブ（パターン・ログ）。選ばれた印は下線の太さと字の明るさの両方（色だけに頼らない） */
+ .dice-tabs {

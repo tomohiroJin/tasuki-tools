@@ -288,13 +288,12 @@
 .dice-pick-head > * {
   grid-area: 1 / 1;
 }
-.dice-pick-head:has(.dice-notice-text) > .dice-pick-caption {
+/* 空の知らせの入れ物は、高さだけを確保して見えなくする（同じ升の見出しに重ねない） */
+.dice-pick-head > .dice-notice:empty {
   visibility: hidden;
 }
-.dice-pick-caption {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.dice-pick-head:has(.dice-notice-text) > .dice-pick-caption {
+  visibility: hidden;
 }
 /* 広い幅: 脇のタブ（パターン・ログ）。選ばれた印は下線の太さと字の明るさの両方（色だけに頼らない） */
 .dice-tabs {
@@ -339,7 +338,9 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: var(--space-2);
+  /* 字を大きくするなどで、案内とボタンが 1 行に並ばないときは、字を折らずボタンを次の行へ回す */
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
   flex: none;
   /* 枠の外へはみ出すフォーカスの輪が切れないよう、内側に余白を取る */
   padding: var(--space-1);
@@ -509,15 +510,25 @@
     border-radius: var(--radius-lg);
   }
 }
+/* 縦に積む（下端の帯を本文の中で留めるため。格子の升の中では `sticky` が効かない）。下の余白は下端が持つ */
 .dice-panel-body {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: var(--space-4);
-  align-content: start;
-  /* 中身の下に、固定の帯の分の余白（いちばん下までスクロールすると、最後の操作が帯の上に余白つきで出る。#769 レビュー 2 回目 6） */
-  padding-block-end: var(--space-5);
+  padding-block-end: 0;
+  /* 下端を留めるかの条件は、これ 1 つ。正なら留め、負なら留めない。傾きを大きくして、境目の前後に中途半端な状態を作らない。
+     `.ui-drawer` の 85dvh が 26rem より低い画面・大きな字では留めない（`rem` は字の大きさに追従する）。
+     直している間も知らせがある間も変えない（変えると、操作した途端に留めが外れて下端が画面の外へ出る） */
+  --dice-foot-pin: calc((85dvh - 26rem) * 1000000);
+}
+/* 下端より上の操作へ Tab で送るとき、留めた下端の下に隠さない（`scroll-margin` は、本文の見える範囲にある操作には送りを起こさない）。
+   下端の中へフォーカスするときは外す（留めた欄を余白の外へ出そうとして、本文が末尾まで飛ぶ）。留めないときは 0 */
+.dice-panel-body:not(:has(.dice-panel-foot:focus-within)) {
+  scroll-padding-block-end: clamp(0px, var(--dice-foot-pin), 14rem);
 }
 .dice-panel-build {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
 }
 .dice-panel-quality:empty {
@@ -542,40 +553,98 @@
 .dice-panel .dice-tile {
   color: var(--coal);
 }
+/* 名前の見出しの行 → 名前の欄 → 操作。本文の下端に留めて、送らずに名前を付けて保存し、結果が見える。
+   留めないとき（`--dice-foot-pin` が負）は、中身の末尾として一緒に送る（`bottom` を大きく負にすると、留まらない） */
 .dice-panel-foot {
-  display: flex;
+  position: sticky;
+  inset-block-end: min(0px, var(--dice-foot-pin));
+  display: grid;
   flex: none;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  margin-inline: calc(var(--space-5) * -1);
+  padding: var(--space-3) var(--space-5) calc(var(--space-4) + env(safe-area-inset-bottom));
+  border-block-start: 1px solid var(--card-inline);
+  background: var(--card-shade);
+}
+.dice-panel-actions {
+  display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--space-2);
-  padding: var(--space-3) var(--space-5) calc(var(--space-4) + env(safe-area-inset-bottom));
-  border-block-start: 1px solid var(--card-inline);
 }
 .dice-panel-error {
-  flex: 1 1 100%;
   margin: 0;
 }
+/* 列を入れ物の幅に固定する（自動の列は、欄の既定の幅や折り返さない直している印の長さに押し広げられ、欄が右へはみ出す） */
 .dice-saved-name {
   display: grid;
-  gap: var(--space-1);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+/* 名前の見出しの行: 見出し（直している間は直している印）と、右端に知らせ */
+.dice-panel-name-head {
+  display: flex;
+  flex-wrap: wrap;
+  /* `baseline` は使わない（空の知らせの箱の下端が基線になり、行が高くなる） */
+  align-items: flex-end;
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
 }
 .dice-saved-editing,
 .dice-saved-status {
   margin: 0;
 }
+/* 見出し（直している間は直している印）は、知らせが並ぶと末尾を省く（折り返すと下端が高くなる） */
+.dice-panel-name-head > label,
+.dice-saved-editing {
+  display: block;
+  flex: 1 1 0;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .dice-saved-status {
+  flex: none;
+  margin-inline-start: auto;
   min-block-size: 1lh;
+}
+/* 断りの知らせは長いので、下の段に全部の幅で出す（下端はそのぶん高くなるが、留める条件は変わらない） */
+.dice-saved-status:not(:empty):not([data-done]) {
+  flex-basis: 100%;
+}
+.dice-panel-error {
+  flex-basis: 100%;
+}
+/* 保存・直す・消すの結果は、下端の中で目に入る濃さにする（`.ui-note` の薄い字のままでは見落とす） */
+.dice-panel .dice-saved-status {
+  color: var(--coal);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+}
+/* 成功の印（字でなく線で描く。色だけに頼らない） */
+.dice-saved-status[data-done='true']::before {
+  content: '';
+  display: inline-block;
+  inline-size: 0.3125rem;
+  block-size: 0.625rem;
+  margin-inline-end: var(--space-2);
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
 }
 .dice-saved-list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .dice-saved-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
@@ -586,8 +655,10 @@
   border-color: var(--gold-deep);
   border-width: var(--space-1);
 }
+/* 名前と式は中身の幅を先に取る（ボタンに押されて 1 字ずつ折れない） */
 .dice-saved-label {
   display: flex;
+  flex: 1 1 auto;
   flex-wrap: wrap;
   align-items: baseline;
   gap: var(--space-2);
@@ -595,6 +666,15 @@
 }
 .dice-saved-label code {
   font-family: var(--font-mono);
+  /* 本文の `overflow-wrap: anywhere` を受けない（式は項の切れ目の `<wbr>` でだけ折る） */
+  overflow-wrap: normal;
+}
+.dice-saved-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-inline-start: auto;
 }
 
 /* ── ボタンで組む部品（面ごとの個数・修正値・これから振るダイス。枠の中） ──
@@ -613,21 +693,34 @@
   list-style: none;
 }
 /* 面の行: 面・個数・へらす・足す の 4 つを 1 段に置く（押せない理由は行ごとでなく、一覧の下に 1 つ。`FaceButtons`）。
+   大きな字で入らないときは、ボタンの組を次の段へ送る（本文を横へはみ出させない）。
    2 つのボタンの間は 10px 以上（`packages/ui` のボタンの約束。小さいボタンの押せる範囲の広げが隣に重ならない） */
 .dice-face-row {
-  display: grid;
-  grid-template-columns: 2.5rem var(--space-5) auto auto;
-  /* 余りで列を広げない（広い幅の規則だけが、余りを列の間へ配る） */
-  justify-content: start;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-1) var(--space-3);
+  gap: var(--space-2) var(--space-3);
   margin: 0;
   /* 面・個数・へらす・足す を 1 つのまとまりに（薄い地。象牙の上で 1 段暗い。#769 レビュー 2 回目 6） */
   padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-md);
   background: var(--card-inline);
 }
-/* 面の行のボタンは、格子の 1 つぶんに収まるよう既定の最小幅（6rem）と横の余白を詰め、字は折り返さない。高さ（押せる 44px）は保つ */
+/* 面の名前と個数は幅を揃え、行どうしで縦に並べる */
+.dice-face-name {
+  flex: none;
+  inline-size: 2.5rem;
+}
+.dice-face-count {
+  flex: none;
+  inline-size: var(--space-5);
+}
+.dice-face-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+/* 面の行のボタンは、行の 1 段に収まるよう既定の最小幅（6rem）と横の余白を詰め、字は折り返さない。高さ（押せる 44px）は保つ */
 .dice-face-row .ui-button {
   min-width: var(--tap-target);
   padding-inline: var(--space-2);
@@ -659,6 +752,7 @@
 }
 .dice-modifier {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
 }

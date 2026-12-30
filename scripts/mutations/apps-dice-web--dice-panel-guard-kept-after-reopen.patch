@@ -1,0 +1,11 @@
+diff --git a/apps/dice-web/src/components/rail/PatternPanel.tsx b/apps/dice-web/src/components/rail/PatternPanel.tsx
+--- a/apps/dice-web/src/components/rail/PatternPanel.tsx
++++ b/apps/dice-web/src/components/rail/PatternPanel.tsx
+@@ -121,7 +121,6 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
+   // 枠を閉じたら、直している途中の状態と知らせを片付ける（次に開いたとき、前の知らせが残らない）
+   useEffect(() => {
+     if (sheet.open) return;
+-    done.current = null;
+     setName('');
+     setEditingId(null);
+     setStatus('');

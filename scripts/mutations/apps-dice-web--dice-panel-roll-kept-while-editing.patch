@@ -1,0 +1,22 @@
+# 変異: apps-dice-web--dice-panel-roll-kept-while-editing
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/pattern-panel.test.tsx
+#
+# #917 直している間も「この式で振る」を出して、ボタンを 3 つにする
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-panel-roll-kept-while-editing.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-panel-roll-kept-while-editing.patch
+diff --git a/apps/dice-web/src/components/rail/PatternPanel.tsx b/apps/dice-web/src/components/rail/PatternPanel.tsx
+--- a/apps/dice-web/src/components/rail/PatternPanel.tsx
++++ b/apps/dice-web/src/components/rail/PatternPanel.tsx
+@@ -347,7 +347,7 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
+               {/* ボタンはいつも 2 つ（直している間に 3 つにすると、狭い幅で段が増える）。主の操作は右。
+                   直している間は「この式で振る」を引っ込める（組んだ式は外の欄と同じで、閉じれば「振る」で振れる） */}
+               <div className="dice-panel-actions">
+-                {editing === null && (
++                {true && (
+                   <button key="roll" type="button" className="ui-button ui-button--secondary" disabled={!roll.canRoll} onClick={(event) => rollHere(event.timeStamp)}>
+                     {PANEL_ROLL}
+                   </button>

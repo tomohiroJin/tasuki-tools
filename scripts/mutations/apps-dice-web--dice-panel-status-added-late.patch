@@ -1,0 +1,28 @@
+# 変異: apps-dice-web--dice-panel-status-added-late
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/pattern-panel.test.tsx
+#
+# #917 知らせの入れ物を、知らせがある時だけ置く
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-panel-status-added-late.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-panel-status-added-late.patch
+diff --git a/apps/dice-web/src/components/rail/PatternPanel.tsx b/apps/dice-web/src/components/rail/PatternPanel.tsx
+--- a/apps/dice-web/src/components/rail/PatternPanel.tsx
++++ b/apps/dice-web/src/components/rail/PatternPanel.tsx
+@@ -275,9 +275,11 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
+                     {PATTERN_NAME_LABEL}
+                   </label>
+                   {editing !== null && <p className="dice-saved-editing ui-note">{editingNote(patternLabel(editing))}</p>}
+-                  <p ref={statusRef} role="status" className="dice-saved-status ui-note" data-done={DONE_TEXTS.includes(status) ? 'true' : undefined}>
+-                    {status}
+-                  </p>
++                  {status !== '' && (
++                    <p ref={statusRef} role="status" className="dice-saved-status ui-note" data-done={DONE_TEXTS.includes(status) ? 'true' : undefined}>
++                      {status}
++                    </p>
++                  )}
+                   {/* 枠を開いている間、背景（外の式の欄）は操作・読み上げの外。「この式で振る」が振れなかった理由は枠の中に出す（外の欄の role=alert と二重に読み上げないよう status） */}
+                   {roll.error !== null && (
+                     <p role="status" className="dice-panel-error ui-note ui-note--error">

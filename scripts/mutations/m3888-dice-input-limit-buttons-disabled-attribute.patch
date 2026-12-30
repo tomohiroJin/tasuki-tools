@@ -8,27 +8,39 @@
 # 適用: リポジトリルートから
 #       git apply scripts/mutations/m3888-*.patch
 # 復元: git apply -R scripts/mutations/m3888-*.patch
+diff --git a/apps/dice-web/src/components/input/DicePreview.tsx b/apps/dice-web/src/components/input/DicePreview.tsx
+--- a/apps/dice-web/src/components/input/DicePreview.tsx
++++ b/apps/dice-web/src/components/input/DicePreview.tsx
+@@ -99,7 +99,7 @@ export function DicePreview({ draft, onColor, onVariant }: DicePreviewProps) {
+                   className="ui-button ui-button--secondary ui-button--sm"
+                   aria-label={variantLabel(index + 1, expr)}
+                   aria-describedby={block === null ? undefined : reasonId}
+-                  aria-disabled={block !== null ? 'true' : undefined}
++                  disabled={block !== null}
+                   onClick={() => {
+                     // 押せないときも `disabled` にしない（押した瞬間にフォーカスが落ちて、理由が読まれない）。何もしない
+                     if (block !== null) return;
 diff --git a/apps/dice-web/src/components/input/FaceButtons.tsx b/apps/dice-web/src/components/input/FaceButtons.tsx
 --- a/apps/dice-web/src/components/input/FaceButtons.tsx
 +++ b/apps/dice-web/src/components/input/FaceButtons.tsx
-@@ -38,7 +38,7 @@ export function FaceButtons({ draft, onAdd, onRemove }: FaceButtonsProps) {
-                 type="button"
-                 className="ui-button ui-button--secondary ui-button--sm"
-                 aria-label={removeLabel(sides)}
--                aria-disabled={count === 0 ? 'true' : undefined}
-+                disabled={count === 0}
-                 onClick={() => {
-                   if (count > 0) onRemove(sides);
-                 }}
-@@ -50,7 +50,7 @@ export function FaceButtons({ draft, onAdd, onRemove }: FaceButtonsProps) {
-                 className="ui-button ui-button--secondary ui-button--sm"
-                 aria-label={addLabel(sides)}
-                 aria-describedby={block === null ? undefined : reasonId}
--                aria-disabled={block !== null ? 'true' : undefined}
-+                disabled={block !== null}
-                 onClick={() => {
-                   if (block === null) onAdd(sides);
-                 }}
+@@ -41,7 +41,7 @@ export function FaceButtons({ draft, onAdd, onRemove }: FaceButtonsProps) {
+                   type="button"
+                   className="ui-button ui-button--secondary ui-button--sm"
+                   aria-label={removeLabel(sides)}
+-                  aria-disabled={count === 0 ? 'true' : undefined}
++                  disabled={count === 0}
+                   onClick={() => {
+                     if (count > 0) onRemove(sides);
+                   }}
+@@ -53,7 +53,7 @@ export function FaceButtons({ draft, onAdd, onRemove }: FaceButtonsProps) {
+                   className="ui-button ui-button--secondary ui-button--sm"
+                   aria-label={addLabel(sides)}
+                   aria-describedby={block === null ? undefined : reasonId}
+-                  aria-disabled={block !== null ? 'true' : undefined}
++                  disabled={block !== null}
+                   onClick={() => {
+                     if (block === null) onAdd(sides);
+                   }}
 diff --git a/apps/dice-web/src/components/input/ModifierControl.tsx b/apps/dice-web/src/components/input/ModifierControl.tsx
 --- a/apps/dice-web/src/components/input/ModifierControl.tsx
 +++ b/apps/dice-web/src/components/input/ModifierControl.tsx
@@ -50,15 +62,3 @@ diff --git a/apps/dice-web/src/components/input/ModifierControl.tsx b/apps/dice-
            aria-describedby={upBlock === null ? undefined : reasonId}
            onClick={() => {
              if (upBlock === null) onShift(1);
-diff --git a/apps/dice-web/src/components/input/DicePreview.tsx b/apps/dice-web/src/components/input/DicePreview.tsx
---- a/apps/dice-web/src/components/input/DicePreview.tsx
-+++ b/apps/dice-web/src/components/input/DicePreview.tsx
-@@ -94,7 +94,7 @@ export function DicePreview({ draft, onColor, onVariant }: DicePreviewProps) {
-                   className="ui-button ui-button--secondary ui-button--sm"
-                   aria-label={variantLabel(index + 1, expr)}
-                   aria-describedby={block === null ? undefined : reasonId}
--                  aria-disabled={block !== null ? 'true' : undefined}
-+                  disabled={block !== null}
-                   onClick={() => {
-                     // 押せないときも `disabled` にしない（押した瞬間にフォーカスが落ちて、理由が読まれない）。何もしない
-                     if (block !== null) return;

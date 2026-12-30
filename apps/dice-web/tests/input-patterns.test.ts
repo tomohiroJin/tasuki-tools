@@ -8,6 +8,7 @@ import {
   addPattern,
   applyPattern,
   normalizePatternName,
+  orderForDisplay,
   parsePattern,
   patternExpr,
   removePattern,
@@ -106,6 +107,29 @@ describe('保存したパターン（純粋）', () => {
     const next = applyPattern({ ...EMPTY_DRAFT, faceColors: { 6: ['amber'] } }, initial);
     expect(next.spec.terms[0]?.color).toBe('amber');
     expect(next.spec.modifier).toBe(0);
+  });
+
+  it('Given 初めの札の後ろに、保存した札・式を直した初めの札・名前だけ付けた初めの札 / When 見せる順にする / Then 使う人のものが今の並びのまま前、手を付けていない初めの札が後ろ', () => {
+    // Given
+    const [a, b, c, d] = INITIAL_PATTERNS as readonly [Pattern, Pattern, Pattern, Pattern];
+    const edited: Pattern = { ...b, spec: { terms: [{ count: 2, sides: 6, color: 'ruby' }], modifier: 2 } };
+    const named: Pattern = { ...c, name: '回復' };
+    const own: Pattern = { id: 'own', name: '', spec: attack };
+    const items = [a, edited, named, d, own];
+    // When
+    const shown = orderForDisplay(items);
+    // Then
+    expect(shown).toEqual([edited, named, own, a, d]);
+    expect(items).toEqual([a, edited, named, d, own]);
+  });
+
+  it('Given 空の一覧・初めの札だけ / When 見せる順にする / Then 並びは変わらない', () => {
+    // Given
+    const none: readonly Pattern[] = [];
+    // When
+    const results = [orderForDisplay(none), orderForDisplay(INITIAL_PATTERNS)];
+    // Then
+    expect(results).toEqual([[], INITIAL_PATTERNS]);
   });
 
   it('Given 直した初めの札 / When 呼び出す / Then 保存した式のとおり（覚えた色で上書きしない）', () => {

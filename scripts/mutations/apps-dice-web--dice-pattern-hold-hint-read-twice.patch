@@ -1,0 +1,23 @@
+# 変異: apps-dice-web--dice-pattern-hold-hint-read-twice
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/pattern-panel.test.tsx
+#
+# #917 長押しの案内の字を読み上げる
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-pattern-hold-hint-read-twice.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-pattern-hold-hint-read-twice.patch
+diff --git a/apps/dice-web/src/components/rail/PatternTapHint.tsx b/apps/dice-web/src/components/rail/PatternTapHint.tsx
+index 46c26b13b..07bd6dca6 100644
+--- a/apps/dice-web/src/components/rail/PatternTapHint.tsx
++++ b/apps/dice-web/src/components/rail/PatternTapHint.tsx
+@@ -8,7 +8,7 @@ export function PatternTapHint({ reducedMotion }: { readonly reducedMotion: bool
+   return (
+     <>
+       {PATTERN_TAP_HINT}
+-      {!reducedMotion && <span aria-hidden="true">{PATTERN_HOLD_SUFFIX}</span>}
++      {!reducedMotion && <span>{PATTERN_HOLD_SUFFIX}</span>}
+     </>
+   );
+ }

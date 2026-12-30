@@ -25,11 +25,42 @@ export interface PatternCardsProps {
   readonly reducedMotion: boolean;
   /** `power` は長押しで選んだ強さ（短く押したときは渡さない） */
   readonly onPick: (pattern: Pattern, power?: RollPower) => void;
+  /** 一覧の中で見える所まで送る札（保存・直した直後）。送ったら `onRevealed` を呼ぶ */
+  readonly reveal?: { readonly id: string } | null;
+  readonly onRevealed?: () => void;
 }
 
-export function PatternCards({ items, hint, blocked, reducedMotion, onPick }: PatternCardsProps) {
+/** 範囲 `lo`〜`hi` に `start`〜`end` を入れるための送りの量（入っていれば 0。範囲より長ければ先頭を合わせる） */
+function scrollDelta(start: number, end: number, lo: number, hi: number): number {
+  if (start < lo) return start - lo;
+  return end > hi ? Math.min(end - hi, start - lo) : 0;
+}
+
+/** 一覧だけを送る（`scrollIntoView` は頁まで動かす）。一覧の `scroll-padding` の内側へ入れる */
+function scrollInList(list: HTMLElement, card: Element, behavior: ScrollBehavior): void {
+  const outer = list.getBoundingClientRect();
+  const inner = card.getBoundingClientRect();
+  const style = getComputedStyle(list);
+  const pad = (value: string): number => Number.parseFloat(value) || 0;
+  list.scrollBy?.({
+    left: scrollDelta(inner.left, inner.right, outer.left + pad(style.scrollPaddingLeft), outer.right - pad(style.scrollPaddingRight)),
+    top: scrollDelta(inner.top, inner.bottom, outer.top + pad(style.scrollPaddingTop), outer.bottom - pad(style.scrollPaddingBottom)),
+    behavior,
+  });
+}
+
+export function PatternCards({ items, hint, blocked, reducedMotion, onPick, reveal = null, onRevealed }: PatternCardsProps) {
   const holdHintId = useId();
   const [held, setHeld] = useState<RollPower | null>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+
+  useEffect(() => {
+    const list = listRef.current;
+    if (reveal === null || list === null) return;
+    const card = [...list.querySelectorAll<HTMLElement>('li[data-pattern-id]')].find((li) => li.dataset['patternId'] === reveal.id);
+    if (card !== undefined) scrollInList(list, card, reducedMotion ? 'instant' : 'smooth');
+    onRevealed?.();
+  }, [reveal, reducedMotion, onRevealed]);
   const hintText =
     hint === undefined ? null : (
       <li className="dice-hint ui-note dice-rail-hint" aria-hidden="true">
@@ -59,9 +90,9 @@ export function PatternCards({ items, hint, blocked, reducedMotion, onPick }: Pa
       <span className="ui-visually-hidden dice-pattern-live" aria-live="polite">
         {held !== null && HOLD_POWER_LABELS[held]}
       </span>
-      <ul className="dice-pattern-cards" aria-label={PATTERNS_HEADING} aria-describedby={reducedMotion ? undefined : holdHintId}>
+      <ul ref={listRef} className="dice-pattern-cards" aria-label={PATTERNS_HEADING} aria-describedby={reducedMotion ? undefined : holdHintId}>
         {items.map((pattern) => (
-          <li key={pattern.id}>
+          <li key={pattern.id} data-pattern-id={pattern.id}>
             <PatternCard pattern={pattern} blocked={blocked} reducedMotion={reducedMotion} onPick={onPick} onHeld={setHeld} />
           </li>
         ))}

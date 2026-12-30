@@ -1,0 +1,11 @@
+diff --git a/apps/dice-web/src/components/rail/PatternPanel.tsx b/apps/dice-web/src/components/rail/PatternPanel.tsx
+--- a/apps/dice-web/src/components/rail/PatternPanel.tsx
++++ b/apps/dice-web/src/components/rail/PatternPanel.tsx
+@@ -358,7 +358,6 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
+                   className={editing === null ? 'ui-button' : 'ui-button ui-button--secondary'}
+                   aria-disabled={specOk ? undefined : 'true'}
+                   onClick={(event) => save(event.timeStamp)}
+-                  onKeyDown={ignoreEnterRepeat}
+                 >
+                   {PANEL_SAVE}
+                 </button>

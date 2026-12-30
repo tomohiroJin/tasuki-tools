@@ -1,0 +1,22 @@
+# 変異: apps-dice-web--dice-saved-expr-no-break-point
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/pattern-panel.test.tsx
+#
+# #917 長い式に、項の切れ目の折れる所を置かない
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-saved-expr-no-break-point.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-saved-expr-no-break-point.patch
+diff --git a/apps/dice-web/src/components/rail/PatternPanel.tsx b/apps/dice-web/src/components/rail/PatternPanel.tsx
+--- a/apps/dice-web/src/components/rail/PatternPanel.tsx
++++ b/apps/dice-web/src/components/rail/PatternPanel.tsx
+@@ -251,7 +251,7 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
+                             .split(/(?!^)(?=[+-])/)
+                             .map((term, i) => (
+                               <Fragment key={i}>
+-                                {i > 0 && <wbr />}
++                                
+                                 {term}
+                               </Fragment>
+                             ))}

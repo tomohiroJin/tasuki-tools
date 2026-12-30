@@ -1,0 +1,22 @@
+# 変異: apps-dice-web--dice-panel-foot-not-pinned
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/pattern-panel.test.tsx
+#
+# #917 枠の下端を留めない
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-panel-foot-not-pinned.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-panel-foot-not-pinned.patch
+diff --git a/apps/dice-web/src/input.css b/apps/dice-web/src/input.css
+--- a/apps/dice-web/src/input.css
++++ b/apps/dice-web/src/input.css
+@@ -555,7 +555,7 @@
+ /* 名前の見出しの行 → 名前の欄 → 操作。本文の下端に留めて、送らずに名前を付けて保存し、結果が見える。
+    留めないとき（`--dice-foot-pin` が負）は、中身の末尾として一緒に送る（`bottom` を大きく負にすると、留まらない） */
+ .dice-panel-foot {
+-  position: sticky;
++  position: static;
+   inset-block-end: min(0px, var(--dice-foot-pin));
+   display: grid;
+   flex: none;

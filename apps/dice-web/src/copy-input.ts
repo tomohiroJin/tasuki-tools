@@ -42,8 +42,10 @@ export const MODIFIER_NO_DICE = '先にダイスを選んでください';
 
 // ── 保存したパターンと「式を組む・保存する」の枠（#769）──────────────────
 export const PATTERNS_HEADING = '保存したパターン';
-/** 札の一覧の上に添える、押すと何が起きるか（#897）。広い幅は脇の「式を組む・保存」の行、積む幅は一覧の見出しの行 */
+/** 札の一覧の上に添える、押すと何が起きるか（#897）。広い幅は脇の「式を組む」の行、積む幅は一覧の見出しの行 */
 export const PATTERN_TAP_HINT = '押すと振る';
+/** 押すと何が起きるかの後ろに続ける、長押しの案内。動きを減らす設定では長押しが効かないので出さない。読み上げは `HOLD_HINT` が持つ */
+export const PATTERN_HOLD_SUFFIX = '・長押しで強さ';
 /** 札の読み上げの名前と `title`。見える字（名前と式）をそのまま含める（WCAG 2.5.3） */
 export const patternRollLabel = (label: string): string => `${label} を振る`;
 /** 広い幅の脇のタブの字（もう 1 つは `copy-result.ts` の `logTabLabel`） */
@@ -52,9 +54,8 @@ export const PATTERN_TAB = 'パターン';
 export const PATTERN_ROW_CAPTION = `${PATTERN_TAB}（${PATTERN_TAP_HINT}）`;
 export const RAIL_LABEL = '手元';
 export const RAIL_TABS_LABEL = '手元の面';
-/** 枠を開くボタン。狭い幅は短く、広い幅（脇の頭）は保存もできることを言う */
+/** 枠を開くボタン。保存もできることは枠の題（{@link PANEL_TITLE}）が言う。長くすると、脇で長押しの案内と 1 行に並ばない */
 export const BUILD_BUTTON = '式を組む';
-export const BUILD_BUTTON_WIDE = '式を組む・保存';
 export const PANEL_TITLE = '式を組む・保存する';
 export const PANEL_ROLL = 'この式で振る';
 export const PANEL_SAVE = 'この式を保存';

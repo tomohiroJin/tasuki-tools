@@ -1,0 +1,11 @@
+diff --git a/apps/dice-web/src/components/rail/PatternPanel.tsx b/apps/dice-web/src/components/rail/PatternPanel.tsx
+--- a/apps/dice-web/src/components/rail/PatternPanel.tsx
++++ b/apps/dice-web/src/components/rail/PatternPanel.tsx
+@@ -213,7 +213,6 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
+   };
+ 
+   const remove = (pattern: Pattern, index: number, at: number): void => {
+-    if (!accepts('delete', at)) return;
+     if (editingId === pattern.id) {
+       setEditingId(null);
+       setName('');

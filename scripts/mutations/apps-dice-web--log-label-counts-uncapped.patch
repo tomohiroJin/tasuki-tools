@@ -9,10 +9,9 @@
 #       git apply scripts/mutations/apps-dice-web--log-label-counts-uncapped.patch
 # 復元: git apply -R scripts/mutations/apps-dice-web--log-label-counts-uncapped.patch
 diff --git a/apps/dice-web/src/components/DiceRail.tsx b/apps/dice-web/src/components/DiceRail.tsx
-index f2170443c..1f153e39b 100644
 --- a/apps/dice-web/src/components/DiceRail.tsx
 +++ b/apps/dice-web/src/components/DiceRail.tsx
-@@ -25,7 +25,7 @@ import {
+@@ -24,7 +24,7 @@ import {
    RAIL_TABS_LABEL,
  } from '../copy-input';
  import { LOG_HEADING, logTabLabel } from '../copy-result';
@@ -28,5 +27,5 @@ index f2170443c..1f153e39b 100644
 -  const logLabel = logTabLabel(shown.length);
 +  const logLabel = logTabLabel(rolls.filter((r) => reducedMotion || isSettled(r, sinceReceivedMs)).length);
    const logProps = { rolls, you, sinceReceivedMs, reducedMotion, canOperate: canReveal, onReveal, onClear, cleared, exportStamp, scope: logScope, onScopeChange: setLogScope };
-   const patternProps = { items: saved.items, blocked: !roll.canRoll, reducedMotion, onPick: (pattern: Pattern, power?: RollPower) => roll.rollWith(applyPattern(roll.draft, pattern), power, pattern.name) };
- 
+   // 枠で保存・直した札。枠を閉じた時に一覧の中で見える所まで送り、送ったら忘れる
+   const [stored, setStored] = useState<{ readonly id: string } | null>(null);

@@ -111,6 +111,52 @@ describe('振るときに名前を送る', () => {
   });
 });
 
+/** @requirements #917・#919（使う人のものを前に並べ替えた一覧でも、押した札の名前を送る） */
+describe('見せる順が保存の順と違っても、押した札の名前と式を送る', () => {
+  // 保存の順は 初め → 命中 → 初め → ダメージ → 回避。見せる順は 命中・ダメージ・回避 が前
+  const MIXED = [
+    { id: 'initial:1D6', name: '', spec: spec(6) },
+    { id: 'a', name: '命中', spec: spec(20) },
+    { id: 'initial:2D6', name: '', spec: { terms: [{ count: 2, sides: 6, color: 'auto' }], modifier: 0 } },
+    { id: 'b', name: 'ダメージ', spec: spec(8) },
+    { id: 'c', name: '回避', spec: spec(10) },
+  ];
+  const PICKS = [
+    ['命中', '命中 1D20', 20],
+    ['ダメージ', 'ダメージ 1D8', 8],
+    ['回避', '回避 1D10', 10],
+  ] as const;
+
+  beforeEach(() => localStorage.setItem(DICE_PATTERNS_KEY, JSON.stringify({ version: 1, items: MIXED })));
+
+  it.each(PICKS)('Given 並べ替えた一覧 / When 「%s」を短く押す / Then その札の名前と式を送る', (name, label, sides) => {
+    // Given
+    renderRoom();
+    expect(card('命中 1D20').compareDocumentPosition(card('1D6')) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+    // When
+    fireEvent.click(card(label));
+    // Then
+    expect(sentRolls()).toEqual([expect.objectContaining({ name, terms: [expect.objectContaining({ sides })] })]);
+  });
+
+  it.each(PICKS)('Given 並べ替えた一覧 / When 「%s」を長押しして離す / Then その札の名前と式を送る', (name, label, sides) => {
+    // Given
+    renderRoom();
+    const target = card(label);
+    vi.spyOn(target, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, right: 100, bottom: 44, width: 100, height: 44 } as DOMRect);
+    const at = { button: 0, isPrimary: true, pointerId: 1, clientX: 50, clientY: 20 };
+    // When
+    fireEvent.pointerDown(target, at);
+    act(() => {
+      vi.advanceTimersByTime(1500);
+    });
+    fireEvent.pointerUp(target, at);
+    fireEvent.click(target, { detail: 1 });
+    // Then
+    expect(sentRolls()).toEqual([expect.objectContaining({ name, power: 'strong', terms: [expect.objectContaining({ sides })] })]);
+  });
+});
+
 describe('送る名前の整え', () => {
   it('Given 画面の保存の上限と wire の上限 / Then 同じ値', () => {
     // Given（定数そのものを確かめる）

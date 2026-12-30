@@ -36,29 +36,31 @@ export function FaceButtons({ draft, onAdd, onRemove }: FaceButtonsProps) {
             <li key={sides} className="dice-face-row" data-sides={sides}>
               <span className="dice-face-name">{sidesLabel(sides)}</span>
               <span className="dice-face-count">{count}</span>
-              <button
-                type="button"
-                className="ui-button ui-button--secondary ui-button--sm"
-                aria-label={removeLabel(sides)}
-                aria-disabled={count === 0 ? 'true' : undefined}
-                onClick={() => {
-                  if (count > 0) onRemove(sides);
-                }}
-              >
-                {REMOVE_TEXT}
-              </button>
-              <button
-                type="button"
-                className="ui-button ui-button--secondary ui-button--sm"
-                aria-label={addLabel(sides)}
-                aria-describedby={block === null ? undefined : reasonId}
-                aria-disabled={block !== null ? 'true' : undefined}
-                onClick={() => {
-                  if (block === null) onAdd(sides);
-                }}
-              >
-                {ADD_TEXT}
-              </button>
+              <span className="dice-face-actions">
+                <button
+                  type="button"
+                  className="ui-button ui-button--secondary ui-button--sm"
+                  aria-label={removeLabel(sides)}
+                  aria-disabled={count === 0 ? 'true' : undefined}
+                  onClick={() => {
+                    if (count > 0) onRemove(sides);
+                  }}
+                >
+                  {REMOVE_TEXT}
+                </button>
+                <button
+                  type="button"
+                  className="ui-button ui-button--secondary ui-button--sm"
+                  aria-label={addLabel(sides)}
+                  aria-describedby={block === null ? undefined : reasonId}
+                  aria-disabled={block !== null ? 'true' : undefined}
+                  onClick={() => {
+                    if (block === null) onAdd(sides);
+                  }}
+                >
+                  {ADD_TEXT}
+                </button>
+              </span>
             </li>
           );
         })}
