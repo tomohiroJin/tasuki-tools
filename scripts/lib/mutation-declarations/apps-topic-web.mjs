@@ -310,11 +310,11 @@ export const PKG_MUTATIONS = [
     note: "#448。変換の途中の話題が全員の一覧に足される",
   },
   {
-    label: "行が動いた後にフォーカスを戻さない",
-    patch: "apps-topic-web--list-focus-not-restored.patch",
+    label: "フォーカスのあった行が消えたとき、次の行へ移さない",
+    patch: "apps-topic-web--list-focus-lost-on-removal.patch",
     pkg: "apps/topic-web",
     tests: ["tests/topic-list.test.tsx"],
-    note: "#448。ほかの人が並べ替えると、打っている欄からフォーカスが外れる",
+    note: "#448。ほかの人が行を消すと、キーボードの位置が画面の先頭へ戻る",
   },
   {
     label: "直している話題が消されたとき、打った字を足す欄へ移さない",

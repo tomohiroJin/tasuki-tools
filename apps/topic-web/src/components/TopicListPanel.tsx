@@ -3,8 +3,8 @@
  *
  * ## ほかの人の操作が届いても、打ちかけの字とフォーカスを動かさない
  *
- * 行の key は話題の id なので、並べ替えでは同じ要素が動く。ただし DOM を動かすとブラウザはフォーカスを外すので、
- * 描く直前にフォーカスのあった要素を覚え、外れていたら戻す。要素ごと消えたら、同じ位置の行か足す欄へ移す。
+ * 行の key は話題の id なので、並べ替えでは同じ要素が動き、打った字は残る（動いた要素のフォーカスは React が戻す）。
+ * 要素ごと消えたときは戻らないので、描く直前にフォーカスのあった要素を覚え、同じ位置の行か足す欄へ移す。
  */
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { MAX_LIST_ITEMS, topicListRejectMessageFor, type Topic, type TopicList } from '@tasuki/topic-core';
@@ -80,7 +80,7 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
   const id = useId();
   const count = list.items.length;
 
-  // 描く直前（DOM を動かす前）のフォーカス。この区画の中にあったときだけ覚える
+  // 描く直前（DOM を変える前）のフォーカス。この区画の中にあったときだけ覚える
   const active = typeof document === 'undefined' ? null : document.activeElement;
   const focused = active instanceof HTMLElement && sectionRef.current?.contains(active) === true ? active : null;
 
@@ -93,11 +93,7 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
       section.querySelector<HTMLElement>(wanted)?.focus();
       return;
     }
-    if (focused === null || document.activeElement !== document.body) return;
-    if (focused.isConnected) {
-      focused.focus({ preventScroll: true });
-      return;
-    }
+    if (focused === null || focused.isConnected || document.activeElement !== document.body) return;
     // 消えた。直していた欄なら足す欄へ（打った字もそこへ移る）、行なら同じ位置の行へ
     const at = focused.closest('[data-editor]') === null ? focused.closest('li')?.dataset['index'] : undefined;
     const rows = section.querySelectorAll<HTMLElement>('[data-row]');

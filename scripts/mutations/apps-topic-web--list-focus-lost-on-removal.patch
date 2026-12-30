@@ -1,0 +1,12 @@
+diff --git a/apps/topic-web/src/components/TopicListPanel.tsx b/apps/topic-web/src/components/TopicListPanel.tsx
+index 620393c76..a5e81592c 100644
+--- a/apps/topic-web/src/components/TopicListPanel.tsx
++++ b/apps/topic-web/src/components/TopicListPanel.tsx
+@@ -98,7 +98,6 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
+     const at = focused.closest('[data-editor]') === null ? focused.closest('li')?.dataset['index'] : undefined;
+     const rows = section.querySelectorAll<HTMLElement>('[data-row]');
+     const next = at === undefined ? undefined : rows[Math.min(Number(at), rows.length - 1)];
+-    (next ?? addRef.current)?.focus();
+   });
+ 
+   // 届いた一覧に、自分の操作の結果が映ったかを見る
