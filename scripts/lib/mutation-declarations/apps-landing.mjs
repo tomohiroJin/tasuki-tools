@@ -1661,4 +1661,11 @@ export const PKG_MUTATIONS = [
     tests: ["tests/site/device-storage-facts.test.ts"],
     note: RESERVED_5283_5349 + " " + "#769。端末に残るものの全部と書いたページが、保存したパターンを載せないまま嘘になる。",
   },
+  {
+    label: "パターンの名前がルームの人に見えることを、データの扱いに書かない",
+    patch: "apps-landing--privacy-pattern-name-unsaid.patch",
+    pkg: "apps/landing",
+    tests: ["tests/site/privacy.test.tsx"],
+    note: "#919。端末に残るだけと読み、人に見せたくない名前を付けて振ってしまう。",
+  },
 ];

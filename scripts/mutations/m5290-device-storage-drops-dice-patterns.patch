@@ -1,16 +1,18 @@
+diff --git a/apps/landing/src/site/device-storage.ts b/apps/landing/src/site/device-storage.ts
+index b1e7720a9..f6c60a36a 100644
 --- a/apps/landing/src/site/device-storage.ts
 +++ b/apps/landing/src/site/device-storage.ts
-@@ -169,13 +169,6 @@
+@@ -168,13 +168,6 @@ export const DEVICE_STORAGE: readonly DeviceStorageEntry[] = [
+     what: '面ごとに最後に振った色の並び',
      when: '振ったとき',
    },
-   {
+-  {
 -    key: 'tasuki.dice.patterns',
 -    place: 'localStorage',
 -    screen: 'Dice',
--    what: '保存したパターン（名前と式。20 件まで）',
+-    what: '保存したパターン（名前と式。20 件まで）。名前のあるパターンで振ると、その名前はルームの人に見えます（ログに残り、ルームが消えると消えます）',
 -    when: '保存・直す・消すを選んだとき',
 -  },
--  {
+   {
      key: 'tasuki.dice.stage-quality',
      place: 'localStorage',
-     screen: 'Dice',
