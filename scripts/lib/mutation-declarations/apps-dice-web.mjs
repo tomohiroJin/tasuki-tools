@@ -3865,6 +3865,13 @@ export const PKG_MUTATIONS = [
     note: "#918 のレビュー。別のタブの振りと取り違えたまま、次の出目が見える。",
   },
   {
+    label: "失敗が届いても、受け付けを見張り続ける（切断の時だけやめる）",
+    patch: "apps-dice-web--secret-release-ignores-failure.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/secret-roll.test.tsx"],
+    note: "#918 のレビュー。拒まれた後、失敗の文を閉じると、別の振りで「伏せて振る」が外れる。",
+  },
+  {
     label: "札で振るときに、パターンの名前を渡さない",
     patch: "apps-dice-web--roll-name-card-not-passed.patch",
     pkg: "apps/dice-web",

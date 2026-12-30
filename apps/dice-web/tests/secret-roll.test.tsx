@@ -312,7 +312,7 @@ describe('「伏せて振る」を外す時期', () => {
   });
 });
 
-type Step = 'ほかの人' | '自分' | '振る' | '手' | '止まる' | '転がり中の失敗' | '振りすぎ' | '公開の失敗' | '切れて入り直す';
+type Step = 'ほかの人' | '自分' | '振る' | '手' | '止まる' | '転がり中の失敗' | '振りすぎ' | '公開の失敗' | '文を閉じる' | '切れて入り直す';
 
 /** 順に起こす。届くフレームは、それまでに届いた振りを持ち続ける */
 function play(steps: readonly Step[]): void {
@@ -330,6 +330,7 @@ function play(steps: readonly Step[]): void {
     転がり中の失敗: () => deliver(stillRolling),
     振りすぎ: () => deliver(tooFast),
     公開の失敗: () => deliver({ type: 'error', code: 'ROLL_NOT_FOUND', message: 'その振りは見つかりません' }),
+    文を閉じる: () => void fireEvent.click(within(screen.getByRole('alert')).getByRole('button')),
     切れて入り直す: () => {
       act(() => {
         latestSocket().drop();
@@ -358,6 +359,7 @@ describe('「伏せて振る」の付け外し（起こる順）', () => {
     ['返事の前に切れ、入り直した後に届く', ['切れて入り直す', '自分'], true],
     ['ほかの人の振りが届いた後に切れ、後から届く', ['ほかの人', '切れて入り直す', '自分'], true],
     ['拒まれた後に、同じ中身の伏せた振りが届く', ['振りすぎ', '自分'], true],
+    ['拒まれて失敗の文を閉じた後に、別のタブの同じ中身の伏せた振りが届く', ['振りすぎ', '文を閉じる', '自分'], true],
   ])('Given 伏せて振った / When %s （%s）/ Then 期待どおりに付く・外れる', (_, steps, checked) => {
     // Given
     renderRoom([]);
