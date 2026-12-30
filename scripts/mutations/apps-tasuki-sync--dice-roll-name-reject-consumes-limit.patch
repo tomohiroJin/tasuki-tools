@@ -1,0 +1,16 @@
+# 検出を期待するテスト:
+#   - apps/tasuki-sync/test/dice-handlers.test.ts
+#
+# #919 長すぎる名前で拒んだ振りでも、振る枠を消費する
+diff --git a/apps/tasuki-sync/src/application/dice-handlers.ts b/apps/tasuki-sync/src/application/dice-handlers.ts
+index ebbfb2e30..1aa0495cb 100644
+--- a/apps/tasuki-sync/src/application/dice-handlers.ts
++++ b/apps/tasuki-sync/src/application/dice-handlers.ts
+@@ -118,6 +118,7 @@ export function makeDiceHandlers(deps: DiceHandlerDeps): DiceHandlers {
+     }
+     const name = cmd.command === "dice.roll" ? rollNameOf(cmd.name) : undefined;
+     if (name === null) {
++      rollLimiter.consume(limitKey, now);
+       fail(connId, "INVALID_COMMAND");
+       return;
+     }

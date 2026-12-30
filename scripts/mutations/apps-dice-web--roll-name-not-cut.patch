@@ -1,0 +1,16 @@
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/roll-name.test.tsx
+#
+# #919 整えた後の名前を上限で切らずに送る
+diff --git a/apps/dice-web/src/input/roll-name.ts b/apps/dice-web/src/input/roll-name.ts
+index 89f4cf51e..ad4101eb9 100644
+--- a/apps/dice-web/src/input/roll-name.ts
++++ b/apps/dice-web/src/input/roll-name.ts
+@@ -9,6 +9,6 @@ import { normalizeDisplayName, rendersAsNothing } from '@tasuki/room-core';
+ 
+ export function wireRollName(raw: string | undefined): string | undefined {
+   if (raw === undefined) return undefined;
+-  const name = [...normalizeDisplayName(raw)].slice(0, MAX_ROLL_NAME).join('').trim();
++  const name = [...normalizeDisplayName(raw)].slice(0).join('').trim();
+   return rendersAsNothing(name) ? undefined : name;
+ }

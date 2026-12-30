@@ -1,0 +1,17 @@
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/roll-name.test.tsx
+#
+# #919 未公開の伏せた行にも名前を書き出す
+diff --git a/apps/dice-web/src/result/export-rows.ts b/apps/dice-web/src/result/export-rows.ts
+index 8a6ff26f2..08ed8908e 100644
+--- a/apps/dice-web/src/result/export-rows.ts
++++ b/apps/dice-web/src/result/export-rows.ts
+@@ -61,7 +61,7 @@ export function exportRowsOf(rolls: readonly RollView[], shown: (roll: RollView)
+       const state = stateOf(roll);
+       const base = { seq: index + 1, roller: roll.by.name, expr: roll.expr, modifier: roll.modifier, state };
+       if (state === 'hidden') {
+-        return { ...base, dice: roll.dice.map((die) => ({ sides: die.sides, color: die.color })), summary: [] };
++        return { ...base, ...(roll.name === undefined ? {} : { name: roll.name }), dice: roll.dice.map((die) => ({ sides: die.sides, color: die.color })), summary: [] };
+       }
+       // 公開済み・伏せていない振りでも、値が欠けている（サーバーの投影が落とした）なら出目は入れない
+       const { total } = roll;

@@ -7,7 +7,7 @@
  */
 import * as v from "valibot";
 import { DICE_DOMAIN_ERROR_CODES } from "./errors.js";
-import { MAX_MODIFIER_ABS, MAX_PHYSICAL_DICE, MAX_ROLL_ID_LENGTH, MAX_TERMS } from "./limits.js";
+import { MAX_MODIFIER_ABS, MAX_PHYSICAL_DICE, MAX_ROLL_ID_LENGTH, MAX_ROLL_NAME, MAX_TERMS } from "./limits.js";
 import { DICE_COLORS, DICE_SIDES, ROLL_POWERS, TERM_COLORS } from "./types.js";
 
 const termSchema = v.strictObject({
@@ -34,6 +34,8 @@ export const DiceCommandSchema = v.variant("command", [
     secret: v.boolean(),
     /** 転がりの強さ。無ければふつう */
     power: v.optional(v.picklist(ROLL_POWERS)),
+    /** 振ったパターンの名前。長さはコードポイントで数える。文字の整え（表示名と同じ規則）はサーバーが行う */
+    name: v.optional(v.pipe(v.string(), v.check((s) => [...s].length <= MAX_ROLL_NAME))),
   }),
   v.strictObject({
     command: v.literal("dice.reveal"),
@@ -56,6 +58,8 @@ const rollViewSchema = v.object({
   id: v.string(),
   by: v.object({ id: v.string(), name: v.string() }),
   expr: v.string(),
+  /** 名前の無い振り・伏せた振り・古いサーバーの枠には無い */
+  name: v.optional(v.string()),
   dice: v.array(dieViewSchema),
   modifier: v.number(),
   total: v.optional(v.number()),

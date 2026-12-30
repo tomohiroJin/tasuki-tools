@@ -9,14 +9,14 @@
 #       git apply scripts/mutations/apps-tasuki-sync--dice-roll-power-not-forwarded.patch
 # 復元: git apply -R scripts/mutations/apps-tasuki-sync--dice-roll-power-not-forwarded.patch
 diff --git a/apps/tasuki-sync/src/application/dice-handlers.ts b/apps/tasuki-sync/src/application/dice-handlers.ts
-index 5853e55..fceb043 100644
+index ebbfb2e30..13265a4fa 100644
 --- a/apps/tasuki-sync/src/application/dice-handlers.ts
 +++ b/apps/tasuki-sync/src/application/dice-handlers.ts
-@@ -114,7 +114,6 @@ export function makeDiceHandlers(deps: DiceHandlerDeps): DiceHandlers {
+@@ -131,7 +131,6 @@ export function makeDiceHandlers(deps: DiceHandlerDeps): DiceHandlers {
                by: { id: me.id, name: me.displayName },
                spec: { terms: cmd.terms, modifier: cmd.modifier },
                secret: cmd.secret,
 -              power: cmd.power,
+               name,
                now,
                randomInt: random.randomInt,
-             })

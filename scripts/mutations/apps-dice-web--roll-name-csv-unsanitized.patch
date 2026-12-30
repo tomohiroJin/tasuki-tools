@@ -1,0 +1,17 @@
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/roll-name.test.tsx
+#
+# #919 CSV の名前の列を無害化せずに囲むだけにする
+diff --git a/apps/dice-web/src/result/log-csv.ts b/apps/dice-web/src/result/log-csv.ts
+index 626a6aa07..6b39c42a7 100644
+--- a/apps/dice-web/src/result/log-csv.ts
++++ b/apps/dice-web/src/result/log-csv.ts
+@@ -39,7 +39,7 @@ function lineOf(row: ExportRow): string {
+   return [
+     csvNumber(row.seq),
+     csvField(row.roller),
+-    csvField(row.name ?? ''),
++    `"${row.name ?? ''}"`,
+     csvField(row.expr),
+     csvField(row.dice.map((die) => (die.value === undefined ? '' : String(die.value))).filter((v) => v !== '').join(' ')),
+     csvField(row.dice.map((die) => COLOR_NAMES[die.color]).join(' ')),

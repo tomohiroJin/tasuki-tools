@@ -175,6 +175,138 @@ describe("振りの強さ", () => {
 });
 
 /**
+ * @requirements #919 振りの名前は表示名と同じ規則で整えて全員へ配り、伏せた振りでは本人以外へ送らない
+ */
+describe("振りの名前", () => {
+  const twoJoined = async (): Promise<Harness> => {
+    const h = setup();
+    await joined(h, "a-1", "Alice");
+    await joined(h, "b-1", "Bob");
+    return h;
+  };
+  const nameOf = (h: Harness, connId: string): string | undefined => lastView(h, connId).rolls[0]!.name;
+
+  it("名前を付けて振ると、全員の写しに名前が載る", async () => {
+    // Given
+    const h = await twoJoined();
+
+    // When
+    await h.handle("a-1", { ...roll2d6(false), name: "命中" });
+
+    // Then
+    expect(nameOf(h, "a-1")).toBe("命中");
+    expect(nameOf(h, "b-1")).toBe("命中");
+  });
+
+  it.each([
+    ["前後の空白と連続する空白", "  命中  \u3000 判定 ", "命中 判定"],
+    ["改行とタブ", "命中\n\t判定", "命中 判定"],
+    ["制御文字・ゼロ幅・双方向の制御文字", "命\u0000中\u200b\u202e判定\u2066", "命中判定"],
+  ])("%s は表示名と同じ規則で整える", async (_label, raw, expected) => {
+    // Given
+    const h = await twoJoined();
+
+    // When
+    await h.handle("a-1", { ...roll2d6(false), name: raw });
+
+    // Then
+    expect(nameOf(h, "b-1")).toBe(expected);
+  });
+
+  it.each([
+    ["空文字", ""],
+    ["空白だけ", " \u3000 "],
+    ["見えない文字だけ", "\u200d"],
+  ])("%s の名前は無いのと同じで、振りは通り name のキーを配らない", async (_label, name) => {
+    // Given
+    const h = await twoJoined();
+
+    // When
+    await h.handle("a-1", { ...roll2d6(false), name });
+
+    // Then
+    expect(errorsTo(h, "a-1")).toEqual([]);
+    expect("name" in lastView(h, "a-1").rolls[0]!).toBe(false);
+    expect("name" in h.dices.get(ROOM)!.rolls[0]!).toBe(false);
+  });
+
+  it.each([
+    ["21 字", "あ".repeat(21)],
+    ["整えると上限を超える（互換文字の展開）", "\u2026".repeat(7)],
+    ["文字でない", 5],
+  ])("%s の名前は INVALID_COMMAND で拒み、振らない", async (_label, name) => {
+    // Given
+    const h = await twoJoined();
+
+    // When
+    await h.handle("a-1", { ...roll2d6(false), name });
+
+    // Then
+    expect(errorsTo(h, "a-1")).toEqual(["INVALID_COMMAND"]);
+    expect(h.randomCalls()).toBe(0);
+    expect(viewsTo(h, "b-1")).toEqual([]);
+  });
+
+  it("長すぎる名前で拒まれた振りは枠を減らさない（枠の数だけ拒まれた後も、振れる）", async () => {
+    // Given: 境界は通り、整えると上限を超える名前（21 字の名前は境界で先に落ちる）
+    const h = await twoJoined();
+    for (let i = 0; i < DICE_ROLL_CAPACITY; i++) await h.handle("a-1", { ...roll2d6(false), name: "\u2026".repeat(7) });
+    expect(errorsTo(h, "a-1")).toEqual(Array(DICE_ROLL_CAPACITY).fill("INVALID_COMMAND"));
+    h.sent.length = 0;
+
+    // When
+    await h.handle("a-1", roll2d6(false));
+
+    // Then
+    expect(errorsTo(h, "a-1")).toEqual([]);
+    expect(lastView(h, "a-1").rolls).toHaveLength(1);
+  });
+
+  it("上限はコードポイントで数える（サロゲートペア 20 字は通る）", async () => {
+    // Given
+    const h = await twoJoined();
+
+    // When
+    await h.handle("a-1", { ...roll2d6(false), name: "🎲".repeat(20) });
+
+    // Then
+    expect(nameOf(h, "b-1")).toBe("🎲".repeat(20));
+  });
+
+  it("伏せて振ると、ほかの人へ送るフレームの生テキストに名前が無く、見せた後は届く", async () => {
+    // Given
+    const h = await twoJoined();
+
+    // When
+    await h.handle("a-1", { ...roll2d6(true), name: "呪いの一撃" });
+    const before = rawTo(h, "b-1");
+    h.advance(D2);
+    await h.handle("a-1", { command: "dice.reveal", rollId: "r1" });
+
+    // Then
+    expect(nameOf(h, "a-1")).toBe("呪いの一撃");
+    expect(before).toContain('"secret":true');
+    expect(before).not.toContain("呪いの一撃");
+    expect("name" in viewsTo(h, "b-1")[0]!.rolls[0]!).toBe(false);
+    expect(nameOf(h, "b-1")).toBe("呪いの一撃");
+  });
+
+  it("あとから入った人にも、伏せた振りの名前は届かない", async () => {
+    // Given
+    const h = await twoJoined();
+    await h.handle("a-1", { ...roll2d6(true), name: "呪いの一撃" });
+    h.sent.length = 0;
+
+    // When
+    await h.handle("c-1", { command: "room.join", code: ROOM, displayName: "Carol" });
+
+    // Then
+    expect(rawTo(h, "c-1")).toContain('"secret":true');
+    expect(rawTo(h, "c-1")).not.toContain("呪いの一撃");
+  });
+});
+
+/**
  * @requirements #725 メッセージ層
  */
 describe("ダイスの接続でルームへ入る", () => {

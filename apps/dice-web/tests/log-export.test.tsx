@@ -86,7 +86,7 @@ describe('LogExport（ログの見出しの行）', () => {
     expect(writeText).toHaveBeenCalledTimes(1);
     const text = (writeText.mock.calls[0] as unknown as [string])[0];
     expect(text).toContain('## ダイスのログ（');
-    expect(text).toContain('| 順 | 振った人 | 式 |');
+    expect(text).toContain('| 順 | 振った人 | 名前 | 式 |');
     expect(screen.getByRole('status')).toHaveTextContent(COPY_DONE);
     expect(screen.queryByRole('textbox', { name: COPY_MANUAL_FIELD })).toBeNull();
   });
@@ -127,7 +127,7 @@ describe('LogExport（ログの見出しの行）', () => {
     expect(screen.getByRole('status')).toHaveTextContent(COPY_FAILED);
     const field = screen.getByRole('textbox', { name: COPY_MANUAL_FIELD });
     expect(field).toHaveAttribute('readonly');
-    expect((field as HTMLTextAreaElement).value).toContain('| 順 | 振った人 |');
+    expect((field as HTMLTextAreaElement).value).toContain('| 順 | 振った人 | 名前 |');
     await act(async () => {
       vi.advanceTimersByTime(5000);
     });
@@ -155,7 +155,7 @@ describe('LogExport（ログの見出しの行）', () => {
     const [name, text] = vi.mocked(downloadTextFile).mock.calls[0]!;
     expect(name).toMatch(/^dice-\d{8}-\d{4}\.csv$/);
     expect(text.startsWith('﻿')).toBe(true);
-    expect(text).toContain('seq,roller,expr,values,colors,modifier,total,secret');
+    expect(text).toContain('seq,roller,name,expr,values,colors,modifier,total,secret');
     expect(screen.getByRole('status')).toHaveTextContent(CSV_DONE);
   });
 
@@ -163,7 +163,7 @@ describe('LogExport（ログの見出しの行）', () => {
     renderLog([ownHidden()]);
     await press(CSV_BUTTON);
     const text = vi.mocked(downloadTextFile).mock.calls[0]![1];
-    expect(text).toContain('"1","あや","2D6","","ルビー ルビー","0","","hidden"');
+    expect(text).toContain('"1","あや","","2D6","","ルビー ルビー","0","","hidden"');
   });
 
   it('Given 他人の伏せた振りに値が誤って届いている / When CSV で保存 / Then 値は入らない', async () => {
@@ -184,7 +184,7 @@ describe('LogExport（ログの見出しの行）', () => {
       reducedMotion: true,
     });
     await press(CSV_BUTTON);
-    expect(vi.mocked(downloadTextFile).mock.calls[0]![1]).toContain('"1","あや","1D4","2"');
+    expect(vi.mocked(downloadTextFile).mock.calls[0]![1]).toContain('"1","あや","","1D4","2"');
   });
 
   it('Given ログの出力のボタン / When 描く / Then 「Markdown でコピー」「CSV で保存」は小さい変種にしない（「CSV で保存」と背を揃える・#763）', () => {

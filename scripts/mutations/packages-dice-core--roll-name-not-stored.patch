@@ -1,0 +1,16 @@
+# 検出を期待するテスト:
+#   - packages/dice-core/tests/roll-name.test.ts
+#
+# #919 受けた名前を振りに持たせない
+diff --git a/packages/dice-core/src/dice.ts b/packages/dice-core/src/dice.ts
+index cf07b1065..4390919b7 100644
+--- a/packages/dice-core/src/dice.ts
++++ b/packages/dice-core/src/dice.ts
+@@ -99,7 +99,6 @@ export function roll(
+     id: `r${s.nextSeq}`,
+     by: { id: input.by.id, name: input.by.name },
+     spec,
+-    ...(input.name ? { name: input.name } : {}),
+     dice,
+     total: dice.reduce((sum, d) => sum + d.value, 0) + spec.modifier,
+     secret: input.secret,

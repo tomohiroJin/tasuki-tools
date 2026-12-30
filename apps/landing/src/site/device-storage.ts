@@ -172,7 +172,7 @@ export const DEVICE_STORAGE: readonly DeviceStorageEntry[] = [
     key: 'tasuki.dice.patterns',
     place: 'localStorage',
     screen: 'Dice',
-    what: '保存したパターン（名前と式。20 件まで）',
+    what: '保存したパターン（名前と式。20 件まで）。名前のあるパターンで振ると、その名前はルームの人に見えます（ダイスのログに残り、ルームが消えると消えます）',
     when: '保存・直す・消すを選んだとき',
   },
   {

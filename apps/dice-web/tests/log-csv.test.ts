@@ -73,25 +73,25 @@ describe('logCsv', () => {
     const csv = logCsv(exportRowsOf([rollView({ id: 'a' }), rollView({ id: 'b' })], all));
     expect(csv.startsWith(BOM)).toBe(true);
     expect(csv.endsWith('\r\n')).toBe(true);
-    expect(lines(csv)[0]).toBe('seq,roller,expr,values,colors,modifier,total,secret');
-    expect(CSV_COLUMNS.join(',')).toBe('seq,roller,expr,values,colors,modifier,total,secret');
+    expect(lines(csv)[0]).toBe('seq,roller,name,expr,values,colors,modifier,total,secret');
+    expect(CSV_COLUMNS.join(',')).toBe('seq,roller,name,expr,values,colors,modifier,total,secret');
     expect(lines(csv)).toHaveLength(3);
   });
 
   it('Given 自分の伏せた未公開の 2D6 の 6・6（自分の端末・値が見えている） / When 書き出す / Then values と total は空・secret は hidden・colors は「ルビー ルビー」', () => {
     const csv = logCsv(exportRowsOf([ownHidden()], all));
-    expect(lines(csv)[1]).toBe('"1","あや","2D6","","ルビー ルビー","0","","hidden"');
+    expect(lines(csv)[1]).toBe('"1","あや","","2D6","","ルビー ルビー","0","","hidden"');
     expect(csv).not.toContain('12');
   });
 
   it('Given 公開済みの伏せ振り / When 書き出す / Then values は "6 6"・total は "12"・secret は revealed', () => {
     const csv = logCsv(exportRowsOf([{ ...ownHidden(), revealed: true }], all));
-    expect(lines(csv)[1]).toBe('"1","あや","2D6","6 6","ルビー ルビー","0","12","revealed"');
+    expect(lines(csv)[1]).toBe('"1","あや","","2D6","6 6","ルビー ルビー","0","12","revealed"');
   });
 
   it('Given 伏せていない振り / When 書き出す / Then secret は no', () => {
     const csv = logCsv(exportRowsOf([rollView()], all));
-    expect(lines(csv)[1]).toBe('"1","あや","2D6+1","4 3","ルビー ルビー","1","8","no"');
+    expect(lines(csv)[1]).toBe('"1","あや","","2D6+1","4 3","ルビー ルビー","1","8","no"');
   });
 
   it.each(['=cmd|x', '+1', '-1', '@x', '\tx'])('Given 名前 %j / When CSV にする / Then roller の欄は先頭に \' が付く', (name) => {
@@ -112,7 +112,7 @@ describe('logCsv', () => {
         all,
       ),
     );
-    expect(lines(csv)[1]).toBe('"1","あや","1D6-7","4","ルビー","-7","-3","no"');
+    expect(lines(csv)[1]).toBe('"1","あや","","1D6-7","4","ルビー","-7","-3","no"');
     expect(csv).not.toContain("'-");
   });
 
@@ -133,11 +133,11 @@ describe('logCsv', () => {
         all,
       ),
     );
-    expect(lines(csv)[1]).toBe('"1","あや","1D100+1D8","100 8","サファイア アンバー","0","108","no"');
+    expect(lines(csv)[1]).toBe('"1","あや","","1D100+1D8","100 8","サファイア アンバー","0","108","no"');
   });
 
   it('Given 見える行が無い / When CSV にする / Then 見出しの行だけ', () => {
-    expect(logCsv([])).toBe(`${BOM}seq,roller,expr,values,colors,modifier,total,secret\r\n`);
+    expect(logCsv([])).toBe(`${BOM}seq,roller,name,expr,values,colors,modifier,total,secret\r\n`);
   });
 });
 

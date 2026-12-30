@@ -1,7 +1,7 @@
 /**
  * ログを Markdown の表にする（#725・設計 §12.5）。純粋。時刻と時間帯は引数で受ける（`Date` を読まない）。
  *
- * - 列は `順 | 振った人 | 式 | 出目 | 修正値 | 合計 | 集計`。出目は色の名前ごとに `ルビー 4 3・サファイア 6` の形
+ * - 列は `順 | 振った人 | 名前 | 式 | 出目 | 修正値 | 合計 | 集計`。出目は色の名前ごとに `ルビー 4 3・サファイア 6` の形
  * - **未公開の伏せた行は、出目を「伏せて振った」にし、合計と集計を空にする**（値は `export-rows.ts` が落としている。本人の端末でも）
  * - 名前・式は `escapeName` で逃がす（表の区切り `|`・改行・バッククォート・`<` が表や書式を壊さない）
  * - 日付は `@tasuki/web-kit/pure` の `formatDateTime`（checkin・roulette の Markdown と同じ手順）
@@ -44,6 +44,7 @@ function rowOf(row: ExportRow): string {
   const cells = [
     String(row.seq),
     escapeName(row.roller),
+    escapeName(row.name ?? ''),
     escapeName(row.expr),
     hidden ? SECRET_ROLL_TEXT : diceCell(row.dice),
     row.modifier !== 0 ? modifierLabel(row.modifier) : '',

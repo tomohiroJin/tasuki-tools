@@ -1,0 +1,23 @@
+# 変異: apps-dice-web--roll-name-card-own-line
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/result-css.test.ts
+#
+# #919 直前の札の名前を、式と別の行にする
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--roll-name-card-own-line.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--roll-name-card-own-line.patch
+diff --git a/apps/dice-web/src/result.css b/apps/dice-web/src/result.css
+index 110fef383..4d36c9e32 100644
+--- a/apps/dice-web/src/result.css
++++ b/apps/dice-web/src/result.css
+@@ -195,7 +195,7 @@
+ /* パターンの名前（#919）は式の行の先頭。字の大きさは式と同じで、色だけで主にする（札の高さを変えない）。
+    幅が足りない時は名前の側が先に縮む。式は、名前に 3.25em（頭 2 字と「…」。狭い行では半分）を残した幅を超える時だけ省く */
+ .dice-last-expr[data-named] {
+-  display: flex;
++  display: block;
+   column-gap: 0.25em;
+ }
+ .dice-last-roll,

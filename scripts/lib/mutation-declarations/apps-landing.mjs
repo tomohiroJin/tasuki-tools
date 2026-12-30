@@ -1752,4 +1752,11 @@ export const PKG_MUTATIONS = [
     tests: ["tests/table-css.test.ts"],
     note: "#920 のレビュー。案内のページで Dice だけが暗く沈み、押せるリンクに見えない。",
   },
+  {
+    label: "パターンの名前がルームの人に見えることを、データの扱いに書かない",
+    patch: "apps-landing--privacy-pattern-name-unsaid.patch",
+    pkg: "apps/landing",
+    tests: ["tests/site/privacy.test.tsx"],
+    note: "#919。端末に残るだけと読み、人に見せたくない名前を付けて振ってしまう。",
+  },
 ];

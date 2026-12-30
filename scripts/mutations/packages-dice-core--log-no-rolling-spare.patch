@@ -9,9 +9,10 @@
 #       git apply scripts/mutations/packages-dice-core--log-no-rolling-spare.patch
 # 復元: git apply -R scripts/mutations/packages-dice-core--log-no-rolling-spare.patch
 diff --git a/packages/dice-core/src/limits.ts b/packages/dice-core/src/limits.ts
+index b9c45ea38..28f99e879 100644
 --- a/packages/dice-core/src/limits.ts
 +++ b/packages/dice-core/src/limits.ts
-@@ -16,7 +16,7 @@
+@@ -16,7 +16,7 @@ export const LOG_VIEW_LIMIT = 200;
   */
  const LOG_ROLLING_SPARE = 20;
  /** サーバーがルームに残す振りの履歴の件数。 */
@@ -19,4 +20,4 @@ diff --git a/packages/dice-core/src/limits.ts b/packages/dice-core/src/limits.ts
 +export const LOG_LIMIT = LOG_VIEW_LIMIT;
  /** 画面に同時に出すダイスの数（盤の合計）。D100 は 2 個と数える（`physicalCountOf` と同じ数え方）。 */
  export const MAX_STAGE_DICE = 10;
- /** 記法の文字列の長さの上限。これを超えたら読まずに拒む。 */
+ /**

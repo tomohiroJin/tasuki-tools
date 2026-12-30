@@ -1,0 +1,17 @@
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/roll-name.test.tsx
+#
+# #919 他人の伏せた未公開の行でも、届いた名前を出す
+diff --git a/apps/dice-web/src/components/RollLog.tsx b/apps/dice-web/src/components/RollLog.tsx
+index 96880b740..ba78b06ab 100644
+--- a/apps/dice-web/src/components/RollLog.tsx
++++ b/apps/dice-web/src/components/RollLog.tsx
+@@ -90,7 +90,7 @@ function Entry({
+ }) {
+   // 集計と印は、出目が見えている行にだけ計算して出す（他人の伏せた未公開の行には、値が誤って届いていても出さない）
+   const cutIn = isHidden ? null : cutInKindOf(roll.dice);
+-  const rollName = isHidden ? undefined : roll.name;
++  const rollName = roll.name;
+   return (
+     <li className="dice-entry" data-roll={roll.id} aria-label={rollLabel(roll.by.name, roll.expr, rollName)}>
+       <p className="dice-entry-head">

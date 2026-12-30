@@ -13,7 +13,7 @@
 import { readFile } from 'node:fs/promises';
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
-import { createRoomAndOpenDice, joinRoomAndOpenDice, logEntries, logRegion, notationInput, readEntry, roll, rollButton, rollNow, secretCheckbox, openLog, closeSheets } from '../support/dice';
+import { createRoomAndOpenDice, joinRoomAndOpenDice, logEntries, logRegion, notationInput, readEntry, roll, rollButton, rollNow, secretCheckbox, openLog, closeSheets, settleRailLayout } from '../support/dice';
 import {
   SETTLE_TIMEOUT_MS,
   anyCutIn,
@@ -521,9 +521,9 @@ test.describe('ダイスのログを Markdown でコピー・CSV で保存して
     const text = await readFile(path, 'utf8');
     expect(text.startsWith('﻿'), 'BOM つき').toBe(true);
     const lines = text.slice(1).split('\r\n');
-    expect(lines[0]).toBe('seq,roller,expr,values,colors,modifier,total,secret');
-    expect(lines[1], 'ふせた行は values と total が空で、secret は hidden').toMatch(new RegExp(`^"1","${NAME_OUT}","2D6","","[^"]+","0","","hidden"$`));
-    expect(lines[2], '伏せていない行は値が入る').toMatch(new RegExp(`^"2","${NAME_OUT}","1D4","\\d+","[^"]+","0","\\d+","no"$`));
+    expect(lines[0]).toBe('seq,roller,name,expr,values,colors,modifier,total,secret');
+    expect(lines[1], 'ふせた行は values と total が空で、secret は hidden').toMatch(new RegExp(`^"1","${NAME_OUT}","","2D6","","[^"]+","0","","hidden"$`));
+    expect(lines[2], '伏せていない行は値が入る').toMatch(new RegExp(`^"2","${NAME_OUT}","","1D4","\\d+","[^"]+","0","\\d+","no"$`));
     expect(lines[3], '末尾は改行で終わる').toBe('');
   });
 
@@ -539,9 +539,9 @@ test.describe('ダイスのログを Markdown でコピー・CSV で保存して
     await expect(page.locator('.dice-log-export-status')).toHaveText('コピーしました');
     const lines = (await page.evaluate(() => navigator.clipboard.readText())).split('\n');
     expect(lines[0]).toMatch(/^## ダイスのログ（\d{4}-\d{2}-\d{2} \d{2}:\d{2}）$/);
-    expect(lines[2]).toBe('| 順 | 振った人 | 式 | 出目 | 修正値 | 合計 | 集計 |');
-    expect(lines[4], 'ふせた行').toBe(`| 1 | ${NAME_OUT} | 2D6 | 伏せて振った |  |  |  |`);
-    expect(lines[5], '伏せていない行').toMatch(new RegExp(`^\\| 2 \\| ${NAME_OUT} \\| 1D4 \\| .+ \\| \\d+ \\|`));
+    expect(lines[2]).toBe('| 順 | 振った人 | 名前 | 式 | 出目 | 修正値 | 合計 | 集計 |');
+    expect(lines[4], 'ふせた行').toBe(`| 1 | ${NAME_OUT} |  | 2D6 | 伏せて振った |  |  |  |`);
+    expect(lines[5], '伏せていない行').toMatch(new RegExp(`^\\| 2 \\| ${NAME_OUT} \\|  \\| 1D4 \\| .+ \\| \\d+ \\|`));
   });
 });
 
@@ -618,7 +618,7 @@ test.describe('ダイスのログは「自分」の振りに絞れる', () => {
     await expect(page.locator('.dice-log-export-status')).toHaveText('コピーしました');
     const rows = (await page.evaluate(() => navigator.clipboard.readText())).split('\n').slice(4).filter((line) => line !== '');
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatch(new RegExp(`^\\| 1 \\| ${NAME_A} \\| 2D6 \\|`));
+    expect(rows[0]).toMatch(new RegExp(`^\\| 1 \\| ${NAME_A} \\|  \\| 2D6 \\|`));
   });
 });
 
@@ -659,6 +659,7 @@ test.describe('ダイスの伏せ中の直前の札は、高さを変えず、�
     const plain: number[] = [];
     for (const width of widths) {
       await page.setViewportSize({ width, height: 844 });
+      await settleRailLayout(page);
       plain.push(await height());
     }
 
@@ -671,6 +672,7 @@ test.describe('ダイスの伏せ中の直前の札は、高さを変えず、�
     await expect(secretCheckbox(page), '受け付けられたら「伏せて振る」は外れる').not.toBeChecked();
     for (const [i, width] of widths.entries()) {
       await page.setViewportSize({ width, height: 844 });
+      await settleRailLayout(page);
       await expect(card).toContainText('伏せ中');
       expect(await nameColumnRem(card), `${width}: 名前と式の欄の幅`).toBeGreaterThanOrEqual(NAME_COLUMN_MIN_REM);
       expect(await height(), `${width}: 伏せ中の札の高さ`).toBeCloseTo(plain[i] ?? Number.NaN, 0);
@@ -689,6 +691,7 @@ test.describe('ダイスの伏せ中の直前の札は、高さを変えず、�
       await card.getByRole('button', { name: 'やめる', exact: true }).click();
     }
     await page.setViewportSize({ width: 390, height: 844 });
+    await settleRailLayout(page);
     const button = await rollButton(page).boundingBox();
     expect((button?.y ?? Infinity) + (button?.height ?? 0), '390×844 で「振る」が画面の中').toBeLessThanOrEqual(844);
     const board = await visibleBoard(page).boundingBox();
@@ -710,6 +713,7 @@ test.describe('ダイスの伏せ中の直前の札は、文字 200% でも字�
     for (const width of [320, 390, 1280]) {
       // When
       await page.setViewportSize({ width, height: 844 });
+      await settleRailLayout(page);
 
       // Then: 見出し・名前と式・合計・操作の箱が互いに重ならない
       const overlaps = await card.evaluate((element) => {

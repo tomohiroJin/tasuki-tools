@@ -52,8 +52,16 @@ export const INVALID_DISPLAY_NAME_MESSAGE = "表示名の形式が正しくあ�
  * 表示名を正規形へ直し、上限を課す。**保存・配信してよい値だけを返す。**
  */
 export function applyDisplayNameRule(raw: string): Result<string, DisplayNameRejection> {
+  return applyNameRule(raw, MAX_DISPLAY_NAME, (s) => s.length);
+}
+
+/**
+ * 利用者が打つ短い名前の規約。表示名のほか、ダイスの振りの名前（#919）が同じ整え方を使う。
+ * 上限と長さの数え方（UTF-16 の単位か、コードポイントか）だけが呼び出し側で違う。
+ */
+export function applyNameRule(raw: string, max: number, lengthOf: (s: string) => number): Result<string, DisplayNameRejection> {
   // 前段（緩い上限）。NFKC を走らせる前に落とす。
-  if (raw.length > MAX_DISPLAY_NAME * MAX_NFKC_EXPANSION) return err("TooLong");
+  if (raw.length > max * MAX_NFKC_EXPANSION) return err("TooLong");
 
   const displayName = normalizeDisplayName(raw);
   // **長さだけを見ない**（#284 の 3 巡目）。ZWJ・U+FE0F・U+00AD などは正当な用途の
@@ -61,7 +69,7 @@ export function applyDisplayNameRule(raw: string): Result<string, DisplayNameRej
   // **何も見えない行**が並ぶ。
   if (rendersAsNothing(displayName)) return err("EmptyAfterNormalize");
   // 後段（厳密な上限）。保存・配信される値に対して効かなければ意味がない。
-  if (displayName.length > MAX_DISPLAY_NAME) return err("TooLong");
+  if (lengthOf(displayName) > max) return err("TooLong");
 
   return ok(displayName);
 }

@@ -9,14 +9,14 @@
 #       git apply scripts/mutations/apps-dice-web--dice-pattern-replaces-expr-while-blocked.patch
 # 復元: git apply -R scripts/mutations/apps-dice-web--dice-pattern-replaces-expr-while-blocked.patch
 diff --git a/apps/dice-web/src/hooks/use-roll-draft.ts b/apps/dice-web/src/hooks/use-roll-draft.ts
-index 80ac7a19e..d312b0931 100644
+index e3077e170..4d82c8e02 100644
 --- a/apps/dice-web/src/hooks/use-roll-draft.ts
 +++ b/apps/dice-web/src/hooks/use-roll-draft.ts
-@@ -105,7 +105,6 @@ export function useRollDraft({ canOperate, rolling, onRoll }: RollDraftOptions):
+@@ -107,7 +107,6 @@ export function useRollDraft({ canOperate, rolling, onRoll }: RollDraftOptions):
  
-   const rollWith = (next: Draft, power?: RollPower): void => {
+   const rollWith = (next: Draft, power?: RollPower, name?: string): void => {
      // 振れないのに式だけが変わると、振れたと取り違える
 -    if (!canRoll) return;
      apply(next);
-     send(next, notationOf(next), power);
+     send(next, notationOf(next), power, name);
    };

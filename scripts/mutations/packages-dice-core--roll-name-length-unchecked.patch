@@ -1,0 +1,17 @@
+# 検出を期待するテスト:
+#   - packages/dice-core/tests/roll-name.test.ts
+#
+# #919 境界で名前の長さを見ない
+diff --git a/packages/dice-core/src/schemas.ts b/packages/dice-core/src/schemas.ts
+index 8569acef3..be5e7face 100644
+--- a/packages/dice-core/src/schemas.ts
++++ b/packages/dice-core/src/schemas.ts
+@@ -35,7 +35,7 @@ export const DiceCommandSchema = v.variant("command", [
+     /** 転がりの強さ。無ければふつう */
+     power: v.optional(v.picklist(ROLL_POWERS)),
+     /** 振ったパターンの名前。長さはコードポイントで数える。文字の整え（表示名と同じ規則）はサーバーが行う */
+-    name: v.optional(v.pipe(v.string(), v.check((s) => [...s].length <= MAX_ROLL_NAME))),
++    name: v.optional(v.string()),
+   }),
+   v.strictObject({
+     command: v.literal("dice.reveal"),

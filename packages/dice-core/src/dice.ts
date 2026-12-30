@@ -22,6 +22,8 @@ export interface Roll {
   /** 名前は振った時点の写し */
   readonly by: { readonly id: string; readonly name: string };
   readonly spec: RollSpec;
+  /** 振ったパターンの名前。振った時点の写し。無いときはキーごと持たない */
+  readonly name?: string;
   /** 項の順に展開。D100 は `{ sides: 100, value: 1..100 }` の 1 件 */
   readonly dice: readonly RolledDie[];
   /** 出目の和 ＋ 修正値 */
@@ -69,6 +71,8 @@ export function roll(
     spec: RollSpec;
     secret: boolean;
     power?: RollPower | undefined;
+    /** 整えた後の名前（長さと文字の扱いは呼ぶ側の境界が確かめる）。空は無しと同じ */
+    name?: string | undefined;
     now: number;
     randomInt: (n: number) => number;
   },
@@ -95,6 +99,7 @@ export function roll(
     id: `r${s.nextSeq}`,
     by: { id: input.by.id, name: input.by.name },
     spec,
+    ...(input.name ? { name: input.name } : {}),
     dice,
     total: dice.reduce((sum, d) => sum + d.value, 0) + spec.modifier,
     secret: input.secret,

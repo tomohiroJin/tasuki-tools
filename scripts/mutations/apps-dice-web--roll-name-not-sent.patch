@@ -1,0 +1,17 @@
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/roll-name.test.tsx
+#
+# #919 dice.roll に名前を載せない
+diff --git a/apps/dice-web/src/hooks/use-dice-sync.ts b/apps/dice-web/src/hooks/use-dice-sync.ts
+index 6c8e8a640..823300c4c 100644
+--- a/apps/dice-web/src/hooks/use-dice-sync.ts
++++ b/apps/dice-web/src/hooks/use-dice-sync.ts
+@@ -111,7 +111,7 @@ export function useDiceSync(roomCode: string): DiceSync {
+           // ふつうは載せない。古いサーバーは余計な項目を拒むので、短く押した振りは版が混ざっても通る
+           ...(power === undefined || power === DEFAULT_ROLL_POWER ? {} : { power }),
+           // 名前が無ければ載せない（同じく、名前の無い振りは版が混ざっても通る）
+-          ...(rollName === undefined ? {} : { name: rollName }),
++          
+         };
+         send(command as unknown as Record<string, unknown>);
+       },

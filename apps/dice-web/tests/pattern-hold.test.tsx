@@ -89,7 +89,7 @@ describe('札を短く押す', () => {
 
     // Then
     expect(badgeWhileHeld).toBeNull();
-    expect(onRoll.mock.calls).toEqual([[spec(8), false]]);
+    expect(onRoll.mock.calls).toEqual([[spec(8), false, undefined, '防御']]);
   });
 
   it('Given 札にフォーカス / When Enter を長く押して離す / Then 段は出ず、強さを付けずに 1 回', () => {
@@ -106,7 +106,7 @@ describe('札を短く押す', () => {
 
     // Then
     expect(badgeWhileHeld).toBeNull();
-    expect(onRoll.mock.calls).toEqual([[spec(6), false]]);
+    expect(onRoll.mock.calls).toEqual([[spec(6), false, undefined, '攻撃']]);
   });
 });
 
@@ -160,7 +160,7 @@ describe('札を押し続ける', () => {
     release(target);
 
     // Then
-    expect(onRoll.mock.calls).toEqual([[spec(8), false, power]]);
+    expect(onRoll.mock.calls).toEqual([[spec(8), false, power, '防御']]);
     expect(badge()).toBeNull();
     expect(live().textContent).toBe('');
   });
@@ -179,7 +179,7 @@ describe('札を押し続ける', () => {
     release(second);
 
     // Then
-    expect(onRoll.mock.calls).toEqual([[spec(6), false, 'strong'], [spec(8), false]]);
+    expect(onRoll.mock.calls).toEqual([[spec(6), false, 'strong', '攻撃'], [spec(8), false, undefined, '防御']]);
   });
 
   it('Given 長押し / When 外で離す / Then 振らない', () => {
@@ -228,7 +228,7 @@ describe('札を押し続ける', () => {
 
     // Then
     expect(seen).toHaveBeenCalledWith(INSIDE.clientX, INSIDE.clientY);
-    expect(onRoll.mock.calls).toEqual([[spec(6), false, 'strong']]);
+    expect(onRoll.mock.calls).toEqual([[spec(6), false, 'strong', '攻撃']]);
   });
 
   it('Given Space を押し続ける / When 離す / Then その札の式を strong で 1 回だけ振る', () => {
@@ -243,7 +243,7 @@ describe('札を押し続ける', () => {
     fireEvent.click(target, { detail: 0 });
 
     // Then
-    expect(onRoll.mock.calls).toEqual([[spec(8), false, 'strong']]);
+    expect(onRoll.mock.calls).toEqual([[spec(8), false, 'strong', '防御']]);
   });
 
   it('Given 切断中 / When 長押しして離す / Then 段は出ず、振らない', () => {
@@ -293,7 +293,7 @@ describe('札を押し続ける', () => {
 
     // Then
     expect(badgeWhileHeld).toBeNull();
-    expect(onRoll.mock.calls).toEqual([[spec(6), false]]);
+    expect(onRoll.mock.calls).toEqual([[spec(6), false, undefined, '攻撃']]);
   });
 });
 
@@ -497,7 +497,7 @@ describe('送られている最中に指で押したとき', () => {
     release(target);
 
     // Then
-    expect(onRoll.mock.calls).toEqual([[spec(6), false, 'strong']]);
+    expect(onRoll.mock.calls).toEqual([[spec(6), false, 'strong', '攻撃']]);
   });
 
   it('Given 送りが止まって 150ms / When 札を押し続けて離す / Then 強さを付けて振る', () => {
@@ -511,7 +511,7 @@ describe('送られている最中に指で押したとき', () => {
     holdAndRelease(target);
 
     // Then
-    expect(onRoll.mock.calls).toEqual([[spec(6), false, 'strong']]);
+    expect(onRoll.mock.calls).toEqual([[spec(6), false, 'strong', '攻撃']]);
   });
 
   it('Given 札を含まない領域が送られた直後 / When 札を押し続けて離す / Then 強さを付けて振る', () => {
@@ -526,7 +526,7 @@ describe('送られている最中に指で押したとき', () => {
     elsewhere.remove();
 
     // Then
-    expect(onRoll.mock.calls).toEqual([[spec(6), false, 'strong']]);
+    expect(onRoll.mock.calls).toEqual([[spec(6), false, 'strong', '攻撃']]);
   });
 
   it('Given 列が送られた直後 / When 札を短く押す / Then 今までどおり 1 回振る', () => {
@@ -540,7 +540,7 @@ describe('送られている最中に指で押したとき', () => {
     release(target);
 
     // Then
-    expect(onRoll.mock.calls).toEqual([[spec(6), false]]);
+    expect(onRoll.mock.calls).toEqual([[spec(6), false, undefined, '攻撃']]);
   });
 
   it('Given フォーカスで列が送られた直後 / When Space を押し続けて離す / Then 強さを付けて振る', () => {
@@ -555,7 +555,7 @@ describe('送られている最中に指で押したとき', () => {
     fireEvent.keyUp(target, { key: ' ' });
 
     // Then
-    expect(onRoll.mock.calls).toEqual([[spec(6), false, 'strong']]);
+    expect(onRoll.mock.calls).toEqual([[spec(6), false, 'strong', '攻撃']]);
   });
 });
 
