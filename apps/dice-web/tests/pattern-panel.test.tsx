@@ -187,8 +187,6 @@ describe('直し終えた後の続け押し', () => {
     ['式を変えた', () => fireEvent.click(button(addLabel(8)))],
     ['名前を打った', () => fireEvent.change(screen.getByLabelText(PATTERN_NAME_LABEL), { target: { value: '火球' } })],
     ['札を直し始めた', () => fireEvent.click(button(patternEditLabel('2D6')))],
-    // 保存した札（使う人の札が先に並ぶ）を直し始めると、組んでいる式は保存した時と同じもの
-    ['今保存した札を直し始めた', () => fireEvent.click(screen.getAllByRole('button', { name: patternEditLabel('1D6') })[0]!)],
   ])('Given 保存した直後 / When %s後すぐ「この式を保存」を押す / Then 受ける', (_, change) => {
     // Given
     stubClock();
@@ -199,6 +197,24 @@ describe('直し終えた後の続け押し', () => {
     fireEvent.click(button(PANEL_SAVE));
     // When
     change();
+    fireEvent.click(button(PANEL_SAVE));
+    // Then
+    expect(rows()).toBe(before + 2);
+  });
+
+  it('Given 端末に書けず保存した直後 / When その札を直し始めてすぐ「この式を保存」を押す / Then 受ける（組んでいる式は保存した時と同じもの）', () => {
+    // Given（書けない時の札は、端末から読み直さず、保存した式そのものを持つ）
+    stubClock();
+    renderRail();
+    openPanel();
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('quota');
+    });
+    fireEvent.click(button(addLabel(6)));
+    const before = rows();
+    fireEvent.click(button(PANEL_SAVE));
+    fireEvent.click(screen.getAllByRole('button', { name: patternEditLabel('1D6') })[0]!);
+    // When
     fireEvent.click(button(PANEL_SAVE));
     // Then
     expect(rows()).toBe(before + 2);
