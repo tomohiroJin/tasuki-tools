@@ -1,7 +1,7 @@
 /**
  * お題の一覧（#448）の画面。WebSocket を差し替え、フックと画面を通しで見る。
  */
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { saveResumeIdentity } from '@tasuki/sync-client';
 import { App } from '../src/App';
@@ -632,6 +632,55 @@ describe('触っている所を動かさない', () => {
     addField().focus();
     topic(raised());
     expect(scrollBy).not.toHaveBeenCalled();
+  });
+
+  /** requestAnimationFrame を手で進める */
+  function frames(): () => void {
+    const queue:(FrameRequestCallback | null)[] = [];
+    vi.stubGlobal('requestAnimationFrame', (run: FrameRequestCallback) => queue.push(run));
+    vi.stubGlobal('cancelAnimationFrame', (handle: number) => {
+      queue[handle - 1] = null;
+    });
+    let done = 0;
+    return () => {
+      const now = queue.slice(done);
+      done = queue.length;
+      now.forEach((run) => run?.(0));
+    };
+  }
+  const anchoring = () => document.documentElement.style.getPropertyValue('overflow-anchor');
+
+  it('Given 基準が画面の中 / When 一覧が変わる / Then その描画だけブラウザのアンカーを切り、2 回描いた後に戻す', () => {
+    stubRects();
+    const frame = frames();
+    enterWith(stateOf('a', 'b', 'c'));
+    openRow('b');
+    expect(anchoring()).toBe('');
+    topic(moved());
+    expect(anchoring()).toBe('none');
+    frame();
+    expect(anchoring()).toBe('none');
+    frame();
+    expect(anchoring()).toBe('');
+  });
+
+  it('Given 基準が画面の外 / When 一覧が変わる / Then アンカーを切らず、ブラウザに任せる', () => {
+    stubRects(5000);
+    frames();
+    enterWith(stateOf('a', 'b', 'c'));
+    addField().focus();
+    topic(raised());
+    expect(anchoring()).toBe('');
+  });
+
+  it('Given アンカーを切った直後 / When 画面を外す / Then 戻す', () => {
+    stubRects();
+    frames();
+    enterWith(stateOf('a', 'b', 'c'));
+    openRow('b');
+    topic(moved());
+    cleanup();
+    expect(anchoring()).toBe('');
   });
 });
 

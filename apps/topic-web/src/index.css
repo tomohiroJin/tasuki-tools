@@ -876,11 +876,3 @@
     scroll-margin-block-end: 0;
   }
 }
-
-/* 一覧を触っている間は、ほかの人の操作で動いた分を画面が自分で送る（use-keep-in-place）。
-   ブラウザのスクロールアンカーは切る。効くと、触っている行が動かない並べ替えで、ほかの行を追って画面がずれる
-   （幅 390 の Chromium で 52px）。自分で送る分と二重にならないようにもする */
-html:has(.topic-face:not([hidden]) .topic-list :focus),
-html:has(.topic-face:not([hidden]) .topic-list [aria-expanded='true']) {
-  overflow-anchor: none;
-}

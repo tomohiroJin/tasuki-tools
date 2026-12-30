@@ -253,6 +253,34 @@ test.describe('お題の一覧', () => {
     await expect.poll(async () => Math.abs((await touched.boundingBox())!.y - before.y)).toBeLessThanOrEqual(1);
   });
 
+  // 触っている所が画面の外の時は、ブラウザのスクロールアンカーに任せる（#448）。
+  // `@core` は付けない: アンカーの無い WebKit（CI の `@core`・`@webkit`）では、この場面で画面が動く
+  for (const width of [390, 1280]) {
+    for (const touched of ['足した後', '行を開いた後'] as const) {
+      test(`Given 幅 ${width} で${touched}に下へ送って読んでいる / When ほかの人が場に出す・上の行を消す / Then 見えている行は動かない`, async ({ page, openPeer }) => {
+        await page.setViewportSize({ width, height: 600 });
+        const titles = Array.from({ length: 20 }, (_, i) => `話題その${i + 1}番`);
+        const other = await two(page, openPeer, titles, 'e2e-list-read');
+        const items = panel(page).locator('.topic-list-row');
+        if (touched === '足した後') await panel(page).getByLabel('足す話題').focus();
+        else await items.nth(0).click();
+        const reading = items.filter({ hasText: '話題その15番' });
+        await reading.evaluate((el) => scrollBy(0, el.getBoundingClientRect().top - 200));
+        const top = async () => (await reading.boundingBox())!.y;
+        const before = await top();
+
+        await panel(other).locator('.topic-list-row').nth(1).click();
+        await actionButton(other, '場に出す').click();
+        await expect(page.getByRole('region', { name: 'お題', exact: true }).getByRole('heading', { level: 3, name: titles[1]! })).toBeVisible();
+        await expect.poll(async () => Math.abs((await top()) - before), { message: '場に出したら動いた' }).toBeLessThanOrEqual(2);
+
+        await actionButton(other, '消す').click();
+        await expect(items).toHaveCount(19);
+        await expect.poll(async () => Math.abs((await top()) - before), { message: '上の行を消したら動いた' }).toBeLessThanOrEqual(2);
+      });
+    }
+  }
+
   for (const width of [320, 390, 768, 1280]) {
     test(`Given 幅 ${width} / When 「全部消す」を押す / Then 確かめの「全部消す」は同じ場所に出ない`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });

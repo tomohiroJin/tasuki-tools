@@ -16,6 +16,10 @@ describe('お題の一覧の CSS', () => {
     expect(css.indexOf('@media (height < 24rem)')).toBeGreaterThan(css.indexOf('scroll-margin-block-end: 7rem;'));
   });
 
+  it('Given 一覧を触っている / When 規則を読む / Then ブラウザのスクロールアンカーを切りっぱなしにしない', () => {
+    expect(css).not.toMatch(/overflow-anchor\s*:/);
+  });
+
   it('Given 続けて押す操作のボタン（上へ・下へ） / When 規則を読む / Then スマホの 2 度打ちの拡大を起こさない', () => {
     expect(css).toMatch(/\.topic-list-actions \.ui-button\s*\{[^}]*touch-action:\s*manipulation;/);
   });
