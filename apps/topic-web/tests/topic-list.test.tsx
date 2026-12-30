@@ -1090,6 +1090,57 @@ describe('消した後のフォーカス', () => {
   });
 });
 
+describe('消した後に移した先', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it.each([
+    ['画面の上へ外れた', -100, ['t-2 {"block":"start"}']],
+    ['画面の中にある', 100, []],
+  ])('Given 移った先の行が%s / When 消す / Then はみ出していれば画面の中へ入れる', (_label, top, expected) => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ top, bottom: top + 44, height: 44 } as DOMRect);
+    vi.stubGlobal('scrollBy', vi.fn());
+    // jsdom は scrollIntoView を持たない
+    const shown: (string | null)[] = [];
+    HTMLElement.prototype.scrollIntoView = function (this: HTMLElement, options?: boolean | ScrollIntoViewOptions) {
+      shown.push(`${this.dataset['row']} ${JSON.stringify(options)}`);
+    };
+    try {
+      enterWith(stateOf('a', 'b'));
+      openRow('a');
+      fireEvent.click(act_('a', copy.LIST_REMOVE_BUTTON));
+      expect(shown).toEqual(expected);
+    } finally {
+      delete (HTMLElement.prototype as Partial<HTMLElement>).scrollIntoView;
+    }
+  });
+});
+
+describe('帯を避けて送る分', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it.each([
+    ['下の方にある', 300, 98],
+    ['帯が高くて画面の上の方まで来る', 20, 20],
+  ])('Given 触っている行が%s / When 知らせが出る / Then 行の上端より先へは送らない', (_label, top, moved) => {
+    // 帯の上端は行の上端の 10 下（行の下端は上端の 100 下なので、90 重なる）
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const bar = this.classList.contains('topic-list-bar');
+      const from = bar ? top + 10 : top;
+      return { top: from, bottom: from + (bar ? 300 : 100), height: bar ? 300 : 100 } as DOMRect;
+    });
+    const scrollBy = vi.fn();
+    vi.stubGlobal('scrollBy', scrollBy);
+    enterWith(stateOf('a', 'b'));
+    openRow('a');
+    const set = act_('a', copy.SET_BUTTON);
+    set.focus();
+    fireEvent.click(set);
+    scrollBy.mockClear();
+    topic({ ...stateOf('a', 'b'), topic: { title: 'a', body: '', source: 'manual' } });
+    expect(scrollBy.mock.calls.at(-1)).toEqual([0, moved]);
+  });
+});
+
 describe('返事が重なった時', () => {
   const goTo = (title: string, name: string) => fireEvent.click(act_(title, name));
   const onStage = (title: string) => ({ ...stateOf('a', 'b'), topic: { title, body: '', source: 'manual' } });

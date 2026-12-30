@@ -103,6 +103,15 @@ interface Expected {
   readonly notice: Notice;
 }
 
+/**
+ * 画面からはみ出していれば、上端に揃える。focus() と `nearest` には任せられない: 拡大した画面では
+ * 帯の分の余白が見える範囲より大きくなり、行が画面の外にあっても送らない。jsdom は scrollIntoView を持たないので ?.
+ */
+function showWhole(element: HTMLElement): void {
+  const { top, bottom } = element.getBoundingClientRect();
+  if (top < 0 || bottom > window.innerHeight) element.scrollIntoView?.({ block: 'start' });
+}
+
 export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editReply, lostReply, onAdd, onEdit, onRemove, onMove, onClear, onRaise }: Props) {
   const [add, setAdd] = useState<AddState>(IDLE_ADD);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -154,7 +163,9 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
     const wanted = focusRef.current;
     if (wanted !== null) {
       focusRef.current = null;
-      section.querySelector<HTMLElement>(wanted)?.focus();
+      const target = section.querySelector<HTMLElement>(wanted);
+      target?.focus();
+      if (target !== null) showWhole(target);
       return;
     }
     if (focused === null || focused.isConnected || document.activeElement !== document.body) return;
@@ -173,7 +184,8 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
     if (!sectionRef.current?.contains(el) || strip.contains(el)) return;
     const covered = el.getBoundingClientRect();
     const over = covered.bottom - strip.getBoundingClientRect().top;
-    if (over > 0 && covered.top < strip.getBoundingClientRect().bottom) window.scrollBy(0, over + 8);
+    // 帯が高い拡大した画面では、避けきれなくても行の上端より先へは送らない
+    if (over > 0 && covered.top < strip.getBoundingClientRect().bottom) window.scrollBy(0, Math.min(over + 8, Math.max(0, covered.top)));
   }, [notice]);
 
   useEffect(() => {
