@@ -1,0 +1,12 @@
+--- a/apps/landing/src/index.css
++++ b/apps/landing/src/index.css
+@@ -635,8 +635,7 @@
+   padding: calc(var(--space-2) - var(--prop-edge)) calc(var(--chip-size) + var(--space-4)) calc(var(--space-2) - var(--prop-edge)) var(--space-4);
+   border: var(--prop-edge) solid var(--gold-edge);
+   border-radius: var(--radius-lg);
+-  background-color: var(--felt-700);
+-  background-image: linear-gradient(180deg, var(--felt-700), var(--felt-800));
++  background: var(--felt-sink);
+   box-shadow: 0 2px 0 var(--gold-deep), var(--shadow-button);
+   color: var(--ivory);
+   text-decoration: none;

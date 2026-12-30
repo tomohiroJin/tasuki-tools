@@ -1,0 +1,11 @@
+--- a/apps/landing/src/index.css
++++ b/apps/landing/src/index.css
+@@ -651,7 +651,7 @@
+ 
+ /* 押し込みは厚みを削って表す（`.ui-button` と同じ向き） */
+ .hub-prop:active {
+-  box-shadow: 0 0 0 var(--gold-deep), var(--shadow-button-pressed);
++  box-shadow: 0 2px 0 var(--gold-deep), var(--shadow-button);
+ }
+ 
+ /* 強制カラーでは影が消えるので、透明の outline を置いて輪郭を残す（システムの色で描かれる）。`:active` より後ろに置く */

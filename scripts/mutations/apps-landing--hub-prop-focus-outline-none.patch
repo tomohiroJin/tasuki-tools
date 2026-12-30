@@ -1,0 +1,11 @@
+--- a/apps/landing/src/index.css
++++ b/apps/landing/src/index.css
+@@ -656,7 +656,7 @@
+ 
+ /* 強制カラーでは影が消えるので、透明の outline を置いて輪郭を残す（システムの色で描かれる）。`:active` より後ろに置く */
+ .hub-prop:focus-visible {
+-  outline: 3px solid transparent;
++  outline: none;
+   box-shadow:
+     0 0 0 3px var(--gold),
+     var(--shadow-popover);

@@ -1,0 +1,11 @@
+--- a/apps/landing/src/screens/TakeawayPage.tsx
++++ b/apps/landing/src/screens/TakeawayPage.tsx
+@@ -237,7 +237,7 @@ export function TakeawayPage({ code, sections, connection, onRemove, serverError
+             </div>
+             {/* コピーの成功は、ボタンのすぐ下の字で見せる。行は常に在って場所を空けておく。読み上げは下の領域が受け持つ */}
+             <p className="ui-note tk-copied" aria-hidden="true">
+-              {copyResult === 'done' ? TAKEAWAY_PANEL_TEXT.copied : null}
++              {null}
+             </p>
+             <p className="ui-note tk-pending" aria-live="polite" aria-atomic="true">
+               {TAKEAWAY_PANEL_TEXT.pending(pendingCount(sections, taken))}
