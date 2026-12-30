@@ -98,6 +98,7 @@ export function TopicRoom({ roomCode }: { roomCode: string }) {
                     takeaway={sync.takeaway}
                     addReply={sync.addReply}
                     editReply={sync.editReply}
+                    lostReply={sync.lostReply}
                     onAdd={sync.addTopics}
                     onEdit={sync.editTopic}
                     onRemove={sync.removeTopic}

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { topicMarkdown } from '../src/topic-markdown';
 
-const listOf = (...titles: string[]) => ({ items: titles.map((title, i) => ({ id: `t-${i + 1}`, title, votes: null })), nextId: titles.length + 1 });
+const listOf = (...titles: string[]) => ({ items: titles.map((title, i) => ({ id: `t-${i + 1}`, title, votes: null, raised: false })), nextId: titles.length + 1 });
 /** 一覧の無いお題だけの場合。 */
 const only = (topic: { title: string; body: string }) => topicMarkdown({ topic, list: listOf() });
 

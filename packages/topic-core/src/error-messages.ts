@@ -22,8 +22,6 @@ const TOPIC_ERROR_MESSAGES: Record<TopicErrorCode, string> = {
   RATE_LIMITED: "続けて失敗しました。しばらく待ってから再試行してください。",
   AI_UNLOCK_FAILED: "合言葉が正しくありません。",
   GENERATION_COOLDOWN: "しばらく待ってから、もう一度作ってください。",
-  // 送るときは理由ごとの文（`topicListRejectMessageFor`）に差し替える
-  TOPIC_LIST_REJECTED: "話題を直せませんでした。題を変えて、もう一度送ってください。",
   MESSAGE_TOO_LARGE: "メッセージが大きすぎます",
   INTERNAL_ERROR: "サーバー内部でエラーが発生しました",
 };
@@ -32,13 +30,14 @@ export function topicErrorMessageFor(code: TopicErrorCode): string {
   return TOPIC_ERROR_MESSAGES[code];
 }
 
-/** 一覧に足せなかった理由の文（#448）。理由と次の一手を書く。書体の常用の層に収める。 */
+/** 一覧に足せなかった・直せなかった理由の文（#448）。理由と次の一手を書く。書体の常用の層に収める。 */
 const LIST_REJECT_MESSAGES: Record<ListRejectReason, string> = {
   blank: "話題を書いてください。",
   "too-long": `話題は ${MAX_LIST_TITLE} 字までです。短くしてください。`,
   control: "使えない文字が入っています。消してから送ってください。",
   duplicate: "同じ話題がもう一覧にあります。別の題にしてください。",
   full: `一覧は ${MAX_LIST_ITEMS} 件までです。どれかを消してから足してください。`,
+  changed: "ほかの人が直しました。もう一度「保存」を押すと、打った字で上書きします。",
 };
 
 export function topicListRejectMessageFor(reason: ListRejectReason): string {

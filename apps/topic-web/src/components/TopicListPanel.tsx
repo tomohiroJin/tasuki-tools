@@ -7,7 +7,7 @@
  * 要素ごと消えたときは戻らないので、描く直前にフォーカスのあった要素を覚え、同じ位置の行か足す欄へ移す。
  */
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { MAX_LIST_ITEMS, topicListRejectMessageFor, type Topic, type TopicList } from '@tasuki/topic-core';
+import { isOnStage, MAX_LIST_ITEMS, topicListRejectMessageFor, type Topic, type TopicList } from '@tasuki/topic-core';
 import { InlineConfirm, TakeawayPutButton, type TakeawayPort } from '@tasuki/web-kit/room';
 import {
   LIST_ADD_BUTTON,
@@ -28,13 +28,13 @@ import {
   LIST_SAVED_STATUS,
 } from '../copy';
 import { useKeepInPlace } from '../hooks/use-keep-in-place';
-import type { AddReply, EditReply } from '../hooks/use-topic-sync';
+import type { AddReply, EditReply, LostReply } from '../hooks/use-topic-sync';
 import {
-  editOutcome,
   focusAfterRemove,
   IDLE_ADD,
   restoreLines,
   settleAdd,
+  settleEdit,
   startEdit,
   submitAdd,
   submitEdit,
@@ -54,8 +54,9 @@ interface Props {
   readonly takeaway?: TakeawayPort | undefined;
   readonly addReply: AddReply | null;
   readonly editReply: EditReply | null;
+  readonly lostReply: LostReply | null;
   onAdd(titles: readonly string[]): void;
-  onEdit(id: string, title: string): void;
+  onEdit(id: string, title: string, from: string): void;
   onRemove(id: string): void;
   onMove(id: string, toIndex: number): void;
   onClear(): void;
@@ -68,10 +69,15 @@ interface Expected {
   readonly text: string;
 }
 
-export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editReply, onAdd, onEdit, onRemove, onMove, onClear, onRaise }: Props) {
+export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editReply, lostReply, onAdd, onEdit, onRemove, onMove, onClear, onRaise }: Props) {
   const [add, setAdd] = useState<AddState>(IDLE_ADD);
   const [openId, setOpenId] = useState<string | null>(null);
-  const [edit, setEdit] = useState<EditState | null>(null);
+  // 直しは話題ごとに持つ。捨てるのは「やめる」と Esc だけ（ほかの行を開いても、打った字は残る）
+  const [edits, setEdits] = useState<Readonly<Record<string, EditState>>>({});
+  /** 1 件を書き換える。null なら欄を閉じる */
+  const setEdit = (target: string, next: EditState | null): void =>
+    setEdits(({ [target]: _old, ...rest }) => (next === null ? rest : { ...rest, [target]: next }));
+  const waiting = Object.values(edits).some((e) => e.sent !== null);
   const [notice, setNotice] = useState<string | null>(null);
   const expectedRef = useRef<Expected | null>(null);
   const sectionRef = useRef<HTMLElement>(null);
@@ -113,31 +119,50 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
       expectedRef.current = null;
       setNotice(expected.text);
     }
-    if (edit === null) return;
-    const outcome = editOutcome(list, edit);
-    if (outcome === null) return;
-    setEdit(null);
-    if (outcome === 'saved') {
-      setNotice(LIST_SAVED_STATUS);
-      if (sectionRef.current?.querySelector('[data-editor]')?.contains(document.activeElement)) focusRef.current = `[data-edit="${edit.id}"]`;
-    } else {
-      setOpenId(null);
-      setAdd((s) => ({ ...s, text: restoreLines(s.text, [edit.draft]) }));
-      setNotice(LIST_GONE_STATUS);
-    }
-  }, [list, topic, edit]);
+    // 直している話題が消されたら、打った字を足す欄へ移す
+    const gone = Object.values(edits).filter((e) => !list.items.some((i) => i.id === e.id));
+    if (gone.length === 0) return;
+    for (const e of gone) setEdit(e.id, null);
+    setOpenId((current) => (gone.some((e) => e.id === current) ? null : current));
+    setAdd((s) => ({ ...s, text: restoreLines(s.text, gone.map((e) => e.draft)) }));
+    setNotice(LIST_GONE_STATUS);
+  }, [list, topic, edits]);
 
   useEffect(() => {
     if (addReply === null) return;
-    const added = addReply.refused === null ? 0 : sentCountRef.current - addReply.refused.length;
+    const added = sentCountRef.current - addReply.refused.length;
     setAdd((s) => settleAdd(s, addReply.refused, addReply.list));
     if (added > 0) setNotice(`${added}${LIST_ADDED_SUFFIX}`);
   }, [addReply]);
 
+  /** 受け終えた直しの返事（同じ返事で、後から送った直しを畳まない） */
+  const handledEditRef = useRef<EditReply | null>(null);
   useEffect(() => {
-    if (editReply === null) return;
-    setEdit((e) => (e === null || e.sent === null ? e : { ...e, sent: null, error: editReply.message ?? e.error }));
-  }, [editReply]);
+    if (editReply === null || handledEditRef.current === editReply) return;
+    handledEditRef.current = editReply;
+    const { id: target, reason } = editReply;
+    const edit = edits[target];
+    const current = list.items.find((i) => i.id === target)?.title;
+    if (edit === undefined || current === undefined) return;
+    const next = settleEdit(edit, reason, current);
+    setEdit(target, next);
+    if (reason !== null) return;
+    setNotice(LIST_SAVED_STATUS);
+    if (next !== null) return;
+    // 保存した欄にいた人は、同じ行の「直す」へ戻す。ほかの所にいる人の行は開け直さない
+    if (sectionRef.current?.querySelector(`[data-editor="${target}"]`)?.contains(document.activeElement)) {
+      setOpenId(target);
+      focusRef.current = `[data-edit="${target}"]`;
+    }
+  }, [editReply, edits, list]);
+
+  // 失敗か入り直し。返事を待っていた操作は、もう待たない
+  useEffect(() => {
+    if (lostReply === null) return;
+    expectedRef.current = null;
+    setAdd((s) => settleAdd(s, null, lostReply.list));
+    setEdits((all) => Object.fromEntries(Object.entries(all).map(([key, e]) => [key, { ...e, sent: null }])));
+  }, [lostReply]);
 
   /** 操作を送る。前の知らせは下ろし、結果が届いたら `expected` を伝える */
   const sending = (expected: Expected | null, run: () => void): void => {
@@ -157,23 +182,21 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
     sending(null, () => onAdd(titles));
   };
 
-  const cancelEdit = (): void => {
-    if (edit === null) return;
-    focusRef.current = `[data-edit="${edit.id}"]`;
-    setEdit(null);
+  const cancelEdit = (target: string): void => {
+    setOpenId(target);
+    focusRef.current = `[data-edit="${target}"]`;
+    setEdit(target, null);
   };
 
-  const save = (): void => {
-    if (edit === null) return;
+  const save = (edit: EditState): void => {
     const next = submitEdit(list, edit);
     if (next.state === null) {
-      cancelEdit();
+      cancelEdit(edit.id);
       return;
     }
-    setEdit(next.state);
-    const { id: target } = edit;
+    setEdit(edit.id, next.state);
     const title = next.send;
-    if (title !== null) sending(null, () => onEdit(target, title));
+    if (title !== null) sending(null, () => onEdit(edit.id, title, edit.from));
   };
 
   const remove = (target: string): void => {
@@ -254,19 +277,21 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
                 index={index}
                 count={count}
                 open={openId === item.id}
-                edit={edit?.id === item.id ? edit : null}
+                edit={edits[item.id] ?? null}
+                mark={isOnStage(topic, item) ? 'stage' : item.raised ? 'raised' : null}
                 enabled={enabled}
-                onToggle={() => {
-                  setEdit(null);
-                  setOpenId((current) => (current === item.id ? null : item.id));
-                }}
+                waiting={waiting}
+                onToggle={() => setOpenId((current) => (current === item.id ? null : item.id))}
                 onRaise={() =>
                   sending({ done: (_, t) => t?.title === item.title && t.body === '', text: LIST_RAISED_STATUS }, () => onRaise(item.id))
                 }
-                onStartEdit={() => setEdit(startEdit(item.id, item.title))}
-                onDraft={(draft) => setEdit((e) => (e === null ? e : { ...e, draft }))}
-                onSave={save}
-                onCancel={cancelEdit}
+                onStartEdit={() => setEdit(item.id, startEdit(item.id, item.title))}
+                onDraft={(draft) => setEdits((all) => (all[item.id] === undefined ? all : { ...all, [item.id]: { ...all[item.id]!, draft } }))}
+                onSave={() => {
+                  const edit = edits[item.id];
+                  if (edit !== undefined) save(edit);
+                }}
+                onCancel={() => cancelEdit(item.id)}
                 onMove={(toIndex, button) => {
                   sending({ done: (l) => l.items[toIndex]?.id === item.id, text: LIST_MOVED_STATUS }, () => onMove(item.id, toIndex));
                   place.keep(button, { id: item.id, toIndex });

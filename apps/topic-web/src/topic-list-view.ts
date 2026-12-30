@@ -11,9 +11,11 @@ import {
   splitListLines,
   topicListRejectMessageFor,
   type ListRejectedLine,
+  type ListRejectReason,
   type TopicList,
   type TopicListItem,
 } from '@tasuki/topic-core';
+import { LIST_NOW_TITLE_PREFIX, LIST_NOW_TITLE_SUFFIX } from './copy';
 
 /** 主の区画の面。 */
 export type Face = 'write' | 'list';
@@ -72,45 +74,56 @@ export function settleAdd(state: AddState, refused: readonly ListRejectedLine[] 
   };
 }
 
-/** ほかの操作の失敗のコード。これ以外の失敗が届いたら、足すのも通らなかったとみなす。 */
+/** ほかの操作の失敗のコード。これ以外の失敗が届いたら、一覧の操作も通らなかったとみなす。 */
 const OTHER_FAILURES: ReadonlySet<string> = new Set([
   'AI_UNLOCK_FAILED',
   'RATE_LIMITED',
   'GENERATION_COOLDOWN',
-  'TOPIC_LIST_REJECTED',
 ]);
 
-export function failsAdd(code: string): boolean {
+export function failsList(code: string): boolean {
   return !OTHER_FAILURES.has(code);
 }
 
-/** 直している行。`sent` は送った題（返事が来るまで欄を閉じない）。 */
+/**
+ * 直している話題。`from` は直し始めた時の題（ほかの人の直しを黙って上書きしない）、
+ * `sent` は送った題（返事が来るまで欄を閉じない）。
+ */
 export interface EditState {
   readonly id: string;
+  readonly from: string;
   readonly draft: string;
   readonly error: string | null;
   readonly sent: string | null;
 }
 
 export function startEdit(id: string, title: string): EditState {
-  return { id, draft: title, error: null, sent: null };
+  return { id, from: title, draft: title, error: null, sent: null };
 }
 
-/** 「保存」を押した。`state` が null なら欄を閉じる。 */
+/** 「保存」を押した。`state` が null なら欄を閉じる（打ち替えていないときも）。 */
 export function submitEdit(list: TopicList, state: EditState): { state: EditState | null; send: string | null } {
   if (state.sent !== null) return { state, send: null };
   const checked = checkListTitle(list, state.draft, state.id);
   if (checked.isErr()) return { state: { ...state, error: topicListRejectMessageFor(checked.error) }, send: null };
   const title = checked.value;
-  if (list.items.find((i) => i.id === state.id)?.title === title) return { state: null, send: null };
+  const current = list.items.find((i) => i.id === state.id)?.title;
+  if (title === state.from || title === current) return { state: null, send: null };
   return { state: { ...state, error: null, sent: title }, send: title };
 }
 
-/** 届いた一覧で、直している行がどうなったか。まだ分からなければ null。 */
-export function editOutcome(list: TopicList, state: EditState): 'saved' | 'gone' | null {
-  const item = list.items.find((i) => i.id === state.id);
-  if (item === undefined) return 'gone';
-  return state.sent !== null && item.title === state.sent ? 'saved' : null;
+/**
+ * 直した返事が届いた。null なら欄を閉じる。待つ間に打ち足した字があれば閉じない。
+ * `changed` は今の題を `from` にする（もう一度「保存」を押すと上書きする）。
+ */
+export function settleEdit(state: EditState, reason: ListRejectReason | null, current: string): EditState | null {
+  if (reason === null) {
+    const sent = state.sent ?? state.from;
+    return state.draft.trim() === sent ? null : { ...state, from: sent, sent: null, error: null };
+  }
+  const message = topicListRejectMessageFor(reason);
+  if (reason !== 'changed') return { ...state, sent: null, error: message };
+  return { ...state, from: current, sent: null, error: `${message}${LIST_NOW_TITLE_PREFIX}${current}${LIST_NOW_TITLE_SUFFIX}` };
 }
 
 /** 消した後にフォーカスを置く行（次の行、無ければ前の行、無ければ null = 足す欄）。 */

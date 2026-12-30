@@ -38,7 +38,21 @@ describe('描いたお題ツールの文字は書体の常用の層に収まる'
     ['お題なし・未解錠', IDLE_STATE],
     ['お題あり・生成中・解錠済み', { ...IDLE_STATE, topic: TOPIC, generating: true, aiUnlocked: true }],
     ['定型に落ちた', { ...IDLE_STATE, topic: { ...TOPIC, source: 'fallback' as const }, degraded: true }],
-    ['一覧あり', { ...IDLE_STATE, list: { items: [{ id: 't-1', title: 'a', votes: null }], nextId: 2 } }],
+    ['一覧あり', { ...IDLE_STATE, list: { items: [{ id: 't-1', title: 'a', votes: null, raised: false }], nextId: 2 } }],
+    [
+      '場に出た印のある一覧',
+      {
+        ...IDLE_STATE,
+        topic: TOPIC,
+        list: {
+          items: [
+            { id: 't-1', title: TOPIC.title, votes: null, raised: true },
+            { id: 't-2', title: 'a', votes: null, raised: true },
+          ],
+          nextId: 3,
+        },
+      },
+    ],
   ])('Given %s / When 画面を描く / Then 外れる字は無い', (_label, state) => {
     // Given
     saveResumeIdentity(RESUME);
@@ -61,7 +75,7 @@ describe('描いたお題ツールの文字は書体の常用の層に収まる'
     act(() => {
       latestSocket().open();
       latestSocket().deliver({ type: 'room.joined', code: 'R1', participantId: 'p1', resumeToken: 't1' });
-      latestSocket().deliver({ type: 'topic', state: { ...IDLE_STATE, list: { items: [{ id: 't-1', title: 'a', votes: null }], nextId: 2 } } });
+      latestSocket().deliver({ type: 'topic', state: { ...IDLE_STATE, list: { items: [{ id: 't-1', title: 'a', votes: null, raised: false }], nextId: 2 } } });
     });
     fireEvent.change(screen.getByLabelText(LIST_ADD_LABEL), { target: { value: 'a' } });
     fireEvent.click(screen.getByRole('button', { name: LIST_ADD_BUTTON }));

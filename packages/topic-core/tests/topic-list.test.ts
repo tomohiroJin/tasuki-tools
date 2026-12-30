@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import {
   addToList, checkListTitle, clearList, clearTopic, editInList, INITIAL_TOPIC_STATE, MAX_LIST_ITEMS,
   MAX_LIST_TITLE, moveInList, raiseFromList, removeFromList, setManualTopic, settleWithAi, splitListLines,
-  topicListRejectMessageFor, type TopicState,
+  isOnStage, topicListRejectMessageFor, type TopicState,
 } from "../src/index.js";
 
 /** 題を足した状態を作る。 */
@@ -20,8 +20,8 @@ describe("一覧に足す", () => {
   it("足すと末尾に並び、番号は t-1・t-2 で、票数は無い", () => {
     const s = withTitles("A", "B");
     expect(s.list.items).toEqual([
-      { id: "t-1", title: "A", votes: null },
-      { id: "t-2", title: "B", votes: null },
+      { id: "t-1", title: "A", votes: null, raised: false },
+      { id: "t-2", title: "B", votes: null, raised: false },
     ]);
   });
 
@@ -89,27 +89,27 @@ describe("一覧に足す", () => {
 describe("一覧を直す", () => {
   it("自分と同じ題は許し、同じ参照を返す", () => {
     const s = withTitles("A", "B");
-    expect(editInList(s, "t-1", " A ")._unsafeUnwrap()).toBe(s);
+    expect(editInList(s, "t-1", " A ", "A")._unsafeUnwrap()).toBe(s);
   });
 
   it("ほかと同じ題は拒む", () => {
-    expect(editInList(withTitles("A", "B"), "t-1", "B")._unsafeUnwrapErr()).toBe("duplicate");
+    expect(editInList(withTitles("A", "B"), "t-1", "B", "A")._unsafeUnwrapErr()).toBe("duplicate");
   });
 
   it("直しても票数は残す", () => {
     const base = withTitles("A");
-    const s: TopicState = { ...base, list: { ...base.list, items: [{ id: "t-1", title: "A", votes: 3 }] } };
-    expect(editInList(s, "t-1", "A2")._unsafeUnwrap().list.items).toEqual([{ id: "t-1", title: "A2", votes: 3 }]);
+    const s: TopicState = { ...base, list: { ...base.list, items: [{ id: "t-1", title: "A", votes: 3, raised: true }] } };
+    expect(editInList(s, "t-1", "A2", "A")._unsafeUnwrap().list.items).toEqual([{ id: "t-1", title: "A2", votes: 3, raised: true }]);
   });
 
   it("30 件あっても直せる", () => {
     const s = withTitles(...numbered(MAX_LIST_ITEMS));
-    expect(editInList(s, "t-1", "直した")._unsafeUnwrap().list.items[0]?.title).toBe("直した");
+    expect(editInList(s, "t-1", "直した", "話題 1")._unsafeUnwrap().list.items[0]?.title).toBe("直した");
   });
 
   it("無い id は、誤りの題でも何もしない", () => {
     const s = withTitles("A");
-    expect(editInList(s, "t-9", "")._unsafeUnwrap()).toBe(s);
+    expect(editInList(s, "t-9", "", "A")._unsafeUnwrap()).toBe(s);
   });
 });
 
@@ -144,13 +144,14 @@ describe("一覧を消す・並べ替える", () => {
 });
 
 describe("一覧といまのお題", () => {
-  it("掲げると題を写して本文は空・手入力になり、一覧は変わらない", () => {
+  it("掲げると題を写して本文は空・手入力になり、話題に「出した」が付く", () => {
     const s: TopicState = { ...withTitles("A"), generating: true, degraded: true };
     const next = raiseFromList(s, "t-1");
     expect(next.topic).toEqual({ title: "A", body: "", source: "manual" });
     expect(next.generating).toBe(false);
     expect(next.degraded).toBe(false);
-    expect(next.list).toBe(s.list);
+    expect(next.list.items).toEqual([{ id: "t-1", title: "A", votes: null, raised: true }]);
+    expect(next.list.nextId).toBe(s.list.nextId);
   });
 
   it("無い id を掲げても同じ参照", () => {
@@ -207,5 +208,69 @@ describe("足せない理由の文", () => {
     expect(new Set(messages).size).toBe(reasons.length);
     expect(topicListRejectMessageFor("too-long")).toContain(String(MAX_LIST_TITLE));
     expect(topicListRejectMessageFor("full")).toContain(String(MAX_LIST_ITEMS));
+  });
+});
+
+describe("出した話題と、場に出ている話題", () => {
+  it("掲げた話題だけに「出した」が付き、次を掲げても、並べ替えても、直しても残る", () => {
+    let s = raiseFromList(withTitles("A", "B", "C"), "t-1");
+    s = raiseFromList(s, "t-2");
+    s = moveInList(s, "t-1", 2);
+    s = editInList(s, "t-1", "A2", "A")._unsafeUnwrap();
+    expect(s.list.items.map((i) => [i.title, i.raised])).toEqual([["B", true], ["C", false], ["A2", true]]);
+  });
+
+  it("場に出ているかは、場のお題の題と話題の題が同じかで決まる", () => {
+    expect(isOnStage({ title: "A" }, { title: "A" })).toBe(true);
+    expect(isOnStage({ title: "A2" }, { title: "A" })).toBe(false);
+    expect(isOnStage(null, { title: "A" })).toBe(false);
+  });
+});
+
+describe("直し始めた時の題", () => {
+  it("今の題が from と違えば、直さず changed", () => {
+    const s = editInList(withTitles("A"), "t-1", "先に直した", "A")._unsafeUnwrap();
+    expect(editInList(s, "t-1", "後から直した", "A")._unsafeUnwrapErr()).toBe("changed");
+  });
+
+  it("from を今の題にすれば、上書きできる", () => {
+    const s = editInList(withTitles("A"), "t-1", "先に直した", "A")._unsafeUnwrap();
+    expect(titlesOf(editInList(s, "t-1", "後から直した", "先に直した")._unsafeUnwrap())).toEqual(["後から直した"]);
+  });
+
+  it("今の題がもう送った題と同じなら、from が古くても直せたものとして扱う", () => {
+    const s = editInList(withTitles("A"), "t-1", "B", "A")._unsafeUnwrap();
+    expect(editInList(s, "t-1", "B", "A")._unsafeUnwrap()).toBe(s);
+  });
+
+  it("場に出ている話題を直すと、場のお題の題も変わり、本文と生成の帳簿は残る", () => {
+    const raised = raiseFromList(withTitles("A"), "t-1");
+    const s: TopicState = { ...raised, topic: { title: "A", body: "本文", source: "manual" }, generating: true };
+    const next = editInList(s, "t-1", "A2", "A")._unsafeUnwrap();
+    expect(next.topic).toEqual({ title: "A2", body: "本文", source: "manual" });
+    expect(next.generating).toBe(true);
+  });
+
+  it("場に出ていない話題を直しても、場のお題は変わらない", () => {
+    const s = setManualTopic(withTitles("A"), { title: "ほかの題", body: "" });
+    expect(editInList(s, "t-1", "A2", "A")._unsafeUnwrap().topic).toBe(s.topic);
+  });
+});
+
+describe("位置を指定して足す", () => {
+  it("指定の位置へ、渡した順に入る", () => {
+    const r = addToList(withTitles("A", "B"), ["X", "Y"], 1);
+    expect(titlesOf(r.state)).toEqual(["A", "X", "Y", "B"]);
+  });
+
+  it("範囲の外の位置は端に丸める", () => {
+    expect(titlesOf(addToList(withTitles("A"), ["X"], 99).state)).toEqual(["A", "X"]);
+    expect(titlesOf(addToList(withTitles("A"), ["X"], -5).state)).toEqual(["X", "A"]);
+  });
+
+  it("足せない行は飛ばし、残りは続けて入る", () => {
+    const r = addToList(withTitles("A"), ["X", "A", "Y"], 0);
+    expect(titlesOf(r.state)).toEqual(["X", "Y", "A"]);
+    expect(r.rejected).toEqual([{ title: "A", reason: "duplicate" }]);
   });
 });

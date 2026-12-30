@@ -15,7 +15,7 @@ import {
   type RateLimiter,
 } from "@tasuki/rate-limit";
 import type { Room } from "@tasuki/room-core";
-import { INITIAL_TOPIC_STATE, topicListRejectMessageFor, type TopicState } from "@tasuki/topic-core";
+import { INITIAL_TOPIC_STATE, type TopicState } from "@tasuki/topic-core";
 import { makeTopicHandlers } from "../src/application/topic-handlers.js";
 import { makeTopicBroadcaster } from "../src/application/topic-broadcast.js";
 import { makeHubHandlers } from "../src/application/hub-handlers.js";
@@ -777,7 +777,15 @@ describe("玄関（ハブ）で入ったときのお題", () => {
 });
 
 const receiptsTo = (h: Harness, connId: string) =>
-  h.sent.flatMap((s) => (s.connId === connId && s.msg.type === "topic.list.receipt" ? [s.msg.rejected] : []));
+  h.sent.flatMap((s) =>
+    s.connId === connId && s.msg.type === "topic.list.receipt" && s.msg.op === "add" ? [s.msg.rejected] : [],
+  );
+
+/** 直したときの受け取りの理由（直せたら null） */
+const editReasonsTo = (h: Harness, connId: string) =>
+  h.sent.flatMap((s) =>
+    s.connId === connId && s.msg.type === "topic.list.receipt" && s.msg.op === "edit" ? [s.msg.reason] : [],
+  );
 
 const listTitles = (h: Harness, code = ROOM): string[] => (h.topics.get(code)?.list.items ?? []).map((i) => i.title);
 
@@ -843,8 +851,9 @@ describe("お題の一覧へのコマンド", () => {
     const h = await withList("A", "B", "C");
 
     // When / Then
-    await h.handle("topic-1", { command: "topic.list.edit", id: "t-1", title: "A2" });
+    await h.handle("topic-1", { command: "topic.list.edit", id: "t-1", title: "A2", from: "A" });
     expect(listTitles(h)).toEqual(["A2", "B", "C"]);
+    expect(editReasonsTo(h, "topic-1")).toEqual([null]);
     await h.handle("topic-1", { command: "topic.list.move", id: "t-1", toIndex: 2 });
     expect(listTitles(h)).toEqual(["B", "C", "A2"]);
     await h.handle("topic-1", { command: "topic.list.remove", id: "t-2" });
@@ -855,7 +864,7 @@ describe("お題の一覧へのコマンド", () => {
   });
 
   it.each([
-    { command: "topic.list.edit", id: "t-9", title: "X" },
+    { command: "topic.list.edit", id: "t-9", title: "X", from: "X9" },
     { command: "topic.list.remove", id: "t-9" },
     { command: "topic.list.move", id: "t-9", toIndex: 0 },
     { command: "topic.list.raise", id: "t-9" },
@@ -883,11 +892,11 @@ describe("お題の一覧へのコマンド", () => {
     const before = h.topics.get(ROOM);
 
     // When
-    await h.handle("topic-1", { command: "topic.list.edit", id: "t-1", title });
+    await h.handle("topic-1", { command: "topic.list.edit", id: "t-1", title, from: "A" });
 
     // Then
     expect(h.sent).toEqual([
-      { connId: "topic-1", msg: { type: "error", code: "TOPIC_LIST_REJECTED", message: topicListRejectMessageFor(reason) } },
+      { connId: "topic-1", msg: { type: "topic.list.receipt", op: "edit", id: "t-1", reason } },
     ]);
     expect(publishes(h)).toEqual([]);
     expect(h.topics.get(ROOM)).toBe(before!);
@@ -896,14 +905,14 @@ describe("お題の一覧へのコマンド", () => {
   it("2 人が同時に同じ題へ直すと、2 人目は重複の理由を受け取る", async () => {
     // Given
     const h = await withList("A", "B");
-    await h.handle("topic-1", { command: "topic.list.edit", id: "t-1", title: "同じ" });
+    await h.handle("topic-1", { command: "topic.list.edit", id: "t-1", title: "同じ", from: "A" });
     h.sent.length = 0;
 
     // When: 2 人目は、1 人目の直しを見る前に別の話題を同じ題へ直す
-    await h.handle("topic-2", { command: "topic.list.edit", id: "t-2", title: "同じ" });
+    await h.handle("topic-2", { command: "topic.list.edit", id: "t-2", title: "同じ", from: "B" });
 
     // Then
-    expect(errorMessagesTo(h, "topic-2")).toEqual([topicListRejectMessageFor("duplicate")]);
+    expect(editReasonsTo(h, "topic-2")).toEqual(["duplicate"]);
     expect(listTitles(h)).toEqual(["同じ", "B"]);
   });
 
@@ -926,10 +935,58 @@ describe("お題の一覧へのコマンド", () => {
 
     // When
     await h.handle("topic-1", { command: "topic.list.add", titles: ["B"] });
-    await h.handle("topic-1", { command: "topic.list.edit", id: "t-1", title: "A2" });
+    await h.handle("topic-1", { command: "topic.list.edit", id: "t-1", title: "A2", from: "A" });
 
     // Then
     expect(h.calls.filter((c) => c.startsWith("generator."))).toEqual([]);
+  });
+
+  it("2 人が同じ話題を直すと、2 人目は changed を受け取り、先の直しは消えない", async () => {
+    // Given: 2 人とも「A」を見て直し始め、1 人目が先に送った
+    const h = await withList("A");
+    await h.handle("topic-1", { command: "topic.list.edit", id: "t-1", title: "先", from: "A" });
+    h.sent.length = 0;
+    h.calls.length = 0;
+
+    // When
+    await h.handle("topic-2", { command: "topic.list.edit", id: "t-1", title: "後", from: "A" });
+
+    // Then
+    expect(h.sent).toEqual([{ connId: "topic-2", msg: { type: "topic.list.receipt", op: "edit", id: "t-1", reason: "changed" } }]);
+    expect(listTitles(h)).toEqual(["先"]);
+    expect(publishes(h)).toEqual([]);
+
+    // When: 今の題を from にして送り直す
+    await h.handle("topic-2", { command: "topic.list.edit", id: "t-1", title: "後", from: "先" });
+
+    // Then
+    expect(listTitles(h)).toEqual(["後"]);
+    expect(editReasonsTo(h, "topic-2")).toEqual(["changed", null]);
+  });
+
+  it("場に出ている話題を直すと場のお題の題も変わり、生成は止めない", async () => {
+    // Given
+    const h = await withList("A");
+    await h.handle("topic-1", { command: "topic.list.raise", id: "t-1" });
+    h.calls.length = 0;
+
+    // When
+    await h.handle("topic-1", { command: "topic.list.edit", id: "t-1", title: "A2", from: "A" });
+
+    // Then
+    expect(h.topics.get(ROOM)?.topic?.title).toBe("A2");
+    expect(h.calls.filter((c) => c.startsWith("generator."))).toEqual([]);
+  });
+
+  it("位置を指定して足すと、その位置へ入る", async () => {
+    // Given
+    const h = await withList("A", "B");
+
+    // When
+    await h.handle("topic-1", { command: "topic.list.add", titles: ["X"], atIndex: 1 });
+
+    // Then
+    expect(listTitles(h)).toEqual(["A", "X", "B"]);
   });
 
   it("お題の接続でない接続からは拒まれ、一覧は変わらない", async () => {

@@ -33,6 +33,7 @@ export {
   moveInList,
   clearList,
   raiseFromList,
+  isOnStage,
 } from "./topic-list.js";
 export type { TopicList, TopicListItem, ListRejectReason, ListRejectedLine } from "./topic-list.js";
 

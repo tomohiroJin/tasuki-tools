@@ -103,3 +103,9 @@ export const LIST_MOVED_STATUS = '動かしました';
 export const LIST_SAVED_STATUS = '直しました';
 export const LIST_CLEARED_STATUS = '全部消しました';
 export const LIST_GONE_STATUS = 'この話題は消されました。打った字は足す欄へ移しました。';
+/** 行の印。色だけに頼らず字で出す */
+export const LIST_STAGE_MARK = '場に出ています';
+export const LIST_RAISED_MARK = '出した';
+/** ほかの人が直した話題の今の題（前後で挟む） */
+export const LIST_NOW_TITLE_PREFIX = '今の題は「';
+export const LIST_NOW_TITLE_SUFFIX = '」です。';

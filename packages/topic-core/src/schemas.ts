@@ -42,7 +42,7 @@ export const TopicSchema = v.object({
 });
 
 const TopicListItemSchema = v.pipe(
-  v.object({ id: v.string(), title: v.string(), votes: v.nullable(v.number()) }),
+  v.object({ id: v.string(), title: v.string(), votes: v.nullable(v.number()), raised: v.boolean() }),
   v.readonly(),
 );
 
@@ -65,13 +65,25 @@ export const TopicFrameSchema = v.object({
   state: TopicStateSchema,
 });
 
-/** 足せなかった行と理由の受け取り（#448）。一覧を足した接続にだけ返す。 */
-export const TopicListReceiptSchema = v.object({
-  type: v.literal("topic.list.receipt"),
-  rejected: v.array(
-    v.object({ title: v.string(), reason: v.picklist(["blank", "too-long", "control", "duplicate", "full"]) }),
-  ),
-});
+const listRejectReason = v.picklist(["blank", "too-long", "control", "duplicate", "full", "changed"]);
+
+/**
+ * 一覧の受け取り（#448）。送った接続にだけ返す。`add` は足せなかった行、
+ * `edit` は直せたか（`reason` が null）・拒んだ理由。
+ */
+export const TopicListReceiptSchema = v.variant("op", [
+  v.object({
+    type: v.literal("topic.list.receipt"),
+    op: v.literal("add"),
+    rejected: v.array(v.object({ title: v.string(), reason: listRejectReason })),
+  }),
+  v.object({
+    type: v.literal("topic.list.receipt"),
+    op: v.literal("edit"),
+    id: v.string(),
+    reason: v.nullable(listRejectReason),
+  }),
+]);
 
 const listId = v.pipe(v.string(), v.minLength(1), v.maxLength(MAX_LIST_ID_LENGTH));
 /** 一覧の 1 行。長さだけを境界で見る（40 字などの規則は行ごとにドメインが見る）。 */
@@ -103,8 +115,11 @@ export const TopicCommandSchema = v.variant("command", [
   v.strictObject({
     command: v.literal("topic.list.add"),
     titles: v.pipe(v.array(listLine), v.minLength(1), v.maxLength(MAX_LIST_ADD_LINES)),
+    // 入れる位置。省けば末尾（範囲の外はドメインが端に丸める）
+    atIndex: v.optional(v.pipe(v.number(), v.integer())),
   }),
-  v.strictObject({ command: v.literal("topic.list.edit"), id: listId, title: listLine }),
+  // `from` は直し始めた時の題（ほかの人の直しを黙って上書きしない）
+  v.strictObject({ command: v.literal("topic.list.edit"), id: listId, title: listLine, from: listLine }),
   v.strictObject({ command: v.literal("topic.list.remove"), id: listId }),
   v.strictObject({ command: v.literal("topic.list.move"), id: listId, toIndex: v.pipe(v.number(), v.integer()) }),
   v.strictObject({ command: v.literal("topic.list.clear") }),
@@ -119,8 +134,6 @@ export const TOPIC_ERROR_CODES = [
   "RATE_LIMITED",
   "AI_UNLOCK_FAILED",
   "GENERATION_COOLDOWN",
-  // 一覧の話題の直しを拒んだ（#448）。文は理由ごとに `topicListRejectMessageFor` が持つ。
-  "TOPIC_LIST_REJECTED",
   "MESSAGE_TOO_LARGE",
   // 接続層(ws-adapter.ts)がハンドラの同期例外・reject を隔離した結果を伝えるコード。
   // 文言は同期サーバーの正本(connection-errors.ts)と同じにする(error-messages.ts・#362)。

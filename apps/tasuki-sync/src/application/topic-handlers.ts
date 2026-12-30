@@ -34,7 +34,6 @@ import {
   removeFromList,
   setManualTopic,
   topicErrorMessageFor,
-  topicListRejectMessageFor,
   TopicCommandSchema,
   unlockAi,
   type TopicCommand,
@@ -70,8 +69,8 @@ export function makeTopicHandlers(deps: TopicHandlerDeps): TopicHandlers {
   const { topics, generator, broadcaster, send, rateLimitGate, aiUnlockKey } = deps;
 
   /** お題のコマンドの失敗。**文言は topic-core の文言表から引く**（ここに書かない）。 */
-  function fail(connId: string, code: TopicErrorCode, message = topicErrorMessageFor(code)): void {
-    send(connId, { type: "error", code, message });
+  function fail(connId: string, code: TopicErrorCode): void {
+    send(connId, { type: "error", code, message: topicErrorMessageFor(code) });
   }
 
   /**
@@ -164,21 +163,24 @@ export function makeTopicHandlers(deps: TopicHandlerDeps): TopicHandlers {
         return;
       case "topic.list.add": {
         const current = currentState(roomCode);
-        const { state, rejected } = addToList(current, cmd.titles);
+        const { state, rejected } = addToList(current, cmd.titles, cmd.atIndex);
         if (state !== current) commit(roomCode, state);
         // 全部入っても返す（画面が欄を空にする合図）。配信の後に送る。
-        send(connId, { type: "topic.list.receipt", rejected });
+        send(connId, { type: "topic.list.receipt", op: "add", rejected });
         return;
       }
       case "topic.list.edit": {
         const current = currentState(roomCode);
-        const edited = editInList(current, cmd.id, cmd.title);
-        if (edited.isErr()) {
-          // 文は理由ごと（お題の失敗の文言表ではなく、一覧の理由の表から引く）
-          fail(connId, "TOPIC_LIST_REJECTED", topicListRejectMessageFor(edited.error));
+        // 消えた話題は、直せたとも拒んだとも言わない（いまの状態を見せれば、画面が消えたと分かる）
+        if (!current.list.items.some((i) => i.id === cmd.id)) {
+          broadcaster.sendCurrent(connId, roomCode);
           return;
         }
-        commitList(connId, roomCode, () => edited.value);
+        const edited = editInList(current, cmd.id, cmd.title, cmd.from);
+        if (edited.isOk()) commitList(connId, roomCode, () => edited.value);
+        // 配信の後に返す（画面は受け取りで欄を閉じる）。理由の文は画面が引く
+        const reason = edited.isOk() ? null : edited.error;
+        send(connId, { type: "topic.list.receipt", op: "edit", id: cmd.id, reason });
         return;
       }
       case "topic.list.remove":

@@ -11,8 +11,10 @@ import {
   LIST_DOWN_BUTTON,
   LIST_EDIT_BUTTON,
   LIST_EDIT_LABEL,
+  LIST_RAISED_MARK,
   LIST_REMOVE_BUTTON,
   LIST_SAVE_BUTTON,
+  LIST_STAGE_MARK,
   LIST_TOP_BUTTON,
   LIST_UP_BUTTON,
   SET_BUTTON,
@@ -27,7 +29,11 @@ interface Props {
   readonly open: boolean;
   /** この行を直しているときだけ渡す */
   readonly edit: EditState | null;
+  /** 場に出ている（stage）・前に出した（raised） */
+  readonly mark: 'stage' | 'raised' | null;
   readonly enabled: boolean;
+  /** どこかの行が直した返事を待っている（この行の保存も待たせる） */
+  readonly waiting: boolean;
   onToggle(): void;
   onRaise(): void;
   onStartEdit(): void;
@@ -44,11 +50,14 @@ export function isComposingEnter(event: KeyboardEvent): boolean {
   return event.nativeEvent.isComposing || event.keyCode === 229;
 }
 
-export function TopicListRow({ item, index, count, open, edit, enabled, onToggle, onRaise, onStartEdit, onDraft, onSave, onCancel, onMove, onRemove }: Props) {
+export function TopicListRow({ item, index, count, open, edit, mark, enabled, waiting, onToggle, onRaise, onStartEdit, onDraft, onSave, onCancel, onMove, onRemove }: Props) {
   const id = useId();
   const first = index === 0;
   const last = index === count - 1;
   const editField = useSingleLineField(edit?.draft ?? '', onDraft);
+  const canSave = enabled && !waiting;
+  // 返事を待つ間は閉じさせない。切れている間は返事が来ないかもしれないので、やめられる
+  const canCancel = !enabled || edit?.sent == null;
 
   /** 操作の 1 つ。押せないときは押しても何もしない（フォーカスは残る） */
   const action = (label: string, run: (button: HTMLButtonElement) => void, off = false, kind = 'ui-button--secondary', extra: Record<string, string> = {}) => (
@@ -73,7 +82,7 @@ export function TopicListRow({ item, index, count, open, edit, enabled, onToggle
           data-editor={item.id}
           onSubmit={(event) => {
             event.preventDefault();
-            if (enabled) onSave();
+            if (canSave) onSave();
           }}
         >
           {/* 書くのタイトルの欄と同じ作り（折り返して全体を見せる・改行は持たせない） */}
@@ -88,10 +97,10 @@ export function TopicListRow({ item, index, count, open, edit, enabled, onToggle
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
                 e.preventDefault();
-                if (!e.shiftKey && !isComposingEnter(e) && enabled) onSave();
+                if (!e.shiftKey && !isComposingEnter(e) && canSave) onSave();
               } else if (e.key === 'Escape' && !isComposingEnter(e)) {
                 e.preventDefault();
-                onCancel();
+                if (canCancel) onCancel();
               }
             }}
           />
@@ -101,10 +110,17 @@ export function TopicListRow({ item, index, count, open, edit, enabled, onToggle
             </p>
           )}
           <div className="topic-list-edit-actions">
-            <button type="submit" className="ui-button" aria-disabled={!enabled || edit.sent !== null}>
+            <button type="submit" className="ui-button" aria-disabled={!canSave}>
               {LIST_SAVE_BUTTON}
             </button>
-            <button type="button" className="ui-button ui-button--secondary" onClick={onCancel}>
+            <button
+              type="button"
+              className="ui-button ui-button--secondary"
+              aria-disabled={!canCancel}
+              onClick={() => {
+                if (canCancel) onCancel();
+              }}
+            >
               {LIST_CANCEL_BUTTON}
             </button>
           </div>
@@ -123,6 +139,12 @@ export function TopicListRow({ item, index, count, open, edit, enabled, onToggle
               {index + 1}
             </span>
             <span className="topic-list-title">{item.title}</span>
+            {mark !== null && (
+              // 行の縁に載せる（題の幅も行の高さも変えない・index.css）
+              <span className="topic-list-mark" data-mark={mark}>
+                {mark === 'stage' ? LIST_STAGE_MARK : LIST_RAISED_MARK}
+              </span>
+            )}
             <span className="topic-list-chevron" aria-hidden="true" />
           </button>
           {open && (

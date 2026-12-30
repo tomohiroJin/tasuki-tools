@@ -15,6 +15,8 @@ export interface TopicListItem {
   readonly title: string;
   /** 投票の順を戻したときの票数。戻していなければ null */
   readonly votes: number | null;
+  /** 場に出したことがある。直す・動かすでは残る */
+  readonly raised: boolean;
 }
 
 export interface TopicList {
@@ -23,7 +25,8 @@ export interface TopicList {
   readonly nextId: number;
 }
 
-export type ListRejectReason = "blank" | "too-long" | "control" | "duplicate" | "full";
+/** `changed` は直すときだけ: 直し始めた時の題から、ほかの人が変えていた */
+export type ListRejectReason = "blank" | "too-long" | "control" | "duplicate" | "full" | "changed";
 
 export interface ListRejectedLine {
   readonly title: string;
@@ -66,12 +69,17 @@ export function splitListLines(text: string): string[] {
 
 const nonBlank = (lines: readonly string[]): string[] => lines.map((l) => l.trim()).filter((l) => l !== "");
 
-/** 入る行だけを末尾へ足し、入らなかった行を理由つきで返す。 */
+/**
+ * 入る行だけを足し、入らなかった行を理由つきで返す。`atIndex` を省けば末尾、範囲の外は端に丸める
+ * （消した話題を元の位置へ戻すときに使う）。
+ */
 export function addToList(
   s: TopicState,
   titles: readonly string[],
+  atIndex?: number,
 ): { state: TopicState; rejected: ListRejectedLine[] } {
   let list = s.list;
+  let at = Math.min(Math.max(atIndex ?? list.items.length, 0), list.items.length);
   const rejected: ListRejectedLine[] = [];
   for (const raw of titles) {
     const checked = checkListTitle(list, raw);
@@ -79,21 +87,36 @@ export function addToList(
       rejected.push({ title: raw.trim(), reason: checked.error });
       continue;
     }
-    const item: TopicListItem = { id: `t-${list.nextId}`, title: checked.value, votes: null };
-    list = { items: [...list.items, item], nextId: list.nextId + 1 };
+    const item: TopicListItem = { id: `t-${list.nextId}`, title: checked.value, votes: null, raised: false };
+    list = { items: [...list.items.slice(0, at), item, ...list.items.slice(at)], nextId: list.nextId + 1 };
+    at += 1;
   }
   return { state: list === s.list ? s : { ...s, list }, rejected };
 }
 
-/** 題を直す。無い `id` と、同じ題への直しは同じ参照。票数は残す。 */
-export function editInList(s: TopicState, id: string, title: string): Result<TopicState, ListRejectReason> {
+/** その話題がいま場に出ているか。状態に持たず、題で決める（題は一覧の中で重ならない） */
+export function isOnStage(topic: { readonly title: string } | null, item: { readonly title: string }): boolean {
+  return topic?.title === item.title;
+}
+
+/**
+ * 題を直す。無い `id` と、今と同じ題への直しは同じ参照。票数と印は残す。
+ * `from` は直し始めた時の題。今の題が違えば直さない（先の直しを黙って消さない）。
+ * 場に出ている話題なら、場のお題の題も一緒に変える（本文と生成の帳簿は残す）。
+ */
+export function editInList(
+  s: TopicState,
+  id: string,
+  title: string,
+  from: string,
+): Result<TopicState, ListRejectReason> {
   const target = s.list.items.find((i) => i.id === id);
-  if (target === undefined) return ok(s);
-  return checkListTitle(s.list, title, id).map((next) =>
-    next === target.title
-      ? s
-      : withItems(s, s.list.items.map((i) => (i.id === id ? { ...i, title: next } : i))),
-  );
+  if (target === undefined || title.trim() === target.title) return ok(s);
+  if (target.title !== from) return err("changed");
+  return checkListTitle(s.list, title, id).map((next) => {
+    const edited = withItems(s, s.list.items.map((i) => (i.id === id ? { ...i, title: next } : i)));
+    return s.topic !== null && isOnStage(s.topic, target) ? { ...edited, topic: { ...s.topic, title: next } } : edited;
+  });
 }
 
 export function removeFromList(s: TopicState, id: string): TopicState {
@@ -117,10 +140,12 @@ export function clearList(s: TopicState): TopicState {
   return s.list.items.length === 0 ? s : withItems(s, []);
 }
 
-/** 話題の題をいまのお題に写す（本文は空）。一覧は変えない。無い `id` は同じ参照。 */
+/** 話題の題をいまのお題に写し（本文は空）、話題に「出した」を付ける。無い `id` は同じ参照。 */
 export function raiseFromList(s: TopicState, id: string): TopicState {
   const item = s.list.items.find((i) => i.id === id);
-  return item === undefined ? s : setManualTopic(s, { title: item.title, body: "" });
+  if (item === undefined) return s;
+  const marked = item.raised ? s : withItems(s, s.list.items.map((i) => (i.id === id ? { ...i, raised: true } : i)));
+  return setManualTopic(marked, { title: item.title, body: "" });
 }
 
 function withItems(s: TopicState, items: readonly TopicListItem[]): TopicState {

@@ -873,7 +873,7 @@ describe("お題の一覧は、ルームの全接続へ届く", () => {
     await hub.take(listed, "ハブへの一覧");
     await other.take(listed, "お題の接続への一覧");
     const receipt = await author.take((m) => m.type === "topic.list.receipt", "受け取り");
-    expect(receipt).toEqual({ type: "topic.list.receipt", rejected: [{ title: "A", reason: "duplicate" }] });
+    expect(receipt).toEqual({ type: "topic.list.receipt", op: "add", rejected: [{ title: "A", reason: "duplicate" }] });
     expect(other.received.some((m) => m.type === "topic.list.receipt")).toBe(false);
   });
 

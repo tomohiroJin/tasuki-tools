@@ -26,7 +26,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const item = (id: string, title: string) => ({ id, title, votes: null });
+const item = (id: string, title: string, raised = false) => ({ id, title, votes: null, raised });
 const stateOf = (...titles: string[]) => ({ ...IDLE_STATE, list: { items: titles.map((t, i) => item(`t-${i + 1}`, t)), nextId: titles.length + 1 } });
 const stateItems = (...items: ReturnType<typeof item>[]) => ({ ...IDLE_STATE, list: { items, nextId: 100 } });
 
@@ -50,7 +50,8 @@ function enterWith(state: object = IDLE_STATE): void {
 }
 const deliver = (frame: object) => act(() => latestSocket().deliver(frame));
 const topic = (state: object) => deliver({ type: 'topic', state });
-const receipt = (rejected: object[] = []) => deliver({ type: 'topic.list.receipt', rejected });
+const receipt = (rejected: object[] = []) => deliver({ type: 'topic.list.receipt', op: 'add', rejected });
+const edited = (id: string, reason: string | null = null) => deliver({ type: 'topic.list.receipt', op: 'edit', id, reason });
 const listSends = () => latestSocket().sentJson().filter((m) => String(m['command']).startsWith('topic.list.'));
 
 const addField = () => screen.getByLabelText(copy.LIST_ADD_LABEL) as HTMLTextAreaElement;
@@ -67,7 +68,7 @@ const status = () => within(panel()).queryByRole('status')?.textContent ?? '';
 
 describe('受け取りのフレーム', () => {
   it('Given 足せなかった行の受け取り / When 検める / Then 受け取る（捨てると同期できていない告知が出る）', () => {
-    const frame = { type: 'topic.list.receipt', rejected: [{ title: 'a', reason: 'full' }] };
+    const frame = { type: 'topic.list.receipt', op: 'add', rejected: [{ title: 'a', reason: 'full' }] };
     expect(parseTopicWebMessage(JSON.stringify(frame))).toEqual(frame);
   });
 });
@@ -346,9 +347,12 @@ describe('直す', () => {
     type(editField(), 'z');
     enter(editField());
     enter(editField());
-    expect(listSends()).toEqual([{ command: 'topic.list.edit', id: 't-1', title: 'z' }]);
+    expect(listSends()).toEqual([{ command: 'topic.list.edit', id: 't-1', title: 'z', from: 'a' }]);
     expect(editField().value).toBe('z');
     topic(stateOf('z'));
+    // 一覧の中身からは推し量らない。受け取りが届くまで閉じない
+    expect(editField().value).toBe('z');
+    edited('t-1');
     expect(within(panel()).queryByLabelText(copy.LIST_EDIT_LABEL)).toBeNull();
     expect(document.activeElement).toBe(act_('z', copy.LIST_EDIT_BUTTON));
     expect(status()).toBe(copy.LIST_SAVED_STATUS);
@@ -387,7 +391,7 @@ describe('直す', () => {
     startEditing('a');
     type(editField(), 'z');
     enter(editField());
-    deliver({ type: 'error', code: 'TOPIC_LIST_REJECTED', message: '同じ話題がもう一覧にあります。' });
+    edited('t-1', 'duplicate');
     expect(editField().value).toBe('z');
     expect(screen.getAllByRole('alert')).toHaveLength(1);
     expect(within(panel()).getByRole('alert')).toHaveTextContent('同じ話題がもう一覧にあります。');
@@ -595,5 +599,153 @@ describe('押したボタンの位置を保つ', () => {
     openRow('b');
     topic(moved());
     expect(scrollBy).not.toHaveBeenCalled();
+  });
+});
+
+describe('場に出した印', () => {
+  const marked = () => within(panel()).getAllByRole('listitem').map((li) => li.querySelector('.topic-list-mark')?.textContent ?? '');
+
+  it('Given 場に出ている話題と、前に出した話題 / When 開く / Then 字で印が出て、読み上げの名前にも入る', () => {
+    enterWith({ ...stateItems(item('t-1', 'a', true), item('t-2', 'b', true), item('t-3', 'c')), topic: { title: 'b', body: '', source: 'manual' } });
+    expect(marked()).toEqual([copy.LIST_RAISED_MARK, copy.LIST_STAGE_MARK, '']);
+    expect(within(panel()).getByRole('button', { name: new RegExp(`^b.*${copy.LIST_STAGE_MARK}`) })).toBeInTheDocument();
+    expect(within(panel()).getByRole('button', { name: new RegExp(`^a.*${copy.LIST_RAISED_MARK}`) })).toBeInTheDocument();
+  });
+
+  it('Given 場から下げた / When 届く / Then 「場に出ています」は「出した」に変わる', () => {
+    enterWith({ ...stateItems(item('t-1', 'a', true)), topic: { title: 'a', body: '', source: 'manual' } });
+    topic(stateItems(item('t-1', 'a', true)));
+    expect(marked()).toEqual([copy.LIST_RAISED_MARK]);
+  });
+});
+
+describe('直しは話題ごと', () => {
+  const fields = () => within(panel()).queryAllByLabelText(copy.LIST_EDIT_LABEL) as HTMLTextAreaElement[];
+  const saves = () => within(panel()).getAllByRole('button', { name: copy.LIST_SAVE_BUTTON });
+  const cancels = () => within(panel()).getAllByRole('button', { name: copy.LIST_CANCEL_BUTTON });
+  function editing(title: string, draft: string): void {
+    openRow(title);
+    fireEvent.click(act_(title, copy.LIST_EDIT_BUTTON));
+    type(fields().find((f) => f.value === title)!, draft);
+  }
+
+  it('Given 直しかけ / When 別の行を開き、別の話題も直し始める / Then どちらの欄も字も残る', () => {
+    enterWith(stateOf('a', 'b', 'c'));
+    editing('a', '打った字');
+    openRow('c');
+    editing('b', 'もう 1 つ');
+    expect(fields().map((f) => f.value)).toEqual(['打った字', 'もう 1 つ']);
+  });
+
+  it('Given 2 つ直している / When 片方を保存して返事を待つ / Then 閉じる操作と、ほかの行の保存は効かない', () => {
+    enterWith(stateOf('a', 'b'));
+    editing('a', 'z');
+    editing('b', 'y');
+    enter(fields()[0]!);
+    expect(cancels()[0]).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(cancels()[0]!);
+    fireEvent.keyDown(fields()[0]!, { key: 'Escape' });
+    expect(saves()[1]).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(saves()[1]!);
+    enter(fields()[1]!);
+    expect(fields().map((f) => f.value)).toEqual(['z', 'y']);
+    expect(listSends()).toHaveLength(1);
+    topic(stateOf('z', 'b'));
+    edited('t-1');
+    expect(saves()[0]).toHaveAttribute('aria-disabled', 'false');
+  });
+
+  it('Given 返事の前に別の行を開いた / When 拒まれる / Then 理由は直していた欄に出る', () => {
+    enterWith(stateOf('a', 'b'));
+    editing('a', 'z');
+    enter(fields()[0]!);
+    openRow('b');
+    edited('t-1', 'duplicate');
+    expect(within(panel()).getByRole('alert')).toHaveTextContent('同じ話題');
+    expect(fields()[0]!.value).toBe('z');
+  });
+
+  it('Given ほかの人が先に直した / When 保存 / Then 今の題を見せ、打った字を残し、もう一度の保存で上書きする', () => {
+    enterWith(stateOf('a'));
+    editing('a', '後');
+    enter(fields()[0]!);
+    topic(stateOf('先'));
+    edited('t-1', 'changed');
+    expect(fields()[0]!.value).toBe('後');
+    expect(within(panel()).getByRole('alert')).toHaveTextContent('ほかの人が直しました');
+    expect(within(panel()).getByRole('alert')).toHaveTextContent('先');
+    enter(fields()[0]!);
+    expect(listSends().at(-1)).toEqual({ command: 'topic.list.edit', id: 't-1', title: '後', from: '先' });
+  });
+
+  it('Given 打たずに保存 / When ほかの人が先に直していた / Then 送らず閉じる', () => {
+    enterWith(stateOf('a'));
+    editing('a', 'a');
+    topic(stateOf('先'));
+    enter(fields()[0]!);
+    expect(listSends()).toEqual([]);
+    expect(fields()).toEqual([]);
+  });
+
+  it('Given 返事を待つ間に打ち足した / When 直せた / Then 欄を閉じず字を残し、次は送った題から直す', () => {
+    enterWith(stateOf('a'));
+    editing('a', 'z');
+    enter(fields()[0]!);
+    type(fields()[0]!, 'z と続き');
+    topic(stateOf('z'));
+    edited('t-1');
+    expect(fields()[0]!.value).toBe('z と続き');
+    enter(fields()[0]!);
+    expect(listSends().at(-1)).toEqual({ command: 'topic.list.edit', id: 't-1', title: 'z と続き', from: 'z' });
+  });
+
+  it('Given 自分の直しと、ほかの人の直しが同じ描画に入る / When 受け取りも届く / Then 保存は固まらない', () => {
+    enterWith(stateOf('a'));
+    editing('a', 'z');
+    enter(fields()[0]!);
+    act(() => {
+      latestSocket().deliver({ type: 'topic', state: stateOf('z') });
+      latestSocket().deliver({ type: 'topic.list.receipt', op: 'edit', id: 't-1', reason: null });
+      latestSocket().deliver({ type: 'topic', state: stateOf('y') });
+    });
+    expect(fields()).toEqual([]);
+  });
+
+  it.each([
+    ['失敗が届く', () => deliver({ type: 'error', code: 'INTERNAL_ERROR', message: 'x' })],
+    ['入り直す', () => {
+      act(() => latestSocket().drop());
+      act(() => vi.advanceTimersByTime(30_000));
+      act(() => latestSocket().open());
+      deliver({ type: 'room.joined', code: 'R1', participantId: 'p1', resumeToken: 't1' });
+      topic(stateOf('a'));
+    }],
+  ])('Given 返事を待つ / When %s / Then 待ちが解けて、もう一度送れる', (_label, happen) => {
+    vi.useFakeTimers();
+    enterWith(stateOf('a'));
+    editing('a', 'z');
+    enter(fields()[0]!);
+    happen();
+    expect(cancels()[0]).toHaveAttribute('aria-disabled', 'false');
+    enter(fields()[0]!);
+    expect(listSends().at(-1)).toMatchObject({ command: 'topic.list.edit', title: 'z' });
+  });
+
+  it('Given 返事を待つ間に切れた / When 画面を見る / Then やめられる', () => {
+    enterWith(stateOf('a'));
+    editing('a', 'z');
+    enter(fields()[0]!);
+    act(() => latestSocket().drop());
+    fireEvent.click(cancels()[0]!);
+    expect(fields()).toEqual([]);
+  });
+
+  it('Given 2 つ直している / When ほかの人が両方消す / Then 打った字は両方とも足す欄へ移る', () => {
+    enterWith(stateOf('a', 'b'));
+    editing('a', '字 1');
+    editing('b', '字 2');
+    topic(stateOf());
+    expect(fields()).toEqual([]);
+    expect(addField().value).toBe('字 1\n字 2');
   });
 });

@@ -1,21 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import type { TopicList } from '@tasuki/topic-core';
 import {
-  editOutcome,
-  failsAdd,
+  failsList,
   focusAfterRemove,
   IDLE_ADD,
   initialFace,
   planAdd,
   restoreLines,
   settleAdd,
+  settleEdit,
   startEdit,
   submitAdd,
   submitEdit,
 } from '../src/topic-list-view';
 
 const listOf = (...titles: string[]): TopicList => ({
-  items: titles.map((title, i) => ({ id: `t-${i + 1}`, title, votes: null })),
+  items: titles.map((title, i) => ({ id: `t-${i + 1}`, title, votes: null, raised: false })),
   nextId: titles.length + 1,
 });
 
@@ -88,8 +88,8 @@ describe('足す欄の待ち', () => {
   });
 
   it('Given ほかの操作の失敗のコード / When 足すの失敗かを見る / Then 違う', () => {
-    expect(['AI_UNLOCK_FAILED', 'RATE_LIMITED', 'GENERATION_COOLDOWN', 'TOPIC_LIST_REJECTED'].map(failsAdd)).toEqual([false, false, false, false]);
-    expect(failsAdd('INVALID_COMMAND')).toBe(true);
+    expect(['AI_UNLOCK_FAILED', 'RATE_LIMITED', 'GENERATION_COOLDOWN'].map(failsList)).toEqual([false, false, false]);
+    expect(failsList('INVALID_COMMAND')).toBe(true);
   });
 });
 
@@ -115,11 +115,27 @@ describe('直す', () => {
     expect(submitEdit(list, r.state!).send).toBeNull();
   });
 
-  it('Given 届いた一覧 / When 返事を見分ける / Then 直った・消えた・まだ', () => {
-    const waiting = { ...editing, sent: 'c' };
-    expect(editOutcome(listOf('c', 'b'), waiting)).toBe('saved');
-    expect(editOutcome(listOf('a', 'b'), waiting)).toBeNull();
-    expect(editOutcome({ items: [], nextId: 3 }, waiting)).toBe('gone');
+  it('Given 打たずに保存 / When ほかの人が先に直していた / Then 送らず閉じる', () => {
+    expect(submitEdit(listOf('先', 'b'), editing)).toEqual({ state: null, send: null });
+  });
+
+  it('Given 直せた返事 / When 打ち足していない・打ち足した / Then 閉じる・送った題から直し続ける', () => {
+    const waiting = { ...editing, draft: ' c ', sent: 'c' };
+    expect(settleEdit(waiting, null, 'c')).toBeNull();
+    expect(settleEdit({ ...waiting, draft: 'cd' }, null, 'c')).toEqual({ ...editing, from: 'c', draft: 'cd' });
+  });
+
+  it('Given changed の返事 / When 受ける / Then 今の題を from にして、理由と今の題を出す', () => {
+    const next = settleEdit({ ...editing, draft: '後', sent: '後' }, 'changed', '先')!;
+    expect(next).toMatchObject({ from: '先', draft: '後', sent: null });
+    expect(next.error).toContain('ほかの人が直しました');
+    expect(next.error).toContain('「先」');
+  });
+
+  it('Given ほかの理由の返事 / When 受ける / Then from は変えず、理由を出す', () => {
+    const next = settleEdit({ ...editing, draft: 'b', sent: 'b' }, 'duplicate', 'a')!;
+    expect(next).toMatchObject({ from: 'a', draft: 'b', sent: null });
+    expect(next.error).toContain('同じ話題');
   });
 });
 

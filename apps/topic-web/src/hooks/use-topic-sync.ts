@@ -28,31 +28,38 @@
  *
  * ## 一覧の返事
  *
- * 足したときは受け取り（`topic.list.receipt`）が返る。失敗か入り直しでも待ちを解けるように、
- * `addReply`・`editReply` として画面へ渡す（届くたびに新しい object。画面は同一性で受ける）。
+ * 足した・直したときは受け取り（`topic.list.receipt`）が返り、`addReply`・`editReply` として画面へ渡す。
+ * 失敗か入り直しは返事が来ないかもしれないので、`lostReply` で待ちを解く
+ * （どれも届くたびに新しい object。画面は同一性で受ける）。
  */
 import { useMemo, useRef, useState } from 'react';
 import { takeawayPutCommand, type RoomCall } from '@tasuki/room-core';
 import { buildSyncUrl } from '@tasuki/sync-client';
 import { useToolRoomSync, type ToolRoomView } from '@tasuki/web-kit/sync';
-import type { Category, Difficulty, Language, ListRejectedLine, TopicCommand, TopicList, TopicState } from '@tasuki/topic-core';
+import type { Category, Difficulty, Language, ListRejectedLine, ListRejectReason, TopicCommand, TopicList, TopicState } from '@tasuki/topic-core';
 import { parseTopicRoomCall, parseTopicTakeawayReceipt, parseTopicWebMessage } from '../server-message';
-import { failsAdd } from '../topic-list-view';
+import { failsList } from '../topic-list-view';
 
 /** 同期サーバーへの URL。**入口は玄関と同じ `/ws` で、ツールはクエリが宣言する**。 */
 export function topicSyncUrl(location: { protocol: string; host: string }): string {
   return buildSyncUrl(location, 'topic');
 }
 
-/** 足した返事。`refused` が null なら失敗か入り直し（控えた行を全部戻す）。 */
+/** 足した返事。`refused` はサーバーが足せなかった行。 */
 export interface AddReply {
-  readonly refused: readonly ListRejectedLine[] | null;
+  readonly refused: readonly ListRejectedLine[];
   readonly list: TopicList;
 }
 
-/** 直した返事のうち失敗か入り直し。`message` は欄のそばに出す理由（無ければ null）。 */
+/** 直した返事。`reason` が null なら直せた。 */
 export interface EditReply {
-  readonly message: string | null;
+  readonly id: string;
+  readonly reason: ListRejectReason | null;
+}
+
+/** 失敗か入り直し。返事を待っている操作は、もう待たない（足した行は、`list` に無いものを戻す）。 */
+export interface LostReply {
+  readonly list: TopicList;
 }
 
 export interface TopicSync extends ToolRoomView<RoomCall> {
@@ -64,8 +71,9 @@ export interface TopicSync extends ToolRoomView<RoomCall> {
   unlock(key: string): void;
   readonly addReply: AddReply | null;
   readonly editReply: EditReply | null;
+  readonly lostReply: LostReply | null;
   addTopics(titles: readonly string[]): void;
-  editTopic(id: string, title: string): void;
+  editTopic(id: string, title: string, from: string): void;
   removeTopic(id: string): void;
   moveTopic(id: string, toIndex: number): void;
   clearTopics(): void;
@@ -76,6 +84,7 @@ export function useTopicSync(roomCode: string): TopicSync {
   const [topicState, setTopicState] = useState<TopicState | null>(null);
   const [addReply, setAddReply] = useState<AddReply | null>(null);
   const [editReply, setEditReply] = useState<EditReply | null>(null);
+  const [lostReply, setLostReply] = useState<LostReply | null>(null);
   /** 最後に届いた一覧（受け取りは一覧のフレームの後に届く） */
   const listRef = useRef<TopicList>({ items: [], nextId: 1 });
   /** 入り直した後の最初の `topic` フレームで、返事の来なかった操作の待ちを解く（先に解くと、足せていた行まで戻す） */
@@ -94,28 +103,20 @@ export function useTopicSync(roomCode: string): TopicSync {
           listRef.current = msg.state.list;
           if (rejoinedRef.current) {
             rejoinedRef.current = false;
-            setAddReply({ refused: null, list: msg.state.list });
-            setEditReply({ message: null });
+            setLostReply({ list: msg.state.list });
           }
           return;
         case 'topic.list.receipt':
-          setAddReply({ refused: msg.rejected, list: listRef.current });
+          if (msg.op === 'add') setAddReply({ refused: msg.rejected, list: listRef.current });
+          else setEditReply({ id: msg.id, reason: msg.reason });
           return;
         case 'room.joined':
           rejoinedRef.current = true;
           handlers.joined(msg);
           return;
         case 'error':
-          // 直すのを拒んだ理由は、打っている欄のそばにだけ出す（上の帯と二重に読み上げない）
-          if (msg.code === 'TOPIC_LIST_REJECTED') {
-            setEditReply({ message: msg.message });
-            return;
-          }
           handlers.failed(msg.code, msg.message);
-          if (failsAdd(msg.code)) {
-            setAddReply({ refused: null, list: listRef.current });
-            setEditReply({ message: null });
-          }
+          if (failsList(msg.code)) setLostReply({ list: listRef.current });
           return;
         default:
           return;
@@ -133,7 +134,7 @@ export function useTopicSync(roomCode: string): TopicSync {
         sendCommand({ command: 'topic.generate', mode, language, difficulty, category }),
       unlock: (key: string) => sendCommand({ command: 'ai.unlock', key }),
       addTopics: (titles: readonly string[]) => sendCommand({ command: 'topic.list.add', titles: [...titles] }),
-      editTopic: (id: string, title: string) => sendCommand({ command: 'topic.list.edit', id, title }),
+      editTopic: (id: string, title: string, from: string) => sendCommand({ command: 'topic.list.edit', id, title, from }),
       removeTopic: (id: string) => sendCommand({ command: 'topic.list.remove', id }),
       moveTopic: (id: string, toIndex: number) => sendCommand({ command: 'topic.list.move', id, toIndex }),
       clearTopics: () => sendCommand({ command: 'topic.list.clear' }),
@@ -147,8 +148,9 @@ export function useTopicSync(roomCode: string): TopicSync {
       topicState,
       addReply,
       editReply,
+      lostReply,
       ...actions,
     }),
-    [room, topicState, addReply, editReply, actions],
+    [room, topicState, addReply, editReply, lostReply, actions],
   );
 }

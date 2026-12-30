@@ -17,7 +17,7 @@ function allTexts(): string[] {
   const fromCopy = Object.values(copy).flatMap((value) =>
     typeof value === 'string' ? [value] : Object.values(value as Record<string, string>),
   );
-  const listReasons = ['blank', 'too-long', 'control', 'duplicate', 'full'] as const;
+  const listReasons = ['blank', 'too-long', 'control', 'duplicate', 'full', 'changed'] as const;
   return [...fromCopy, ...TOPIC_ERROR_CODES.map(topicErrorMessageFor), ...listReasons.map(topicListRejectMessageFor)];
 }
 
