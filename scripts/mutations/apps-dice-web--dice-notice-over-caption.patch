@@ -9,11 +9,11 @@
 #       git apply scripts/mutations/apps-dice-web--dice-notice-over-caption.patch
 # 復元: git apply -R scripts/mutations/apps-dice-web--dice-notice-over-caption.patch
 diff --git a/apps/dice-web/src/input.css b/apps/dice-web/src/input.css
-index 8be1b41a9..276a675fa 100644
+index 8b82210e7..8d75c4a85 100644
 --- a/apps/dice-web/src/input.css
 +++ b/apps/dice-web/src/input.css
-@@ -289,7 +289,7 @@
-   grid-area: 1 / 1;
+@@ -293,7 +293,7 @@
+   visibility: hidden;
  }
  .dice-pick-head:has(.dice-notice-text) > .dice-pick-caption {
 -  visibility: hidden;

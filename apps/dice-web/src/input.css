@@ -288,6 +288,10 @@
 .dice-pick-head > * {
   grid-area: 1 / 1;
 }
+/* 空の知らせの入れ物は、高さだけを確保して見えなくする（同じ升の見出しに重ねない） */
+.dice-pick-head > .dice-notice:empty {
+  visibility: hidden;
+}
 .dice-pick-head:has(.dice-notice-text) > .dice-pick-caption {
   visibility: hidden;
 }
@@ -334,7 +338,7 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  /* 「押すと振る・長押しで強さ」とボタンが 1 行に並ばない幅（脇の幅）では、ボタンを次の行へ回し、字は折らない */
+  /* 字を大きくするなどで、案内とボタンが 1 行に並ばないときは、字を折らずボタンを次の行へ回す */
   flex-wrap: wrap;
   gap: var(--space-1) var(--space-2);
   flex: none;
@@ -582,6 +586,23 @@
 }
 .dice-saved-status {
   min-block-size: 1lh;
+}
+/* 保存・直す・消すの結果は、下端の中で目に入る濃さにする（`.ui-note` の薄い字のままでは見落とす） */
+.dice-panel .dice-saved-status {
+  color: var(--coal);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+}
+/* 成功の印（字でなく線で描く。色だけに頼らない） */
+.dice-saved-status[data-done='true']::before {
+  content: '';
+  display: inline-block;
+  inline-size: 0.3125rem;
+  block-size: 0.625rem;
+  margin-inline-end: var(--space-2);
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
 }
 .dice-saved-list {
   display: grid;

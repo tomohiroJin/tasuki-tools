@@ -16,7 +16,6 @@ import type { RollPower, RollView } from '@tasuki/dice-core';
 import { CLOSE_BUTTON } from '../copy';
 import {
   BUILD_BUTTON,
-  BUILD_BUTTON_WIDE,
   NOTATION_HINT,
   PATTERN_ROW_CAPTION,
   PATTERN_TAB,
@@ -132,7 +131,7 @@ export function DiceRail({ canOperate, rolling, onRoll, rolls, you, sinceReceive
                       <PatternTapHint reducedMotion={reducedMotion} />
                     </p>
                   )}
-                  {buildButton(BUILD_BUTTON_WIDE, 'ui-button ui-button--quiet ui-button--sm')}
+                  {buildButton(BUILD_BUTTON, 'ui-button ui-button--quiet ui-button--sm')}
                 </div>
                 {/* 式の説明は一覧の末尾に見せる（ログのタブでは見せず、一覧に行を譲る）。欄の読み上げの説明は式の欄の側の隠した文が持つので、ここは見た目だけ */}
                 <PatternCards {...patternProps} hint={NOTATION_HINT} />

@@ -314,13 +314,13 @@ test.describe('ダイスの画面は広い幅で、スクロールしなくて�
     expect(await page.evaluate(() => window.scrollY), `${label}: スクロールしていない`).toBe(0);
     await expect(page.getByRole('group', { name: '直前の結果' }), `${label}: 直前の札`).toBeInViewport({ ratio: 1 });
     await expect(presetButton(page, '1D6'), `${label}: パターンの先頭の札`).toBeInViewport({ ratio: 1 });
-    await expect(page.getByRole('button', { name: '式を組む・保存', exact: true }), `${label}: 式を組むボタン`).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('button', { name: '式を組む', exact: true }), `${label}: 式を組むボタン`).toBeInViewport({ ratio: 1 });
     await expect(notationInput(page), `${label}: 記法の欄`).toBeInViewport({ ratio: 1 });
     await expect(rollButton(page), `${label}: 振る`).toBeInViewport({ ratio: 1 });
     await expect(visibleBoard(page), `${label}: 盤`).toBeInViewport({ ratio: 1 });
   };
 
-  /** 「押すと振る」は、「式を組む・保存」の行の左端（行の内側の余白のぶん内）にそろう。 */
+  /** 「押すと振る」は、「式を組む」の行の左端（行の内側の余白のぶん内）にそろう。 */
   const expectTapHintAtStart = async (page: Page, label: string): Promise<void> => {
     const gap = await page.locator('.dice-tap-hint').evaluate((hint) => {
       const head = hint.parentElement!;

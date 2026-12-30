@@ -2971,7 +2971,7 @@ export const PKG_MUTATIONS = [
     patch: "apps-dice-web--dice-tap-hint-weak-selector.patch",
     pkg: "apps/dice-web",
     tests: ["tests/layout-css.test.ts"],
-    note: "#897 のレビュー。字が「式を組む・保存」の隣へ寄り、行の左端にそろわない。",
+    note: "#897 のレビュー。字が「式を組む」の隣へ寄り、行の左端にそろわない。",
   },
   {
     label: "押せない札もホバーで縁が金色になる",
@@ -3766,5 +3766,26 @@ export const PKG_MUTATIONS = [
     pkg: "apps/dice-web",
     tests: ["tests/pattern-panel.test.tsx"],
     note: "#917。一覧の説明と合わせて、同じことを 2 回読む。",
+  },
+  {
+    label: "空の知らせの入れ物を見出しの上に見えるまま置く",
+    patch: "apps-dice-web--dice-empty-notice-over-caption.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/pattern-panel.test.tsx"],
+    note: "#917。見出しと同じ升で重なる（E2E の block-gaps が言う重なり）。",
+  },
+  {
+    label: "成功の知らせに印を付けない",
+    patch: "apps-dice-web--dice-panel-status-no-done-mark.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/pattern-panel.test.tsx"],
+    note: "#917。保存できたことが目に入りにくい。",
+  },
+  {
+    label: "知らせの字を薄い注の色のままにする",
+    patch: "apps-dice-web--dice-panel-status-faint.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/pattern-panel.test.tsx"],
+    note: "#917。保存できたことが目に入りにくい。",
   },
 ];

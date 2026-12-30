@@ -4,7 +4,6 @@ import type { RollView } from '@tasuki/dice-core';
 import { DiceRail } from '../src/components/DiceRail';
 import {
   BUILD_BUTTON,
-  BUILD_BUTTON_WIDE,
   NOTATION_HINT,
   NOTATION_LABEL,
   PANEL_ROLL,
@@ -435,10 +434,10 @@ describe('広い幅（脇のタブ）', () => {
     expect(log).toHaveAttribute('aria-selected', 'true');
   });
 
-  it('Given 広い幅 / When 「式を組む・保存」を押す / Then 枠が開く', () => {
+  it('Given 広い幅 / When 「式を組む」を押す / Then 枠が開く', () => {
     stubWide(true);
     renderRail();
-    fireEvent.click(screen.getByRole('button', { name: BUILD_BUTTON_WIDE }));
+    fireEvent.click(screen.getByRole('button', { name: BUILD_BUTTON }));
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 });

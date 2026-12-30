@@ -155,10 +155,27 @@ test.describe('枠と一覧の見出しは、どの幅でもはみ出さず重�
         return { lines: Math.round(box.height / parseFloat(getComputedStyle(el).lineHeight)), overflow: el.scrollWidth - el.clientWidth, overlap };
       });
       expect(caption).toEqual({ lines: 1, overflow: 0, overlap: false });
+      if (viewport.width >= 1280) {
+        // 脇は 1 行に並び、間は `--space-2` 以上。行はボタン 1 つぶんの高さで、札の一覧を低くしない
+        const row = await hint.evaluate((el) => {
+          const head = el.parentElement!;
+          const box = el.getBoundingClientRect();
+          const button = head.querySelector('button')!.getBoundingClientRect();
+          const style = getComputedStyle(head);
+          return {
+            apart: Math.abs((box.top + box.bottom) / 2 - (button.top + button.bottom) / 2),
+            gap: button.left - box.right,
+            extra: head.getBoundingClientRect().height - button.height - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom),
+          };
+        });
+        expect(row.apart, '案内とボタンは同じ行').toBeLessThanOrEqual(1);
+        expect(row.gap, '案内とボタンの間').toBeGreaterThanOrEqual(8);
+        expect(row.extra, '行はボタンの高さだけ').toBeLessThanOrEqual(0.5);
+      }
 
       // When: 直している枠
       const panel = await openPanel(page);
-      await panel.getByRole('button', { name: '戦闘の命中0 2D6+0 を直す', exact: true }).click();
+      await panel.getByRole('button', { name: '戦闘の命中0 2D6 を直す', exact: true }).click();
 
       // Then
       const foot = await panel.locator('.dice-panel-foot').evaluate((el) => {

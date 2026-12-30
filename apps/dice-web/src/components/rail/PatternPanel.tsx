@@ -56,6 +56,9 @@ export interface PatternPanelProps {
   readonly onStored: (id: string) => void;
 }
 
+/** 成功の知らせ（印を付ける） */
+const DONE_TEXTS: readonly string[] = [PATTERN_SAVED, PATTERN_UPDATED, PATTERN_DELETED];
+
 /** 結果の文言（無ければ null） */
 function outcomeText(outcome: PatternOutcome, shown: number, hidden: number): string | null {
   switch (outcome) {
@@ -240,7 +243,7 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
               {saved.hidden > 0 && <p className="dice-hint ui-note dice-saved-hidden">{patternsHiddenText(saved.hidden)}</p>}
             </section>
             <div className="dice-panel-foot">
-              <p role="status" className="dice-saved-status ui-note">
+              <p role="status" className="dice-saved-status ui-note" data-done={DONE_TEXTS.includes(status) ? 'true' : undefined}>
                 {status}
               </p>
               {/* 枠を開いている間、背景（外の式の欄）は操作・読み上げの外。「この式で振る」が振れなかった理由は枠の中に出す（外の欄の role=alert と二重に読み上げないよう status） */}

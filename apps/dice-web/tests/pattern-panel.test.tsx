@@ -4,13 +4,13 @@ import { foundBody, readFromCwd as read, rulesOf } from '@tasuki/test-css/css-ru
 import { DiceRail } from '../src/components/DiceRail';
 import {
   BUILD_BUTTON,
-  BUILD_BUTTON_WIDE,
   HOLD_HINT,
   PANEL_SAVE,
   PANEL_UPDATE,
   PATTERNS_HEADING,
   PATTERN_HOLD_SUFFIX,
   PATTERN_NAME_LABEL,
+  PATTERN_NEED_DICE,
   PATTERN_ROW_CAPTION,
   PATTERN_SAVED,
   PATTERN_TAP_HINT,
@@ -66,7 +66,7 @@ function putMixed(): void {
     }),
   );
 }
-const openPanel = (label: string = BUILD_BUTTON): void => void fireEvent.click(screen.getByRole('button', { name: label }));
+const openPanel = (): void => void fireEvent.click(screen.getByRole('button', { name: BUILD_BUTTON }));
 const closePanel = (): void => void fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: '閉じる' }));
 const cardNames = (): (string | null)[] =>
   within(screen.getByRole('list', { name: PATTERNS_HEADING, hidden: true }))
@@ -112,6 +112,30 @@ describe('枠の下端', () => {
   });
 });
 
+describe('知らせの見え方', () => {
+  it('Given 保存・直す・消すが終わった / When 知らせを見る / Then 成功の印が付き、断った知らせには付かない', () => {
+    // Given
+    renderRail();
+    openPanel();
+    const status = screen.getByRole('status');
+    fireEvent.click(screen.getByRole('button', { name: PANEL_SAVE }));
+    expect(status).toHaveTextContent(PATTERN_NEED_DICE);
+    expect(status).not.toHaveAttribute('data-done');
+    const done: (string | null)[] = [];
+    // When
+    fireEvent.click(screen.getByRole('button', { name: addLabel(6) }));
+    fireEvent.click(screen.getByRole('button', { name: PANEL_SAVE }));
+    done.push(status.getAttribute('data-done'));
+    fireEvent.click(screen.getByRole('button', { name: patternEditLabel('3D6') }));
+    fireEvent.click(screen.getByRole('button', { name: PANEL_UPDATE }));
+    done.push(status.getAttribute('data-done'));
+    fireEvent.click(screen.getByRole('button', { name: patternDeleteLabel('1D20') }));
+    done.push(status.getAttribute('data-done'));
+    // Then
+    expect(done).toEqual(['true', 'true', 'true']);
+  });
+});
+
 describe('見せる順（使う人のものが前）', () => {
   it.each([
     ['積む幅', false],
@@ -123,7 +147,7 @@ describe('見せる順（使う人のものが前）', () => {
     renderRail();
     const stored = localStorage.getItem(DICE_PATTERNS_KEY);
     // When
-    openPanel(wide ? BUILD_BUTTON_WIDE : BUILD_BUTTON);
+    openPanel();
     // Then
     expect(cardNames()).toEqual(['攻撃 1D8', '1D6', '2D6'].map(patternRollLabel));
     const rows = [...screen.getByRole('dialog').querySelectorAll('.dice-saved-label code')].map((el) => el.textContent);
@@ -316,6 +340,25 @@ describe('枠の下端の CSS', () => {
     // Then
     expect(outside).toMatch(/scroll-padding-block-end:\s*min\(18rem, 60dvh\);/);
     expect(body('.dice-panel-body')).not.toMatch(/scroll-padding/);
+  });
+
+  it('Given 知らせ / When 規則を読む / Then 本文の濃さの太い字で、成功には印を描く', () => {
+    // Given（前提の段は無い）
+    // When
+    const status = body('.dice-panel .dice-saved-status');
+    const mark = body(".dice-saved-status[data-done='true']::before");
+    // Then
+    expect(status).toMatch(/color:\s*var\(--coal\);/);
+    expect(status).toMatch(/font-weight:\s*700;/);
+    expect(mark).toMatch(/border-width:\s*0 2px 2px 0;/);
+  });
+
+  it('Given 文言の無い知らせの入れ物 / When 見出しと同じ升を読む / Then 見えなくして、見出しに重ならない', () => {
+    // Given（前提の段は無い）
+    // When
+    const empty = body('.dice-pick-head > .dice-notice:empty');
+    // Then
+    expect(empty).toMatch(/visibility:\s*hidden;/);
   });
 
   it('Given 脇の見出しの行 / When 規則を読む / Then 案内とボタンが並ばない幅では折り返す', () => {

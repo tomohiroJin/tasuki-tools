@@ -153,16 +153,12 @@ export async function showPatterns(page: Page): Promise<void> {
   if ((await tab.count()) > 0 && (await tab.getAttribute('aria-selected')) !== 'true') await tab.click();
 }
 
-/** 「式を組む・保存する」の枠を開く（広い幅は「式を組む・保存」、積む幅は「式を組む」のボタン）。 */
+/** 「式を組む・保存する」の枠を開く（どの幅も「式を組む」のボタン）。 */
 export async function openPanel(page: Page): Promise<Locator> {
   const panel = page.getByRole('dialog', { name: '式を組む・保存する' });
   if (await panel.isVisible()) return panel;
   await showPatterns(page);
-  // 広い幅は「式を組む・保存」・積む幅は「式を組む」（読み込み直した直後は、どちらかが描かれるまで待つ）
-  await page
-    .getByRole('button', { name: '式を組む・保存', exact: true })
-    .or(page.getByRole('button', { name: '式を組む', exact: true }))
-    .click();
+  await page.getByRole('button', { name: '式を組む', exact: true }).click();
   await expect(panel).toBeVisible();
   return panel;
 }

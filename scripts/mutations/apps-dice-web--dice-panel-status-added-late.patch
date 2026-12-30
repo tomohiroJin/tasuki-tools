@@ -9,18 +9,18 @@
 #       git apply scripts/mutations/apps-dice-web--dice-panel-status-added-late.patch
 # 復元: git apply -R scripts/mutations/apps-dice-web--dice-panel-status-added-late.patch
 diff --git a/apps/dice-web/src/components/rail/PatternPanel.tsx b/apps/dice-web/src/components/rail/PatternPanel.tsx
-index d40e160b1..59525d2d9 100644
+index 09314816f..4a2042df8 100644
 --- a/apps/dice-web/src/components/rail/PatternPanel.tsx
 +++ b/apps/dice-web/src/components/rail/PatternPanel.tsx
-@@ -240,9 +240,11 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
+@@ -243,9 +243,11 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
                {saved.hidden > 0 && <p className="dice-hint ui-note dice-saved-hidden">{patternsHiddenText(saved.hidden)}</p>}
              </section>
              <div className="dice-panel-foot">
--              <p role="status" className="dice-saved-status ui-note">
+-              <p role="status" className="dice-saved-status ui-note" data-done={DONE_TEXTS.includes(status) ? 'true' : undefined}>
 -                {status}
 -              </p>
 +              {status !== '' && (
-+                <p role="status" className="dice-saved-status ui-note">
++                <p role="status" className="dice-saved-status ui-note" data-done={DONE_TEXTS.includes(status) ? 'true' : undefined}>
 +                  {status}
 +                </p>
 +              )}
