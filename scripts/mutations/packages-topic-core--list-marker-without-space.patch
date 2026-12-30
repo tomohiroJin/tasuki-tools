@@ -1,0 +1,13 @@
+diff --git a/packages/topic-core/src/topic-list.ts b/packages/topic-core/src/topic-list.ts
+index 09beab4c6..43017d731 100644
+--- a/packages/topic-core/src/topic-list.ts
++++ b/packages/topic-core/src/topic-list.ts
+@@ -52,7 +52,7 @@ export function checkListTitle(list: TopicList, raw: string, exceptId?: string):
+  * 行頭の箇条書きの印。「・」「•」はそのまま、「-」「*」「1.」「1)」は後ろに空白があるときだけ
+  * （「-1 の扱い」「3.5 の話」を削らない）。
+  */
+-const LIST_MARKER = /^(?:[・•]|(?:[-*]|\d+[.)])\s)/;
++const LIST_MARKER = /^(?:[・•]|(?:[-*]|\d+[.)])\s?)/;
+ 
+ /**
+  * 貼り付けた字を 1 行 1 件に分ける。空行は捨て、前後の空白は落とし、行の中のタブは空白にする

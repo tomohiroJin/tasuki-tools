@@ -18,6 +18,17 @@ export const MAX_TOPIC_BODY = 4000;
  */
 export const MAX_AI_UNLOCK_KEY = 64;
 
+/** 一覧に持てる話題の数（#448） */
+export const MAX_LIST_ITEMS = 30;
+/** 話題 1 つの長さ（UTF-16 の長さ。進行タイマーの区切り名・投票の候補と同じ） */
+export const MAX_LIST_TITLE = 40;
+/** 1 回の依頼で足せる行の数 */
+export const MAX_LIST_ADD_LINES = 30;
+/** 境界で受ける 1 行の長さ。40 字の規則は行ごとにドメインが見る（1 行の誤りで全体を落とさない） */
+export const MAX_LIST_RAW_TITLE = 200;
+/** 境界で受ける話題の番号の長さ（番号はサーバーが採番する `t-1` の形） */
+export const MAX_LIST_ID_LENGTH = 32;
+
 export const LANGUAGES = [
   "TypeScript",
   "JavaScript",

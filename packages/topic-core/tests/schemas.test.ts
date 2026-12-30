@@ -1,6 +1,6 @@
 import * as v from "valibot";
 import { describe, expect, it } from "vitest";
-import { CATEGORIES, TopicCommandSchema, TopicFrameSchema, INITIAL_TOPIC_STATE } from "../src/index.js";
+import { CATEGORIES, TopicCommandSchema, TopicFrameSchema, TopicListReceiptSchema, INITIAL_TOPIC_STATE, MAX_LIST_ADD_LINES, MAX_LIST_ID_LENGTH, MAX_LIST_RAW_TITLE } from "../src/index.js";
 
 const parse = (raw: unknown) => v.safeParse(TopicCommandSchema, raw).success;
 
@@ -70,5 +70,58 @@ describe("お題の接続のコマンドの境界", () => {
     expect(parse(cmd(""))).toBe(false);
     expect(parse(cmd("k".repeat(65)))).toBe(false);
     expect(parse(cmd("k".repeat(64)))).toBe(true);
+  });
+});
+
+describe("一覧のコマンドの境界（#448）", () => {
+  const line = "a".repeat(MAX_LIST_RAW_TITLE);
+
+  it.each([
+    { command: "topic.list.add", titles: ["a"] },
+    { command: "topic.list.add", titles: Array.from({ length: MAX_LIST_ADD_LINES }, () => line) },
+    { command: "topic.list.edit", id: "t-1", title: line },
+    { command: "topic.list.remove", id: "t-1" },
+    { command: "topic.list.move", id: "t-1", toIndex: -1 },
+    { command: "topic.list.clear" },
+    { command: "topic.list.raise", id: "t-1" },
+  ])("$command を受ける", (cmd) => {
+    expect(parse(cmd)).toBe(true);
+  });
+
+  it.each([
+    ["行が 0", { command: "topic.list.add", titles: [] }],
+    ["行が多い", { command: "topic.list.add", titles: Array.from({ length: MAX_LIST_ADD_LINES + 1 }, () => "a") }],
+    ["1 行が長い", { command: "topic.list.add", titles: [`${line}a`] }],
+    ["直す題が長い", { command: "topic.list.edit", id: "t-1", title: `${line}a` }],
+    ["id が長い", { command: "topic.list.remove", id: "t".repeat(MAX_LIST_ID_LENGTH + 1) }],
+    ["位置が小数", { command: "topic.list.move", id: "t-1", toIndex: 0.5 }],
+    ["add に余分な項目", { command: "topic.list.add", titles: ["a"], x: 1 }],
+    ["edit に余分な項目", { command: "topic.list.edit", id: "t-1", title: "a", x: 1 }],
+    ["remove に余分な項目", { command: "topic.list.remove", id: "t-1", x: 1 }],
+    ["move に余分な項目", { command: "topic.list.move", id: "t-1", toIndex: 0, x: 1 }],
+    ["clear に余分な項目", { command: "topic.list.clear", x: 1 }],
+    ["raise に余分な項目", { command: "topic.list.raise", id: "t-1", x: 1 }],
+  ])("%s は拒む", (_name, cmd) => {
+    expect(parse(cmd)).toBe(false);
+  });
+});
+
+describe("一覧のフレーム（#448）", () => {
+  it("list の無い state は、空の一覧として読む", () => {
+    const { list: _list, ...old } = INITIAL_TOPIC_STATE;
+    const out = v.parse(TopicFrameSchema, { type: "topic", state: old });
+    expect(out.state.list).toEqual({ items: [], nextId: 1 });
+  });
+
+  it("一覧を持つ state は、そのまま読む", () => {
+    const list = { items: [{ id: "t-1", title: "A", votes: null }], nextId: 2 };
+    const out = v.parse(TopicFrameSchema, { type: "topic", state: { ...INITIAL_TOPIC_STATE, list } });
+    expect(out.state.list).toEqual(list);
+  });
+
+  it("足せなかった行の受け取りを読む", () => {
+    const receipt = { type: "topic.list.receipt", rejected: [{ title: "a", reason: "full" }] };
+    expect(v.parse(TopicListReceiptSchema, receipt)).toEqual(receipt);
+    expect(v.safeParse(TopicListReceiptSchema, { type: "topic.list.receipt", rejected: [{ title: "a", reason: "x" }] }).success).toBe(false);
   });
 });

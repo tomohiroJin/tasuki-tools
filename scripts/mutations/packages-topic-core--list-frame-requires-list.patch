@@ -1,0 +1,13 @@
+diff --git a/packages/topic-core/src/schemas.ts b/packages/topic-core/src/schemas.ts
+index 848207e2c..929baecf9 100644
+--- a/packages/topic-core/src/schemas.ts
++++ b/packages/topic-core/src/schemas.ts
+@@ -57,7 +57,7 @@ export const TopicStateSchema = v.object({
+   degraded: v.boolean(),
+   aiUnlocked: v.boolean(),
+   // **`list` の無いフレームは空の一覧として読む**（新しい画面 × 古いサーバー）。古い画面は読み飛ばす。
+-  list: v.optional(v.pipe(TopicListSchema, v.readonly()), () => ({ items: [], nextId: 1 })),
++  list: v.pipe(TopicListSchema, v.readonly()),
+ });
+ 
+ export const TopicFrameSchema = v.object({
