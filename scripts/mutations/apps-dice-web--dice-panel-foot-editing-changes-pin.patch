@@ -1,0 +1,23 @@
+# 変異: apps-dice-web--dice-panel-foot-editing-changes-pin
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/pattern-panel.test.tsx
+#
+# #917 直している間は、下端を留める条件を変える
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-panel-foot-editing-changes-pin.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-panel-foot-editing-changes-pin.patch
+diff --git a/apps/dice-web/src/input.css b/apps/dice-web/src/input.css
+--- a/apps/dice-web/src/input.css
++++ b/apps/dice-web/src/input.css
+@@ -566,6 +566,9 @@
+   border-block-start: 1px solid var(--card-inline);
+   background: var(--card-shade);
+ }
++.dice-panel-foot:has(.dice-saved-editing) {
++  inset-block-end: min(0px, calc((85dvh - 36rem) * 100));
++}
+ .dice-panel-actions {
+   display: flex;
+   flex-wrap: wrap;

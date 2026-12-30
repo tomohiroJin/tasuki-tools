@@ -9,15 +9,14 @@
 #       git apply scripts/mutations/apps-dice-web--dice-panel-foot-not-pinned.patch
 # 復元: git apply -R scripts/mutations/apps-dice-web--dice-panel-foot-not-pinned.patch
 diff --git a/apps/dice-web/src/input.css b/apps/dice-web/src/input.css
-index 8be1b41a9..1fca42f62 100644
 --- a/apps/dice-web/src/input.css
 +++ b/apps/dice-web/src/input.css
-@@ -548,7 +548,7 @@
-    下端の高さ（約 15rem）が枠（`.ui-drawer` の 85dvh）の半分を超える低い画面・大きな字では留めず、中身の末尾として一緒に送る
-    （`bottom` を大きく負にすると、留まらない。`rem` は字の大きさに追従する） */
+@@ -555,7 +555,7 @@
+ /* 名前の見出しの行 → 名前の欄 → 操作。本文の下端に留めて、送らずに名前を付けて保存し、結果が見える。
+    留めないとき（`--dice-foot-pin` が負）は、中身の末尾として一緒に送る（`bottom` を大きく負にすると、留まらない） */
  .dice-panel-foot {
 -  position: sticky;
 +  position: static;
-   inset-block-end: min(0px, calc((85dvh - 30rem) * 100));
+   inset-block-end: min(0px, var(--dice-foot-pin));
    display: grid;
    flex: none;

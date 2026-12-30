@@ -1,0 +1,22 @@
+# 変異: apps-dice-web--dice-panel-status-not-shown-after-action
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/pattern-panel.test.tsx
+#
+# #917 保存・直す・消すの後に、知らせへ本文を送らない
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-panel-status-not-shown-after-action.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-panel-status-not-shown-after-action.patch
+diff --git a/apps/dice-web/src/components/rail/PatternPanel.tsx b/apps/dice-web/src/components/rail/PatternPanel.tsx
+--- a/apps/dice-web/src/components/rail/PatternPanel.tsx
++++ b/apps/dice-web/src/components/rail/PatternPanel.tsx
+@@ -148,7 +148,7 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
+ 
+   const report = (outcome: PatternOutcome, shown = saved.items.length, hidden = saved.hidden): void => {
+     setStatus(outcomeText(outcome, shown, hidden) ?? '');
+-    setReveal({ target: 'status' });
++    
+   };
+ 
+   const save = (): void => {

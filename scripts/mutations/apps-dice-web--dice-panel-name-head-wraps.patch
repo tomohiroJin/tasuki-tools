@@ -1,0 +1,22 @@
+# 変異: apps-dice-web--dice-panel-name-head-wraps
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/pattern-panel.test.tsx
+#
+# #917 知らせが並ぶ見出しを折り返して、下端を高くする
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-panel-name-head-wraps.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-panel-name-head-wraps.patch
+diff --git a/apps/dice-web/src/input.css b/apps/dice-web/src/input.css
+--- a/apps/dice-web/src/input.css
++++ b/apps/dice-web/src/input.css
+@@ -599,8 +599,6 @@
+   flex: 1 1 0;
+   min-inline-size: 0;
+   overflow: hidden;
+-  text-overflow: ellipsis;
+-  white-space: nowrap;
+ }
+ .dice-saved-status {
+   flex: none;

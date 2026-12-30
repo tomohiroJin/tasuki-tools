@@ -1,12 +1,11 @@
 diff --git a/apps/dice-web/src/input.css b/apps/dice-web/src/input.css
-index 8be1b41a9..fb298d879 100644
 --- a/apps/dice-web/src/input.css
 +++ b/apps/dice-web/src/input.css
-@@ -510,7 +510,6 @@
+@@ -514,7 +514,6 @@
  .dice-panel-body {
    display: flex;
    flex-direction: column;
 -  gap: var(--space-4);
    padding-block-end: 0;
- }
- /* 下端より上の操作へ Tab で送るとき、留めた下端の下に隠さない（`scroll-margin` は、本文の見える範囲にある操作には送りを起こさない）。
+   /* 下端を留めるかの条件は、これ 1 つ。正なら留め、負なら留めない。傾きを大きくして、境目の前後に中途半端な状態を作らない。
+      `.ui-drawer` の 85dvh が 26rem より低い画面・大きな字では留めない（`rem` は字の大きさに追従する）。

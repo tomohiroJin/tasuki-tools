@@ -1,13 +1,12 @@
 diff --git a/apps/dice-web/src/components/rail/PatternPanel.tsx b/apps/dice-web/src/components/rail/PatternPanel.tsx
-index d40e160b1..9f2660274 100644
 --- a/apps/dice-web/src/components/rail/PatternPanel.tsx
 +++ b/apps/dice-web/src/components/rail/PatternPanel.tsx
-@@ -244,7 +244,7 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
-                 {status}
-               </p>
-               {/* 枠を開いている間、背景（外の式の欄）は操作・読み上げの外。「この式で振る」が振れなかった理由は枠の中に出す（外の欄の role=alert と二重に読み上げないよう status） */}
--              {roll.error !== null && (
-+              {false && (
-                 <p role="status" className="dice-panel-error ui-note ui-note--error">
-                   {roll.error}
-                 </p>
+@@ -279,7 +279,7 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
+                     {status}
+                   </p>
+                   {/* 枠を開いている間、背景（外の式の欄）は操作・読み上げの外。「この式で振る」が振れなかった理由は枠の中に出す（外の欄の role=alert と二重に読み上げないよう status） */}
+-                  {roll.error !== null && (
++                  {false && (
+                     <p role="status" className="dice-panel-error ui-note ui-note--error">
+                       {roll.error}
+                     </p>

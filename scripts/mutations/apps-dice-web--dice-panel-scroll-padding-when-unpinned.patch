@@ -1,0 +1,22 @@
+# 変異: apps-dice-web--dice-panel-scroll-padding-when-unpinned
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/pattern-panel.test.tsx
+#
+# #917 下端を留めない大きさでも、本文に下の送りの余白を持つ
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-panel-scroll-padding-when-unpinned.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-panel-scroll-padding-when-unpinned.patch
+diff --git a/apps/dice-web/src/input.css b/apps/dice-web/src/input.css
+--- a/apps/dice-web/src/input.css
++++ b/apps/dice-web/src/input.css
+@@ -524,7 +524,7 @@
+ /* 下端より上の操作へ Tab で送るとき、留めた下端の下に隠さない（`scroll-margin` は、本文の見える範囲にある操作には送りを起こさない）。
+    下端の中へフォーカスするときは外す（留めた欄を余白の外へ出そうとして、本文が末尾まで飛ぶ）。留めないときは 0 */
+ .dice-panel-body:not(:has(.dice-panel-foot:focus-within)) {
+-  scroll-padding-block-end: clamp(0px, var(--dice-foot-pin), 14rem);
++  scroll-padding-block-end: 14rem;
+ }
+ .dice-panel-build {
+   display: grid;

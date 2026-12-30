@@ -9,16 +9,15 @@
 #       git apply scripts/mutations/apps-dice-web--dice-panel-scroll-padding-while-in-foot.patch
 # 復元: git apply -R scripts/mutations/apps-dice-web--dice-panel-scroll-padding-while-in-foot.patch
 diff --git a/apps/dice-web/src/input.css b/apps/dice-web/src/input.css
-index 8be1b41a9..69cf827ea 100644
 --- a/apps/dice-web/src/input.css
 +++ b/apps/dice-web/src/input.css
-@@ -515,6 +515,9 @@
+@@ -523,6 +523,9 @@
  }
  /* 下端より上の操作へ Tab で送るとき、留めた下端の下に隠さない（`scroll-margin` は、本文の見える範囲にある操作には送りを起こさない）。
-    下端の中へフォーカスするときは外す（留めた欄を余白の外へ出そうとして、本文が末尾まで飛ぶ） */
+    下端の中へフォーカスするときは外す（留めた欄を余白の外へ出そうとして、本文が末尾まで飛ぶ）。留めないときは 0 */
 +.dice-panel-body {
-+  scroll-padding-block-end: min(18rem, 60dvh);
++  scroll-padding-block-end: 14rem;
 +}
  .dice-panel-body:not(:has(.dice-panel-foot:focus-within)) {
-   scroll-padding-block-end: min(18rem, 60dvh);
+   scroll-padding-block-end: clamp(0px, var(--dice-foot-pin), 14rem);
  }

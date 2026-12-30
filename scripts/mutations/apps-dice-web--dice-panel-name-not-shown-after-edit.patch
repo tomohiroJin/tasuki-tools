@@ -1,0 +1,22 @@
+# 変異: apps-dice-web--dice-panel-name-not-shown-after-edit
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/pattern-panel.test.tsx
+#
+# #917 「直す」の後に、名前の欄へ本文を送らない
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-panel-name-not-shown-after-edit.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-panel-name-not-shown-after-edit.patch
+diff --git a/apps/dice-web/src/components/rail/PatternPanel.tsx b/apps/dice-web/src/components/rail/PatternPanel.tsx
+--- a/apps/dice-web/src/components/rail/PatternPanel.tsx
++++ b/apps/dice-web/src/components/rail/PatternPanel.tsx
+@@ -180,7 +180,7 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
+     setEditingId(pattern.id);
+     setStatus('');
+     nameRef.current?.focus();
+-    setReveal({ target: 'name' });
++    
+   };
+ 
+   const remove = (pattern: Pattern, index: number): void => {

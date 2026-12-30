@@ -1,0 +1,22 @@
+# 変異: apps-dice-web--dice-panel-foot-pin-not-binary
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/pattern-panel.test.tsx
+#
+# #917 留める条件の傾きを緩くして、境目の前後で下端が中途半端に沈む
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-panel-foot-pin-not-binary.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-panel-foot-pin-not-binary.patch
+diff --git a/apps/dice-web/src/input.css b/apps/dice-web/src/input.css
+--- a/apps/dice-web/src/input.css
++++ b/apps/dice-web/src/input.css
+@@ -519,7 +519,7 @@
+   /* 下端を留めるかの条件は、これ 1 つ。正なら留め、負なら留めない。傾きを大きくして、境目の前後に中途半端な状態を作らない。
+      `.ui-drawer` の 85dvh が 26rem より低い画面・大きな字では留めない（`rem` は字の大きさに追従する）。
+      直している間も知らせがある間も変えない（変えると、操作した途端に留めが外れて下端が画面の外へ出る） */
+-  --dice-foot-pin: calc((85dvh - 26rem) * 1000000);
++  --dice-foot-pin: calc((85dvh - 26rem) * 100);
+ }
+ /* 下端より上の操作へ Tab で送るとき、留めた下端の下に隠さない（`scroll-margin` は、本文の見える範囲にある操作には送りを起こさない）。
+    下端の中へフォーカスするときは外す（留めた欄を余白の外へ出そうとして、本文が末尾まで飛ぶ）。留めないときは 0 */
