@@ -705,4 +705,11 @@ export const PKG_MUTATIONS = [
     tests: ["tests/board-css.test.ts"],
     note: "#423 の 2 回目のレビュー。",
   },
+  {
+    label: "続けて押す [−] [+] で、スマホの 2 度打ちの拡大が起きる",
+    patch: "apps-vote-web--dots-step-double-tap-zoom.patch",
+    pkg: "apps/vote-web",
+    tests: ["tests/board-css.test.ts"],
+    note: "PR #929 のコードレビュー。",
+  },
 ];

@@ -258,6 +258,8 @@ describe('持ち票の行と帯（#423）', () => {
 
   it('Given [−] 数 [+] / When 規則を読む / Then 押せる大きさを下回らず、数の幅と丸の印の場所は固定（押しても [−] [+] が動かない）', () => {
     expect(foundBody(rulesOf(code, '.vote-step-btn'), '.vote-step-btn')).toMatch(/min-width:\s*var\(--tap-target\);/);
+    // 続けて押すボタンなので、2 度打ちの拡大を起こさない
+    expect(foundBody(rulesOf(code, '.vote-step-btn'), '.vote-step-btn')).toMatch(/touch-action:\s*manipulation;/);
     expect(foundBody(rulesOf(code, '.vote-step-n'), '.vote-step-n')).toMatch(/min-inline-size:\s*2\.2ch;/);
     expect(foundBody(rulesOf(code, '.vote-pips'), '.vote-pips')).toMatch(/inline-size:\s*3\.5rem;/);
   });

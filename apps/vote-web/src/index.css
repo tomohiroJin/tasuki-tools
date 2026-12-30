@@ -1164,11 +1164,12 @@
   font-weight: 700;
   text-align: center;
 }
-/* [−] [+]。部品のボタンの最小幅（6rem）を押せる大きさまで詰める */
+/* [−] [+]。部品のボタンの最小幅（6rem）を押せる大きさまで詰める。続けて押すので、スマホの 2 度打ちの拡大を止める */
 .vote-step-btn {
   min-width: var(--tap-target);
   padding-inline: var(--space-2);
   font-size: var(--font-size-lg);
+  touch-action: manipulation;
 }
 .vote-side .vote-dots-setting .ui-button {
   inline-size: auto;
