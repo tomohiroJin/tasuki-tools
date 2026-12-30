@@ -1,0 +1,23 @@
+# 変異: apps-dice-web--dice-pattern-hold-no-standing-receiver
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/pattern-hold.test.tsx
+#
+# #907 札に先に置く指の動きの受け口を passive にする
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-pattern-hold-no-standing-receiver.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-pattern-hold-no-standing-receiver.patch
+diff --git a/apps/dice-web/src/components/rail/PatternCards.tsx b/apps/dice-web/src/components/rail/PatternCards.tsx
+index 404d30260..fd641ddc7 100644
+--- a/apps/dice-web/src/components/rail/PatternCards.tsx
++++ b/apps/dice-web/src/components/rail/PatternCards.tsx
+@@ -96,7 +96,7 @@ function PatternCard({
+   // 押し始めに足す受け口だけだと、その指の動きを止められない端末がある（iOS の Safari ほか）。何もしない受け口を先に置いておく
+   useEffect(() => {
+     const card = ref.current;
+-    card?.addEventListener('touchmove', ignoreTouchMove, { passive: false });
++    card?.addEventListener('touchmove', ignoreTouchMove, { passive: true });
+     return () => card?.removeEventListener('touchmove', ignoreTouchMove);
+   }, []);
+ 

@@ -1709,6 +1709,9 @@ test.describe('長い名前・式の札でも、並びは横に広がらない',
           const box = card.getBoundingClientRect();
           const name = card.querySelector('b')!.getBoundingClientRect();
           const expr = card.querySelector('code')!;
+          // 左端のダイスの絵とその右の間は、名前と式の幅に数えない（#908）
+          const mark = card.querySelector('.dice-pattern-die')!;
+          const die = mark.getBoundingClientRect().width + parseFloat(getComputedStyle(mark).marginRight) + parseFloat(getComputedStyle(card).columnGap);
           return {
             label: card.getAttribute('aria-label'),
             left: box.left,
@@ -1717,8 +1720,8 @@ test.describe('長い名前・式の札でも、並びは横に広がらない',
             nameWidth: name.width,
             nameEm: name.width / parseFloat(getComputedStyle(card.querySelector('b')!).fontSize),
             width: box.width,
-            // 札の中身の幅（縁と内側の余白を除く）。名前が無い札の式がこれいっぱいに出るかを見る
-            contentWidth: card.clientWidth - parseFloat(getComputedStyle(card).paddingLeft) - parseFloat(getComputedStyle(card).paddingRight),
+            // 札の中身の幅（縁・内側の余白・左端の絵を除く）。名前が無い札の式がこれいっぱいに出るかを見る
+            contentWidth: card.clientWidth - parseFloat(getComputedStyle(card).paddingLeft) - parseFloat(getComputedStyle(card).paddingRight) - die,
             exprWidth: expr.getBoundingClientRect().width,
             exprClipped: expr.scrollWidth - expr.clientWidth,
             exprRight: expr.getBoundingClientRect().right,

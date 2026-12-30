@@ -34,7 +34,7 @@ export interface RollDraft {
   /** ボタン・パターンで式を変える。欄の文字は式から書き直す */
   readonly apply: (next: Draft) => void;
   /** 保存したパターンで振る。式を置き換えてそのまま振る。振れない間は何もしない（式も変えない・#897） */
-  readonly rollWith: (next: Draft) => void;
+  readonly rollWith: (next: Draft, power?: RollPower) => void;
   /** 式を空に戻す（覚えた色は保つ。この画面で使った色の控えは空に戻す） */
   readonly clear: () => void;
   readonly typeNotation: (value: string) => void;
@@ -103,11 +103,11 @@ export function useRollDraft({ canOperate, rolling, onRoll }: RollDraftOptions):
     return sent;
   };
 
-  const rollWith = (next: Draft): void => {
+  const rollWith = (next: Draft, power?: RollPower): void => {
     // 振れないのに式だけが変わると、振れたと取り違える
     if (!canRoll) return;
     apply(next);
-    send(next, notationOf(next));
+    send(next, notationOf(next), power);
   };
 
   return {

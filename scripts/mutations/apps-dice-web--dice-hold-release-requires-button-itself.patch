@@ -1,0 +1,23 @@
+# 変異: apps-dice-web--dice-hold-release-requires-button-itself
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/pattern-hold.test.tsx
+#
+# #907 離した位置の要素がボタン自身のときだけ中とみなす
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-hold-release-requires-button-itself.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-hold-release-requires-button-itself.patch
+diff --git a/apps/dice-web/src/hooks/use-hold-power.ts b/apps/dice-web/src/hooks/use-hold-power.ts
+index 024b67375..c9b71cdd4 100644
+--- a/apps/dice-web/src/hooks/use-hold-power.ts
++++ b/apps/dice-web/src/hooks/use-hold-power.ts
+@@ -146,7 +146,7 @@ export function useHoldPower({ enabled, onHold }: { readonly enabled: boolean; r
+             'pointerup',
+             (up) => {
+               if (up.pointerId !== pointerId) return;
+-              release('pointer', button.contains(document.elementFromPoint(up.clientX, up.clientY)));
++              release('pointer', document.elementFromPoint(up.clientX, up.clientY) === button);
+             },
+             { signal },
+           );

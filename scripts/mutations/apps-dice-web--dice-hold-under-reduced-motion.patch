@@ -9,9 +9,10 @@
 #       git apply scripts/mutations/apps-dice-web--dice-hold-under-reduced-motion.patch
 # 復元: git apply -R scripts/mutations/apps-dice-web--dice-hold-under-reduced-motion.patch
 diff --git a/apps/dice-web/src/components/rail/RollButton.tsx b/apps/dice-web/src/components/rail/RollButton.tsx
+index 938fcd9de..9b214c14e 100644
 --- a/apps/dice-web/src/components/rail/RollButton.tsx
 +++ b/apps/dice-web/src/components/rail/RollButton.tsx
-@@ -13,7 +13,7 @@
+@@ -13,7 +13,7 @@ import { HoldBadge } from './HoldBadge';
  export function RollButton({ roll, reducedMotion }: { readonly roll: RollDraft; readonly reducedMotion: boolean }) {
    const hintId = useId();
    const { power, handlers } = useHoldPower({
@@ -19,4 +20,4 @@ diff --git a/apps/dice-web/src/components/rail/RollButton.tsx b/apps/dice-web/sr
 +    enabled: roll.canRoll,
      onHold: (level) => roll.submit(undefined, level),
    });
-   const filled = power === null ? 0 : ROLL_POWERS.indexOf(power) + 1;
+   return (

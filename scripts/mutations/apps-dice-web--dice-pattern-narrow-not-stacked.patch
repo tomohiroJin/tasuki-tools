@@ -1,0 +1,22 @@
+# 変異: apps-dice-web--dice-pattern-narrow-not-stacked
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/layout-css.test.ts
+#
+# #908 狭い列で名前と式を 2 段に積まない
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-pattern-narrow-not-stacked.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-pattern-narrow-not-stacked.patch
+diff --git a/apps/dice-web/src/input.css b/apps/dice-web/src/input.css
+index a15ebb18d..db988a45c 100644
+--- a/apps/dice-web/src/input.css
++++ b/apps/dice-web/src/input.css
+@@ -249,7 +249,6 @@
+ /* 絵・名前・式が 1 行に並ばない列（320 幅の電話）では、絵の右に名前と式を 2 段で積む（高さは 44px のまま・#908） */
+ @container (width < 20rem) {
+   .dice-pick .dice-pattern-card {
+-    grid-template-columns: max-content minmax(0, auto);
+     align-content: center;
+     justify-content: start;
+     gap: 0 var(--space-2);

@@ -1,0 +1,23 @@
+# 変異: apps-dice-web--dice-hold-scrolling-window-short
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/pattern-hold.test.tsx
+#
+# #907 送りの直後とみなす時間を短くする
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-hold-scrolling-window-short.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-hold-scrolling-window-short.patch
+diff --git a/apps/dice-web/src/hooks/use-hold-power.ts b/apps/dice-web/src/hooks/use-hold-power.ts
+index 3621c7c1f..300ca0572 100644
+--- a/apps/dice-web/src/hooks/use-hold-power.ts
++++ b/apps/dice-web/src/hooks/use-hold-power.ts
+@@ -25,7 +25,7 @@ interface Press {
+ type Swallow = 'pointer' | 'key' | null;
+ 
+ /** この時間内に `scroll` が届いていれば、送られている最中とみなす。惰性の送りの `scroll` の間隔の実測（通常 17ms・最大 50ms）の 3 倍 */
+-const SCROLLING_WITHIN_MS = 150;
++const SCROLLING_WITHIN_MS = 149;
+ 
+ export interface HoldPower {
+   /** 押している間の段（300ms 未満・押していないときは null） */

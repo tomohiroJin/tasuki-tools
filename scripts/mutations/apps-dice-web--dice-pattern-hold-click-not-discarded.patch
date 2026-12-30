@@ -1,0 +1,23 @@
+# 変異: apps-dice-web--dice-pattern-hold-click-not-discarded
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/pattern-hold.test.tsx
+#
+# #907 札の長押しの後の click でも振る
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-pattern-hold-click-not-discarded.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-pattern-hold-click-not-discarded.patch
+diff --git a/apps/dice-web/src/components/rail/PatternCards.tsx b/apps/dice-web/src/components/rail/PatternCards.tsx
+index 404d30260..154647e92 100644
+--- a/apps/dice-web/src/components/rail/PatternCards.tsx
++++ b/apps/dice-web/src/components/rail/PatternCards.tsx
+@@ -113,7 +113,7 @@ function PatternCard({
+         onClick={(event) => {
+           // 長押しの後の `click` は捨てる印が付く
+           handlers.onClick(event);
+-          if (!event.defaultPrevented) onPick(pattern);
++          onPick(pattern);
+         }}
+         onKeyDown={(event) => {
+           // Enter は押している間くり返し届き、そのたびに click になる。止まるたびに振り直さないよう、くり返しは捨てる

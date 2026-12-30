@@ -9,15 +9,15 @@
 #       git apply scripts/mutations/apps-dice-web--dice-pattern-focus-scrolls-on-press.patch
 # 復元: git apply -R scripts/mutations/apps-dice-web--dice-pattern-focus-scrolls-on-press.patch
 diff --git a/apps/dice-web/src/components/rail/PatternCards.tsx b/apps/dice-web/src/components/rail/PatternCards.tsx
-index efb53cf31..552802323 100644
+index b8e8191e3..21c93ea59 100644
 --- a/apps/dice-web/src/components/rail/PatternCards.tsx
 +++ b/apps/dice-web/src/components/rail/PatternCards.tsx
-@@ -52,7 +52,7 @@ export function PatternCards({ items, hint, blocked, onPick }: PatternCardsProps
-             onFocus={(event) => {
-               // 横に送る 1 列では、一部が見えている札を Chromium が送らない。押した時は送らない（指の下で札が動くと押し損ねる）
-               const card = event.currentTarget;
--              if (card.matches(':focus-visible')) card.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
-+              card.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
-             }}
-           >
-             <b>{pattern.name}</b>
+@@ -140,7 +140,7 @@ function PatternCard({
+         onFocus={(event) => {
+           // 横に送る 1 列では、一部が見えている札を Chromium が送らない。押した時は送らない（指の下で札が動くと押し損ねる）
+           const card = event.currentTarget;
+-          if (card.matches(':focus-visible')) card.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
++          card.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+         }}
+       >
+         <DieMark />

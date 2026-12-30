@@ -20,7 +20,7 @@ const FULL = 'あいうえおかきくけこさしすせそたちつてと 1D20+
 describe('PatternCards のフォーカス', () => {
   const scrolled = vi.fn();
   function focusCard(focusVisible: boolean): void {
-    render(<PatternCards items={[LONG]} blocked={false} onPick={() => undefined} />);
+    render(<PatternCards items={[LONG]} blocked={false} reducedMotion={false} onPick={() => undefined} />);
     const card = screen.getByRole('button');
     card.scrollIntoView = scrolled;
     vi.spyOn(card, 'matches').mockImplementation((selector) => selector === ':focus-visible' && focusVisible);
@@ -47,7 +47,7 @@ describe('PatternCards の Enter の押し続け', () => {
     ['最初の 1 回', false, true],
   ] as const)('Given 札 / When %s の Enter / Then 押下として扱うかが決まる', (_label, repeat, passes) => {
     // Given
-    render(<PatternCards items={[LONG]} blocked={false} onPick={() => undefined} />);
+    render(<PatternCards items={[LONG]} blocked={false} reducedMotion={false} onPick={() => undefined} />);
     // When: `preventDefault` されたキーは false を返す（ブラウザは click を起こさない）
     const notPrevented = fireEvent.keyDown(screen.getByRole('button'), { key: 'Enter', repeat });
     // Then
@@ -58,14 +58,29 @@ describe('PatternCards の Enter の押し続け', () => {
 describe('PatternCards の全文', () => {
   it('Given 長い名前と式の札 / When 描く / Then 札の読み上げの名前と title は、省略しない全文', () => {
     // When
-    render(<PatternCards items={[LONG]} blocked={false} onPick={() => undefined} />);
+    render(<PatternCards items={[LONG]} blocked={false} reducedMotion={false} onPick={() => undefined} />);
     // Then
     const card = screen.getByRole('button', { name: patternRollLabel(FULL) });
     expect(card.getAttribute('title')).toBe(patternRollLabel(FULL));
   });
 
   it('Given 名前の無い札 / When 描く / Then title は式だけ', () => {
-    render(<PatternCards items={[{ ...LONG, name: '' }]} blocked={false} onPick={() => undefined} />);
+    render(<PatternCards items={[{ ...LONG, name: '' }]} blocked={false} reducedMotion={false} onPick={() => undefined} />);
     expect(screen.getByRole('button').getAttribute('title')).toBe(patternRollLabel(FULL.slice(FULL.indexOf(' ') + 1)));
   });
 });
+
+/** @requirements #908（札そのものの印で、押すとダイスが振られると示す） */
+describe('PatternCards のダイスの絵', () => {
+  it('Given 札 / When 描く / Then 先頭にダイスの絵があり、読み上げからは隠す', () => {
+    // Given（前提の段は無い。描くことが操作）
+    // When
+    render(<PatternCards items={[LONG]} blocked={false} reducedMotion={false} onPick={() => undefined} />);
+    const die = screen.getByRole('button').firstElementChild;
+    // Then
+    expect(die).toHaveClass('dice-pattern-die');
+    expect(die).toHaveAttribute('aria-hidden', 'true');
+    expect(die).toHaveAttribute('focusable', 'false');
+  });
+});
+

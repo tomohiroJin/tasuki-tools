@@ -1,0 +1,22 @@
+# 変異: apps-dice-web--dice-pattern-die-wide-gap
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/layout-css.test.ts
+#
+# #908 絵と名前の間を詰めない
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-pattern-die-wide-gap.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-pattern-die-wide-gap.patch
+diff --git a/apps/dice-web/src/input.css b/apps/dice-web/src/input.css
+index d5d73e9ad..e909e807b 100644
+--- a/apps/dice-web/src/input.css
++++ b/apps/dice-web/src/input.css
+@@ -457,7 +457,6 @@
+   inline-size: 1rem;
+   block-size: 1rem;
+   /* 絵と名前の間は `gap` より詰める（脇の幅でも、名前に札の 4 割以上を残す） */
+-  margin-inline-end: calc(var(--space-1) * -1);
+   color: var(--gold-bright);
+ }
+ /* 強制カラーでも SVG の金はそのまま残り、明るい地で見えにくい。ボタンの字の色（システム色）を継ぐ */

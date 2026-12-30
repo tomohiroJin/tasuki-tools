@@ -1,0 +1,24 @@
+# 変異: apps-dice-web--dice-pattern-die-kept-when-narrowest
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/layout-css.test.ts
+#
+# #908 いちばん狭い列でも札の絵を残す
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-pattern-die-kept-when-narrowest.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-pattern-die-kept-when-narrowest.patch
+diff --git a/apps/dice-web/src/input.css b/apps/dice-web/src/input.css
+index a15ebb18d..acff467f0 100644
+--- a/apps/dice-web/src/input.css
++++ b/apps/dice-web/src/input.css
+@@ -281,9 +281,6 @@
+     grid-template-columns: minmax(0, auto);
+     gap: 0;
+   }
+-  .dice-pick .dice-pattern-die {
+-    display: none;
+-  }
+ }
+ .dice-pick-head > * {
+   grid-area: 1 / 1;

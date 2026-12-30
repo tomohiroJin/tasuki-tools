@@ -1,0 +1,23 @@
+# 変異: apps-dice-web--dice-pattern-die-read-aloud
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/pattern-cards.test.tsx
+#
+# #908 札のダイスの絵を読み上げから隠さない
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-pattern-die-read-aloud.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-pattern-die-read-aloud.patch
+diff --git a/apps/dice-web/src/components/rail/PatternCards.tsx b/apps/dice-web/src/components/rail/PatternCards.tsx
+index b8e8191e3..1b48075b0 100644
+--- a/apps/dice-web/src/components/rail/PatternCards.tsx
++++ b/apps/dice-web/src/components/rail/PatternCards.tsx
+@@ -76,7 +76,7 @@ const ignoreTouchMove = (): void => undefined;
+ /** 正六面体の輪郭と目（上の面 1・左の面 2・右の面 3） */
+ function DieMark() {
+   return (
+-    <svg className="dice-pattern-die" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" aria-hidden="true" focusable="false">
++    <svg className="dice-pattern-die" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" focusable="false">
+       <path d="M12 2 21 7v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10" />
+       <g fill="currentColor" stroke="none">
+         <circle cx="12" cy="7" r="1.4" />

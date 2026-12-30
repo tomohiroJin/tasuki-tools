@@ -1,0 +1,23 @@
+# 変異: apps-dice-web--dice-pattern-hold-no-description
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/pattern-hold.test.tsx
+#
+# #907 札の一覧に長押しの説明を付けない
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-pattern-hold-no-description.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-pattern-hold-no-description.patch
+diff --git a/apps/dice-web/src/components/rail/PatternCards.tsx b/apps/dice-web/src/components/rail/PatternCards.tsx
+index 404d30260..41366969f 100644
+--- a/apps/dice-web/src/components/rail/PatternCards.tsx
++++ b/apps/dice-web/src/components/rail/PatternCards.tsx
+@@ -59,7 +59,7 @@ export function PatternCards({ items, hint, blocked, reducedMotion, onPick }: Pa
+       <span className="ui-visually-hidden dice-pattern-live" aria-live="polite">
+         {held !== null && HOLD_POWER_LABELS[held]}
+       </span>
+-      <ul className="dice-pattern-cards" aria-label={PATTERNS_HEADING} aria-describedby={reducedMotion ? undefined : holdHintId}>
++      <ul className="dice-pattern-cards" aria-label={PATTERNS_HEADING} aria-describedby={undefined}>
+         {items.map((pattern) => (
+           <li key={pattern.id}>
+             <PatternCard pattern={pattern} blocked={blocked} reducedMotion={reducedMotion} onPick={onPick} onHeld={setHeld} />

@@ -1,0 +1,22 @@
+# 変異: apps-dice-web--dice-pattern-hold-float-listeners-left
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/pattern-hold.test.tsx
+#
+# #907 置き直しの受け口を、消えても外さない
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-pattern-hold-float-listeners-left.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-pattern-hold-float-listeners-left.patch
+diff --git a/apps/dice-web/src/components/rail/HoldFloat.tsx b/apps/dice-web/src/components/rail/HoldFloat.tsx
+index 4dd2f82f6..9f837ee1c 100644
+--- a/apps/dice-web/src/components/rail/HoldFloat.tsx
++++ b/apps/dice-web/src/components/rail/HoldFloat.tsx
+@@ -27,7 +27,6 @@ export function HoldFloat({ power, anchor }: { readonly power: RollPower; readon
+     const { signal } = listeners;
+     window.addEventListener('scroll', place, { capture: true, passive: true, signal });
+     window.addEventListener('resize', place, { signal });
+-    return () => listeners.abort();
+   }, [power, anchor]);
+   return createPortal(
+     <div ref={ref} className="dice-hold-float" aria-hidden="true">

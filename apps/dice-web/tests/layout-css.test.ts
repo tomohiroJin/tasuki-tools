@@ -230,10 +230,13 @@ describe('パターンのタブの下限と札・枠の面の行', () => {
     expect(foundBody(rulesOf(resultCode, '.dice-log-head'), '.dice-log-head')).toMatch(/flex:\s*none;/);
   });
 
-  it('Given パターンの札 / When 規則を読む / Then 象牙でなく暗い緑の面（--felt-700）・押せる大きさ・式は右寄せ（名前の有無にかかわらず）', () => {
+  it('Given パターンの札 / When 規則を読む / Then 象牙でなく暗い緑の面・押せる大きさ・式は右寄せ（名前の有無にかかわらず）', () => {
+    // Given（前提の段は無い。describe の外で読んだ input.css を見る）
+    // When
     const card = foundBody(rulesOf(inputCode, '.dice-pattern-card'), '.dice-pattern-card');
-    expect(card).toMatch(/background:\s*var\(--felt-700\);/);
-    expect(card).not.toMatch(/background:\s*var\(--ivory\);/);
+    // Then
+    expect(card).toMatch(/background:\s*linear-gradient\(180deg,\s*var\(--felt-700\),\s*var\(--felt-800\)\) var\(--felt-700\);/);
+    expect(card).not.toMatch(/background:[^;]*var\(--ivory\)/);
     expect(card).toMatch(/min-block-size:\s*var\(--tap-target\);/);
     expect(foundBody(rulesOf(inputCode, '.dice-pattern-card code'), '.dice-pattern-card code')).toMatch(/justify-self:\s*end;/);
   });
@@ -315,10 +318,10 @@ describe('パターンの札の並びは長い名前・式で横に広がらな�
 
   it('Given 札 / When 規則を読む / Then 名前と式は幅を分け合い（どちらも minmax(0, auto)。式が名前を 4 字に押し潰さない）、式は縮めて省略（…）し、名前も省略する。名前の無い札は式が全幅', () => {
     const card = foundBody(rulesOf(inputCode, '.dice-pattern-card'), '.dice-pattern-card');
-    expect(card).toMatch(/grid-template-columns:\s*minmax\(0,\s*auto\) minmax\(0,\s*auto\);/);
+    expect(card).toMatch(/grid-template-columns:\s*max-content minmax\(0,\s*auto\) minmax\(0,\s*auto\);/);
     expect(card).not.toMatch(/4ch/);
     const unnamed = foundBody(rulesOf(inputCode, '.dice-pattern-card:has(> b:empty)'), '.dice-pattern-card:has(> b:empty)');
-    expect(unnamed).toMatch(/grid-template-columns:\s*minmax\(0,\s*1fr\);/);
+    expect(unnamed).toMatch(/grid-template-columns:\s*max-content minmax\(0,\s*1fr\);/);
     const expr = foundBody(rulesOf(inputCode, '.dice-pattern-card code'), '.dice-pattern-card code');
     expect(expr).toMatch(/min-inline-size:\s*0;/);
     expect(expr).toMatch(/overflow:\s*hidden;/);
@@ -375,7 +378,8 @@ describe('積む幅の札の 1 列（.dice-pick）', () => {
     // When
     const hover = body(".dice-pattern-card:hover:not([aria-disabled='true'])");
     // Then
-    expect(hover).toMatch(/border-color:\s*var\(--gold-edge\);/);
+    expect(hover).toMatch(/border-color:\s*var\(--gold-bright\);/);
+    expect(hover).toMatch(/background:\s*linear-gradient\(180deg,\s*var\(--felt-lift\),\s*var\(--felt-700\)\) var\(--felt-lift\);/);
     expect(rulesOf(inputCode, '.dice-pattern-card:hover')).toHaveLength(0);
   });
 
@@ -391,5 +395,113 @@ describe('積む幅の札の 1 列（.dice-pick）', () => {
     expect(cell).toMatch(/grid-area:\s*1\s*\/\s*1;/);
     expect(hidden).toMatch(/visibility:\s*hidden;/);
     expect(body('.dice-pick-head')).toMatch(/flex:\s*1 0 100%;/);
+  });
+});
+
+/** @requirements #907（札の長押し。結果は E2E が指で測る） */
+describe('パターンの札の長押し', () => {
+  const inputCode = read('src/input.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  const body = (selector: string): string => foundBody(rulesOf(inputCode, selector), selector);
+
+  it('Given 札 / When 規則を読む / Then 文字の選択・呼び出し・2 度打ちの拡大を出さず、指の送りは許す', () => {
+    // Given（前提の段は無い。describe の外で読んだ input.css を見る）
+    // When
+    const card = body('.dice-pattern-card');
+    // Then
+    expect(card).toMatch(/touch-action:\s*manipulation;/);
+    expect(card).toMatch(/(?<!-)user-select:\s*none;/);
+    expect(card).toMatch(/-webkit-touch-callout:\s*none;/);
+  });
+
+  it('Given 段の札の置き場 / When 規則を読む / Then 画面に対して固定し、下の操作を塞がない', () => {
+    // Given（前提の段は無い。describe の外で読んだ input.css を見る）
+    // When
+    const float = body('.dice-hold-float');
+    // Then
+    expect(float).toMatch(/position:\s*fixed;/);
+    expect(float).toMatch(/pointer-events:\s*none;/);
+    expect(float).toMatch(/padding:\s*var\(--space-2\);/);
+  });
+});
+
+/** @requirements #908（札は、文を読まなくても押せて振れると分かる。見た目の結果は実画面で撮って見る） */
+describe('パターンの札はボタンに見える', () => {
+  const inputCode = read('src/input.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  const body = (selector: string): string => foundBody(rulesOf(inputCode, selector), selector);
+
+  it('Given 押せる札 / When 規則を読む / Then 金の細い縁と下の厚みを持つ', () => {
+    // Given（前提の段は無い。describe の外で読んだ input.css を見る）
+    // When
+    const card = body('.dice-pattern-card');
+    // Then
+    expect(card).toMatch(/border:\s*1px solid var\(--gold-edge\);/);
+    expect(card).toMatch(/box-shadow:\s*0 2px 0 var\(--gold-deep\),\s*var\(--shadow-button\);/);
+  });
+
+  it('Given 押せる札を押している / When 規則を読む / Then 2px 沈んで厚みが減る。押せない札は沈まない', () => {
+    // Given（前提の段は無い。describe の外で読んだ input.css を見る）
+    // When
+    const pressed = body(".dice-pattern-card:active:not([aria-disabled='true'])");
+    // Then
+    expect(pressed).toMatch(/transform:\s*translateY\(2px\);/);
+    expect(pressed).toMatch(/box-shadow:\s*0 0 0 var\(--gold-deep\),\s*var\(--shadow-button-pressed\);/);
+    expect(rulesOf(inputCode, '.dice-pattern-card:active')).toHaveLength(0);
+  });
+
+  it('Given 押せない札 / When 規則を読む / Then 厚みが無い', () => {
+    // Given（前提の段は無い。describe の外で読んだ input.css を見る）
+    // When
+    const card = body(".dice-pattern-card[aria-disabled='true']");
+    // Then
+    expect(card).toMatch(/box-shadow:\s*none;/);
+  });
+
+  it('Given 横に送る 1 列 / When 規則を読む / Then 下に余白を取り、札の厚みが列の端で切れない', () => {
+    // Given（前提の段は無い。describe の外で読んだ input.css を見る）
+    // When
+    const list = body('.dice-pick .dice-pattern-cards');
+    // Then
+    expect(list).toMatch(/padding:\s*0 var\(--dice-row-fade\) var\(--space-1\) 0;/);
+  });
+
+  it('Given ダイスの絵 / When 規則を読む / Then 金の色で、名前と式に幅を取られても縮まない', () => {
+    // Given（前提の段は無い。describe の外で読んだ input.css を見る）
+    // When
+    const die = body('.dice-pattern-die');
+    // Then
+    expect(die).toMatch(/color:\s*var\(--gold-bright\);/);
+    expect(die).toMatch(/inline-size:\s*1rem;/);
+  });
+
+  it('Given 強制カラー / When 規則を読む / Then 絵は字と同じシステム色にする（金は明るい地で見えにくい）', () => {
+    // Given（前提の段は無い。describe の外で読んだ input.css を見る）
+    // When
+    const forced = mediaBlock(inputCode, '(forced-colors: active)');
+    // Then
+    expect(forced).toMatch(/\.dice-pattern-die\s*\{\s*color:\s*inherit;/);
+  });
+
+  it('Given 脇の狭い札 / When 規則を読む / Then 左右の余白と、絵と名前の間を詰めて、名前の幅を守る', () => {
+    // Given（前提の段は無い。describe の外で読んだ input.css を見る）
+    // When
+    const card = body('.dice-pattern-card');
+    const die = body('.dice-pattern-die');
+    // Then
+    expect(card).toMatch(/padding:\s*0 var\(--space-2\);/);
+    expect(die).toMatch(/margin-inline-end:\s*calc\(var\(--space-1\) \* -1\);/);
+  });
+
+  it('Given 名前と式が横に並ばない幅 / When 規則を読む / Then 絵の右に 2 段で積み、さらに狭ければ絵を省いて名前と式を残す', () => {
+    // Given（前提の段は無い。describe の外で読んだ input.css を見る）
+    // When
+    const narrow = mediaBlock(inputCode.replaceAll('@container', '@media'), '(width < 20rem)');
+    const narrowest = mediaBlock(inputCode.replaceAll('@container', '@media'), '(width < 13.2rem)');
+    // Then
+    expect(narrow).toMatch(/\.dice-pick \.dice-pattern-card\s*\{\s*grid-template-columns:\s*max-content minmax\(0,\s*auto\);/);
+    expect(narrow).toMatch(/\.dice-pick \.dice-pattern-die\s*\{\s*grid-row:\s*span 2;/);
+    // 2 段でも札の高さ（44px）を超えない行の高さ
+    expect(narrow).toMatch(/line-height:\s*var\(--line-tight\);/);
+    expect(narrowest).toMatch(/\.dice-pick \.dice-pattern-die\s*\{\s*display:\s*none;/);
+    expect(narrowest).toMatch(/\.dice-pick \.dice-pattern-card\s*\{\s*grid-template-columns:\s*minmax\(0,\s*auto\);/);
   });
 });

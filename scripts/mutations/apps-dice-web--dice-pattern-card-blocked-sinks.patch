@@ -1,0 +1,23 @@
+# 変異: apps-dice-web--dice-pattern-card-blocked-sinks
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/layout-css.test.ts
+#
+# #908 押せない札も押すと沈む
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-pattern-card-blocked-sinks.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-pattern-card-blocked-sinks.patch
+diff --git a/apps/dice-web/src/input.css b/apps/dice-web/src/input.css
+index a15ebb18d..24e79feca 100644
+--- a/apps/dice-web/src/input.css
++++ b/apps/dice-web/src/input.css
+@@ -449,7 +449,7 @@
+   border-color: var(--gold-bright);
+   background: linear-gradient(180deg, var(--felt-lift), var(--felt-700)) var(--felt-lift);
+ }
+-.dice-pattern-card:active:not([aria-disabled='true']) {
++.dice-pattern-card:active {
+   transform: translateY(2px);
+   box-shadow: 0 0 0 var(--gold-deep), var(--shadow-button-pressed);
+ }

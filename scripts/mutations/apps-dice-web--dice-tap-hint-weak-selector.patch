@@ -9,10 +9,11 @@
 #       git apply scripts/mutations/apps-dice-web--dice-tap-hint-weak-selector.patch
 # 復元: git apply -R scripts/mutations/apps-dice-web--dice-tap-hint-weak-selector.patch
 diff --git a/apps/dice-web/src/input.css b/apps/dice-web/src/input.css
+index 5f3f0398f..44c268299 100644
 --- a/apps/dice-web/src/input.css
 +++ b/apps/dice-web/src/input.css
-@@ -327,7 +327,7 @@
-   cursor: pointer;
+@@ -413,7 +413,7 @@
+   touch-action: manipulation;
  }
  /* `.dice-hint` の `margin: 0`（index.css が後ろ）に負けないよう、親を重ねて詳細度を上げる */
 -.dice-rail-panel-head > .dice-tap-hint {

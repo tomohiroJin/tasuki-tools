@@ -82,6 +82,14 @@ export async function rollNow(page: Page): Promise<void> {
   await rollButton(page).click();
 }
 
+/**
+ * 画面を送った直後の指の押下は、長押しにならない（送りを指で止めただけで振らないため・#907）。
+ * 画面を送りうる操作の後に指で長押しするときは、送りの直後とみなす時間（150ms）より長く待つ。
+ */
+export async function settleScroll(page: Page): Promise<void> {
+  await page.waitForTimeout(300);
+}
+
 /** 「伏せて振る」のチェック。 */
 export function secretCheckbox(page: Page): Locator {
   return page.getByLabel('伏せて振る', { exact: true });

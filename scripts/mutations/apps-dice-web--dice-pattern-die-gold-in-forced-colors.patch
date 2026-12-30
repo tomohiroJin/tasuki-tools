@@ -1,0 +1,23 @@
+# 変異: apps-dice-web--dice-pattern-die-gold-in-forced-colors
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/layout-css.test.ts
+#
+# #908 強制カラーでも絵を金のままにする
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--dice-pattern-die-gold-in-forced-colors.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--dice-pattern-die-gold-in-forced-colors.patch
+diff --git a/apps/dice-web/src/input.css b/apps/dice-web/src/input.css
+index a15ebb18d..2677a5677 100644
+--- a/apps/dice-web/src/input.css
++++ b/apps/dice-web/src/input.css
+@@ -461,7 +461,7 @@
+ /* 強制カラーでも SVG の金はそのまま残り、明るい地で見えにくい。ボタンの字の色（システム色）を継ぐ */
+ @media (forced-colors: active) {
+   .dice-pattern-die {
+-    color: inherit;
++    color: var(--gold-bright);
+   }
+ }
+ .dice-pattern-card b {
