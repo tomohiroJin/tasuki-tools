@@ -85,4 +85,35 @@ test.describe('お題の一覧を投票で並べ替えて、時間割にする',
     await expect(dialName(page)).toHaveText(TOP);
     expect(consoleWatcher.errors).toEqual([]);
   });
+
+  test('Given 一覧を候補にして、候補を 1 つ足した / When 足した候補を最多にして順を戻す / Then 入れていない候補の名前が出る', async ({
+    page,
+    consoleWatcher,
+  }) => {
+    const added = '投票で足した話';
+    await openTopicTool(page, 'e2e-relay-a');
+    await page.getByRole('tab', { name: /^お題の一覧/ }).click();
+    const field = page.getByRole('region', { name: 'お題の一覧', exact: true }).getByLabel('足す話題');
+    await field.fill([LOW, MIDDLE].join('\n'));
+    await field.press('Enter');
+    await expect(page.getByRole('tab', { name: /^お題の一覧/ })).toHaveAccessibleName('お題の一覧 2 件');
+    await back(page).click();
+    await toolCard(page, 'Quick Vote').click();
+
+    await page.getByRole('button', { name: 'お題の一覧を候補にする（2 件）', exact: true }).click();
+    await openForm(page).getByRole('button', { name: '候補を足す', exact: true }).click();
+    await openForm(page).getByRole('textbox', { name: '候補 3', exact: true }).fill(added);
+    await openForm(page).getByRole('button', { name: '始める', exact: true }).click();
+    await plus(page, added).click();
+    await plus(page, added).click();
+    await plus(page, MIDDLE).click();
+    await page.getByRole('button', { name: '入れる', exact: true }).click();
+    await page.getByRole('button', { name: '開票する', exact: true }).click();
+    await page.getByRole('button', { name: 'この順をお題の一覧に戻す', exact: true }).click();
+
+    await expect(page.getByText('お題の一覧をこの順にしました', { exact: true })).toBeVisible();
+    await expect(page.getByText(`一覧に無い候補は入れていません: ${added}`, { exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: '進行タイマーで時間割を作る', exact: true })).toBeVisible();
+    expect(consoleWatcher.errors).toEqual([]);
+  });
 });

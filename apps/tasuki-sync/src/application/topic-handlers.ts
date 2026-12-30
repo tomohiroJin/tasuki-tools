@@ -1,7 +1,7 @@
 /**
  * お題ツール（`?tool=topic`）のメッセージ層（#91・spec §5.3）。
  *
- * **お題を変えられるのはここだけである**（spec T4）。お題のコマンドはハブ・timer・poker の
+ * **お題を変えられるのはここだけである**（spec T4。例外は、締め切った投票の順と票数を一覧へ戻す `apply-vote-order.ts` の 1 つ・`docs/adr/0021` の追記）。お題のコマンドはハブ・timer・poker の
  * スキーマに含めず、この接続の境界（`TopicCommandSchema`）にだけ置く。共通の処理
  * （`handlers.ts` の `handleRoomCommand`）にツール別の可否判定を戻さない。
  *
