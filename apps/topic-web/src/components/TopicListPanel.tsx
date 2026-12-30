@@ -93,12 +93,12 @@ interface Notice {
 }
 
 /**
- * 自分の操作が届いた一覧に映ったら伝える知らせ。`once` は、次に届いた写しに映っていなければ待つのをやめる
- * （後でほかの人が同じ結果を作っても、自分の知らせにしない）。消す操作は付けない: 話題の id は使い回さないので
+ * 自分の操作が届いた一覧に映ったら伝える知らせ。`waits` は待つ写しの数で、その間に映らなければ待つのをやめる
+ * （後でほかの人が同じ結果を作っても、自分の知らせにしない。続けて押した移動は、押した回数だけ待つ）。消す操作は付けない: 話題の id は使い回さないので
  * 「消した話題が無い」は一度映れば変わらず、付けるとほかの人の変更が先に届いただけで「元に戻す」が出なくなる。
  */
 interface Expected {
-  readonly once?: boolean;
+  readonly waits?: number;
   readonly done: (list: TopicList, topic: Topic | null) => boolean;
   readonly notice: Notice;
 }
@@ -200,7 +200,8 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
     if (expected === null) return;
     const done = expected.done(list, topic);
     if (done) setNotice(expected.notice);
-    if (done || expected.once === true) expectedRef.current = null;
+    if (done || expected.waits === 1) expectedRef.current = null;
+    else if (expected.waits !== undefined) expectedRef.current = { ...expected, waits: expected.waits - 1 };
   }, [list, topic]);
 
   // 移動の待ちは、押した回数だけ写しが届いたら解く（行き先が端に丸められても、残らない）
@@ -244,7 +245,8 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
     const next = settleEdit(edit, reason, current);
     setEdit(target, next);
     if (reason !== null) return;
-    setNotice({ text: LIST_SAVED_STATUS });
+    // 「元に戻す」の帯は上書きしない（保存した後に続けて別の行を消すと、2 つの返事が重なる）
+    setNotice((shown) => (shown?.undo === undefined ? { text: LIST_SAVED_STATUS } : shown));
     if (next !== null) return;
     // 保存した欄にいた人は、同じ行の「直す」へ戻す。ほかの所にいる人の行は開け直さない
     if (sectionRef.current?.querySelector(`[data-editor="${target}"]`)?.contains(document.activeElement)) {
@@ -411,7 +413,7 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
                 waiting={waiting}
                 onToggle={() => setOpenId((current) => (current === item.id ? null : item.id))}
                 onRaise={() =>
-                  sending({ done: (_, t) => t?.title === item.title && t.body === '', notice: { text: LIST_RAISED_STATUS }, once: true }, () =>
+                  sending({ done: (_, t) => t?.title === item.title && t.body === '', notice: { text: LIST_RAISED_STATUS }, waits: 1 }, () =>
                     onRaise(item.id),
                   )
                 }
@@ -427,7 +429,7 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
                   const toIndex = toward === 'top' ? 0 : from + (toward === 'up' ? -1 : 1);
                   if (toIndex < 0 || toIndex >= count || toIndex === from) return;
                   const left = moving?.id === item.id ? moving.left + 1 : 1;
-                  sending({ done: (l) => l.items[toIndex]?.id === item.id, notice: { text: LIST_MOVED_STATUS }, once: true }, () =>
+                  sending({ done: (l) => l.items[toIndex]?.id === item.id, notice: { text: LIST_MOVED_STATUS }, waits: left }, () =>
                     onMove(item.id, toIndex),
                   );
                   setMoving({ id: item.id, toIndex, left });
@@ -477,6 +479,10 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
         className={barUsed ? 'topic-list-bar' : 'topic-list-bar ui-visually-hidden'}
         data-shown={notice === null ? undefined : ''}
         data-guard={guard ? '' : undefined}
+        // 二度押しの 2 回目で、行へ移したフォーカスが外れないように
+        onMouseDown={(e) => {
+          if (guard) e.preventDefault();
+        }}
       >
         <div className="topic-list-bar-status" role="status">
           {notice !== null && (

@@ -1,0 +1,12 @@
+diff --git a/apps/topic-web/src/components/TopicListPanel.tsx b/apps/topic-web/src/components/TopicListPanel.tsx
+--- a/apps/topic-web/src/components/TopicListPanel.tsx
++++ b/apps/topic-web/src/components/TopicListPanel.tsx
+@@ -429,7 +429,7 @@
+                   const toIndex = toward === 'top' ? 0 : from + (toward === 'up' ? -1 : 1);
+                   if (toIndex < 0 || toIndex >= count || toIndex === from) return;
+                   const left = moving?.id === item.id ? moving.left + 1 : 1;
+-                  sending({ done: (l) => l.items[toIndex]?.id === item.id, notice: { text: LIST_MOVED_STATUS }, waits: left }, () =>
++                  sending({ done: (l) => l.items[toIndex]?.id === item.id, notice: { text: LIST_MOVED_STATUS }, waits: 1 }, () =>
+                     onMove(item.id, toIndex),
+                   );
+                   setMoving({ id: item.id, toIndex, left });

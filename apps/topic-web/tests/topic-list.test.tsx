@@ -1259,3 +1259,56 @@ describe('足せなかった行のまとめ', () => {
     expect(within(panel()).queryByText(`1${copy.LIST_LISTED_SUFFIX}`)).toBeNull();
   });
 });
+
+describe('続けて押した操作の知らせ', () => {
+  const [a, b, c, d] = [item('t-1', 'a'), item('t-2', 'b'), item('t-3', 'c'), item('t-4', 'd')];
+
+  it('Given 返事より速く「下へ」を 2 回 / When 2 つの返事が順に届く / Then 最後に「動かしました」と伝える', () => {
+    enterWith(stateItems(a, b, c, d));
+    openRow('a');
+    fireEvent.click(act_('a', copy.LIST_DOWN_BUTTON));
+    fireEvent.click(act_('a', copy.LIST_DOWN_BUTTON));
+    topic(stateItems(b, a, c, d));
+    expect(status()).toBe('');
+    topic(stateItems(b, c, a, d));
+    expect(status()).toBe(copy.LIST_MOVED_STATUS);
+  });
+
+  it('Given 動かした返事が、行き先に映らずに届いた / When 後でほかの人が同じ所へ動かす / Then 自分の知らせにしない', () => {
+    enterWith(stateItems(a, b, c, d));
+    openRow('a');
+    fireEvent.click(act_('a', copy.LIST_DOWN_BUTTON));
+    fireEvent.click(act_('a', copy.LIST_DOWN_BUTTON));
+    topic(stateItems(a, b, c));
+    topic(stateItems(b, a));
+    topic(stateItems(b, c, a));
+    expect(status()).toBe('');
+  });
+
+  it('Given 直しを保存した直後に別の行を消した / When 2 つの返事が同じ描画に入る / Then 「元に戻す」を「直しました」で上書きしない', () => {
+    enterWith(stateItems(a, b, c));
+    openRow('a');
+    fireEvent.click(act_('a', copy.LIST_EDIT_BUTTON));
+    type(screen.getByLabelText(copy.LIST_EDIT_LABEL), 'a2');
+    fireEvent.click(screen.getByRole('button', { name: copy.LIST_SAVE_BUTTON }));
+    openRow('b');
+    fireEvent.click(act_('b', copy.LIST_REMOVE_BUTTON));
+    act(() => {
+      latestSocket().deliver({ type: 'topic', state: stateItems(item('t-1', 'a2'), b, c) });
+      latestSocket().deliver({ type: 'topic.list.receipt', op: 'edit', id: 't-1', reason: null });
+      latestSocket().deliver({ type: 'topic', state: stateItems(item('t-1', 'a2'), c) });
+    });
+    expect(within(bar()).getByRole('button', { name: copy.LIST_UNDO_BUTTON })).toBeInTheDocument();
+  });
+
+  it('Given 消した知らせ / When 「閉じる」を二度押しする / Then 2 回目の押下で、移ったフォーカスを落とさない', () => {
+    enterWith(stateItems(a, b, c));
+    openRow('b');
+    fireEvent.click(act_('b', copy.LIST_REMOVE_BUTTON));
+    topic(stateItems(a, c));
+    // 帯が出ている普通の間は、押下を止めない（止めた押下は false を返す）
+    expect(fireEvent.mouseDown(bar())).toBe(true);
+    fireEvent.click(bar().querySelector('.topic-list-bar-close')!);
+    expect(fireEvent.mouseDown(bar())).toBe(false);
+  });
+});

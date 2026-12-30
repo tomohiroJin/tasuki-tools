@@ -619,4 +619,25 @@ export const PKG_MUTATIONS = [
     tests: ["tests/topic-list-css.test.ts"],
     note: "#448。印を付けても pointer-events が none のままになる。",
   },
+  {
+    label: "返事より速く「上へ」「下へ」を続けて押すと、「動かしました」が出ない",
+    patch: "apps-topic-web--list-moves-wait-once.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/topic-list.test.tsx"],
+    note: "#448 の 3 回目のレビュー。",
+  },
+  {
+    label: "「直しました」が「元に戻す」の帯を上書きする（消した話題を戻せない）",
+    patch: "apps-topic-web--list-saved-over-undo.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/topic-list.test.tsx"],
+    note: "#448 の 3 回目のレビュー。",
+  },
+  {
+    label: "帯の二度押しの 2 回目で、行へ移したフォーカスが外れる",
+    patch: "apps-topic-web--list-guard-drops-focus.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/topic-list.test.tsx"],
+    note: "#448 の 3 回目のレビュー。",
+  },
 ];
