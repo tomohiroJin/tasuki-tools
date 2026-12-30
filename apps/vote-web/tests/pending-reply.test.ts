@@ -46,6 +46,24 @@ describe('isReplyTo', () => {
     });
   });
 
+  describe('順を一覧に戻す（vote.applyOrder・#423）', () => {
+    const pending = pendingFor({ command: 'apply', seq: 1 }, closedPoll({ seq: 1, canApply: true, applied: false }));
+    it('Given 送った / When まだ戻っていないフレーム（名簿の変化など） / Then 返事でない', () => {
+      expect(isReplyTo(pending, closedPoll({ seq: 1, canApply: true, applied: false }))).toBe(false);
+    });
+    it('Given 送った / When 戻したフレーム / Then 返事', () => {
+      expect(isReplyTo(pending, closedPoll({ seq: 1, canApply: true, applied: true }))).toBe(true);
+    });
+    it('Given 2 回目（送る前から applied） / When 送った後に届いた vote フレーム / Then 返事', () => {
+      const again = pendingFor({ command: 'apply', seq: 1 }, closedPoll({ seq: 1, canApply: true, applied: true }));
+      expect(isReplyTo(again, closedPoll({ seq: 1, canApply: true, applied: true }))).toBe(true);
+    });
+    it('Given 送った / When 番号の違う投票・投票の無いフレーム / Then 返事（古い画面の操作は無視される）', () => {
+      expect(isReplyTo(pending, openPoll({ seq: 2 }))).toBe(true);
+      expect(isReplyTo(pending, null)).toBe(true);
+    });
+  });
+
   describe('開票する（vote.close）', () => {
     const pending = pendingFor({ command: 'close', seq: 1 }, openPoll({ seq: 1 }));
     it('Given 送った / When 投票中のままのフレーム / Then 返事でない', () => {

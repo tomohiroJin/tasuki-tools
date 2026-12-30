@@ -13,7 +13,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { ROOM_HEADER_TEXT, RoomHeader } from '@tasuki/invite-ui';
-import { ConnectionBanner, RoomCallNotice, useRoomGate } from '@tasuki/web-kit/room';
+import { ConnectionBanner, RoomCallNotice, TOOL_DESTINATIONS, useRoomGate } from '@tasuki/web-kit/room';
 import { BallotPanel } from '../components/BallotPanel';
 import { OpenForm } from '../components/OpenForm';
 import { ResultPanel } from '../components/ResultPanel';
@@ -100,7 +100,19 @@ export function VoteRoom({ roomCode }: { roomCode: string }) {
           />
         )}
         {view !== null && poll !== null && !composing && closed && (
-          <ResultPanel poll={poll} you={view.you} onNew={() => setComposingSeq(poll.seq)} takeaway={sync.takeaway} headingRef={headingRef} />
+          <ResultPanel
+            poll={poll}
+            you={view.you}
+            onNew={() => setComposingSeq(poll.seq)}
+            takeaway={sync.takeaway}
+            headingRef={headingRef}
+            apply={{
+              enabled: canOperate && !sync.sending,
+              reply: sync.applyReply,
+              topicHref: `${TOOL_DESTINATIONS.topic.href}?room=${encodeURIComponent(roomCode)}`,
+              run: () => sync.applyOrder(poll.seq),
+            }}
+          />
         )}
         {view !== null && poll !== null && !closed && poll.status === 'open' && (
           <BallotPanel

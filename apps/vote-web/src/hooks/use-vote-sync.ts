@@ -43,6 +43,10 @@ export interface VoteSync extends ToolRoomView<RoomCall> {
   castVote(seq: number, choices: readonly number[]): void;
   /** 開票する。`seq` は見ている投票の番号 */
   closePoll(seq: number): void;
+  /** 開票した順をお題の一覧に戻す（#423） */
+  applyOrder(seq: number): void;
+  /** 自分の「順を戻す」の返事を受けた回数（2 回目も知らせを作り直すため） */
+  readonly applyReply: number;
 }
 
 export function useVoteSync(roomCode: string): VoteSync {
@@ -54,6 +58,7 @@ export function useVoteSync(roomCode: string): VoteSync {
   const pendingRef = useRef<Pending | null>(null);
   /** 画面が見る「送信中」（二重押しを止める）。返事（vote フレーム・失敗）か入り直し（`room.joined`）で下りる */
   const [sending, setSending] = useState(false);
+  const [applyReply, setApplyReply] = useState(0);
 
   const room = useToolRoomSync({
     roomCode,
@@ -70,6 +75,7 @@ export function useVoteSync(roomCode: string): VoteSync {
           // 失敗の表示も、自分の次の操作が通ったときだけ下ろす（他の人の操作で届いた分では下ろさない）
           if (pendingRef.current !== null && isReplyTo(pendingRef.current, msg.state.poll)) {
             handlers.clearError();
+            if (pendingRef.current.command === 'apply') setApplyReply((n) => n + 1);
             pendingRef.current = null;
             setSending(false);
           }
@@ -119,6 +125,7 @@ export function useVoteSync(roomCode: string): VoteSync {
       castVote: (seq: number, choices: readonly number[]) =>
         sendCommand({ command: 'vote.cast', seq, choices: [...choices] }, { command: 'cast', seq, choices }),
       closePoll: (seq: number) => sendCommand({ command: 'vote.close', seq }, { command: 'close', seq }),
+      applyOrder: (seq: number) => sendCommand({ command: 'vote.applyOrder', seq }, { command: 'apply', seq }),
     };
   }, [send]);
 
@@ -128,8 +135,9 @@ export function useVoteSync(roomCode: string): VoteSync {
       vote,
       topics,
       sending,
+      applyReply,
       ...actions,
     }),
-    [room, vote, topics, sending, actions],
+    [room, vote, topics, sending, applyReply, actions],
   );
 }
