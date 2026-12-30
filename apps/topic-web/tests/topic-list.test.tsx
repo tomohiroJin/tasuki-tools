@@ -26,7 +26,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const item = (id: string, title: string, raised = false) => ({ id, title, votes: null, raised });
+const item = (id: string, title: string, raised = false) => ({ id, title, votes: null as number | null, raised });
 const stateOf = (...titles: string[]) => ({ ...IDLE_STATE, list: { items: titles.map((t, i) => item(`t-${i + 1}`, t)), nextId: titles.length + 1 } });
 const stateItems = (...items: ReturnType<typeof item>[]) => ({ ...IDLE_STATE, list: { items, nextId: 100 } });
 
