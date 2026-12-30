@@ -70,6 +70,10 @@ export const UNLOCK_BUTTON = '解錠する';
 
 // お題の一覧（#448）。出した話題を並べて順を決める
 export const LIST_HEADING = 'お題の一覧';
+/** 「書く」と「一覧」を切り替えるタブの並びの名前 */
+export const FACE_TABS_LABEL = '書くと一覧の切り替え';
+/** 一覧のタブの読み上げの名前で、件数の後ろに付ける */
+export const LIST_TAB_COUNT_SUFFIX = ' 件';
 /** 持ち帰りの Markdown で、場のお題の後に一覧を分ける小見出し */
 export const TOPIC_LIST_MD_HEADING = 'お題の一覧';
 export const LIST_EMPTY_HINT = '話し合う話題を出して、順を決めます。';
@@ -81,7 +85,8 @@ export const LIST_REJECTED_HEADING = '足せなかった行';
 export const LIST_ACTIONS_SUFFIX = ' の操作';
 export const LIST_EDIT_BUTTON = '直す';
 export const LIST_EDIT_LABEL = '話題を直す';
-export const LIST_TOP_BUTTON = 'いちばん上へ';
+/** 狭い幅で操作が 2 段に収まるよう、短い言い方にする */
+export const LIST_TOP_BUTTON = '先頭へ';
 export const LIST_UP_BUTTON = '上へ';
 export const LIST_DOWN_BUTTON = '下へ';
 export const LIST_REMOVE_BUTTON = '消す';
@@ -91,7 +96,8 @@ export const LIST_CLEAR_BUTTON = '全部消す';
 /** 確かめの文の後ろ（前に件数を付ける） */
 export const LIST_CLEAR_TEXT_SUFFIX = ' 件を全員の画面から消します';
 export const LIST_RAISED_STATUS = '場に出しました';
-export const LIST_ADDED_STATUS = '足しました';
+/** 足した知らせ（前に足せた件数を付ける） */
+export const LIST_ADDED_SUFFIX = ' 件を足しました';
 export const LIST_REMOVED_STATUS = '消しました';
 export const LIST_MOVED_STATUS = '動かしました';
 export const LIST_SAVED_STATUS = '直しました';

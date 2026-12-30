@@ -8,13 +8,15 @@ import { useCallback, useState } from 'react';
 import { ROOM_HEADER_TEXT, RoomHeader } from '@tasuki/invite-ui';
 import { ConnectionBanner, RoomCallNotice, useRoomGate } from '@tasuki/web-kit/room';
 import { CurrentTopic, type Draft } from '../components/CurrentTopic';
+import { TopicFaces } from '../components/TopicFaces';
 import { TopicEditor, type FillRequest } from '../components/TopicEditor';
 import { TopicListPanel } from '../components/TopicListPanel';
 import { TopicMaker } from '../components/TopicMaker';
 import { PAGE_HEADING } from '../copy';
 import { useTopicSync } from '../hooks/use-topic-sync';
 import { hubPathFor, redirectTo } from '../router';
-import { canOperate, generationNotice } from '../topic-view';
+import { initialFace, type Face } from '../topic-list-view';
+import { canOperate, generationNotice, isDraftBlank } from '../topic-view';
 
 export function TopicRoom({ roomCode }: { roomCode: string }) {
   const sync = useTopicSync(roomCode);
@@ -28,6 +30,12 @@ export function TopicRoom({ roomCode }: { roomCode: string }) {
   // 「下書きにコピー」の要求。札の側のボタンが押した時点のお題を詰めて新しい object を作る（`TopicEditor` が同一性で受ける）。
   // 届いたお題の変化では作らない —— 書いている途中に別の人がお題を変えても、書く欄は動かさない
   const [fillRequest, setFillRequest] = useState<FillRequest | null>(null);
+
+  // 主の区画の面（#448）。最初の一覧が届いた時に 1 度だけ決め、その後は自分の操作でだけ切り替える
+  const [face, setFace] = useState<Face | null>(null);
+  if (face === null && sync.topicState !== null) {
+    setFace(initialFace(sync.topicState.list, isDraftBlank(draft.title, draft.body)));
+  }
 
   // 入室の門（玄関への送り返しを含む）。順と理由は `useRoomGate` が持つ
   const gate = useRoomGate({
@@ -61,30 +69,45 @@ export function TopicRoom({ roomCode }: { roomCode: string }) {
             場のお題 → 書く・作る。64rem 以上では -side-end で右の列へ、画面に留まる。 */}
         <div className="ui-workspace ui-workspace--reader ui-workspace--side-end">
           <div className="ui-workspace-side">
-            <CurrentTopic state={sync.topicState} enabled={enabled} draft={draft} onCopyToDraft={(topic) => setFillRequest({ ...topic })} onClear={sync.clearTopic} takeaway={sync.takeaway} />
+            <CurrentTopic state={sync.topicState} enabled={enabled} draft={draft} onCopyToDraft={(topic) => {
+              // 欄を出してから写す（同じ描画で出るので、書く欄はフォーカスできる）
+              setFace('write');
+              setFillRequest({ ...topic });
+            }} onClear={sync.clearTopic} takeaway={sync.takeaway} />
           </div>
           <div className="ui-workspace-main topic-tools">
-            {/* 書くが主役。作るはその下のたためる欄（最初はたたむ）。#313 構成案 1 は作るが先だったが、
-                利用者が実物を見て #316 PR 1 で逆にした（設計正本 §10.1） */}
-            <TopicEditor fillRequest={fillRequest} enabled={enabled} onDraftChange={onDraftChange} onSubmit={sync.setTopic} />
-            {/* 一覧（#448）は書くの次。届くまでは描かない（空と取り違えない） */}
-            {sync.topicState !== null && (
-              <TopicListPanel
-                list={sync.topicState.list}
-                topic={sync.topicState.topic}
-                enabled={enabled}
-                takeaway={sync.takeaway}
-                addReply={sync.addReply}
-                editReply={sync.editReply}
-                onAdd={sync.addTopics}
-                onEdit={sync.editTopic}
-                onRemove={sync.removeTopic}
-                onMove={sync.moveTopic}
-                onClear={sync.clearTopics}
-                onRaise={sync.raiseTopic}
-              />
-            )}
-            <TopicMaker aiUnlocked={sync.topicState?.aiUnlocked ?? false} enabled={enabled} generating={sync.topicState?.generating ?? false} onGenerate={sync.generate} onUnlock={sync.unlock} />
+            {/* 書くと一覧（#448）をタブで切り替える。一覧を書くの下に置くと開いた画面に入らず、
+                ほかの人が足した話題に気づけない。書くの面は、書くが主役で作るはその下のたためる欄（#316 PR 1・設計正本 §10.1） */}
+            <TopicFaces
+              face={face ?? 'write'}
+              count={sync.topicState?.list.items.length ?? 0}
+              onSelect={setFace}
+              write={
+                <>
+                  <TopicEditor fillRequest={fillRequest} enabled={enabled} onDraftChange={onDraftChange} onSubmit={sync.setTopic} />
+                  <TopicMaker aiUnlocked={sync.topicState?.aiUnlocked ?? false} enabled={enabled} generating={sync.topicState?.generating ?? false} onGenerate={sync.generate} onUnlock={sync.unlock} />
+                </>
+              }
+              list={
+                // 届くまでは描かない（空と取り違えない）
+                sync.topicState !== null && (
+                  <TopicListPanel
+                    list={sync.topicState.list}
+                    topic={sync.topicState.topic}
+                    enabled={enabled}
+                    takeaway={sync.takeaway}
+                    addReply={sync.addReply}
+                    editReply={sync.editReply}
+                    onAdd={sync.addTopics}
+                    onEdit={sync.editTopic}
+                    onRemove={sync.removeTopic}
+                    onMove={sync.moveTopic}
+                    onClear={sync.clearTopics}
+                    onRaise={sync.raiseTopic}
+                  />
+                )
+              }
+            />
             {/* 生成の知らせは操作の面の末尾（作るの欄のすぐ下）に置く。先頭に置くと、現れた瞬間に書く欄と作るの欄を押し下げ、
                 押したボタンが指の下から逃げる（幅 1280 で約 51px・#665）。読む面の札の上には置かない —— 札の最大の高さは脇に札しか
                 載らない前提で決めてあり、脇の区画が画面の高さを超える（#316 最終レビュー I3）。aria-busy の section の外にも当たる */}

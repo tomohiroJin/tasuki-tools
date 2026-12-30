@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useId, useState } from 'react';
 import { MAX_TOPIC_BODY, MAX_TOPIC_TITLE } from '@tasuki/topic-core';
 import {
   BODY_HINT,
@@ -11,6 +11,7 @@ import {
   WRITE_HEADING,
   WRITE_MODE_BUTTON,
 } from '../copy';
+import { useSingleLineField } from '../hooks/use-single-line-field';
 import { canSubmitTopic, isDraftBlank, toSingleLine } from '../topic-view';
 import { TopicSheet } from './TopicSheet';
 
@@ -57,9 +58,8 @@ export function TopicEditor({ fillRequest = null, enabled, onDraftChange, onSubm
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [mode, setMode] = useState<'write' | 'preview'>('write');
-  const titleRef = useRef<HTMLTextAreaElement>(null);
-  // 改行を空白にして値を書き直すと、ブラウザはカーソルを末尾へ移す。書き直した直後に戻す位置
-  const titleCaret = useRef<number | null>(null);
+  const titleField = useSingleLineField(title, setTitle);
+  const titleRef = titleField.ref;
   const titleId = useId();
   const bodyId = useId();
   const previewId = useId();
@@ -79,18 +79,12 @@ export function TopicEditor({ fillRequest = null, enabled, onDraftChange, onSubm
     setTitle(toSingleLine(fillRequest.title));
     setBody(fillRequest.body);
     titleRef.current?.focus();
-  }, [fillRequest]);
-
-  useLayoutEffect(() => {
-    const caret = titleCaret.current;
-    if (caret === null) return;
-    titleCaret.current = null;
-    titleRef.current?.setSelectionRange(caret, caret);
-  }, [title]);
+  }, [fillRequest, titleRef]);
 
   return (
     <section className="topic-panel ui-panel" aria-labelledby={`${titleId}-heading`}>
-      <h2 id={`${titleId}-heading`}>{WRITE_HEADING}</h2>
+      {/* 見出しは region の名前に残し、目には出さない（上のタブが同じ字で示す・#448） */}
+      <h2 id={`${titleId}-heading`} className="ui-visually-hidden">{WRITE_HEADING}</h2>
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -111,14 +105,7 @@ export function TopicEditor({ fillRequest = null, enabled, onDraftChange, onSubm
           maxLength={MAX_TOPIC_TITLE}
           aria-describedby={`${titleId}-count`}
           ref={titleRef}
-          onChange={(e) => {
-            const raw = e.target.value;
-            const next = toSingleLine(raw);
-            // 改行を含む文を途中に貼ったとき、カーソルを差し込んだ文の後ろに残す。欄の値の改行は常に \n の
-            // 1 字（textarea は \r\n をそろえて持つ）で、空白 1 字に置き換えても位置は変わらない
-            if (next !== raw) titleCaret.current = e.target.selectionStart;
-            setTitle(next);
-          }}
+          onChange={titleField.onChange}
           onKeyDown={(e) => {
             if (e.key !== 'Enter') return;
             // 変換の確定の Enter では送らない（Safari は確定の Enter で isComposing が偽になり、keyCode が 229 になる）

@@ -5,6 +5,7 @@ import {
   failsAdd,
   focusAfterRemove,
   IDLE_ADD,
+  initialFace,
   planAdd,
   restoreLines,
   settleAdd,
@@ -128,5 +129,15 @@ describe('消した後のフォーカス（focusAfterRemove）', () => {
     expect(focusAfterRemove(items, 't-2')).toBe('t-3');
     expect(focusAfterRemove(items, 't-3')).toBe('t-2');
     expect(focusAfterRemove(listOf('a').items, 't-1')).toBeNull();
+  });
+});
+
+describe('最初に出す面（initialFace）', () => {
+  it.each([
+    ['一覧が空', listOf(), true, 'write'],
+    ['一覧があり、書きかけが無い', listOf('a'), true, 'list'],
+    ['一覧があり、書きかけがある', listOf('a'), false, 'write'],
+  ])('Given %s / When 決める / Then %s', (_label, list, blank, face) => {
+    expect(initialFace(list, blank)).toBe(face);
   });
 });

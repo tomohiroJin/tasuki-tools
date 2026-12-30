@@ -53,6 +53,7 @@ export const OPENERS: Readonly<Record<string, readonly ShotState[]>> = {
       state: 'list',
       open: async (page) => {
         await openTopicTool(page, NAME);
+        await page.getByRole('tab', { name: /^お題の一覧/ }).click();
         const list = page.getByRole('region', { name: 'お題の一覧', exact: true });
         const field = list.getByLabel('足す話題');
         await field.fill('リリースの手順を見直す\nレビューを待つ時間が長い\n新しい人を受け入れる');

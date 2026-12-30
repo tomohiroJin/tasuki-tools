@@ -956,7 +956,9 @@ describe('説明の出し方の切り替え', () => {
 });
 
 const tab = (name: string) => screen.getByRole('tab', { name });
-const panel = () => screen.getByRole('tabpanel');
+// タブは主の区画（書くと一覧）にもあるので、読む面の中に絞る
+const reader = () => within(screen.getByRole('region', { name: copy.READER_HEADING }));
+const panel = () => reader().getByRole('tabpanel');
 
 /**
  * 読む面（右）のタブ。書き始めると下書きへ切り替わり、利用者の選択は毎打鍵で上書きしない（#316）。
@@ -968,7 +970,7 @@ describe('読む面のタブ', () => {
     // Given / When
     enterWith({ ...IDLE_STATE, topic: FIZZ });
     // Then
-    expect(screen.getByRole('tablist')).toBeInTheDocument();
+    expect(reader().getByRole('tablist')).toBeInTheDocument();
     expect(tab(copy.TAB_CURRENT)).toHaveAttribute('aria-selected', 'true');
     expect(tab(copy.TAB_DRAFT)).toHaveAttribute('aria-selected', 'false');
     expect(within(panel()).getByRole('heading', { name: 'FizzBuzz' })).toBeInTheDocument();

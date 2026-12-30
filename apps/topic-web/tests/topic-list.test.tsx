@@ -30,7 +30,8 @@ const item = (id: string, title: string) => ({ id, title, votes: null });
 const stateOf = (...titles: string[]) => ({ ...IDLE_STATE, list: { items: titles.map((t, i) => item(`t-${i + 1}`, t)), nextId: titles.length + 1 } });
 const stateItems = (...items: ReturnType<typeof item>[]) => ({ ...IDLE_STATE, list: { items, nextId: 100 } });
 
-function enterWith(state: object = IDLE_STATE): void {
+/** 入った直後の画面（どちらの面が出るかは、届いた一覧で決まる）。 */
+function arrive(state: object = IDLE_STATE): void {
   saveResumeIdentity(RESUME);
   render(<App />);
   act(() => {
@@ -38,6 +39,14 @@ function enterWith(state: object = IDLE_STATE): void {
     latestSocket().deliver({ type: 'room.joined', code: 'R1', participantId: 'p1', resumeToken: 't1' });
     latestSocket().deliver({ type: 'topic', state });
   });
+}
+const listTab = () => screen.getByRole('tab', { name: new RegExp(`^${copy.LIST_HEADING}`) });
+const writeTab = () => screen.getByRole('tab', { name: copy.WRITE_HEADING });
+const titleField = () => screen.getByLabelText(copy.TITLE_LABEL) as HTMLTextAreaElement;
+/** 入って、一覧の面を開く。 */
+function enterWith(state: object = IDLE_STATE): void {
+  arrive(state);
+  fireEvent.click(listTab());
 }
 const deliver = (frame: object) => act(() => latestSocket().deliver(frame));
 const topic = (state: object) => deliver({ type: 'topic', state });
@@ -153,7 +162,7 @@ describe('足す', () => {
     expect(addButton()).toHaveAttribute('aria-disabled', 'true');
     topic(stateOf('a'));
     receipt();
-    expect(status()).toBe(copy.LIST_ADDED_STATUS);
+    expect(status()).toBe(`1${copy.LIST_ADDED_SUFFIX}`);
     expect(addField().value).toBe('b');
     enter(addField());
     expect(listSends()).toHaveLength(2);
@@ -318,7 +327,7 @@ describe('行の操作', () => {
 });
 
 describe('直す', () => {
-  const editField = () => within(panel()).getByLabelText(copy.LIST_EDIT_LABEL) as HTMLInputElement;
+  const editField = () => within(panel()).getByLabelText(copy.LIST_EDIT_LABEL) as HTMLTextAreaElement;
   function startEditing(title: string): void {
     openRow(title);
     fireEvent.click(act_(title, copy.LIST_EDIT_BUTTON));
@@ -439,5 +448,152 @@ describe('持ち帰り', () => {
     expect(within(panel()).queryByRole('button', PUT)).toBeNull();
     fireEvent.click(screen.getByRole('button', PUT));
     expect(latestSocket().sentJson().at(-1)).toMatchObject({ markdown: '## お題\n\n### t\n\n### お題の一覧\n\n1. a' });
+  });
+});
+
+describe('書く面と一覧の面', () => {
+  it('Given 一覧が空 / When 開く / Then 「お題を書く」が出て、件数は出ない', () => {
+    arrive();
+    expect(writeTab()).toHaveAttribute('aria-selected', 'true');
+    expect(listTab()).toHaveAccessibleName(copy.LIST_HEADING);
+    expect(listTab().textContent).toBe(copy.LIST_HEADING);
+    expect(screen.queryByRole('region', { name: copy.LIST_HEADING })).toBeNull();
+    expect(screen.getByRole('region', { name: copy.WRITE_HEADING })).toBeInTheDocument();
+  });
+
+  it('Given 一覧が 3 件 / When 開く / Then 「お題の一覧」が出て、タブに件数が出る', () => {
+    arrive(stateOf('a', 'b', 'c'));
+    expect(listTab()).toHaveAttribute('aria-selected', 'true');
+    expect(listTab()).toHaveAccessibleName('お題の一覧 3 件');
+    expect(listTab()).toHaveTextContent('お題の一覧3');
+    expect(screen.getByRole('region', { name: copy.LIST_HEADING })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: copy.WRITE_HEADING })).toBeNull();
+  });
+
+  it('Given 書いている / When ほかの人が足す / Then 面は切り替わらず、件数だけが変わり、字とフォーカスは動かない', () => {
+    arrive();
+    titleField().focus();
+    type(titleField(), '書きかけ');
+    topic(stateOf('a', 'b'));
+    expect(writeTab()).toHaveAttribute('aria-selected', 'true');
+    expect(listTab()).toHaveAccessibleName('お題の一覧 2 件');
+    expect(titleField().value).toBe('書きかけ');
+    expect(document.activeElement).toBe(titleField());
+  });
+
+  it('Given 一覧の面 / When ほかの人が全部消す / Then 面は切り替わらない', () => {
+    arrive(stateOf('a'));
+    topic(stateOf());
+    expect(listTab()).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('Given 両方の面に書きかけ / When 行き来する / Then どちらの字も残る', () => {
+    arrive();
+    type(titleField(), 'お題の字');
+    fireEvent.click(listTab());
+    type(addField(), '話題の字');
+    fireEvent.click(writeTab());
+    expect(titleField().value).toBe('お題の字');
+    fireEvent.click(listTab());
+    expect(addField().value).toBe('話題の字');
+  });
+
+  it('Given 選んだタブ / When 矢印を押す / Then 隣の面へ移り、フォーカスも付いていく', () => {
+    arrive();
+    writeTab().focus();
+    expect(writeTab()).toHaveAttribute('tabindex', '0');
+    expect(listTab()).toHaveAttribute('tabindex', '-1');
+    fireEvent.keyDown(writeTab(), { key: 'ArrowRight' });
+    expect(listTab()).toHaveAttribute('aria-selected', 'true');
+    expect(document.activeElement).toBe(listTab());
+    fireEvent.keyDown(listTab(), { key: 'ArrowLeft' });
+    expect(document.activeElement).toBe(writeTab());
+  });
+
+  it('Given 一覧の面 / When 「下書きにコピー」 / Then 書く面へ移り、タイトルの欄にフォーカス', () => {
+    arrive({ ...stateOf('a'), topic: { title: '場の題', body: '', source: 'manual' } });
+    fireEvent.click(screen.getByRole('button', { name: copy.COPY_TO_DRAFT_BUTTON }));
+    expect(writeTab()).toHaveAttribute('aria-selected', 'true');
+    expect(titleField().value).toBe('場の題');
+    expect(document.activeElement).toBe(titleField());
+  });
+});
+
+describe('知らせの件数と、足せなかった行', () => {
+  it('Given 3 行のうち 1 行が重複 / When 受け取りが届く / Then 足せた数と、理由が先の行が出る', () => {
+    enterWith(stateOf('a'));
+    type(addField(), 'a\nb\nc');
+    enter(addField());
+    topic(stateOf('a', 'b', 'c'));
+    receipt();
+    expect(status()).toContain(`2${copy.LIST_ADDED_SUFFIX}`);
+    const line = panel().querySelector('.topic-list-rejected')!;
+    expect([...line.children].map((e) => e.textContent)).toEqual(['同じ話題がもう一覧にあります。別の題にしてください。', 'a']);
+  });
+
+  it('Given 送った行が全部拒まれた / When 受け取りが届く / Then 足した知らせは出ない', () => {
+    enterWith();
+    type(addField(), 'a');
+    enter(addField());
+    receipt([{ title: 'a', reason: 'full' }]);
+    expect(status()).not.toContain(copy.LIST_ADDED_SUFFIX);
+  });
+});
+
+describe('直す欄', () => {
+  it('Given 直す欄 / When 改行を含む字を貼る・Shift+Enter / Then 改行は持たず、保存しない', () => {
+    enterWith(stateOf('a'));
+    openRow('a');
+    fireEvent.click(act_('a', copy.LIST_EDIT_BUTTON));
+    const field = within(panel()).getByLabelText(copy.LIST_EDIT_LABEL);
+    expect(field.tagName).toBe('TEXTAREA');
+    type(field, 'x\ny');
+    expect((field as HTMLTextAreaElement).value).toBe('x y');
+    enter(field, { shiftKey: true });
+    expect(listSends()).toEqual([]);
+  });
+});
+
+describe('押したボタンの位置を保つ', () => {
+  /** 行の位置を、並びの何番目かから決める（jsdom は配置を持たない）。 */
+  function stubRects(): { scrollBy: ReturnType<typeof vi.fn> } {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const li = this.closest('li');
+      const at = li === null ? 0 : [...li.parentElement!.children].indexOf(li);
+      return { top: 100 + at * 50 } as DOMRect;
+    });
+    const scrollBy = vi.fn();
+    vi.stubGlobal('scrollBy', scrollBy);
+    return { scrollBy };
+  }
+  afterEach(() => vi.restoreAllMocks());
+  const moved = () => stateItems(item('t-1', 'a'), item('t-3', 'c'), item('t-2', 'b'));
+
+  it('Given 自分の「下へ」 / When 並びが届く / Then 動いた分だけスクロールする', () => {
+    const { scrollBy } = stubRects();
+    enterWith(stateOf('a', 'b', 'c'));
+    openRow('b');
+    fireEvent.click(act_('b', copy.LIST_DOWN_BUTTON));
+    topic(moved());
+    expect(scrollBy.mock.calls).toEqual([[0, 50]]);
+  });
+
+  it('Given 返事の前にほかの操作が届いた / When その後に自分の移動が届く / Then 自分の分だけスクロールする', () => {
+    const { scrollBy } = stubRects();
+    enterWith(stateOf('a', 'b', 'c'));
+    openRow('b');
+    fireEvent.click(act_('b', copy.LIST_DOWN_BUTTON));
+    topic(stateOf('a', 'b', 'c', 'd'));
+    expect(scrollBy).not.toHaveBeenCalled();
+    topic(moved());
+    expect(scrollBy.mock.calls).toEqual([[0, 50]]);
+  });
+
+  it('Given ほかの人の並べ替え / When 届く / Then スクロールしない', () => {
+    const { scrollBy } = stubRects();
+    enterWith(stateOf('a', 'b', 'c'));
+    openRow('b');
+    topic(moved());
+    expect(scrollBy).not.toHaveBeenCalled();
   });
 });

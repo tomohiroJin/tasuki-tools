@@ -13,7 +13,7 @@ import {
   LIST_ADD_BUTTON,
   LIST_ADD_LABEL,
   LIST_ADD_PLACEHOLDER,
-  LIST_ADDED_STATUS,
+  LIST_ADDED_SUFFIX,
   LIST_CANCEL_BUTTON,
   LIST_CLEAR_BUTTON,
   LIST_CLEAR_TEXT_SUFFIX,
@@ -27,6 +27,7 @@ import {
   LIST_REMOVED_STATUS,
   LIST_SAVED_STATUS,
 } from '../copy';
+import { useKeepInPlace } from '../hooks/use-keep-in-place';
 import type { AddReply, EditReply } from '../hooks/use-topic-sync';
 import {
   editOutcome,
@@ -77,8 +78,12 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
   const addRef = useRef<HTMLTextAreaElement>(null);
   /** 次の描画の後にフォーカスを置く要素のセレクタ */
   const focusRef = useRef<string | null>(null);
+  /** 返事を待っている行の数（足せた件数を知らせるため） */
+  const sentCountRef = useRef(0);
   const id = useId();
   const count = list.items.length;
+  // 自分の「上へ」「下へ」で行が動いたら、押したボタンの画面の上の位置を保つ
+  const place = useKeepInPlace(({ id: moved, toIndex }) => list.items[toIndex]?.id === moved);
 
   // 描く直前（DOM を変える前）のフォーカス。この区画の中にあったときだけ覚える
   const active = typeof document === 'undefined' ? null : document.activeElement;
@@ -124,8 +129,9 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
 
   useEffect(() => {
     if (addReply === null) return;
+    const added = addReply.refused === null ? 0 : sentCountRef.current - addReply.refused.length;
     setAdd((s) => settleAdd(s, addReply.refused, addReply.list));
-    if (addReply.refused?.length === 0) setNotice(LIST_ADDED_STATUS);
+    if (added > 0) setNotice(`${added}${LIST_ADDED_SUFFIX}`);
   }, [addReply]);
 
   useEffect(() => {
@@ -136,6 +142,7 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
   /** 操作を送る。前の知らせは下ろし、結果が届いたら `expected` を伝える */
   const sending = (expected: Expected | null, run: () => void): void => {
     setNotice(null);
+    place.forget();
     expectedRef.current = expected;
     run();
   };
@@ -145,7 +152,9 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
     const next = submitAdd(add, list);
     setAdd(next.state);
     const titles = next.send;
-    if (titles !== null) sending(null, () => onAdd(titles));
+    if (titles === null) return;
+    sentCountRef.current = titles.length;
+    sending(null, () => onAdd(titles));
   };
 
   const cancelEdit = (): void => {
@@ -176,14 +185,14 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
   };
 
   const busy = add.sent !== null || add.text.trim() === '';
-  const showStatus = count > 0 || notice !== null || add.rejected.length > 0;
+  const quiet = count === 0 && notice === null && add.rejected.length === 0;
 
   return (
     <section ref={sectionRef} className="topic-panel topic-list ui-panel" aria-labelledby={`${id}-heading`}>
-      <div className="topic-list-head">
-        <h2 id={`${id}-heading`}>{LIST_HEADING}</h2>
-        {count > 0 && <span className="ui-note">{`${count} / ${MAX_LIST_ITEMS}`}</span>}
-      </div>
+      {/* 見出しは region の名前に残し、目には出さない（上のタブが同じ字で示す） */}
+      <h2 id={`${id}-heading`} className="ui-visually-hidden">
+        {LIST_HEADING}
+      </h2>
       {count === 0 && <p className="ui-note topic-list-text">{LIST_EMPTY_HINT}</p>}
       <form
         className="topic-list-add"
@@ -215,22 +224,26 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
           {LIST_ADD_BUTTON}
         </button>
       </form>
-      {showStatus && (
-        // 空の間は場所を取らない（読み上げの領域は先に置いておく）
-        <div className={notice === null && add.rejected.length === 0 ? 'ui-visually-hidden' : 'topic-list-status'} role="status">
+      {/* 知らせと件数の場所。話題がある間は 1 行を取り続けるので、知らせが出ても行が下へずれない
+          （続けて押す指が別の話題に当たらない）。空の間は場所を取らない（読み上げの領域は先に置いておく） */}
+      <div className={quiet ? 'ui-visually-hidden' : 'topic-list-meta'}>
+        <div className="topic-list-status" role="status">
           {notice !== null && <p className="ui-note topic-list-text">{notice}</p>}
           {add.rejected.length > 0 && (
             <>
               <p className="ui-note ui-note--error topic-list-text">{LIST_REJECTED_HEADING}</p>
               {add.rejected.map((line, i) => (
-                <p key={i} className="ui-note topic-list-text">
-                  {`${line.title} — ${topicListRejectMessageFor(line.reason)}`}
+                // 全文は欄に残っているので、理由を主にして題は 1 行で切る
+                <p key={i} className="ui-note topic-list-rejected">
+                  <span>{topicListRejectMessageFor(line.reason)}</span>
+                  <span className="topic-list-rejected-title">{line.title}</span>
                 </p>
               ))}
             </>
           )}
         </div>
-      )}
+        {count > 0 && <p className="ui-note topic-list-text topic-list-count">{`${count} / ${MAX_LIST_ITEMS}`}</p>}
+      </div>
       {count > 0 && (
         <>
           <ol className="topic-list-items">
@@ -254,9 +267,10 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
                 onDraft={(draft) => setEdit((e) => (e === null ? e : { ...e, draft }))}
                 onSave={save}
                 onCancel={cancelEdit}
-                onMove={(toIndex) =>
-                  sending({ done: (l) => l.items[toIndex]?.id === item.id, text: LIST_MOVED_STATUS }, () => onMove(item.id, toIndex))
-                }
+                onMove={(toIndex, button) => {
+                  sending({ done: (l) => l.items[toIndex]?.id === item.id, text: LIST_MOVED_STATUS }, () => onMove(item.id, toIndex));
+                  place.keep(button, { id: item.id, toIndex });
+                }}
                 onRemove={() => remove(item.id)}
               />
             ))}

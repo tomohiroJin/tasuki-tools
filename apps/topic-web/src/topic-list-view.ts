@@ -15,6 +15,17 @@ import {
   type TopicListItem,
 } from '@tasuki/topic-core';
 
+/** 主の区画の面。 */
+export type Face = 'write' | 'list';
+
+/**
+ * 最初に出す面。一覧に話題があり、書きかけが無いときは一覧（ほかの人が出した話題に気づけるように）。
+ * 呼ぶのは最初の一覧が届いた時だけ。その後は、ほかの人の操作で切り替えない。
+ */
+export function initialFace(list: TopicList, draftBlank: boolean): Face {
+  return list.items.length > 0 && draftBlank ? 'list' : 'write';
+}
+
 /** 貼り付けた字から、送る行と、欄に残す行（理由つき）を決める。 */
 export function planAdd(list: TopicList, text: string): { send: string[]; keep: ListRejectedLine[] } {
   const { state, rejected } = addToList({ ...INITIAL_TOPIC_STATE, list }, splitListLines(text));

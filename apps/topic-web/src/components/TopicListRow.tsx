@@ -17,6 +17,7 @@ import {
   LIST_UP_BUTTON,
   SET_BUTTON,
 } from '../copy';
+import { useSingleLineField } from '../hooks/use-single-line-field';
 import type { EditState } from '../topic-list-view';
 
 interface Props {
@@ -33,7 +34,8 @@ interface Props {
   onDraft(draft: string): void;
   onSave(): void;
   onCancel(): void;
-  onMove(toIndex: number): void;
+  /** `button` は押したボタン（動いた後も画面の上の位置を保つ） */
+  onMove(toIndex: number, button: HTMLElement): void;
   onRemove(): void;
 }
 
@@ -46,15 +48,16 @@ export function TopicListRow({ item, index, count, open, edit, enabled, onToggle
   const id = useId();
   const first = index === 0;
   const last = index === count - 1;
+  const editField = useSingleLineField(edit?.draft ?? '', onDraft);
 
   /** 操作の 1 つ。押せないときは押しても何もしない（フォーカスは残る） */
-  const action = (label: string, run: () => void, off = false, kind = 'ui-button--secondary', extra: Record<string, string> = {}) => (
+  const action = (label: string, run: (button: HTMLButtonElement) => void, off = false, kind = 'ui-button--secondary', extra: Record<string, string> = {}) => (
     <button
       type="button"
       className={`ui-button ${kind}`}
       aria-disabled={off || !enabled}
-      onClick={() => {
-        if (!off && enabled) run();
+      onClick={(event) => {
+        if (!off && enabled) run(event.currentTarget);
       }}
       {...extra}
     >
@@ -63,7 +66,7 @@ export function TopicListRow({ item, index, count, open, edit, enabled, onToggle
   );
 
   return (
-    <li data-index={index}>
+    <li data-index={index} data-open={open || edit !== null ? '' : undefined}>
       {edit !== null ? (
         <form
           className="topic-list-edit"
@@ -73,18 +76,19 @@ export function TopicListRow({ item, index, count, open, edit, enabled, onToggle
             if (enabled) onSave();
           }}
         >
-          <input
-            className="ui-input"
+          {/* 書くのタイトルの欄と同じ作り（折り返して全体を見せる・改行は持たせない） */}
+          <textarea
+            {...editField}
+            className="ui-input topic-list-edit-field"
+            rows={2}
             aria-label={LIST_EDIT_LABEL}
             aria-describedby={edit.error === null ? undefined : `${id}-error`}
             aria-invalid={edit.error !== null}
             autoFocus
-            value={edit.draft}
-            onChange={(e) => onDraft(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
                 e.preventDefault();
-                if (!isComposingEnter(e) && enabled) onSave();
+                if (!e.shiftKey && !isComposingEnter(e) && enabled) onSave();
               } else if (e.key === 'Escape' && !isComposingEnter(e)) {
                 e.preventDefault();
                 onCancel();
@@ -122,16 +126,18 @@ export function TopicListRow({ item, index, count, open, edit, enabled, onToggle
             <span className="topic-list-chevron" aria-hidden="true" />
           </button>
           {open && (
-            // 「消す」は別の列に置く。行が上下に動いても、移動のボタンを押し続ける指の下に来ない
             <div id={`${id}-actions`} className="topic-list-actions" role="group" aria-label={`${item.title}${LIST_ACTIONS_SUFFIX}`}>
-              <div className="topic-list-actions-main">
+              {/* 狭い幅では、移動の 3 つが 2 段目に回る（index.css）。「消す」は右端で、移動のボタンと横の位置が重ならない */}
+              <div className="topic-list-actions-use">
                 {action(SET_BUTTON, onRaise)}
                 {action(LIST_EDIT_BUTTON, onStartEdit, false, 'ui-button--secondary', { 'data-edit': item.id })}
-                {action(LIST_TOP_BUTTON, () => onMove(0), first)}
-                {action(LIST_UP_BUTTON, () => onMove(index - 1), first)}
-                {action(LIST_DOWN_BUTTON, () => onMove(index + 1), last)}
               </div>
-              {action(LIST_REMOVE_BUTTON, onRemove, false, 'ui-button--danger')}
+              <div className="topic-list-actions-move">
+                {action(LIST_TOP_BUTTON, (button) => onMove(0, button), first)}
+                {action(LIST_UP_BUTTON, (button) => onMove(index - 1, button), first)}
+                {action(LIST_DOWN_BUTTON, (button) => onMove(index + 1, button), last)}
+              </div>
+              {action(LIST_REMOVE_BUTTON, onRemove, false, 'ui-button--danger topic-list-remove')}
             </div>
           )}
         </>
