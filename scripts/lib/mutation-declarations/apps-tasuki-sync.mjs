@@ -2380,4 +2380,11 @@ export const PKG_MUTATIONS = [
     tests: ["test/normalize-command-names.test.ts"],
     note: "#919 のレビュー。絵文字の名前が上限の 2 倍の長さで保存・配信される。",
   },
+  {
+    label: "vote.open の dots を状態へ渡さない",
+    patch: "apps-tasuki-sync--vote-open-drops-dots.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/vote-handlers.test.ts"],
+    note: "#423。持ち票を選んで始めても、1 つ選ぶ投票になる。",
+  },
 ];

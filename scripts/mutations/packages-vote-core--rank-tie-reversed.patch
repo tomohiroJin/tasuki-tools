@@ -1,0 +1,22 @@
+# 変異 packages-vote-core--rank-tie-reversed
+#
+# 検出を期待するテスト:
+#   - packages/vote-core/tests/dots.test.ts
+#
+# #423 票の多い順で、同数を候補の逆順にする。同数の候補の順が入れ替わる
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/packages-vote-core--rank-tie-reversed.patch
+# 復元: git apply -R scripts/mutations/packages-vote-core--rank-tie-reversed.patch
+diff --git a/packages/vote-core/src/projection.ts b/packages/vote-core/src/projection.ts
+--- a/packages/vote-core/src/projection.ts
++++ b/packages/vote-core/src/projection.ts
+@@ -76,7 +76,7 @@
+  */
+ export function rankedIndexes(tallies: readonly { readonly count: number }[]): number[] {
+   const countAt = (i: number): number => tallies[i]?.count ?? 0;
+-  return tallies.map((_, i) => i).sort((a, b) => countAt(b) - countAt(a) || a - b);
++  return tallies.map((_, i) => i).sort((a, b) => countAt(b) - countAt(a) || b - a);
+ }
+ 
+ /**

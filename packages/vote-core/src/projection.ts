@@ -20,6 +20,8 @@ export interface TallyView {
   readonly count: number;
   /** 記名のときだけ（匿名ではキーごと持たない） */
   readonly names?: readonly string[];
+  /** 持ち票で記名のときだけ: 名前ごとの票数（匿名ではキーごと持たない） */
+  readonly voters?: readonly { readonly name: string; readonly count: number }[];
 }
 
 export interface ResultView {
@@ -32,6 +34,8 @@ export interface PollView {
   readonly question: string;
   readonly options: readonly string[];
   readonly multiple: boolean;
+  /** 持ち票の投票のときだけ */
+  readonly dots?: number;
   readonly visibility: Visibility;
   readonly openedByName: string;
   readonly status: "open" | "closed";
@@ -53,14 +57,26 @@ export interface VoteView {
  * 匿名は `names` のキーごと作らない。seats の入力には依らない（結果を凍らせる）
  */
 function resultOf(poll: Poll): ResultView {
-  const holders = (i: number): string[] => [...poll.ballots].filter(([, c]) => c.includes(i)).map(([id]) => id);
+  /** その人が選択肢 i に入れた票の数（持ち票でなければ 0 か 1） */
+  const given = (id: string, i: number): number => (poll.ballots.get(id) ?? []).filter((c) => c === i).length;
   const tallies = poll.options.map((_, i): TallyView => {
-    const ids = holders(i);
-    if (poll.visibility === "anonymous") return { count: ids.length };
-    const names = [...(poll.closedNames ?? [])].filter(([id]) => ids.includes(id)).map(([, name]) => name);
-    return { count: ids.length, names };
+    const count = [...poll.ballots.keys()].reduce((sum, id) => sum + given(id, i), 0);
+    if (poll.visibility === "anonymous") return { count };
+    const holders = [...(poll.closedNames ?? [])].filter(([id]) => given(id, i) > 0);
+    const names = holders.map(([, name]) => name);
+    if (poll.dots === undefined) return { count, names };
+    return { count, names, voters: holders.map(([id, name]) => ({ name, count: given(id, i) })) };
   });
   return { ballots: poll.ballots.size, tallies };
+}
+
+/**
+ * 票の多い順の添字。同数は候補の順。**結果（tallies）の並びは変えない**（添字で候補・自分の票と対応する）。
+ * 並べ替えるのは表示する側だけ
+ */
+export function rankedIndexes(tallies: readonly { readonly count: number }[]): number[] {
+  const countAt = (i: number): number => tallies[i]?.count ?? 0;
+  return tallies.map((_, i) => i).sort((a, b) => countAt(b) - countAt(a) || a - b);
 }
 
 /**
@@ -81,6 +97,7 @@ export function toView(s: VoteState, viewerId: string, seats: readonly SeatInput
     question: poll.question,
     options: poll.options,
     multiple: poll.multiple,
+    ...(poll.dots === undefined ? {} : { dots: poll.dots }),
     visibility: poll.visibility,
     openedByName: poll.openedByName,
     status: poll.status,

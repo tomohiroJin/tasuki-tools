@@ -304,6 +304,60 @@ describe("vote.cast", () => {
   });
 });
 
+/**
+ * @requirements #423
+ */
+describe("持ち票", () => {
+  /** 30 個の候補は、問いが無くても接続層の 1 通の大きさの上限に収まる（全角 40 字 × 30） */
+  const MANY = Array.from({ length: 30 }, (_, i) => `${i}`.padEnd(40, "あ"));
+
+  it("dots を付けて始めると、写しに dots が載り、候補 30 個を受ける", async () => {
+    const h = setup();
+    await joined(h, "a", "Alice");
+
+    await h.handle("a", { ...OPEN, options: MANY, dots: 3 });
+
+    expect(errorsTo(h, "a")).toEqual([]);
+    const poll = pollOf(lastView(h, "a"));
+    expect(poll.dots).toBe(3);
+    expect(poll.options).toHaveLength(30);
+  });
+
+  it("持ち票でない 11 個は VOTE_INVALID_OPTIONS（境界でなくドメインが拒む）", async () => {
+    const h = setup();
+    await joined(h, "a", "Alice");
+
+    await h.handle("a", { ...OPEN, options: MANY.slice(0, 11) });
+
+    expect(errorsTo(h, "a")).toEqual(["VOTE_INVALID_OPTIONS"]);
+    expect(h.votes.get(ROOM)?.poll ?? null).toBeNull();
+  });
+
+  it("同じ添字の繰り返しを受け、他人へは送らない。締め切ると個数で数える", async () => {
+    const h = setup();
+    await joined(h, "a", "Alice");
+    await joined(h, "b", "Bob");
+    await h.handle("a", { ...OPEN, visibility: "named", dots: 3 });
+    h.sent.length = 0;
+
+    await h.handle("a", { command: "vote.cast", seq: 1, choices: [2, 0, 2] });
+
+    expect(pollOf(lastView(h, "a")).yourChoices).toEqual([0, 2, 2]);
+    for (const raw of rawTo(h, "b")) expect(raw).not.toContain("[0,2,2]");
+
+    await h.handle("b", { command: "vote.close", seq: 1 });
+
+    expect(pollOf(lastView(h, "b")).result).toEqual({
+      ballots: 1,
+      tallies: [
+        { count: 1, names: ["Alice"], voters: [{ name: "Alice", count: 1 }] },
+        { count: 0, names: [], voters: [] },
+        { count: 2, names: ["Alice"], voters: [{ name: "Alice", count: 2 }] },
+      ],
+    });
+  });
+});
+
 describe("vote.close", () => {
   it("匿名で締め切ると、全員に結果が出て、生テキストに names が無い。在席はこの道具の人だけ", async () => {
     const h = await opened("anonymous");
