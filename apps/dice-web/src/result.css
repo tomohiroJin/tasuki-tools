@@ -192,9 +192,26 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* パターンの名前（#919）は式の行の先頭。字の大きさは式と同じで、色だけで主にする（札の高さを変えない） */
+/* パターンの名前（#919）は式の行の先頭。字の大きさは式と同じで、色だけで主にする（札の高さを変えない）。
+   幅が足りない時は名前の側が先に縮む。式は、名前に 3.25em（頭 2 字と「…」。狭い行では半分）を残した幅を超える時だけ省く */
+.dice-last-expr[data-named] {
+  display: flex;
+  column-gap: 0.25em;
+}
+.dice-last-roll,
+.dice-last-formula {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .dice-last-roll {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  unicode-bidi: isolate;
   color: var(--ivory);
+}
+.dice-last-formula {
+  flex: 0 0 auto;
+  max-inline-size: calc(100% - min(3.25em, 50%));
 }
 .dice-last-expr:empty::before,
 .dice-last-total:empty::before {
@@ -415,6 +432,8 @@
 }
 /* パターンの名前（#919）。振った人の名前と同じ太字が並ぶので、間に細い線を引いて分ける。長い名前は行の中で折り返す（`.dice-entry-head`） */
 .dice-entry-head .dice-entry-name {
+  /* 右書きの名前でも、後ろの式の並びを崩さない */
+  unicode-bidi: isolate;
   margin-inline-start: var(--space-1);
   padding-inline-start: var(--space-2);
   border-inline-start: 1px solid var(--gold-edge);

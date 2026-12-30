@@ -46,8 +46,9 @@ describe('データの扱いのページ', () => {
     // Then
     expect(device).toContain('保存そのものはサーバーへ送りません');
     expect(device).not.toContain('どれもサーバーへは送りません');
-    expect(device).toContain('名前のあるパターンで振ると、その名前はルームの人に見えます（ログに残り、ルームが消えると消えます）');
+    expect(device).toContain('名前のあるパターンで振ると、その名前はルームの人に見えます（ダイスのログに残り、ルームが消えると消えます）');
     expect(server).toContain('ダイスの出目の記録と、振ったパターンの名前');
+    expect(server).toContain('サーバーの記録（ログ）には残しません');
   });
 
   it('Given データの扱いのページ / When 図を見る / Then 2 つの置き場（あなたの端末・Tasuki のサーバー）が並び、AI の枝は無い（#763）', () => {

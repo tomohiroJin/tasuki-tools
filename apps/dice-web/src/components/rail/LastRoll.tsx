@@ -84,14 +84,16 @@ export function LastRoll({ roll, you, sinceReceivedMs, canReveal, onReveal }: La
         <>
           <span className="dice-last-who">
             <strong>{roll.by.name}</strong>{' '}
-            {/* 名前が先・式が添え（ログと同じ順）。1 行で、入らない分は末尾から省く */}
-            <span className="dice-last-expr">
-              {rollName !== undefined && (
+            {/* 名前が先・式が添え（ログと同じ順）。1 行で、入らない時は名前の側から省く */}
+            <span className="dice-last-expr" data-named={rollName === undefined ? undefined : 'true'}>
+              {rollName === undefined ? (
+                roll.expr
+              ) : (
                 <>
                   <span className="dice-last-roll">{rollName}</span>{' '}
+                  <span className="dice-last-formula">{roll.expr}</span>
                 </>
               )}
-              {roll.expr}
             </span>
           </span>
           {isHiddenRoll(roll, you) ? (

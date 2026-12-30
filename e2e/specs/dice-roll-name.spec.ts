@@ -145,7 +145,7 @@ test.describe('ダイスのパターンの名前', () => {
 
 const CARD_WIDTHS = [320, 390, 768, 1280] as const;
 
-/** 直前の札を 1 つの幅で測る。箱の重なり・横の溢れ・名前の頭の見え方を返す */
+/** 直前の札を 1 つの幅で測る。箱の重なり・横の溢れ・名前の頭と式の見え方を返す */
 async function measureCard(page: Page) {
   const inside = await lastCard(page).evaluate((card) => {
     const parts = [...card.querySelectorAll(':scope > .dice-last-kicker, :scope > .dice-last-who, :scope > .dice-last-total, :scope > .dice-reveal')]
@@ -163,7 +163,18 @@ async function measureCard(page: Page) {
       const box = name.getClientRects()[0]!;
       head = { offset: box.left - line.left, shownEm: (Math.min(box.right, line.right) - box.left) / Number.parseFloat(getComputedStyle(name).fontSize) };
     }
-    return { overlaps, head };
+    // 式の字のうち、式の行と自分の箱の内側に見えている分
+    const line = card.querySelector<HTMLElement>('.dice-last-expr')!;
+    const lineBox = line.getBoundingClientRect();
+    const holder = card.querySelector('.dice-last-formula') ?? line;
+    const holderBox = holder.getBoundingClientRect();
+    const range = document.createRange();
+    range.selectNodeContents([...holder.childNodes].at(-1)!);
+    const text = range.getBoundingClientRect();
+    const left = Math.max(text.left, lineBox.left, holderBox.left);
+    const shown = Math.max(0, Math.min(text.right, lineBox.right, holderBox.right) - left);
+    const formula = { shownEm: shown / Number.parseFloat(getComputedStyle(holder).fontSize), whole: shown >= text.width - 0.5 };
+    return { overlaps, head, formula };
   });
   const height = (await lastCard(page).boundingBox())?.height ?? Number.NaN;
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -176,7 +187,7 @@ async function measureCard(page: Page) {
 test.describe('ダイスの直前の札の名前', () => {
   for (const [scale, secret] of [['100%', false], ['100%', true], ['200%', false], ['200%', true]] as const) {
     const state = secret ? '伏せ中' : 'ふつう';
-    test(`Given ${state}・文字 ${scale} / When 名前の有無で 320・390・768・1280 の直前の札を比べる / Then 高さは同じで、重ならず、名前の頭が読める`, async ({ page }) => {
+    test(`Given ${state}・文字 ${scale} / When 名前の有無で 320・390・768・1280 の直前の札を比べる / Then 高さは同じで、重ならず、名前の頭と式の頭が読める`, async ({ page }) => {
       // Given
       await openWithPattern(page);
       const card = lastCard(page);
@@ -216,7 +227,12 @@ test.describe('ダイスの直前の札の名前', () => {
         expect(after.overlaps, `${width}: 札の中身が重なる`).toEqual([]);
         expect(after.overflow, `${width}: 横に溢れない`).toBeLessThanOrEqual(0);
         expect(Math.abs(after.head?.offset ?? Number.NaN), `${width}: 名前が行の先頭`).toBeLessThanOrEqual(0.5);
-        expect(after.head?.shownEm ?? 0, `${width}: 名前の頭が 2 字分は読める`).toBeGreaterThanOrEqual(2);
+        // 名前は「頭 2 字 + …」の 3 字分を下限にする。文字 200% の狭い札と、伏せ中の 320（操作が右の列に入り、行が 3 字分ほど）では、
+        // 行を式と分け合うので、名前は頭の 1 字まで
+        const roomy = scale === '100%' && !(secret && width === 320);
+        expect(after.head?.shownEm ?? 0, `${width}: 名前の頭が読める`).toBeGreaterThanOrEqual(roomy ? 3 : 1.3);
+        expect(after.formula.shownEm, `${width}: 式の頭が読める`).toBeGreaterThanOrEqual(1);
+        if (scale === '100%' && (width === 390 || width === 1280)) expect(after.formula.whole, `${width}: 20 字の名前でも式が全部見える`).toBe(true);
       }
     });
   }
