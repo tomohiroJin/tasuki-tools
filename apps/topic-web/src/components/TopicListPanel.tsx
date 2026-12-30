@@ -411,6 +411,7 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
               <TopicListRow
                 key={item.id}
                 item={item}
+                showVotes={list.items.some((i) => i.votes !== null)}
                 index={index}
                 position={moving?.id === item.id ? moving.toIndex : index}
                 count={count}

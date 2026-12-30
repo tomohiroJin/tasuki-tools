@@ -1,7 +1,11 @@
 diff --git a/apps/topic-web/src/components/TopicListRow.tsx b/apps/topic-web/src/components/TopicListRow.tsx
 --- a/apps/topic-web/src/components/TopicListRow.tsx
 +++ b/apps/topic-web/src/components/TopicListRow.tsx
-@@ -149,3 +149,2 @@
-                   <span className="topic-list-votes">
+@@ -149,7 +149,6 @@ export function TopicListRow({ item, index, position, count, open, edit, showVot
+               <span className="topic-list-votes">
+                 {item.votes !== null && (
+                   <>
 -                    <span className="ui-visually-hidden">{LIST_VOTES_PAUSE}</span>
                      {listVotes(item.votes)}
+                   </>
+                 )}

@@ -1,6 +1,8 @@
 /**
  * お題の一覧（#448）の画面。WebSocket を差し替え、フックと画面を通しで見る。
  */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { saveResumeIdentity } from '@tasuki/sync-client';
@@ -760,11 +762,28 @@ describe('行の票数', () => {
     expect(panel().querySelector('.topic-list-votes .ui-visually-hidden')).toHaveTextContent('、');
   });
 
-  it('Given 票数と「出した」が並ぶ / When 開く / Then 両方を 1 つの置き場に並べ、名前は「題、5 票出した」の順', () => {
+  it('Given 票数と「出した」が並ぶ / When 開く / Then 票数は行の中の開く印の手前、印は縁の置き場。名前は「題、5 票出した」の順', () => {
     enterWith(stateItems(voted('t-1', 'a', 5, true)));
-    const badges = panel().querySelector('.topic-list-badges')!;
-    expect([...badges.children].map((c) => c.className)).toEqual(['topic-list-votes', 'topic-list-mark']);
+    const row = panel().querySelector('.topic-list-row')!;
+    expect([...row.children].map((c) => c.className)).toEqual([
+      'topic-list-number',
+      'topic-list-title',
+      'topic-list-votes',
+      'topic-list-badges',
+      'topic-list-chevron',
+    ]);
+    expect(row.querySelector('.topic-list-badges')!.querySelector('.topic-list-votes')).toBeNull();
     expect(within(panel()).getByRole('button', { name: new RegExp(`^a、5 票\\s*${copy.LIST_RAISED_MARK}`) })).toBeInTheDocument();
+  });
+
+  it('Given どれか 1 件に票数がある / When 開く / Then 無い行も同じ置き場を持ち、題の幅と数字の位置がそろう', () => {
+    enterWith(stateItems(voted('t-1', 'a', 5), voted('t-2', 'b', null)));
+    expect(panel().querySelectorAll('.topic-list-votes')).toHaveLength(2);
+  });
+
+  it('Given どの話題にも票数が無い / When 開く / Then 置き場を作らない（題の幅を削らない）', () => {
+    enterWith(stateOf('a', 'b'));
+    expect(panel().querySelector('.topic-list-votes')).toBeNull();
   });
 
   it('Given 票数も印も無い話題 / When 開く / Then 置き場を作らない', () => {
@@ -1423,5 +1442,18 @@ describe('同時の操作と入り直し', () => {
     row('b').focus();
     topic(stateItems(item('t-1', 'a'), item('t-3', 'c'), item('t-4', 'd')));
     expect(document.activeElement).toBe(row('c'));
+  });
+});
+
+describe('票数の列の CSS', () => {
+  const css = readFileSync(resolve(import.meta.dirname, '../src/index.css'), 'utf8');
+
+  it('Given 票数の列 / When 規則を読む / Then 行の中で縮まず、数字の幅がそろい、右に寄せる', () => {
+    const rule = css.match(/\n\.topic-list-votes\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(rule).toMatch(/flex:\s*none;/);
+    expect(rule).toMatch(/min-inline-size:\s*5ch;/);
+    expect(rule).toMatch(/font-variant-numeric:\s*tabular-nums;/);
+    expect(rule).toMatch(/text-align:\s*end;/);
+    expect(rule).not.toMatch(/position:\s*absolute;/);
   });
 });

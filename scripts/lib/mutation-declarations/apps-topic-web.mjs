@@ -703,4 +703,25 @@ export const PKG_MUTATIONS = [
     tests: ["tests/topic-markdown.test.ts"],
     note: "#423 段 3b。",
   },
+  {
+    label: "票数のある行だけが票数の場所を取る",
+    patch: "apps-topic-web--list-votes-column-per-row.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/topic-list.test.tsx"],
+    note: "#423。題の幅と数字の位置が行ごとにずれる。",
+  },
+  {
+    label: "票数が無くても票数の場所を取る",
+    patch: "apps-topic-web--list-votes-column-always.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/topic-list.test.tsx"],
+    note: "#423。題の幅を削る。",
+  },
+  {
+    label: "票数の数字の幅をそろえない",
+    patch: "apps-topic-web--list-votes-digits-uneven.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/topic-list.test.tsx"],
+    note: "#423。縦にずれる。",
+  },
 ];

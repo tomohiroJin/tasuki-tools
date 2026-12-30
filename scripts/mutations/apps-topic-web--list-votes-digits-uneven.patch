@@ -1,0 +1,21 @@
+# 変異 apps-topic-web--list-votes-digits-uneven
+#
+# 検出を期待するテスト:
+#   - apps/topic-web/tests/topic-list.test.tsx
+#
+# #423 票数の数字の幅がそろわず、縦にずれる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-topic-web--list-votes-digits-uneven.patch
+# 復元: git apply -R scripts/mutations/apps-topic-web--list-votes-digits-uneven.patch
+diff --git a/apps/topic-web/src/index.css b/apps/topic-web/src/index.css
+--- a/apps/topic-web/src/index.css
++++ b/apps/topic-web/src/index.css
+@@ -679,7 +679,6 @@
+   min-inline-size: 5ch;
+   color: var(--ivory-dim);
+   font-size: var(--font-size-sm);
+-  font-variant-numeric: tabular-nums;
+   text-align: end;
+   white-space: nowrap;
+ }
