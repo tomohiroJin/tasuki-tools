@@ -111,4 +111,11 @@ export const PKG_MUTATIONS = [
     tests: ["tests/topic-list.test.ts"],
     note: "#448。書き足した本文が全員の画面から消える。",
   },
+  {
+    label: "全部消すが、同時に足された話題まで知らせずに消す",
+    patch: "packages-topic-core--list-clear-takes-unseen.patch",
+    pkg: "packages/topic-core",
+    tests: ["tests/topic-list.test.ts"],
+    note: "#448。PR #930 のコードレビュー。",
+  },
 ];

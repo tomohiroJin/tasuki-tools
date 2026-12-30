@@ -1,0 +1,12 @@
+diff --git a/packages/topic-core/src/topic-list.ts b/packages/topic-core/src/topic-list.ts
+--- a/packages/topic-core/src/topic-list.ts
++++ b/packages/topic-core/src/topic-list.ts
+@@ -138,7 +138,7 @@
+ 
+ /** `ids` の話題をまとめて消す（押した人に見えていた話題だけ。同時に足された話題を、知らせずに消さない）。 */
+ export function clearList(s: TopicState, ids: readonly string[]): TopicState {
+-  const items = s.list.items.filter((i) => !ids.includes(i.id));
++  const items: TopicListItem[] = ids.length === 0 ? [...s.list.items] : [];
+   return items.length === s.list.items.length ? s : withItems(s, items);
+ }
+ 

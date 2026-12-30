@@ -1,0 +1,12 @@
+diff --git a/apps/topic-web/src/components/TopicListPanel.tsx b/apps/topic-web/src/components/TopicListPanel.tsx
+--- a/apps/topic-web/src/components/TopicListPanel.tsx
++++ b/apps/topic-web/src/components/TopicListPanel.tsx
+@@ -325,7 +325,7 @@
+ 
+   const remove = (target: string): void => {
+     // 直している行へは移さない（nearestRow と同じ理由）
+-    const next = focusAfterRemove(list.items.filter((i) => i.id === target || edits[i.id] === undefined), target);
++    const next = focusAfterRemove(list.items, target);
+     const atIndex = list.items.findIndex((i) => i.id === target);
+     const title = list.items[atIndex]?.title ?? '';
+     setOpenId(null);

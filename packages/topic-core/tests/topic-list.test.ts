@@ -31,7 +31,7 @@ describe("一覧に足す", () => {
   });
 
   it("全部消しても、番号は戻らない", () => {
-    const s = addToList(clearList(withTitles("A", "B")), ["C"]).state;
+    const s = addToList(clearList(withTitles("A", "B"), ["t-1", "t-2"]), ["C"]).state;
     expect(idsOf(s)).toEqual(["t-3"]);
   });
 
@@ -120,9 +120,10 @@ describe("一覧を消す・並べ替える", () => {
     expect(removeFromList(s, "t-9")).toBe(s);
   });
 
-  it("全部消す。空なら同じ参照", () => {
-    expect(clearList(withTitles("A")).list.items).toEqual([]);
-    expect(clearList(INITIAL_TOPIC_STATE)).toBe(INITIAL_TOPIC_STATE);
+  it("全部消すは、渡した話題だけを消す（同時に足された話題は残る）。1 つも無ければ同じ参照", () => {
+    const s = withTitles("A", "B", "C");
+    expect(titlesOf(clearList(s, ["t-1", "t-2"]))).toEqual(["C"]);
+    expect(clearList(s, ["t-9"])).toBe(s);
   });
 
   it("指定の位置へ動かす", () => {

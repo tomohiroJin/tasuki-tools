@@ -136,8 +136,10 @@ export function moveInList(s: TopicState, id: string, toIndex: number): TopicSta
   return withItems(s, items);
 }
 
-export function clearList(s: TopicState): TopicState {
-  return s.list.items.length === 0 ? s : withItems(s, []);
+/** `ids` の話題をまとめて消す（押した人に見えていた話題だけ。同時に足された話題を、知らせずに消さない）。 */
+export function clearList(s: TopicState, ids: readonly string[]): TopicState {
+  const items = s.list.items.filter((i) => !ids.includes(i.id));
+  return items.length === s.list.items.length ? s : withItems(s, items);
 }
 
 /**

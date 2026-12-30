@@ -10,4 +10,4 @@ index 6702a6f6b..e0e764a21 100644
 +                  const from = index;
                    const toIndex = toward === 'top' ? 0 : from + (toward === 'up' ? -1 : 1);
                    if (toIndex < 0 || toIndex >= count || toIndex === from) return;
-                   const left = moving?.id === item.id ? moving.left + 1 : 1;
+                   const left = (moving?.left ?? 0) + 1; // 別の行を動かした返事も、先に届く

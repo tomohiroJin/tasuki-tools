@@ -77,7 +77,7 @@ export interface TopicSync extends ToolRoomView<RoomCall> {
   editTopic(id: string, title: string, from: string): void;
   removeTopic(id: string): void;
   moveTopic(id: string, toIndex: number): void;
-  clearTopics(): void;
+  clearTopics(ids: readonly string[]): void;
   raiseTopic(id: string): void;
 }
 
@@ -139,7 +139,7 @@ export function useTopicSync(roomCode: string): TopicSync {
       editTopic: (id: string, title: string, from: string) => sendCommand({ command: 'topic.list.edit', id, title, from }),
       removeTopic: (id: string) => sendCommand({ command: 'topic.list.remove', id }),
       moveTopic: (id: string, toIndex: number) => sendCommand({ command: 'topic.list.move', id, toIndex }),
-      clearTopics: () => sendCommand({ command: 'topic.list.clear' }),
+      clearTopics: (ids: readonly string[]) => sendCommand({ command: 'topic.list.clear', ids: [...ids] }),
       raiseTopic: (id: string) => sendCommand({ command: 'topic.list.raise', id }),
     };
   }, [send]);

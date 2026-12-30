@@ -6,7 +6,7 @@ index 6702a6f6b..929e21df9 100644
                  waiting={waiting}
                  onToggle={() => setOpenId((current) => (current === item.id ? null : item.id))}
                  onRaise={() =>
--                  sending({ done: (_, t) => t?.title === item.title && t.body === '', notice: { text: LIST_RAISED_STATUS }, once: true }, () =>
+-                  sending({ done: (_, t) => t?.title === item.title && t.body === '', notice: { text: LIST_RAISED_STATUS }, waits: 1 }, () =>
 +                  sending({ done: (_, t) => t?.title === item.title && t.body === '', notice: { text: LIST_RAISED_STATUS } }, () =>
                      onRaise(item.id),
                    )

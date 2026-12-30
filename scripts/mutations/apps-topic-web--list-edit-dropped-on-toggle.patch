@@ -12,5 +12,5 @@ index 6702a6f6b..6afc580fa 100644
 +                  setOpenId((current) => (current === item.id ? null : item.id));
 +                }}
                  onRaise={() =>
-                   sending({ done: (_, t) => t?.title === item.title && t.body === '', notice: { text: LIST_RAISED_STATUS }, once: true }, () =>
+                   sending({ done: (_, t) => t?.title === item.title && t.body === '', notice: { text: LIST_RAISED_STATUS }, waits: 1 }, () =>
                      onRaise(item.id),

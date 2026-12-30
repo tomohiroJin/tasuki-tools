@@ -1,0 +1,12 @@
+diff --git a/apps/topic-web/src/topic-markdown.ts b/apps/topic-web/src/topic-markdown.ts
+--- a/apps/topic-web/src/topic-markdown.ts
++++ b/apps/topic-web/src/topic-markdown.ts
+@@ -26,7 +26,7 @@
+ }
+ 
+ /** フェンスの開始・終了の行（字下げ 3 字まで・同じ字が 3 つ以上）。後ろに ` がある行は、1 行で閉じたコードなので除く。 */
+-const FENCE = /^ {0,3}(`{3,}(?!.*`)|~{3,})/;
++const FENCE = /^ {0,3}(`{3,}|~{3,})/;
+ /** 見出しの行（字下げ 3 字まで・`#` が 1〜6 個・その後ろが空白か行末）。 */
+ const HEADING = /^( {0,3})(#{1,6})(?=[ \t]|$)/;
+ 

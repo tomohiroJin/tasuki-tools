@@ -1,6 +1,6 @@
 import * as v from "valibot";
 import { describe, expect, it } from "vitest";
-import { CATEGORIES, TopicCommandSchema, TopicFrameSchema, TopicListReceiptSchema, INITIAL_TOPIC_STATE, MAX_LIST_ADD_LINES, MAX_LIST_ID_LENGTH, MAX_LIST_RAW_TITLE } from "../src/index.js";
+import { CATEGORIES, TopicCommandSchema, TopicFrameSchema, TopicListReceiptSchema, INITIAL_TOPIC_STATE, MAX_LIST_ADD_LINES, MAX_LIST_ID_LENGTH, MAX_LIST_ITEMS, MAX_LIST_RAW_TITLE } from "../src/index.js";
 
 const parse = (raw: unknown) => v.safeParse(TopicCommandSchema, raw).success;
 
@@ -83,7 +83,7 @@ describe("一覧のコマンドの境界（#448）", () => {
     { command: "topic.list.add", titles: ["a"], atIndex: -1 },
     { command: "topic.list.remove", id: "t-1" },
     { command: "topic.list.move", id: "t-1", toIndex: -1 },
-    { command: "topic.list.clear" },
+    { command: "topic.list.clear", ids: ["t-1"] },
     { command: "topic.list.raise", id: "t-1" },
   ])("$command を受ける", (cmd) => {
     expect(parse(cmd)).toBe(true);
@@ -103,7 +103,10 @@ describe("一覧のコマンドの境界（#448）", () => {
     ["edit に余分な項目", { command: "topic.list.edit", id: "t-1", title: "a", from: "a", x: 1 }],
     ["remove に余分な項目", { command: "topic.list.remove", id: "t-1", x: 1 }],
     ["move に余分な項目", { command: "topic.list.move", id: "t-1", toIndex: 0, x: 1 }],
-    ["clear に余分な項目", { command: "topic.list.clear", x: 1 }],
+    ["clear の id が無い", { command: "topic.list.clear" }],
+    ["clear の id が 0", { command: "topic.list.clear", ids: [] }],
+    ["clear の id が多い", { command: "topic.list.clear", ids: Array.from({ length: MAX_LIST_ITEMS + 1 }, () => "t-1") }],
+    ["clear に余分な項目", { command: "topic.list.clear", ids: ["t-1"], x: 1 }],
     ["raise に余分な項目", { command: "topic.list.raise", id: "t-1", x: 1 }],
   ])("%s は拒む", (_name, cmd) => {
     expect(parse(cmd)).toBe(false);
