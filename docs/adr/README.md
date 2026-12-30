@@ -166,7 +166,7 @@ Michael Nygard 形式（背景 / 決定 / 影響 / ステータス）に従い�
 | [0027](./0027-agenda-timer.md) | 進行タイマーを 6 つ目の文脈にし、自動で次へ移す判断と期限をサーバーが持つ | Accepted | |
 | [0028](./0028-checkin-cards.md) | 会の始まりと終わりの札を 7 つ目の文脈にし、匿名はサーバーが送らないことで守る | Accepted | |
 | [0029](./0029-mutation-shards-in-ci.md) | 変異検査は全件のまま、ジョブと作業ツリーの 2 段に分けて並行に流す | Accepted | 追記は末尾（#832: E2E を変異の対象にしない）。この追記も Accepted（この追記を入れた PR のマージで採択） |
-| [0030](./0030-ai-driven-development-operations.md) | AI 駆動開発の運用 —— 任せる範囲を決め、品質は機械的な検査で保証する | Accepted | 追記は決定 1・決定 3・決定 5 の中（`####`）にある。#578 の追記は Accepted。#798 と #907 の追記（決定 1）も Accepted（それぞれ、追記を入れた PR のマージで採択） |
+| [0030](./0030-ai-driven-development-operations.md) | AI 駆動開発の運用 —— 任せる範囲を決め、品質は機械的な検査で保証する | Accepted | 追記は決定 1・決定 3・決定 5 の中（`####`）にある。#578 の追記は Accepted。#798・#907・#915 の追記（決定 1）も Accepted（それぞれ、追記を入れた PR のマージで採択） |
 | [0031](./0031-toolchain-declaration-and-preflight.md) | 開発環境の版は 1 か所で宣言し、合わないときは検査の前に止める | Accepted | 追記（#441・#674）も Accepted |
 | [0032](./0032-agent-guard-for-production-commands.md) | 本番デプロイのコマンドは、AI ツールのフックで人に聞いてから走らせる | Accepted | 追記は決定 5 の節の下（`####`）にある。決定 5 は #491 の追記で決め直した。#622 と #578（Codex）の追記は Accepted。範囲の拡張は 0037 |
 | [0033](./0033-cloud-session-toolchain.md) | クラウドのセッションでは公式の取得先だけで道具を揃え、揃わない検査は CI に任せる | Accepted | |
