@@ -1,0 +1,22 @@
+# 変異 packages-topic-core--apply-order-drops-rest
+#
+# 検出を期待するテスト:
+#   - packages/topic-core/tests/apply-list-order.test.ts
+#
+# #423 順を戻すと、後から足した話題を消す。投票の後に足した話題が失われる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/packages-topic-core--apply-order-drops-rest.patch
+# 復元: git apply -R scripts/mutations/packages-topic-core--apply-order-drops-rest.patch
+diff --git a/packages/topic-core/src/topic-list.ts b/packages/topic-core/src/topic-list.ts
+--- a/packages/topic-core/src/topic-list.ts
++++ b/packages/topic-core/src/topic-list.ts
+@@ -152,7 +152,7 @@
+   }
+   if (head.length === 0) return s;
+   const tail = [...rest.values()].map((i) => (i.votes === null ? i : { ...i, votes: null }));
+-  const items = [...head, ...tail];
++  const items = head.length > 0 ? head : tail;
+   return items.every((item, at) => item === s.list.items[at]) ? s : withItems(s, items);
+ }
+ 

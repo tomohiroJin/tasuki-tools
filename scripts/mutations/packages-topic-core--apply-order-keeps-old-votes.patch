@@ -1,0 +1,22 @@
+# 変異 packages-topic-core--apply-order-keeps-old-votes
+#
+# 検出を期待するテスト:
+#   - packages/topic-core/tests/apply-list-order.test.ts
+#
+# #423 順を戻すとき、候補に無かった話題の前の票数を残す。今回の投票に無い話題に、古い票数が付いて見える。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/packages-topic-core--apply-order-keeps-old-votes.patch
+# 復元: git apply -R scripts/mutations/packages-topic-core--apply-order-keeps-old-votes.patch
+diff --git a/packages/topic-core/src/topic-list.ts b/packages/topic-core/src/topic-list.ts
+--- a/packages/topic-core/src/topic-list.ts
++++ b/packages/topic-core/src/topic-list.ts
+@@ -151,7 +151,7 @@
+     head.push(item.votes === votes ? item : { ...item, votes });
+   }
+   if (head.length === 0) return s;
+-  const tail = [...rest.values()].map((i) => (i.votes === null ? i : { ...i, votes: null }));
++  const tail = [...rest.values()].map((i) => i);
+   const items = [...head, ...tail];
+   return items.every((item, at) => item === s.list.items[at]) ? s : withItems(s, items);
+ }

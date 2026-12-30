@@ -1,0 +1,22 @@
+# 変異 packages-vote-core--can-apply-plain-poll
+#
+# 検出を期待するテスト:
+#   - packages/vote-core/tests/apply-order.test.ts
+#
+# #423 持ち票でない投票でも順を戻せることにする。画面の並びと戻る順が食い違う。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/packages-vote-core--can-apply-plain-poll.patch
+# 復元: git apply -R scripts/mutations/packages-vote-core--can-apply-plain-poll.patch
+diff --git a/packages/vote-core/src/projection.ts b/packages/vote-core/src/projection.ts
+--- a/packages/vote-core/src/projection.ts
++++ b/packages/vote-core/src/projection.ts
+@@ -65,7 +65,7 @@
+ 
+ /** 順を戻せる投票か（締め切った持ち票の投票で、鍵のある候補がある）。画面はこの判定を写さない */
+ export function canApplyPoll(poll: Poll): boolean {
+-  return poll.status === "closed" && poll.dots !== undefined && (poll.optionKeys ?? []).some((k) => k !== null);
++  return poll.status === "closed" && (poll.optionKeys ?? []).some((k) => k !== null);
+ }
+ 
+ /** 締め切った投票の、鍵のある候補だけを票の多い順（同数は候補の順）に。投票中は空 */

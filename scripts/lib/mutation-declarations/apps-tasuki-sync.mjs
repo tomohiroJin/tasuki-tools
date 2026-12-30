@@ -2436,4 +2436,32 @@ export const PKG_MUTATIONS = [
     tests: ["test/vote-handlers.test.ts"],
     note: "#423。持ち票を選んで始めても、1 つ選ぶ投票になる。",
   },
+  {
+    label: "vote.applyOrder を closePoll に落とす",
+    patch: "apps-tasuki-sync--vote-apply-closes-poll.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/vote-handlers.test.ts"],
+    note: "#423。順を戻すコマンドで投票が締め切られる。",
+  },
+  {
+    label: "vote.open の optionKeys を状態へ渡さない",
+    patch: "apps-tasuki-sync--vote-open-drops-option-keys.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/vote-handlers.test.ts"],
+    note: "#423。一覧を候補にした投票の順が戻せない。",
+  },
+  {
+    label: "投票へ参加しても、今のお題と一覧を送らない",
+    patch: "apps-tasuki-sync--vote-join-without-topic.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/vote-handlers.test.ts"],
+    note: "#423。後から開いた投票に一覧が届かない。",
+  },
+  {
+    label: "順を戻した一覧を配らない",
+    patch: "apps-tasuki-sync--vote-order-not-published.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/vote-handlers.test.ts"],
+    note: "#423。保管は変わるのに、全員の画面が古い順のまま。",
+  },
 ];

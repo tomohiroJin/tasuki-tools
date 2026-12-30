@@ -118,4 +118,25 @@ export const PKG_MUTATIONS = [
     tests: ["tests/topic-list.test.ts"],
     note: "#448。PR #930 のコードレビュー。",
   },
+  {
+    label: "順を戻すとき、候補に無かった話題の前の票数を残す",
+    patch: "packages-topic-core--apply-order-keeps-old-votes.patch",
+    pkg: "packages/topic-core",
+    tests: ["tests/apply-list-order.test.ts"],
+    note: "#423。今回の投票に無い話題に、古い票数が付いて見える。",
+  },
+  {
+    label: "戻す話題がすべて消えていても、前の票数を外す",
+    patch: "packages-topic-core--apply-order-clears-when-gone.patch",
+    pkg: "packages/topic-core",
+    tests: ["tests/apply-list-order.test.ts"],
+    note: "#423。何も戻せないのに一覧が変わる。",
+  },
+  {
+    label: "順を戻すと、後から足した話題を消す",
+    patch: "packages-topic-core--apply-order-drops-rest.patch",
+    pkg: "packages/topic-core",
+    tests: ["tests/apply-list-order.test.ts"],
+    note: "#423。投票の後に足した話題が失われる。",
+  },
 ];
