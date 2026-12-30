@@ -17,7 +17,9 @@ import {
   LIST_STAGE_MARK,
   LIST_TOP_BUTTON,
   LIST_UP_BUTTON,
+  LIST_VOTES_PAUSE,
   SET_BUTTON,
+  listVotes,
 } from '../copy';
 import { useSingleLineField } from '../hooks/use-single-line-field';
 import type { EditState } from '../topic-list-view';
@@ -140,10 +142,20 @@ export function TopicListRow({ item, index, position, count, open, edit, mark, e
               {index + 1}
             </span>
             <span className="topic-list-title">{item.title}</span>
-            {mark !== null && (
-              // 行の縁に載せる（題の幅も行の高さも変えない・index.css）
-              <span className="topic-list-mark" data-mark={mark}>
-                {mark === 'stage' ? LIST_STAGE_MARK : LIST_RAISED_MARK}
+            {(item.votes !== null || mark !== null) && (
+              // 票数と印は行の縁に載せる（題の幅も行の高さも変えない・index.css）
+              <span className="topic-list-badges">
+                {item.votes !== null && (
+                  <span className="topic-list-votes">
+                    <span className="ui-visually-hidden">{LIST_VOTES_PAUSE}</span>
+                    {listVotes(item.votes)}
+                  </span>
+                )}
+                {mark !== null && (
+                  <span className="topic-list-mark" data-mark={mark}>
+                    {mark === 'stage' ? LIST_STAGE_MARK : LIST_RAISED_MARK}
+                  </span>
+                )}
               </span>
             )}
             <span className="topic-list-chevron" aria-hidden="true" />

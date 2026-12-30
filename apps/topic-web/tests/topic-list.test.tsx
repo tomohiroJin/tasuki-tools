@@ -744,6 +744,35 @@ describe('場に出した印', () => {
   });
 });
 
+/** 投票の順を戻すと、行に票数が付く（#423） */
+describe('行の票数', () => {
+  const voted = (id: string, title: string, votes: number | null, raised = false) => ({ ...item(id, title, raised), votes });
+  const shown = () => within(panel()).getAllByRole('listitem').map((li) => li.querySelector('.topic-list-votes')?.textContent ?? '');
+
+  it('Given 票数のある話題と無い話題 / When 開く / Then 0 票も出し、無いものは何も出さない', () => {
+    enterWith(stateItems(voted('t-1', 'a', 5), voted('t-2', 'b', 0), voted('t-3', 'c', null)));
+    expect(shown()).toEqual([`、${copy.listVotes(5)}`, `、${copy.listVotes(0)}`, '']);
+  });
+
+  it('Given 5 票の話題 / When 読み上げの名前を見る / Then 「題、5 票」と読まれる（区切りは目に見せない）', () => {
+    enterWith(stateItems(voted('t-1', 'a', 5)));
+    expect(within(panel()).getByRole('button', { name: 'a、5 票' })).toBeInTheDocument();
+    expect(panel().querySelector('.topic-list-votes .ui-visually-hidden')).toHaveTextContent('、');
+  });
+
+  it('Given 票数と「出した」が並ぶ / When 開く / Then 両方を 1 つの置き場に並べ、名前は「題、5 票出した」の順', () => {
+    enterWith(stateItems(voted('t-1', 'a', 5, true)));
+    const badges = panel().querySelector('.topic-list-badges')!;
+    expect([...badges.children].map((c) => c.className)).toEqual(['topic-list-votes', 'topic-list-mark']);
+    expect(within(panel()).getByRole('button', { name: new RegExp(`^a、5 票\\s*${copy.LIST_RAISED_MARK}`) })).toBeInTheDocument();
+  });
+
+  it('Given 票数も印も無い話題 / When 開く / Then 置き場を作らない', () => {
+    enterWith(stateOf('a'));
+    expect(panel().querySelector('.topic-list-badges')).toBeNull();
+  });
+});
+
 describe('直しは話題ごと', () => {
   const fields = () => within(panel()).queryAllByLabelText(copy.LIST_EDIT_LABEL) as HTMLTextAreaElement[];
   const saves = () => within(panel()).getAllByRole('button', { name: copy.LIST_SAVE_BUTTON });

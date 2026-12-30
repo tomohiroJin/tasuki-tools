@@ -13,6 +13,14 @@ describe('お題の一覧の Markdown', () => {
     expect(topicMarkdown({ topic: null, list: listOf('a', 'b') })).toBe('## お題\n\n1. a\n2. b');
   });
 
+  it('Given 票数のある話題と無い話題 / When 作る / Then 票数を添える（0 票も。無いものは添えない）', () => {
+    const list = listOf('a', 'b', 'c');
+    const votes = [5, 0, null];
+    expect(topicMarkdown({ topic: null, list: { ...list, items: list.items.map((i, at) => ({ ...i, votes: votes[at]! })) } })).toBe(
+      '## お題\n\n1. a（5 票）\n2. b（0 票）\n3. c',
+    );
+  });
+
   it('Given 場のお題と一覧 / When 作る / Then 本文の後に一覧の小見出しで並ぶ', () => {
     expect(topicMarkdown({ topic: { title: 't', body: '本文' }, list: listOf('a') })).toBe(
       '## お題\n\n### t\n\n本文\n\n### お題の一覧\n\n1. a',

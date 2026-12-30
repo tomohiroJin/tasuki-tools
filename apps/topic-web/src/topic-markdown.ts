@@ -6,10 +6,11 @@
  *   貼った先の全文の見出しの木（`##` の節）を崩さない。フェンスコード（```` ``` ```` と `~~~`）の中は下げない（コードの中のコメントを書き換えない）
  * - 本文のほかの文字は**書き換えない**（HTML・リンクを含めて貼る先の解釈に任せる。画面では Markdown として描かず、玄関は読むだけの欄に出す）
  * - 題は 1 行にして、Markdown の記号を逃がす（記号の組は他の道具の書き出しと同じ。リンク・強調・見出し・表に読まれない）
+ * - 一覧の話題に票数（#423）があれば `（5 票）` を添える
  * - 一覧（#448）があれば番号つきで足す。場のお題があるときは小見出しで分けて同じ節にまとめ、お題が無くて一覧だけでも節を作る
  */
 import type { Topic, TopicList } from '@tasuki/topic-core';
-import { TOPIC_LIST_MD_HEADING, TOPIC_MD_HEADING } from './copy';
+import { listVotes, TOPIC_LIST_MD_HEADING, TOPIC_MD_HEADING } from './copy';
 
 /** 本文の見出しを下げる段数。 */
 const HEADING_SHIFT = 3;
@@ -65,6 +66,10 @@ export function topicMarkdown({ topic, list }: { topic: Pick<Topic, 'title' | 'b
     if (body !== '') parts.push(hasList && open !== null ? `${body}\n${open}` : body);
     if (hasList) parts.push(`### ${TOPIC_LIST_MD_HEADING}`);
   }
-  if (hasList) parts.push(list.items.map((item, i) => `${i + 1}. ${escapeTitle(item.title)}`).join('\n'));
+  if (hasList) {
+    const line = (item: TopicList['items'][number], i: number): string =>
+      `${i + 1}. ${escapeTitle(item.title)}${item.votes === null ? '' : `（${listVotes(item.votes)}）`}`;
+    parts.push(list.items.map(line).join('\n'));
+  }
   return parts.join('\n\n');
 }

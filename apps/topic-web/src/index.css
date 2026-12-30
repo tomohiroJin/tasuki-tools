@@ -660,16 +660,22 @@
   border-color: transparent;
 }
 
-/* 行の印。上の縁に載せて、題の幅も行の高さも変えない（行の間は空いている） */
+/* 行の印と票数。上の縁に載せて、題の幅も行の高さも変えない（行の間は空いている）。下の縁に分けると、次の行の印と同じ間で重なる */
 .topic-list .topic-list-row {
   position: relative;
 }
 
-.topic-list-mark {
+.topic-list-badges {
   position: absolute;
   inset-block-start: 0;
   inset-inline-end: var(--space-2);
   translate: 0 -50%;
+  display: flex;
+  gap: var(--space-2);
+}
+
+.topic-list-votes,
+.topic-list-mark {
   padding-inline: var(--space-1);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-sm);
