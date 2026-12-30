@@ -298,3 +298,65 @@ describe('ログの続きの手がかりと面の種類の字', () => {
     expect(foundBody(rulesOf(css, '.dice-entry-die'), '.dice-entry-die')).toMatch(/display:\s*flex;/);
   });
 });
+
+describe('直前の札の公開の操作', () => {
+  it('Given 確かめと操作の規則 / When 読む / Then 確かめは流れに入れず札の上に重ね（札の高さを変えない）、操作は押せる大きさを持つ', () => {
+    // Given
+    const code = css;
+
+    // When
+    const confirm = foundBody(rulesOf(code, '.dice-last > .dice-reveal-confirm'), '.dice-last > .dice-reveal-confirm');
+    const button = foundBody(rulesOf(code, '.dice-last > .dice-reveal'), '.dice-last > .dice-reveal');
+    const card = foundBody(rulesOf(code, '.dice-last'), '.dice-last');
+
+    // Then
+    expect(confirm).toMatch(/position:\s*absolute;/);
+    expect(card).toMatch(/position:\s*relative;/);
+    expect(button).toMatch(/min-block-size:\s*var\(--tap-target\);/);
+  });
+});
+
+describe('直前の札の 1 行と、確かめの置き場', () => {
+  it('Given 公開の操作と行の規則 / When 読む / Then 部品の下限の幅を打ち消し、行が狭い時は操作を下の段へ送る', () => {
+    // Given
+    const meta = '.dice-rail-meta';
+
+    // When
+    const button = foundBody(rulesOf(css, '.dice-last > .dice-reveal'), '.dice-last > .dice-reveal');
+    const row = foundBody(rulesOf(css, meta), meta);
+
+    // Then
+    expect(button).toMatch(/min-inline-size:\s*var\(--tap-target\);/);
+    expect(row).toMatch(/container-type:\s*inline-size;/);
+    expect(code).toMatch(/@container \(width < 14rem\) \{\s*\.dice-last\[data-reveal='true'\] \{[^}]*'action action';/);
+  });
+
+  it('Given 見出しの行と式の行の規則 / When 読む / Then どちらも折り返さず、入らない分は省略する（札の高さが変わらない）', () => {
+    // Given
+    const selectors = ['.dice-last-kicker', '.dice-last-expr'];
+
+    // When
+    const bodies = selectors.map((selector) => foundBody(rulesOf(css, selector), selector));
+
+    // Then
+    for (const body of bodies) {
+      expect(body).toMatch(/white-space:\s*nowrap;/);
+      expect(body).toMatch(/text-overflow:\s*ellipsis;/);
+    }
+  });
+
+  it('Given 積む幅の行の規則 / When 読む / Then 確かめは行の全幅に重ね（狭い札でも高さに収まる）、下になる「ログ N」は隠す', () => {
+    // Given
+    const meta = '.dice-rail-meta';
+
+    // When
+    const row = foundBody(rulesOf(css, meta), meta);
+    const card = foundBody(rulesOf(css, '.dice-rail-meta > .dice-last'), '.dice-rail-meta > .dice-last');
+    const hidden = '.dice-rail-meta:has(.dice-reveal-confirm) > .dice-log-button';
+
+    // Then
+    expect(row).toMatch(/position:\s*relative;/);
+    expect(card).toMatch(/position:\s*static;/);
+    expect(foundBody(rulesOf(css, hidden), hidden)).toMatch(/visibility:\s*hidden;/);
+  });
+});

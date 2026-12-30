@@ -44,6 +44,8 @@ export const LOG_SCROLL_LABEL = 'ログの一覧';
 
 // ── 伏せ振りの公開 ───────────────────────────────────────────
 export const REVEAL_BUTTON = 'みんなに見せる';
+/** 直前の札の、見える字（読み上げの名前は `REVEAL_BUTTON`） */
+export const REVEAL_BUTTON_SHORT = '見せる';
 export const REVEAL_CONFIRM_TEXT = '見せると、伏せた状態には戻せません';
 export const REVEAL_CONFIRM_YES = '見せる';
 export const REVEAL_CONFIRM_NO = 'やめる';

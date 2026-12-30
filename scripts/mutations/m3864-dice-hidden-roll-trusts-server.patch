@@ -9,14 +9,15 @@
 #       git apply scripts/mutations/m3864-*.patch
 # 復元: git apply -R scripts/mutations/m3864-*.patch
 diff --git a/apps/dice-web/src/dice-view.ts b/apps/dice-web/src/dice-view.ts
+index 1274a7f3a..3bd104b94 100644
 --- a/apps/dice-web/src/dice-view.ts
 +++ b/apps/dice-web/src/dice-view.ts
-@@ -25,7 +25,7 @@
-  * ログ（`RollLog`）が使う判定。盤は公開の後も他人の伏せた振りを隠すので、別の `isHiddenOnStage` を使う。
+@@ -24,7 +24,7 @@ export function isSettled(roll: RollView, sinceReceivedMs: number): boolean {
+  * 盤（`traysFromPlan`）・直前の札・ログが同じ判断を使う。公開した後は、盤にも出す。
   */
  export function isHiddenRoll(roll: RollView, viewerId: string): boolean {
 -  return roll.total === undefined || (roll.secret && !roll.revealed && roll.by.id !== viewerId);
 +  return roll.total === undefined;
  }
-
- /**
+ 
+ /** 自分が伏せて、まだ公開していない振りか（「伏せ中」の印を出す） */

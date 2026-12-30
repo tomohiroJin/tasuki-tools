@@ -1,0 +1,13 @@
+diff --git a/apps/dice-web/src/components/rail/LastRoll.tsx b/apps/dice-web/src/components/rail/LastRoll.tsx
+index bd0918bc6..e356dd31a 100644
+--- a/apps/dice-web/src/components/rail/LastRoll.tsx
++++ b/apps/dice-web/src/components/rail/LastRoll.tsx
+@@ -50,7 +50,7 @@ export function LastRoll({ roll, you, sinceReceivedMs, canReveal, onReveal }: La
+     >
+       <span className="dice-last-kicker">
+         {LAST_KICKER}
+-        {roll !== null && isOwnSecretUnrevealed(roll, you) && <span className="dice-last-mark">{SECRET_MARK}</span>}
++        
+       </span>
+       {roll === null ? (
+         <>

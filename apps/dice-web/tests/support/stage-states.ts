@@ -22,7 +22,7 @@ export function stageTray(over: Partial<StageTray> = {}): StageTray {
   return { key: 'r1', owner: 'あや', dice, durationMs: 1000, power: 'normal', elapsedMs: 0, slot: 0, ...over };
 }
 
-/** 他人が伏せて振った振り（公開の後も値は `null`） */
+/** 他人が伏せて振った、公開する前の振り（値は `null`） */
 export function hiddenStageTray(over: Partial<StageTray> = {}): StageTray {
   return stageTray({ key: 'r2', owner: 'ゆう', dice: [{ sides: 20, color: 'ruby', value: null }], durationMs: 800, ...over });
 }

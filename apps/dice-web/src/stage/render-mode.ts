@@ -157,7 +157,8 @@ export function createSender(deps: SenderDeps): Sender {
   let seq = 0;
   let lastSent = 0;
   let presented = -1;
-  let sentBuilds = new Set<string>();
+  /** 送った組み立ての、鍵ごとの字の種類（数字なし → 数字つきに変わったら載せ直す） */
+  let sentBuilds = new Map<string, DrawBuild['labels']['kind']>();
   let sentAtlases = new Set<string>();
   let images = new Map<string, ImageEntry>();
   let lastPainted = false;
@@ -218,7 +219,7 @@ export function createSender(deps: SenderDeps): Sender {
       const drawBuild = drawBuildOf(frame);
       let withPose = false;
       if (drawBuild !== null) {
-        if (sentBuilds.has(frame.key)) {
+        if (sentBuilds.get(frame.key) === drawBuild.labels.kind) {
           withPose = true;
         } else {
           const requests = deps.atlasRequestsOf(frame.build as DieBuild);
@@ -250,14 +251,14 @@ export function createSender(deps: SenderDeps): Sender {
     }
     seq += 1;
     const message: DrawMessage = { type: 'draw', gen, seq, frames: outFrames, rects: [...deps.rects()], builds, atlases };
-    for (const build of builds) sentBuilds.add(build.key);
+    for (const build of builds) sentBuilds.set(build.key, build.labels.kind);
     for (const atlas of atlases) {
       sentAtlases.add(atlas.key);
       images.delete(atlas.key);
     }
     // 画面から外れた盤の組み立ては、Worker が解く。戻ってきたら載せ直す
     const keys = new Set(frames.map((frame) => frame.key));
-    for (const key of [...sentBuilds]) if (!keys.has(key)) sentBuilds.delete(key);
+    for (const key of [...sentBuilds.keys()]) if (!keys.has(key)) sentBuilds.delete(key);
     inFlight = true;
     dirty = false;
     lastSent = seq;
@@ -271,7 +272,7 @@ export function createSender(deps: SenderDeps): Sender {
       isReady = false;
       inFlight = false;
       dirty = false;
-      sentBuilds = new Set();
+      sentBuilds = new Map();
       sentAtlases = new Set();
       for (const entry of images.values()) entry.bitmap?.close?.();
       images = new Map();

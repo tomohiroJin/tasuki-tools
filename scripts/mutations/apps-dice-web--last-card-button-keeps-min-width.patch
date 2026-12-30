@@ -1,0 +1,12 @@
+diff --git a/apps/dice-web/src/result.css b/apps/dice-web/src/result.css
+index bc175faf3..b052b61d2 100644
+--- a/apps/dice-web/src/result.css
++++ b/apps/dice-web/src/result.css
+@@ -220,7 +220,6 @@
+ .dice-last > .dice-reveal {
+   grid-area: action;
+   justify-self: end;
+-  min-inline-size: var(--tap-target);
+   min-block-size: var(--tap-target);
+   padding-inline: var(--space-2);
+   white-space: nowrap;

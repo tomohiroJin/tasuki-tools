@@ -51,6 +51,9 @@ function renderRoom(rolls: RollView[] | null): void {
   });
 }
 
+/** 開いているログの行の「みんなに見せる」（直前の札にも同じ操作があるので、ログの中で取る） */
+const logRevealButton = (): HTMLElement => within(screen.getByRole('region', { name: LOG_HEADING })).getByRole('button', { name: REVEAL_BUTTON });
+
 const advance = (ms: number): void => {
   act(() => {
     vi.advanceTimersByTime(ms);
@@ -205,17 +208,22 @@ describe('ダイスのルーム', () => {
     expect(screen.getByRole('group', { name: /ゆう/ })).toHaveTextContent('？');
   });
 
-  it('Given 他人の伏せた未公開の振りが盤に残っている / When 公開のフレーム（revealed・値つき）を受ける / Then 盤の札は「？」のまま、ログの行は出目つきに変わる', () => {
+  it('Given 他人の伏せた未公開の振りが盤に残っている / When 公開のフレーム（revealed・値つき）を受ける / Then 盤の札にもログの行にも出目が出る', () => {
+    // Given
     renderRoom([hiddenRoll({ elapsedMs: 800 })]);
     openLog();
     expect(screen.getByRole('group', { name: /ゆう/ })).toHaveTextContent('？');
+
+    // When
     act(() => {
       latestSocket().deliver(
         diceFrame([hiddenRoll({ elapsedMs: 800, revealed: true, dice: [{ sides: 20, color: 'ruby', value: 17 }], total: 17 })]),
       );
     });
-    expect(screen.getByRole('group', { name: /ゆう/ })).toHaveTextContent('？');
-    expect(screen.getByRole('group', { name: /ゆう/ })).not.toHaveTextContent('17');
+
+    // Then
+    expect(screen.getByRole('group', { name: /ゆう/ })).toHaveTextContent('17');
+    expect(screen.getByRole('group', { name: /ゆう/ })).not.toHaveTextContent('？');
     expect(screen.getByRole('region', { name: LOG_HEADING })).toHaveTextContent(`${TOTAL_LABEL} 17`);
   });
 
@@ -307,10 +315,10 @@ describe('ダイスのルーム', () => {
   it('Given 自分の伏せた未公開の止まった振り / When 見せる→見せる / Then dice.reveal を送り、返事が来るまで押せない', () => {
     renderRoom([rollView({ secret: true, revealed: false, elapsedMs: 1000 })]);
     openLog();
-    fireEvent.click(screen.getByRole('button', { name: REVEAL_BUTTON }));
+    fireEvent.click(logRevealButton());
     fireEvent.click(screen.getByRole('button', { name: REVEAL_CONFIRM_YES }));
     expect(latestSocket().sentJson().filter((m) => m.command === 'dice.reveal')).toEqual([{ command: 'dice.reveal', rollId: 'r1' }]);
-    expect(screen.getByRole('button', { name: REVEAL_BUTTON })).toBeDisabled();
+    expect(logRevealButton()).toBeDisabled();
     act(() => {
       latestSocket().deliver(diceFrame([rollView({ secret: true, revealed: true, elapsedMs: 1000 })]));
     });
@@ -321,13 +329,13 @@ describe('ダイスのルーム', () => {
   it('Given 公開をサーバーが拒む / When 失敗のフレームが届く / Then 文言を出し、「みんなに見せる」を押し直せる', () => {
     renderRoom([rollView({ secret: true, revealed: false, elapsedMs: 1000 })]);
     openLog();
-    fireEvent.click(screen.getByRole('button', { name: REVEAL_BUTTON }));
+    fireEvent.click(logRevealButton());
     fireEvent.click(screen.getByRole('button', { name: REVEAL_CONFIRM_YES }));
     act(() => {
       latestSocket().deliver({ type: 'error', code: 'DICE_STILL_ROLLING', message: 'まだ転がっています' });
     });
     expect(screen.getByRole('alert')).toHaveTextContent('まだ転がっています');
-    expect(screen.getByRole('button', { name: REVEAL_BUTTON })).toBeEnabled();
+    expect(logRevealButton()).toBeEnabled();
   });
 
   it('Given 動きを減らす設定で自分の伏せた振りが転がっている / When 時計が止まる時刻まで進む / Then 止まるまでは「みんなに見せる」が無く、止まると出る', () => {
@@ -342,7 +350,7 @@ describe('ダイスのルーム', () => {
     expect(screen.getByRole('listitem', { name: /あや/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: REVEAL_BUTTON })).not.toBeInTheDocument();
     advance(1000);
-    expect(screen.getByRole('button', { name: REVEAL_BUTTON })).toBeInTheDocument();
+    expect(logRevealButton()).toBeInTheDocument();
   });
 
   it('Given 切断中 / When 自分の伏せた止まった振りを見る / Then 「みんなに見せる」は押せない', () => {
@@ -351,7 +359,7 @@ describe('ダイスのルーム', () => {
     act(() => {
       latestSocket().drop();
     });
-    expect(screen.getByRole('button', { name: REVEAL_BUTTON })).toBeDisabled();
+    expect(logRevealButton()).toBeDisabled();
   });
 
   it('Given ログ / When 見る / Then 名前がちょうど「ログ」の region は 1 つ（e2e の logRegion が 1 つに当たる）', () => {

@@ -1,0 +1,13 @@
+diff --git a/apps/dice-web/src/stage/use-tray-rolls.ts b/apps/dice-web/src/stage/use-tray-rolls.ts
+index 1d09694da..54c99c148 100644
+--- a/apps/dice-web/src/stage/use-tray-rolls.ts
++++ b/apps/dice-web/src/stage/use-tray-rolls.ts
+@@ -110,7 +110,7 @@ export function createTrayEngine(deps: TrayEngineDeps, initial: TrayEngineCallba
+ 
+   function finish(key: string, started: Choosing, chosen: ChosenRoll): void {
+     // 選ぶ間に公開されていることがあるので、字は今の札の値で決める
+-    const dice = latest.trays.find((tray) => tray.key === key)?.dice ?? started.dice;
++    const dice = started.dice;
+     const labels = labelsForTray({ previous: undefined, dice, physical: started.physical, topIndices: topIndicesOf(chosen) });
+     const before = cache;
+     cache = cachePut(cache, key, { chosen, labels }, new Set(latest.trays.map((tray) => tray.key)));

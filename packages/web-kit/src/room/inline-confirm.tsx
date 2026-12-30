@@ -6,6 +6,8 @@ import { useInlineConfirm } from './use-inline-confirm.js';
 
 interface InlineConfirmProps {
   openLabel: string;
+  /** 元のボタンの読み上げの名前（省略は字のまま）。字を縮めるときに渡し、見える字を名前に含める */
+  openName?: string;
   text: string;
   noLabel: string;
   yesLabel: string;
@@ -28,12 +30,12 @@ interface InlineConfirmProps {
   onConfirm: () => void;
 }
 
-export function InlineConfirm({ openLabel, text, noLabel, yesLabel, disabled, afterYes, classNames, onConfirm }: InlineConfirmProps) {
+export function InlineConfirm({ openLabel, openName, text, noLabel, yesLabel, disabled, afterYes, classNames, onConfirm }: InlineConfirmProps) {
   const confirm = useInlineConfirm();
 
   if (!confirm.asking) {
     const opener = (
-      <button ref={confirm.openRef} type="button" className={classNames.open} disabled={disabled} onClick={confirm.open}>
+      <button ref={confirm.openRef} type="button" className={classNames.open} aria-label={openName} disabled={disabled} onClick={confirm.open}>
         {openLabel}
       </button>
     );

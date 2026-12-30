@@ -42,6 +42,17 @@ describe('InlineConfirm', () => {
     expect(document.activeElement).toBe(document.body);
   });
 
+  it('Given 読み上げの名前を渡す / When 描く / Then 元のボタンは見える字と別の名前を持つ', () => {
+    // Given
+    const props = { openLabel: '消す', openName: '全部消す', text: '本当に消しますか', noLabel: 'やめる', yesLabel: '消します', afterYes: 'keep' as const, classNames: { open: 'o', group: 'g', actions: 'a', yes: 'y' }, onConfirm: () => {} };
+
+    // When
+    render(<InlineConfirm {...props} />);
+
+    // Then
+    expect(button('全部消す').textContent).toBe('消す');
+  });
+
   it('Given 行のクラスを渡す / When 描く / Then 元のボタンをその div で包む', () => {
     // Given / When
     const { container } = render(element({ openRow: 'row' }));

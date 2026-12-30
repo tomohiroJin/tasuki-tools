@@ -26,9 +26,16 @@ describe('labelsForTray', () => {
     expect(labelsOf([die(6, 4), die(20, null)], [0, 0, 0])).toEqual({ kind: 'none' });
   });
 
-  it('Given previous が none / When 同じ盤に値つきの札が来る / Then none のまま（始めに null の盤へ後から数字を足さない）', () => {
+  it('Given 数字なしで決めた盤 / When 全部の値が届く / Then 同じ上の面へ出目を割り付ける', () => {
+    // Given
     const none = labelsOf([die(6, null)], [2]);
-    expect(labelsOf([die(6, 5)], [2], none)).toBe(none);
+
+    // When
+    const labels = labelsOf([die(6, 5)], [2], none);
+
+    // Then
+    expect(labels).toEqual(labelsOf([die(6, 5)], [2]));
+    expect(labels.kind).toBe('labels');
   });
 
   it('Given 本人の伏せた振り（値つきの札） / When labelsForTray / Then labels で、上の面の字は値', () => {
@@ -36,6 +43,17 @@ describe('labelsForTray', () => {
     expect(labels.kind).toBe('labels');
     expect(topText(labels, 0, 2)).toBe('4');
     expect(topText(labels, 1, 5)).toBe('3');
+  });
+
+  it('Given 数字なしで決めた盤 / When 値が一部だけ届く / Then none のまま（半分だけ数字の盤を作らない）', () => {
+    // Given
+    const none = labelsOf([die(6, null), die(6, null)], [0, 0]);
+
+    // When
+    const labels = labelsOf([die(6, 4), die(6, null)], [0, 0], none);
+
+    // Then
+    expect(labels).toBe(none);
   });
 
   it('Given previous が labels / When 別の topIndices で呼ぶ / Then previous と同じ参照（品質・区画・描き直しで字を変えない）', () => {

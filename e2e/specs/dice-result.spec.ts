@@ -1,7 +1,7 @@
 /**
  * ダイスの「結果」（#725）。盤の区画・カットインと印・ログのスクロールと伏せ振りの公開・出力（Markdown でコピー・CSV で保存）。
  *
- * - `@core` — ふせて振った振りを本人が公開すると、全員のログの同じ行に出目が出て、盤の札は「？」のまま。
+ * - `@core` — ふせて振った振りを本人が公開すると、全員のログの同じ行に出目が出て、相手の盤の札にも出目が出る。
  *   **配布の後の `pnpm e2e:prod` が見る前提**（フレームを書き換えない）。タグは describe の題の先頭（`e2e/tests/spec-tags.test.ts`）
  * - タグ無し（`local` 専用）— 区画・カットイン・ログの領域・錨・出力・幅。**出目と件数は乱数・実際の積み上げに頼れない**ので、
  *   各画面の WebSocket を実サーバーへ中継して、届いた `dice` フレームの値・件数だけを書き換える（`support/dice-result.ts`。
@@ -11,7 +11,7 @@
  * （ログの行・「振る」が押せる）を先に待ってから見る（待たずに見ると恒真になる）。
  */
 import { readFile } from 'node:fs/promises';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
 import { createRoomAndOpenDice, joinRoomAndOpenDice, logEntries, logRegion, notationInput, readEntry, roll, rollButton, rollNow, secretCheckbox, openLog, closeSheets } from '../support/dice';
 import {
@@ -27,6 +27,7 @@ import {
   trackDiceSockets,
   wasRollingDrawn,
   firstVisibleEntry,
+  lastCard,
   logScroller,
   relayDice,
   revealButton,
@@ -52,10 +53,10 @@ const SHOWN_LOG_ROWS = 200;
 const LOG_FULL_NOTICE = `直近 ${SHOWN_LOG_ROWS} 件まで。リセットできます`;
 
 /**
- * @requirements #725 設計 §4.4・§12（ふせた振りの公開。公開で変わるのはログの行だけ）
+ * @requirements #725 設計 §4.4・§16（ふせた振りの公開。公開すると相手の盤にも出る）
  */
-test.describe('@core ダイスのふせた振りは、本人が「みんなに見せる」と全員のログに出目が出る（盤の札は変わらない）', () => {
-  test('Given 2 人 / When 片方がふせて振り、止まってから「みんなに見せる」→「見せる」 / Then もう片方のログの同じ行に出目と合計が出て、行の数は増えない。もう片方の盤の札は「？」のまま', async ({
+test.describe('@core ダイスのふせた振りは、本人が「みんなに見せる」と全員のログと盤に出目が出る', () => {
+  test('Given 2 人 / When 片方がふせて振り、止まってから「みんなに見せる」→「見せる」 / Then もう片方のログの同じ行と盤の札に出目が出て、行の数は増えない', async ({
     page,
     openPeer,
   }) => {
@@ -107,8 +108,8 @@ test.describe('@core ダイスのふせた振りは、本人が「みんなに�
     await expect(revealButton(page), '公開した後は操作が消える').toHaveCount(0);
     await expect(entryA).not.toContainText('伏せ中');
 
-    // Then: 相手の盤の札は「？」のまま（公開で変わるのはログの行だけ）
-    await expect(stage(b).locator('.dice-card-value')).toHaveText(['？', '？']);
+    // Then: 相手の盤の札にも、本人が見ていた出目が出る
+    await expect(stage(b).locator('.dice-card-value')).toHaveText(own.values.map(String));
   });
 });
 
@@ -637,6 +638,107 @@ test.describe('ダイスのログの操作は、どの幅でも押せる大き�
       await expect(revealButton(page), `${width}: 公開の操作`).toBeVisible();
       await expectTouchTargets(page, `ダイスのログ（${width}）`, 3, '.dice-log');
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${width}: 横に溢れない`).toBeLessThanOrEqual(0);
+    }
+  });
+});
+
+/** 直前の札の名前と式の欄に残す幅（根の字の大きさの何倍か。3 字ほど） */
+const NAME_COLUMN_MIN_REM = 3;
+const nameColumnRem = (card: Locator): Promise<number> =>
+  card.locator('.dice-last-who').evaluate((element) => element.clientWidth / Number.parseFloat(getComputedStyle(document.documentElement).fontSize));
+
+test.describe('ダイスの伏せ中の直前の札は、高さを変えず、押せる大きさで公開できる', () => {
+  test('Given 2D6 を振った後と伏せて振った後 / When 320・390・768・1280・1920 で直前の札を測る / Then 札の高さはふつう・伏せ中・確かめで同じで、「みんなに見せる」は 44px 以上・横に溢れず、390×844 では盤と「振る」が画面の中', async ({ page }) => {
+    // Given: 伏せていない振りの札の高さを、幅ごとに覚える
+    const widths = [320, 390, 768, 1280, 1920];
+    const card = lastCard(page);
+    const height = async (): Promise<number> => (await card.boundingBox())?.height ?? Number.NaN;
+    await createRoomAndOpenDice(page, NAME_A);
+    await roll(page, '2D6+1');
+    await expect(rollButton(page)).toBeEnabled({ timeout: SETTLE_TIMEOUT_MS });
+    const plain: number[] = [];
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 844 });
+      plain.push(await height());
+    }
+
+    // When
+    await roll(page, '2D6+1', { secret: true });
+    const reveal = card.getByRole('button', { name: 'みんなに見せる', exact: true });
+    await expect(reveal).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
+
+    // Then
+    await expect(secretCheckbox(page), '受け付けられたら「伏せて振る」は外れる').not.toBeChecked();
+    for (const [i, width] of widths.entries()) {
+      await page.setViewportSize({ width, height: 844 });
+      await expect(card).toContainText('伏せ中');
+      expect(await nameColumnRem(card), `${width}: 名前と式の欄の幅`).toBeGreaterThanOrEqual(NAME_COLUMN_MIN_REM);
+      expect(await height(), `${width}: 伏せ中の札の高さ`).toBeCloseTo(plain[i] ?? Number.NaN, 0);
+      const box = await reveal.boundingBox();
+      expect(box?.height ?? 0, `${width}: 当たりの高さ`).toBeGreaterThanOrEqual(44);
+      expect(box?.width ?? 0, `${width}: 当たりの幅`).toBeGreaterThanOrEqual(44);
+      await expectTouchTargets(page, `直前の札（${width}）`, 1, '.dice-last');
+      await reveal.click();
+      expect(await height(), `${width}: 確かめている間の札の高さ`).toBeCloseTo(plain[i] ?? Number.NaN, 0);
+      await expectTouchTargets(page, `直前の札の確かめ（${width}）`, 2, '.dice-last');
+      const outer = await card.boundingBox();
+      const inner = await card.locator('.dice-reveal-confirm').boundingBox();
+      expect((inner?.y ?? Infinity) + (inner?.height ?? 0), `${width}: 確かめは札の高さに収まる（下の見出しにかぶらない）`)
+        .toBeLessThanOrEqual((outer?.y ?? 0) + (outer?.height ?? 0) + 0.5);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${width}: 横に溢れない`).toBeLessThanOrEqual(0);
+      await card.getByRole('button', { name: 'やめる', exact: true }).click();
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    const button = await rollButton(page).boundingBox();
+    expect((button?.y ?? Infinity) + (button?.height ?? 0), '390×844 で「振る」が画面の中').toBeLessThanOrEqual(844);
+    const board = await visibleBoard(page).boundingBox();
+    expect(board?.y ?? -1, '390×844 で盤の上端が画面の中').toBeGreaterThanOrEqual(0);
+    expect((board?.y ?? Infinity) + (board?.height ?? 0), '390×844 で盤の下端が画面の中').toBeLessThanOrEqual(844);
+  });
+});
+
+test.describe('ダイスの伏せ中の直前の札は、文字 200% でも字と操作が重ならず押せる', () => {
+  test('Given 文字 200% で伏せて振った / When 320・390・1280 で直前の札と確かめを測る / Then 中身は重ならず、操作は 44px 以上で、横に溢れない', async ({ page }) => {
+    // Given
+    await createRoomAndOpenDice(page, NAME_A);
+    await roll(page, '2D6+1', { secret: true });
+    const card = lastCard(page);
+    const reveal = card.getByRole('button', { name: 'みんなに見せる', exact: true });
+    await expect(reveal).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
+    await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+
+    for (const width of [320, 390, 1280]) {
+      // When
+      await page.setViewportSize({ width, height: 844 });
+
+      // Then: 見出し・名前と式・合計・操作の箱が互いに重ならない
+      const overlaps = await card.evaluate((element) => {
+        const boxes = [...element.querySelectorAll(':scope > .dice-last-kicker, :scope > .dice-last-who, :scope > .dice-last-total, :scope > .dice-reveal')]
+          .map((child) => ({ name: child.className, box: child.getBoundingClientRect() }));
+        const found: string[] = [];
+        boxes.forEach((a, i) => boxes.slice(i + 1).forEach((b) => {
+          const x = Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left);
+          const y = Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top);
+          if (x > 0.5 && y > 0.5) found.push(`${a.name} / ${b.name}`);
+        }));
+        return found;
+      });
+      expect(overlaps, `${width}: 札の中身が重なる`).toEqual([]);
+      expect(await nameColumnRem(card), `${width}: 名前と式の欄の幅`).toBeGreaterThanOrEqual(NAME_COLUMN_MIN_REM);
+      await expectTouchTargets(page, `直前の札・文字 200%（${width}）`, 1, '.dice-last');
+      await reveal.click();
+      await expectTouchTargets(page, `直前の札の確かめ・文字 200%（${width}）`, 2, '.dice-last');
+      // 確かめは、下に続く操作（積む幅は札の行の次、広い幅は札の次）に重ならない
+      const under = await card.evaluate((element) => {
+        const holder = element.closest('.dice-rail-meta') ?? element;
+        const confirm = element.querySelector('.dice-reveal-confirm');
+        const next = holder.nextElementSibling;
+        if (confirm === null || next === null) return Number.NaN;
+        return confirm.getBoundingClientRect().bottom - next.getBoundingClientRect().top;
+      });
+      expect(under, `${width}: 確かめが下の操作にかぶる px`).toBeLessThanOrEqual(0.5);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${width}: 横に溢れない`).toBeLessThanOrEqual(0);
+      await card.getByRole('button', { name: 'やめる', exact: true }).click();
     }
   });
 });

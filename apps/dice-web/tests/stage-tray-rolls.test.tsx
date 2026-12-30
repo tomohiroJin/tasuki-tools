@@ -10,7 +10,8 @@ import * as playback from '../src/stage/playback';
 import { COMPUTE } from '../src/stage/stage-params';
 import { MAX_ENTRIES } from '../src/stage/tray-cache';
 import { createTrayEngine, useTrayRolls, type TrayDraw, type TrayEngineCallbacks, type TrayEngineDeps } from '../src/stage/use-tray-rolls';
-import type { StageTray } from '../src/stage/types';
+import type { StageDie, StageTray } from '../src/stage/types';
+import type { DiceSides } from '@tasuki/dice-core';
 import { hiddenStageTray, seeded, stageTray } from './support/stage-states';
 
 vi.mock('../src/stage/choose-roll', async (importOriginal) => {
@@ -489,21 +490,132 @@ describe('伏せた振りは出目で変わらない', () => {
     expect(new Set(builds.flat())).toEqual(new Set(['none']));
   });
 
-  it('Given 始めに null で描き始めた盤 / When 同じ鍵で値つきの札が来る / Then none のまま（数字を足さない）', () => {
+  const nulls = (...sides: DiceSides[]): StageDie[] => sides.map((s) => ({ sides: s, color: 'ruby', value: null }));
+  const shownDice = (...pairs: [DiceSides, number][]): StageDie[] => pairs.map(([s, value]) => ({ sides: s, color: 'ruby', value }));
+
+  it.each([
+    ['D4', [[4, 3]]],
+    ['D6 を 2 個', [[6, 5], [6, 2]]],
+    ['D10', [[10, 10]]],
+    ['D100', [[100, 47]]],
+    ['混ざった式', [[4, 1], [20, 17], [100, 100]]],
+  ] as [string, [DiceSides, number][]][])(
+    'Given 数字なしで止まった盤（%s） / When 全部の値が届く / Then 転がりと向きは変えず、同じ上の面に出目が貼られる',
+    (_, pairs) => {
+      // Given
+      const h = harness(3);
+      h.engine.setTrays([stageTray({ durationMs: 2200, elapsedMs: 3000, dice: nulls(...pairs.map(([s]) => s)) })]);
+      h.flush();
+      const before = h.draws.at(-1)![0]!;
+      expect(before.build?.labels).toEqual({ kind: 'none' });
+      const values = harness(3);
+      values.engine.setTrays([stageTray({ durationMs: 2200, elapsedMs: 3000, dice: shownDice(...pairs) })]);
+      values.flush();
+      stepChoice.mockClear();
+
+      // When
+      h.engine.setTrays([stageTray({ durationMs: 2200, elapsedMs: 3000, dice: shownDice(...pairs) })]);
+      h.flush();
+
+      // Then
+      const after = h.draws.at(-1)![0]!;
+      expect(after.build?.labels).toEqual(values.draws.at(-1)![0]!.build?.labels);
+      expect(after.build).not.toBe(before.build);
+      expect(Array.from(after.pose!)).toEqual(Array.from(before.pose!));
+      expect(stepChoice).not.toHaveBeenCalled();
+    },
+  );
+
+  it('Given 数字なしで止まった盤 / When 値が一部だけ届く / Then 数字は足さない', () => {
+    // Given
     const h = harness();
-    h.engine.setTrays([stageTray({ durationMs: 2200, dice: [{ sides: 6, color: 'ruby', value: null }] })]);
-    flushUntilChosen(h);
-    h.engine.setTrays([stageTray({ durationMs: 2200, elapsedMs: 300, dice: [{ sides: 6, color: 'ruby', value: 5 }] })]);
+    h.engine.setTrays([stageTray({ durationMs: 2200, elapsedMs: 3000, dice: nulls(6, 6) })]);
     h.flush();
+
+    // When
+    h.engine.setTrays([stageTray({ durationMs: 2200, elapsedMs: 3000, dice: [...shownDice([6, 4]), ...nulls(6)] })]);
+    h.flush();
+
+    // Then
     expect(h.draws.at(-1)?.[0]?.build?.labels).toEqual({ kind: 'none' });
   });
 
-  it('Given 選ぶ途中で値が届く / When 選び終える / Then 始めた時点の null のとおり none（途中から数字を足さない）', () => {
+  it('Given 数字つきの盤 / When 違う値の札や null の札が来る / Then 字は変わらない', () => {
+    // Given
     const h = harness();
-    h.engine.setTrays([stageTray({ durationMs: 2200, dice: [{ sides: 6, color: 'ruby', value: null }] })]);
-    h.engine.setTrays([stageTray({ durationMs: 2200, elapsedMs: 100, dice: [{ sides: 6, color: 'ruby', value: 5 }] })]);
+    h.engine.setTrays([stageTray({ durationMs: 2200, elapsedMs: 3000, dice: shownDice([6, 5]) })]);
+    h.flush();
+    const first = h.draws.at(-1)![0]!.build;
+
+    // When
+    h.engine.setTrays([stageTray({ durationMs: 2200, elapsedMs: 3000, dice: shownDice([6, 2]) })]);
+    h.engine.setTrays([stageTray({ durationMs: 2200, elapsedMs: 3000, dice: nulls(6) })]);
+    h.engine.requestFrame();
+    h.flush();
+
+    // Then
+    expect(h.draws.at(-1)?.[0]?.build).toBe(first);
+  });
+
+  it('Given 選ぶ途中で値が届く / When 選び終える / Then 出目つきで出る', () => {
+    // Given
+    const h = harness();
+    h.engine.setTrays([stageTray({ durationMs: 2200, dice: nulls(6) })]);
+
+    // When
+    h.engine.setTrays([stageTray({ durationMs: 2200, elapsedMs: 100, dice: shownDice([6, 5]) })]);
     flushUntilChosen(h);
-    expect(h.draws.at(-1)?.[0]?.build?.labels).toEqual({ kind: 'none' });
+
+    // Then
+    expect(h.draws.at(-1)?.[0]?.build?.labels.kind).toBe('labels');
+  });
+
+  it('Given 裏のタブで値が届く / When 表へ戻る / Then 出目つきで描く', () => {
+    // Given
+    const h = harness();
+    h.engine.setTrays([stageTray({ durationMs: 2200, elapsedMs: 3000, dice: nulls(6) })]);
+    h.flush();
+    h.setVisibility('hidden');
+
+    // When
+    h.engine.setTrays([stageTray({ durationMs: 2200, elapsedMs: 3000, dice: shownDice([6, 5]) })]);
+    expect(h.pending()).toBe(0);
+    h.setVisibility('visible');
+    h.engine.requestFrame();
+    h.flush();
+
+    // Then
+    expect(h.draws.at(-1)?.[0]?.build?.labels.kind).toBe('labels');
+  });
+
+  it('Given 格子を引く関数がまだ無い / When 値が届いてから関数が決まる / Then 出目つきになる', () => {
+    // Given
+    const h = harness();
+    h.engine.setCallbacks({ ...h.callbacks, atlasFor: null });
+    h.engine.setTrays([stageTray({ durationMs: 2200, elapsedMs: 3000, dice: nulls(6) })]);
+    h.flush();
+
+    // When
+    h.engine.setTrays([stageTray({ durationMs: 2200, elapsedMs: 3000, dice: shownDice([6, 5]) })]);
+    h.flush();
+    expect(h.draws.at(-1)?.[0]?.build).toBeNull();
+    h.engine.setCallbacks({ ...h.callbacks, atlasFor: () => { throw new Error('ここでは引かない'); } });
+    h.flush();
+
+    // Then
+    expect(h.draws.at(-1)?.[0]?.build?.labels.kind).toBe('labels');
+  });
+
+  it('Given 数字なしの盤 / When 範囲外の値が届く / Then onLabelFailed を呼ぶ', () => {
+    // Given
+    const h = harness();
+    h.engine.setTrays([stageTray({ durationMs: 2200, elapsedMs: 3000, dice: nulls(6) })]);
+
+    // When
+    h.engine.setTrays([stageTray({ durationMs: 2200, elapsedMs: 3000, dice: shownDice([6, 7]) })]);
+
+    // Then
+    expect(h.callbacks.onLabelFailed).toHaveBeenCalledTimes(1);
   });
 
   it('Given 本人の振り（値つき） / When 格子を引く関数が決まるまで / Then 空の盤で待ち、決まったら数字つきで出す', () => {

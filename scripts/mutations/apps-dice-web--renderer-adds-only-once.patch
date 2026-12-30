@@ -1,0 +1,13 @@
+diff --git a/apps/dice-web/src/stage/dice-renderer.ts b/apps/dice-web/src/stage/dice-renderer.ts
+index 8c4cffaaa..8e9c1067b 100644
+--- a/apps/dice-web/src/stage/dice-renderer.ts
++++ b/apps/dice-web/src/stage/dice-renderer.ts
+@@ -116,7 +116,7 @@ export function createDiceRenderer(
+           scenes.set(frame.key, tray);
+         }
+         // 2 度目以降は場面が無視する（数字なし → 数字つきの組み直しだけは受ける）
+-        if (frame.build !== null) tray.addDice(frame.build);
++        if (frame.build !== null && !tray.hasDice) tray.addDice(frame.build);
+         if (frame.pose !== null && tray.hasDice) tray.applyPose(frame.pose);
+         tray.fit(rect);
+         const y = height - rect.y - rect.height;
