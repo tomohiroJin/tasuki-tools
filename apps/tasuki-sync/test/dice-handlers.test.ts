@@ -247,6 +247,21 @@ describe("振りの名前", () => {
     expect(viewsTo(h, "b-1")).toEqual([]);
   });
 
+  it("長すぎる名前で拒まれた振りは枠を減らさない（枠の数だけ拒まれた後も、振れる）", async () => {
+    // Given: 境界は通り、整えると上限を超える名前（21 字の名前は境界で先に落ちる）
+    const h = await twoJoined();
+    for (let i = 0; i < DICE_ROLL_CAPACITY; i++) await h.handle("a-1", { ...roll2d6(false), name: "\u2026".repeat(7) });
+    expect(errorsTo(h, "a-1")).toEqual(Array(DICE_ROLL_CAPACITY).fill("INVALID_COMMAND"));
+    h.sent.length = 0;
+
+    // When
+    await h.handle("a-1", roll2d6(false));
+
+    // Then
+    expect(errorsTo(h, "a-1")).toEqual([]);
+    expect(lastView(h, "a-1").rolls).toHaveLength(1);
+  });
+
   it("上限はコードポイントで数える（サロゲートペア 20 字は通る）", async () => {
     // Given
     const h = await twoJoined();

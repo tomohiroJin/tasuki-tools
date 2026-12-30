@@ -440,6 +440,20 @@ test.describe('主な画面は隣り合うブロックが重ならず、縦の�
     await openPanel(page);
     await expectBlocksSeparated(page, 'ダイス（枠）', { scope: 'dialog.dice-panel', minNodes: 8 });
     await closeSheets(page);
+    // 名前のあるパターンで振った行（#919）。上の状態を変えないよう、最後にパターンを保存して開き直す
+    await page.evaluate(() =>
+      localStorage.setItem(
+        'tasuki.dice.patterns',
+        JSON.stringify({ version: 1, items: [{ id: 'n1', name: '命中判定あいうえおかきくけこさしすせそた', spec: { terms: [{ count: 2, sides: 6, color: 'auto' }], modifier: 1 } }] }),
+      ),
+    );
+    await page.reload();
+    await page.locator('.dice-pattern-card').first().click();
+    await openLog(page);
+    await expect(logEntries(page).first().locator('.dice-entry-name')).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole('button', { name: '振る', exact: true })).toBeEnabled({ timeout: 10_000 });
+    await closeSheets(page);
+    await expectBlocksSeparated(page, 'ダイス（名前つきの行）', { minNodes: 8 });
   });
 });
 

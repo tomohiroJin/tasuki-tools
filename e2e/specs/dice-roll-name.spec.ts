@@ -96,4 +96,43 @@ test.describe('ダイスのパターンの名前', () => {
       expect(measured.overflow, '行の横のはみ出し').toBeLessThanOrEqual(0);
     });
   }
+
+  for (const [width, height] of [[320, 640], [390, 844], [1280, 800]] as const) {
+    test(`Given ${width}px・文字 200% / When 20 字の名前のある行を見る / Then 行は横にはみ出さず、名前・式・出目・合計が重ならない`, async ({ page }) => {
+      // Given
+      await page.setViewportSize({ width, height });
+      await openWithPattern(page);
+      await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
+
+      // When
+      await pressPattern(page);
+      await openLog(page);
+      const entry = logEntries(page).first();
+      await expect(entry).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
+
+      // Then
+      const measured = await entry.evaluate((el) => {
+        const row = el.getBoundingClientRect();
+        const parts = ['.dice-entry-name', '.dice-entry-expr', '.dice-entry-row', '.dice-entry-total'].map((selector) => ({
+          selector,
+          boxes: [...el.querySelector(selector)!.getClientRects()],
+        }));
+        const outside = parts.filter(({ boxes }) => boxes.some((box) => box.left < row.left - 0.5 || box.right > row.right + 0.5)).map((p) => p.selector);
+        // 行の高さが詰まっていると、続く行の字の箱はわずかに重なる。低い方の半分を超える重なりだけを数える
+        const covers = (a: DOMRect, b: DOMRect): boolean =>
+          Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
+          Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > Math.min(a.height, b.height) / 2;
+        const overlaps = parts.flatMap((a, i) =>
+          parts
+            .slice(i + 1)
+            .filter((b) => a.boxes.some((x) => b.boxes.some((y) => covers(x, y))))
+            .map((b) => `${a.selector} と ${b.selector}`),
+        );
+        return { outside, overlaps, overflow: el.scrollWidth - el.clientWidth };
+      });
+      expect(measured.outside, '行の外へ出た部分').toEqual([]);
+      expect(measured.overlaps, '重なった部分').toEqual([]);
+      expect(measured.overflow, '行の横のはみ出し').toBeLessThanOrEqual(0);
+    });
+  }
 });

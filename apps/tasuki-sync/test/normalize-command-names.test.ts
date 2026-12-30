@@ -154,6 +154,17 @@ describe("NFKC 展開と最大長", () => {
     expect(name.length).toBeLessThanOrEqual(MAX_DISPLAY_NAME);
   });
 
+  it("表示名の長さは UTF-16 の単位で数える（絵文字 21 個 = 42 単位は拒む）", () => {
+    // Given: コードポイントでは 21 で、単位では上限 40 を超える
+    const raw = "🎲".repeat(21);
+
+    // When
+    const result = normalizeCommandNames(join(raw));
+
+    // Then
+    expect(result.isErr()).toBe(true);
+  });
+
   it("上限ちょうどの通常文字は通る", () => {
     // Given / When / Then
     expect(normalizedNameOf(join("a".repeat(MAX_DISPLAY_NAME))).length).toBe(MAX_DISPLAY_NAME);
