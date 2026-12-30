@@ -1,0 +1,13 @@
+diff --git a/apps/topic-web/src/components/TopicListPanel.tsx b/apps/topic-web/src/components/TopicListPanel.tsx
+index d865dc849..55bfffd94 100644
+--- a/apps/topic-web/src/components/TopicListPanel.tsx
++++ b/apps/topic-web/src/components/TopicListPanel.tsx
+@@ -219,7 +219,7 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
+     expectedRef.current = null;
+     setMoving(null);
+     setAdd((s) => settleAdd(s, null, lostReply.list));
+-    setEdits((all) => Object.fromEntries(Object.entries(all).map(([key, e]) => [key, { ...e, sent: null }])));
++    setEdits((all) => Object.fromEntries(Object.entries(all).map(([key, e]) => [key, e])));
+   }, [lostReply]);
+ 
+   /** 操作を送る。前の知らせは下ろし、結果が届いたら `expected` を伝える */

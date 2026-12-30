@@ -1,12 +1,12 @@
 diff --git a/apps/topic-web/src/components/TopicListPanel.tsx b/apps/topic-web/src/components/TopicListPanel.tsx
-index 35fd82cbd..7e3b102ac 100644
+index d865dc849..d00fc982c 100644
 --- a/apps/topic-web/src/components/TopicListPanel.tsx
 +++ b/apps/topic-web/src/components/TopicListPanel.tsx
-@@ -121,7 +121,6 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
-       if (sectionRef.current?.querySelector('[data-editor]')?.contains(document.activeElement)) focusRef.current = `[data-edit="${edit.id}"]`;
-     } else {
-       setOpenId(null);
--      setAdd((s) => ({ ...s, text: restoreLines(s.text, [edit.draft]) }));
-       setNotice(LIST_GONE_STATUS);
-     }
-   }, [list, topic, edit]);
+@@ -179,7 +179,6 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
+     if (gone.length === 0) return;
+     for (const e of gone) setEdit(e.id, null);
+     setOpenId((current) => (gone.some((e) => e.id === current) ? null : current));
+-    setAdd((s) => ({ ...s, text: restoreLines(s.text, gone.map((e) => e.draft)) }));
+     // 自分の「全部消す」で消えたときは、「元に戻す」を残す
+     setNotice((current) => (current?.undo === undefined ? { text: LIST_GONE_STATUS } : current));
+   }, [list, topic, edits]);

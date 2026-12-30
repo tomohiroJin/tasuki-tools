@@ -1,13 +1,13 @@
 diff --git a/apps/topic-web/src/topic-list-view.ts b/apps/topic-web/src/topic-list-view.ts
-index 259154b8f..3a955663a 100644
+index b5cc47891..df546bfac 100644
 --- a/apps/topic-web/src/topic-list-view.ts
 +++ b/apps/topic-web/src/topic-list-view.ts
-@@ -53,7 +53,7 @@ export function submitAdd(state: AddState, list: TopicList): { state: AddState;
- export function settleAdd(state: AddState, refused: readonly ListRejectedLine[] | null, list: TopicList): AddState {
+@@ -76,7 +76,7 @@ export function settleAdd(state: AddState, refused: readonly ListRejectedLine[]
    if (state.sent === null) return state;
-   const listed = new Set(list.items.map((i) => i.title));
--  const back = (refused?.map((line) => line.title) ?? state.sent).filter((title) => !listed.has(title));
-+  const back = (refused?.map((line) => line.title) ?? state.sent);
+   const { keep, listed } = sortRejected(refused ?? []);
+   const titles = new Set(list.items.map((i) => i.title));
+-  const back = refused === null ? state.sent.filter((title) => !titles.has(title)) : keep.map((line) => line.title);
++  const back = refused === null ? state.sent : keep.map((line) => line.title);
    return {
      text: restoreLines(state.text, back),
      sent: null,

@@ -2408,4 +2408,11 @@ export const PKG_MUTATIONS = [
     tests: ["test/topic-handlers.test.ts"],
     note: "#448。同時に同じ題へ直した 2 人目の直しが、理由なく消える。",
   },
+  {
+    label: "足す位置の指定を捨てて、いつも末尾へ足す",
+    patch: "apps-tasuki-sync--topic-list-add-ignores-index.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/topic-handlers.test.ts"],
+    note: "#448。「元に戻す」で話題が末尾へ移り、決めた順が崩れる。",
+  },
 ];

@@ -1,10 +1,10 @@
 diff --git a/apps/topic-web/src/server-message.ts b/apps/topic-web/src/server-message.ts
-index c522bbd3f..01ea17cba 100644
+index 69b719976..37abb5b2a 100644
 --- a/apps/topic-web/src/server-message.ts
 +++ b/apps/topic-web/src/server-message.ts
-@@ -21,7 +21,6 @@ export function parseTopicWebMessage(raw: string): TopicWebMessage | null {
+@@ -22,7 +22,6 @@ export function parseTopicWebMessage(raw: string): TopicWebMessage | null {
    if (topic.isOk()) return topic.value;
-   // 足した返事（#448）。取りこぼすと「同期できていません」の告知が出る
+   // 足した・直した返事（#448）。取りこぼすと「同期できていません」の告知が出る
    const receipt = parseBoundaryMessage(TopicListReceiptSchema, raw);
 -  if (receipt.isOk()) return receipt.value;
    const hub = parseBoundaryMessage(HubServerMsgSchema, raw);

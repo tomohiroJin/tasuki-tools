@@ -1,0 +1,13 @@
+diff --git a/apps/topic-web/src/topic-list-view.ts b/apps/topic-web/src/topic-list-view.ts
+index b5cc47891..5f4362276 100644
+--- a/apps/topic-web/src/topic-list-view.ts
++++ b/apps/topic-web/src/topic-list-view.ts
+@@ -30,7 +30,7 @@ export function initialFace(list: TopicList, draftBlank: boolean): Face {
+ 
+ /** 足せなかった行を、欄に残す行と、もう一覧にある行の数に分ける（もうある題は欄に戻さない） */
+ function sortRejected(rejected: readonly ListRejectedLine[]): { keep: ListRejectedLine[]; listed: number } {
+-  const keep = rejected.filter((line) => line.reason !== 'duplicate');
++  const keep = [...rejected];
+   return { keep, listed: rejected.length - keep.length };
+ }
+ 

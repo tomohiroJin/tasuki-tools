@@ -1,0 +1,13 @@
+diff --git a/apps/topic-web/src/components/TopicListPanel.tsx b/apps/topic-web/src/components/TopicListPanel.tsx
+index d865dc849..fabbdd491 100644
+--- a/apps/topic-web/src/components/TopicListPanel.tsx
++++ b/apps/topic-web/src/components/TopicListPanel.tsx
+@@ -315,7 +315,7 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
+           onChange={(e) => {
+             const text = e.target.value;
+             // 欄を空にしたら、理由も下ろす
+-            setAdd((s) => (text.trim() === '' ? { ...s, text, rejected: [], listed: 0 } : { ...s, text }));
++            setAdd((s) => ({ ...s, text }));
+           }}
+           onKeyDown={(e) => {
+             // Shift+Enter は改行（何件かを打ってまとめて足せる）

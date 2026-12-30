@@ -1,0 +1,12 @@
+diff --git a/apps/topic-web/src/components/TopicListPanel.tsx b/apps/topic-web/src/components/TopicListPanel.tsx
+index d865dc849..c21bf7fc0 100644
+--- a/apps/topic-web/src/components/TopicListPanel.tsx
++++ b/apps/topic-web/src/components/TopicListPanel.tsx
+@@ -216,7 +216,6 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
+   // 失敗か入り直し。返事を待っていた操作は、もう待たない
+   useEffect(() => {
+     if (lostReply === null) return;
+-    expectedRef.current = null;
+     setMoving(null);
+     setAdd((s) => settleAdd(s, null, lostReply.list));
+     setEdits((all) => Object.fromEntries(Object.entries(all).map(([key, e]) => [key, { ...e, sent: null }])));

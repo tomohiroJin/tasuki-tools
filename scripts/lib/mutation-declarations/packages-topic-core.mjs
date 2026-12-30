@@ -83,4 +83,25 @@ export const PKG_MUTATIONS = [
     tests: ["tests/topic-list.test.ts"],
     note: "#448。番号つきの一覧を貼ると、10 件目から番号が話題に残る。",
   },
+  {
+    label: "話題を場に出しても「出した」を付けない",
+    patch: "packages-topic-core--list-raise-unmarked.patch",
+    pkg: "packages/topic-core",
+    tests: ["tests/topic-list.test.ts"],
+    note: "#448。もう話した話題が分からなくなる。",
+  },
+  {
+    label: "場に出ている話題を直しても、場のお題の題を変えない",
+    patch: "packages-topic-core--list-edit-leaves-stage.patch",
+    pkg: "packages/topic-core",
+    tests: ["tests/topic-list.test.ts"],
+    note: "#448。直した話題が場に出ていないことになり、全員の画面の題が古いまま残る。",
+  },
+  {
+    label: "直し始めた後にほかの人が直した題を、そのまま上書きする",
+    patch: "packages-topic-core--list-edit-overwrites.patch",
+    pkg: "packages/topic-core",
+    tests: ["tests/topic-list.test.ts"],
+    note: "#448。先の直しが黙って消える。",
+  },
 ];

@@ -1,0 +1,16 @@
+diff --git a/apps/topic-web/src/components/TopicListPanel.tsx b/apps/topic-web/src/components/TopicListPanel.tsx
+index d865dc849..b68316191 100644
+--- a/apps/topic-web/src/components/TopicListPanel.tsx
++++ b/apps/topic-web/src/components/TopicListPanel.tsx
+@@ -367,7 +367,10 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
+                 mark={isOnStage(topic, item) ? 'stage' : item.raised ? 'raised' : null}
+                 enabled={enabled}
+                 waiting={waiting}
+-                onToggle={() => setOpenId((current) => (current === item.id ? null : item.id))}
++                onToggle={() => {
++                  setEdits({});
++                  setOpenId((current) => (current === item.id ? null : item.id));
++                }}
+                 onRaise={() =>
+                   sending({ done: (_, t) => t?.title === item.title && t.body === '', notice: { text: LIST_RAISED_STATUS } }, () =>
+                     onRaise(item.id),

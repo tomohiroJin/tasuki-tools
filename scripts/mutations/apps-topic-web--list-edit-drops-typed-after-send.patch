@@ -1,0 +1,13 @@
+diff --git a/apps/topic-web/src/topic-list-view.ts b/apps/topic-web/src/topic-list-view.ts
+index b5cc47891..fbc980f93 100644
+--- a/apps/topic-web/src/topic-list-view.ts
++++ b/apps/topic-web/src/topic-list-view.ts
+@@ -130,7 +130,7 @@ export function submitEdit(list: TopicList, state: EditState): { state: EditStat
+ export function settleEdit(state: EditState, reason: ListRejectReason | null, current: string): EditState | null {
+   if (reason === null) {
+     const sent = state.sent ?? state.from;
+-    return state.draft.trim() === sent ? null : { ...state, from: sent, sent: null, error: null };
++    return null;
+   }
+   const message = topicListRejectMessageFor(reason);
+   if (reason !== 'changed') return { ...state, sent: null, error: message };
