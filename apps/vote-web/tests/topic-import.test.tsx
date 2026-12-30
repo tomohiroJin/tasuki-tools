@@ -1,6 +1,8 @@
 /**
  * お題の一覧を候補にする（#423 段 3b）。下書きの規則と、始める形の見え方。
  */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MAX_DOT_OPTIONS } from '@tasuki/vote-core';
@@ -11,6 +13,7 @@ import {
   DOTS_KIND,
   IMPORT_CONFIRM_TEXT,
   IMPORT_CONFIRM_YES,
+  IMPORT_GONE,
   KIND_LABEL,
   MODE_OWN,
   MODE_TEMPLATE,
@@ -223,44 +226,6 @@ describe('始める形の「お題の一覧を候補にする」', () => {
     expect(document.querySelector('.vote-stage')).not.toHaveAttribute('data-sticky');
   });
 
-  it('Given 打っている欄がある / When ほかの人が足して 2 件目ができ、ボタンが現れる / Then 欄の画面の上の位置を保つ', () => {
-    const { rerender } = renderForm(TOPICS.slice(0, 1));
-    own();
-    const scrollBy = vi.fn();
-    vi.stubGlobal('scrollBy', scrollBy);
-    // ボタンが出ると、下の欄が 52px 下がる形にする
-    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(() => {
-      const top = document.querySelector('.vote-import') === null ? 100 : 152;
-      return { top, bottom: top + 1, height: 1, left: 0, right: 0, width: 0, x: 0, y: top, toJSON: () => ({}) };
-    });
-    // 欄より上（問いの欄）にいるか、どこにもいなければ送らない
-    rerender(TOPICS);
-    expect(scrollBy).not.toHaveBeenCalled();
-    rerender(TOPICS.slice(0, 1));
-    field(1).focus();
-    rerender(TOPICS);
-    expect(scrollBy).toHaveBeenCalledWith(0, 52);
-    vi.unstubAllGlobals();
-  });
-
-  it('Given 送った画面で打っている / When ボタンが現れる / Then 同じように位置を保ち、その描画の間はブラウザの固定を切る', () => {
-    const { rerender } = renderForm(TOPICS.slice(0, 1));
-    own();
-    const scrollBy = vi.fn();
-    vi.stubGlobal('scrollBy', scrollBy);
-    vi.stubGlobal('scrollY', 70);
-    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(() => {
-      const top = document.querySelector('.vote-import') === null ? 100 : 152;
-      return { top, bottom: top + 1, height: 1, left: 0, right: 0, width: 0, x: 0, y: top, toJSON: () => ({}) };
-    });
-    field(1).focus();
-    rerender(TOPICS);
-    expect(scrollBy).toHaveBeenCalledWith(0, 52);
-    expect(document.documentElement.style.getPropertyValue('overflow-anchor')).toBe('none');
-    document.documentElement.style.removeProperty('overflow-anchor');
-    vi.unstubAllGlobals();
-  });
-
   it('Given 確かめの「やめる」にいる / When 開いたまま / Then 確かめの文は、一覧へ置き換わることを言う', () => {
     renderForm();
     own();
@@ -268,5 +233,85 @@ describe('始める形の「お題の一覧を候補にする」', () => {
     click(button(importName()));
     const group = screen.getByRole('group', { name: IMPORT_CONFIRM_TEXT });
     expect(within(group).getByRole('button', { name: 'やめる' })).toHaveFocus();
+  });
+});
+
+const slot = (): HTMLElement => document.querySelector('.vote-import')!;
+const radio = (name: string): HTMLElement => screen.getByRole('radio', { name });
+const gone = (): string => document.querySelector('.vote-import-gone')?.textContent ?? '';
+
+describe('入口の置き場は、件数に関わらず取っておく', () => {
+  it.each([0, 1, 3])('Given 一覧が %i 件 / When 見る / Then 切り替えと同じ帯に置き場があり、同じ大きさの見えない写しを持つ', (n) => {
+    renderForm(TOPICS.slice(0, n));
+    const bar = document.querySelector('.vote-modebar')!;
+    expect(bar.firstElementChild).toBe(slot());
+    expect(bar.lastElementChild).toBe(radio(MODE_TEMPLATE).closest('fieldset'));
+    const sizer = slot().querySelector('.vote-import-sizer')!;
+    expect(sizer).toHaveAttribute('aria-hidden', 'true');
+    expect(sizer).toHaveTextContent(importButton(MAX_DOT_OPTIONS));
+  });
+
+  it('Given 入口にフォーカス / When 一覧が 1 件に減る / Then 選ばれている始め方へ移し、減ったことを言う', () => {
+    const { rerender } = renderForm();
+    button(importName()).focus();
+    rerender(TOPICS.slice(0, 1));
+    expect(document.activeElement).toBe(radio(MODE_TEMPLATE));
+    expect(gone()).toBe(IMPORT_GONE);
+    expect(document.querySelector('.vote-import-gone')).toHaveAttribute('aria-live', 'polite');
+  });
+
+  it('Given 確かめの中にフォーカス / When 一覧が 1 件に減る / Then 「自分で書く」へ移し、確かめが消えた理由を言う。候補は変えない', () => {
+    const { rerender } = renderForm();
+    own();
+    type(1, 'そば');
+    click(button(importName()));
+    expect(button('やめる')).toHaveFocus();
+    rerender(TOPICS.slice(0, 1));
+    expect(document.activeElement).toBe(radio(MODE_OWN));
+    expect(screen.queryByText(IMPORT_CONFIRM_TEXT)).toBeNull();
+    expect(gone()).toBe(IMPORT_GONE);
+    expect(values()).toEqual(['そば', '']);
+  });
+
+  it('Given 確かめは開いているが、フォーカスは欄 / When 一覧が 1 件に減る / Then フォーカスは動かさず、理由は言う', () => {
+    const { rerender } = renderForm();
+    own();
+    type(1, 'そば');
+    click(button(importName()));
+    field(1).focus();
+    rerender(TOPICS.slice(0, 1));
+    expect(field(1)).toHaveFocus();
+    expect(gone()).toBe(IMPORT_GONE);
+  });
+
+  it('Given 入口に触っていない / When 一覧が 1 件に減る / Then 何も言わず、フォーカスも動かさない', () => {
+    const { rerender } = renderForm();
+    rerender(TOPICS.slice(0, 1));
+    expect(gone()).toBe('');
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('Given 減ったと言った後 / When 2 件に戻る / Then 文を下ろす。次に黙って減っても出さない', () => {
+    const { rerender } = renderForm();
+    button(importName()).focus();
+    rerender(TOPICS.slice(0, 1));
+    rerender(TOPICS);
+    expect(gone()).toBe('');
+    (document.activeElement as HTMLElement).blur();
+    rerender(TOPICS.slice(0, 1));
+    expect(gone()).toBe('');
+  });
+});
+
+const css = readFileSync(resolve(import.meta.dirname, '../src/index.css'), 'utf8');
+
+describe('入口の置き場の CSS', () => {
+  it('Given 帯 / When 規則を読む / Then 折り返せる逆向きの行（広い板は切り替えの右、狭い板は切り替えの上）', () => {
+    expect(css).toMatch(/\.vote-modebar\s*\{[^}]*flex-direction:\s*row-reverse;[^}]*flex-wrap:\s*wrap;/);
+  });
+
+  it('Given 置き場の中身 / When 規則を読む / Then 写しと同じ格子に重ね、写しは場所を残して隠す', () => {
+    expect(css).toMatch(/\.vote-import > \*\s*\{\s*grid-area:\s*1 \/ 1;/);
+    expect(css).toMatch(/\.vote-import-sizer\s*\{[^}]*visibility:\s*hidden;/);
   });
 });

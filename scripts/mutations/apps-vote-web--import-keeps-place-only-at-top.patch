@@ -1,8 +1,0 @@
-diff --git a/apps/vote-web/src/components/OpenForm.tsx b/apps/vote-web/src/components/OpenForm.tsx
---- a/apps/vote-web/src/components/OpenForm.tsx
-+++ b/apps/vote-web/src/components/OpenForm.tsx
-@@ -126,3 +126,3 @@
-   // 描く直前（DOM を変える前）の位置。欄の中にいないとき（開いた直後など）は何もしない
--  const before = element !== null && element.contains(document.activeElement) ? element.getBoundingClientRect().top : null;
-+  const before = element !== null && window.scrollY === 0 && element.contains(document.activeElement) ? element.getBoundingClientRect().top : null;
-   if (before !== null) {

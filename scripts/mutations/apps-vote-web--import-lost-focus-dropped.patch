@@ -1,0 +1,21 @@
+# 変異 apps-vote-web--import-lost-focus-dropped
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/topic-import.test.tsx
+#
+# #423 入口や確かめが消えた時に、フォーカスが body に落ちる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-vote-web--import-lost-focus-dropped.patch
+# 復元: git apply -R scripts/mutations/apps-vote-web--import-lost-focus-dropped.patch
+diff --git a/apps/vote-web/src/components/ImportSlot.tsx b/apps/vote-web/src/components/ImportSlot.tsx
+--- a/apps/vote-web/src/components/ImportSlot.tsx
++++ b/apps/vote-web/src/components/ImportSlot.tsx
+@@ -33,7 +33,6 @@ export function ImportSlot({ offered, count, confirm, onImport, modes }: Props)
+     if (seen.current === offered) return;
+     seen.current = offered;
+     setGone(!offered && (focused || confirming));
+-    if (focused) modes.current?.querySelector<HTMLInputElement>('input:checked')?.focus({ preventScroll: true });
+   });
+ 
+   return (

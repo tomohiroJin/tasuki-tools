@@ -1,0 +1,22 @@
+# 変異 apps-vote-web--import-sizer-shown
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/topic-import.test.tsx
+#
+# #423 置き場の写しが場所を持たない。2 件目が足された時に下が動く。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-vote-web--import-sizer-shown.patch
+# 復元: git apply -R scripts/mutations/apps-vote-web--import-sizer-shown.patch
+diff --git a/apps/vote-web/src/index.css b/apps/vote-web/src/index.css
+--- a/apps/vote-web/src/index.css
++++ b/apps/vote-web/src/index.css
+@@ -164,7 +164,7 @@
+   grid-area: 1 / 1;
+ }
+ .vote-import-sizer {
+-  visibility: hidden;
++  display: none;
+ }
+ /* 一言の長さで置き場の幅が変わらない（折り返しの位置が変わると下が動く） */
+ .vote-import-gone {

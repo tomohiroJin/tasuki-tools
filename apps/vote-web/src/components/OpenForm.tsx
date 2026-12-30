@@ -11,14 +11,9 @@
 import { ExportSpace } from './ExportSpace';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type Ref } from 'react';
 import { MAX_DOTS, MAX_OPTION_LENGTH, MAX_OPTIONS, MAX_QUESTION_LENGTH, VISIBILITIES } from '@tasuki/vote-core';
-import { InlineConfirm } from '@tasuki/web-kit/room';
 import {
   ADD_OPTION,
   APPLY_ONLY_DOTS,
-  IMPORT_CONFIRM_NO,
-  IMPORT_CONFIRM_TEXT,
-  IMPORT_CONFIRM_YES,
-  importButton,
   importedText,
   BACK_TO_RESULT,
   DOTS_BEFORE,
@@ -94,6 +89,7 @@ import {
 } from '../draft';
 import { TEMPLATES, type Template } from '../templates';
 import { Thumb } from './marks';
+import { ImportSlot } from './ImportSlot';
 
 interface Props {
   canOperate: boolean;
@@ -112,28 +108,6 @@ interface Props {
 const STICKY_OPTIONS = 10;
 /** 「お題の一覧を候補にする」を出す最少の件数（投票の候補は 2 個以上） */
 const MIN_IMPORT = 2;
-
-/**
- * ほかの人が一覧を足して「候補にする」が現れる・消えると、下の欄がボタンの分だけ動く。打っている欄の画面の位置を保つ。
- * ブラウザのスクロールの固定（scroll anchoring）には任せない: 先頭（0）では効かず、ボタンより上の要素を基準に選ぶと送らない。
- * その描画の間は固定を切る（切らないと二重に送る。`apps/topic-web` の `use-keep-in-place.ts` と同じ考え）。
- */
-function useKeepBelowInPlace(watched: boolean, below: { current: HTMLElement | null }) {
-  const seen = useRef(watched);
-  const element = seen.current === watched ? null : below.current;
-  // 描く直前（DOM を変える前）の位置。欄の中にいないとき（開いた直後など）は何もしない
-  const before = element !== null && element.contains(document.activeElement) ? element.getBoundingClientRect().top : null;
-  if (before !== null) {
-    document.documentElement.style.setProperty('overflow-anchor', 'none');
-    requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.style.removeProperty('overflow-anchor')));
-  }
-  useLayoutEffect(() => {
-    seen.current = watched;
-    if (before === null || below.current === null) return;
-    const moved = below.current.getBoundingClientRect().top - before;
-    if (moved !== 0) window.scrollBy(0, moved);
-  });
-}
 
 function problemText(problem: DraftProblem): string {
   switch (problem.kind) {
@@ -185,9 +159,7 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, previousDots, 
   // 一覧を取り込んだ知らせ（押すたびに `round` を進めて作り直し、もう一度読み上げる）
   const [imported, setImported] = useState<{ count: number; round: number } | null>(null);
   const offerImport = topics.length >= MIN_IMPORT;
-  /** 「候補にする」より下（始め方の切り替えから下）。現れる・消えるときに、ここの画面の位置を保つ */
-  const belowRef = useRef<HTMLDivElement>(null);
-  useKeepBelowInPlace(offerImport, belowRef);
+  const modesRef = useRef<HTMLFieldSetElement>(null);
   const ownHeadingRef = useRef<HTMLParagraphElement>(null);
   /** 次の描画の後に、候補の見出しへフォーカスを移す */
   const toOwnHeading = useRef(false);
@@ -294,6 +266,9 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, previousDots, 
               <div className="vote-qlabel">
                 <label htmlFor={`${id}-question`}>{QUESTION_LABEL}</label>
                 <span>{QUESTION_OPTIONAL}</span>
+                <span id={`${id}-question-hint`} className="vote-qlimit">
+                  {QUESTION_HINT}
+                </span>
               </div>
               <input
                 id={`${id}-question`}
@@ -305,58 +280,30 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, previousDots, 
                 aria-invalid={questionInvalid || undefined}
                 onChange={(e) => setDraft({ ...draft, question: e.target.value })}
               />
-              {/* 字数の添え書きと同じ行に、一覧を候補にする入口を置く（広い板では行を足さず、作る → 投票中で板が跳ねない。#423） */}
-              <div className="vote-qfoot">
-                <p id={`${id}-question-hint`} className="vote-hint">
-                  {QUESTION_HINT}
-                </p>
-                {offerImport && (
-                  <div className="vote-import">
-                    {hasHandwritten(draft) ? (
-                      <InlineConfirm
-                        openLabel={importButton(topics.length)}
-                        text={IMPORT_CONFIRM_TEXT}
-                        noLabel={IMPORT_CONFIRM_NO}
-                        yesLabel={IMPORT_CONFIRM_YES}
-                        afterYes="close"
-                        classNames={{
-                          open: 'ui-button ui-button--secondary',
-                          group: 'vote-import-confirm',
-                          text: 'vote-hint',
-                          actions: 'ui-actions',
-                          yes: 'ui-button ui-button--sm',
-                        }}
-                        onConfirm={importList}
-                      />
-                    ) : (
-                      <button type="button" className="ui-button ui-button--secondary" onClick={importList}>
-                        {importButton(topics.length)}
-                      </button>
-                    )}
-                  </div>
-                )}
-              </div>
             </div>
 
-            <div ref={belowRef} className="vote-form-below">
-            <fieldset className="vote-fieldset vote-tabs">
-              <legend className="ui-visually-hidden">{START_MODE_LEGEND}</legend>
-              {(['template', 'own'] as const).map((value) => (
-                <label key={value} className="vote-tab">
-                  <input
-                    className="vote-native"
-                    type="radio"
-                    name={`${id}-mode`}
-                    checked={mode === value}
-                    onChange={() => {
-                      setMode(value);
-                      setEnterNote(false);
-                    }}
-                  />
-                  <span>{value === 'template' ? MODE_TEMPLATE : MODE_OWN}</span>
-                </label>
-              ))}
-            </fieldset>
+            {/* 一覧を候補にする入口は、切り替えと同じ帯に置く（広い板は切り替えの右・狭い板は切り替えの上。DOM は入口が先） */}
+            <div className="vote-modebar">
+              <ImportSlot offered={offerImport} count={topics.length} confirm={hasHandwritten(draft)} onImport={importList} modes={modesRef} />
+              <fieldset ref={modesRef} className="vote-fieldset vote-tabs">
+                <legend className="ui-visually-hidden">{START_MODE_LEGEND}</legend>
+                {(['template', 'own'] as const).map((value) => (
+                  <label key={value} className="vote-tab">
+                    <input
+                      className="vote-native"
+                      type="radio"
+                      name={`${id}-mode`}
+                      checked={mode === value}
+                      onChange={() => {
+                        setMode(value);
+                        setEnterNote(false);
+                      }}
+                    />
+                    <span>{value === 'template' ? MODE_TEMPLATE : MODE_OWN}</span>
+                  </label>
+                ))}
+              </fieldset>
+            </div>
 
             {/* 読み上げの領域は先に置いておき、文だけを入れる。目に見える写しは候補の見出しの行に出す（行を足さない） */}
             <div aria-live="polite" className="vote-import-note ui-visually-hidden">
@@ -449,7 +396,6 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, previousDots, 
                 </ul>
               </div>
             )}
-            </div>
           </div>
 
           <div className="vote-foot">

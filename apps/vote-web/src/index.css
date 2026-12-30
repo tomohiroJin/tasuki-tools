@@ -137,24 +137,44 @@
   min-inline-size: 0;
 }
 
-/* 始め方の切り替えから下（一覧を候補にする入口が現れる・消えるときに、画面の位置を保つひとまとまり） */
-.vote-form-below {
-  display: grid;
-  gap: var(--space-3);
-  min-inline-size: 0;
-}
-/* 字数の添え書きと「お題の一覧を候補にする」（#423）。広い板は 1 行（添え書きの右）、狭い板は下の段に全幅 */
-.vote-qfoot {
+/* 始め方の切り替えと、「お題の一覧を候補にする」の置き場（#423）の帯。
+   逆向きの行にする: 広い板は切り替えの右に置き（行を足さず、作る → 投票中で板が跳ねない）、入り切らない狭い板は切り替えの上の段になる */
+.vote-modebar {
   display: flex;
+  flex-direction: row-reverse;
   flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-2);
+  align-items: flex-end;
+  /* 段の間は空けない: 切り替えは字を下に寄せた 44px の枠で、上に余白を持つ */
+  column-gap: var(--space-3);
+  border-block-end: 1px solid var(--line);
 }
+.vote-modebar > .vote-tabs {
+  flex: 1 1 auto;
+}
+/* 入口・確かめ・減った時の一言を同じ格子に重ね、大きさは見えない写し（いちばん長い字のボタン）が持つ。
+   ほかの人が一覧を足して入口が現れても、下が動かない */
 .vote-import {
   display: grid;
+  flex: 0 1 auto;
+  align-items: center;
   justify-items: end;
-  margin-inline-start: auto;
+  min-inline-size: 0;
+}
+.vote-import > * {
+  grid-area: 1 / 1;
+}
+.vote-import-sizer {
+  visibility: hidden;
+}
+/* 一言の長さで置き場の幅が変わらない（折り返しの位置が変わると下が動く） */
+.vote-import-gone {
+  inline-size: 0;
+  min-inline-size: 100%;
+  text-align: end;
+  word-break: auto-phrase;
+}
+.vote-import-gone:empty {
+  display: none;
 }
 /* 確かめは 1 行を丸ごと使う（文を上に置き、二度押しの 2 回目が「消して入れる」に当たらない） */
 .vote-import:has(> .vote-import-confirm) {
@@ -164,6 +184,9 @@
   .vote-import {
     flex-basis: 100%;
     justify-items: stretch;
+  }
+  .vote-import-gone {
+    text-align: start;
   }
 }
 .vote-import-confirm {
@@ -307,6 +330,21 @@
 .vote-qlabel > span {
   font-size: var(--font-size-sm);
   color: var(--ivory-dim);
+}
+.vote-qlabel > .vote-qlimit {
+  margin-inline-start: auto;
+}
+/* いちばん狭い板は、字数の目安が次の行へ落ちて板が伸びる（投票中との高さの差が 48px を超える）。
+   読み上げ（欄の説明）には残し、超えたときの理由は欄の下に出る */
+@container (width < 20rem) {
+  .vote-qlabel > .vote-qlimit {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 /* ── 候補の行（3 段階で同じ形の「横長の象牙の札」） ───────────── */
@@ -698,7 +736,6 @@
 .vote-tabs {
   display: flex;
   gap: var(--space-2);
-  border-block-end: 1px solid var(--line);
 }
 .vote-tab {
   display: flex;

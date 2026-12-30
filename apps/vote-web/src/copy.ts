@@ -110,6 +110,8 @@ export const importButton = (count: number): string => `お題の一覧を候補
 export const IMPORT_CONFIRM_TEXT = '書いた候補を消して、お題の一覧を候補にします';
 export const IMPORT_CONFIRM_NO = 'やめる';
 export const IMPORT_CONFIRM_YES = '候補を消して入れる';
+/** 開いている間に一覧が減って、入口が消えた */
+export const IMPORT_GONE = 'お題の一覧が 2 件より少なくなりました';
 /** 取り込んだ知らせ。持ち票なら、選び方が変わったことも言う（狭い幅では脇の要約が下にある） */
 export const importedText = (count: number, dots?: number): string =>
   `${count} 件を候補にしました${dots === undefined ? '' : `。選び方は${DOTS_KIND} ${dots} です`}`;
