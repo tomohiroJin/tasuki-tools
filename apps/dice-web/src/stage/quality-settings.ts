@@ -22,7 +22,7 @@ export interface RenderSettings {
   /** 端末の画素比の上限 */
   readonly maxPixelRatio: number;
   readonly shadows: boolean;
-  /** 透過の描画（重い）を使ってよいか。軽い表示は使わず、半透明の材質で代える */
+  /** 透過の描画（重い）を使ってよいか。軽い表示は使わず、半透明の材質で代える（見るのは「ふつう」の材質だけ。クリスタルは常に透過で描く） */
   readonly transmission: boolean;
   /** ダイスの材質 */
   readonly material: DiceMaterial;

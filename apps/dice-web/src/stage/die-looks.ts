@@ -2,7 +2,8 @@
  * ダイスの材質ごとの見え方の表（#913）。three の部品を組むだけで、WebGL の文脈も DOM も作らない。
  *
  * 材質ごとに違うもの（ダイスの材質・光・環境の映り込み・トーン補正）を `LOOKS` の 1 行に集める。
- * **材質を足すときは、`quality-settings.ts` の `DICE_MATERIALS` に名前を、ここの `LOOKS` に 1 行を足す**（描画器・場面の組み立ては触らない）。
+ * 材質を足すとき、**見え方**はここの `LOOKS` に 1 行を足す（描画器・場面の組み立ては触らない）。ほかに要るのは、材質の名前と描画の設定
+ * （`quality-settings.ts` の `DICE_MATERIALS`・`settingsOf`）、選びの一覧（`types.ts` の `STAGE_QUALITIES`）と表示名（`copy-stage.ts`）。
  * 字を面に貼るか札に描くか（`plate`）だけは、three を読まない側（格子の鍵・主スレッドの 2D）も使うので `quality-settings.ts` が持つ。
  */
 import {
