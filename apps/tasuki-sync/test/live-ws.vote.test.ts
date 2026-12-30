@@ -63,7 +63,7 @@ const isVoteWith =
 const voteRaw = (c: LiveVoteClient): string[] =>
   c.rawFrames.filter((t) => (JSON.parse(t) as { type: string }).type === "vote");
 
-const open = (visibility: "anonymous" | "named"): VoteCommand => ({
+const open = (visibility: "anonymous" | "named"): Extract<VoteCommand, { command: "vote.open" }> => ({
   command: "vote.open",
   question: "昼は？",
   options: ["そば", "うどん", "カレー"],
@@ -185,5 +185,40 @@ describe("名簿の変化", () => {
     a.send({ command: "vote.close", seq: 1 });
     const closed = viewOf(await a.take(isVoteWith((v) => v.poll?.status === "closed"), "a の結果"));
     expect(closed.poll?.result?.ballots).toBe(0);
+  });
+});
+
+describe("投票の順をお題の一覧へ戻す（本番の配線）", () => {
+  it("参加すると一覧が届き、戻すと投票とハブの両方に新しい順が届く", async () => {
+    // Given: お題の道具で 2 件足してから、投票の道具に入る
+    const hub = await server.connectHub("hub");
+    const code = await hubCreate(hub, "モブ", "あや");
+    const t = await server.connectTopic("t");
+    t.send({ command: "room.join", code, displayName: "そら" });
+    await t.take((m) => m.type === "topic", "参加直後のお題");
+    t.send({ command: "topic.list.add", titles: ["甲", "乙"] });
+    await t.take((m) => m.type === "topic.list.receipt", "受け取り");
+    const a = await server.connectVote("a");
+    await voteJoin(a, code, "いずみ");
+    const listOf = (m: unknown) => (m as { state: { list: { items: { title: string; votes: number | null }[] } } }).state.list.items;
+    expect(listOf(await a.take((m) => (m.type as string) === "topic", "参加直後の一覧")).map((i) => i.title)).toEqual(["甲", "乙"]);
+
+    // When: 一覧を候補にして持ち票で決め、順を戻す
+    a.send({ ...open("anonymous"), options: ["甲", "乙"], dots: 2, optionKeys: ["t-1", "t-2"] });
+    a.send({ command: "vote.cast", seq: 1, choices: [1, 1] });
+    a.send({ command: "vote.close", seq: 1 });
+    a.send({ command: "vote.applyOrder", seq: 1 });
+
+    // Then: 一覧が先に届き、そのあと戻した印の付いた投票が届く
+    const isReordered = (m: unknown) => (m as { type: string }).type === "topic" && listOf(m)[0]?.title === "乙";
+    const expected = [
+      { title: "乙", votes: 2 },
+      { title: "甲", votes: 0 },
+    ];
+    for (const client of [a, hub]) {
+      const frame = await client.take(isReordered, "新しい順の一覧");
+      expect(listOf(frame).map(({ title, votes }) => ({ title, votes }))).toEqual(expected);
+    }
+    await a.take(isVoteWith((v) => v.poll?.applied === true), "戻した印");
   });
 });

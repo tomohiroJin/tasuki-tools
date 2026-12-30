@@ -15,6 +15,9 @@ import { createTokenStore } from "../src/application/token-store.js";
 import { InMemoryRoomStore } from "../src/adapters/in-memory-room-store.js";
 import { InMemoryRoomStateStore } from "../src/adapters/in-memory-room-state-store.js";
 import type { VoteState } from "@tasuki/vote-core";
+import { addToList, INITIAL_TOPIC_STATE, moveInList, removeFromList, type TopicState } from "@tasuki/topic-core";
+import { makeTopicBroadcaster } from "../src/application/topic-broadcast.js";
+import type { TopicServerMsg } from "../src/ports/topic-server-msg.js";
 import { InMemoryTimerStore } from "../src/adapters/in-memory-timer-store.js";
 import { FakeClock } from "../src/adapters/system-clock.js";
 import type { VoteServerMsg } from "../src/ports/vote-server-msg.js";
@@ -26,17 +29,23 @@ const ROOM = "ROOM-A";
 
 interface Sent {
   connId: string;
-  msg: VoteServerMsg;
+  msg: VoteServerMsg | TopicServerMsg;
 }
 
 function setup() {
   const store = new InMemoryRoomStore();
   const votes = new InMemoryRoomStateStore<VoteState>();
   const sent: Sent[] = [];
-  const record = (connId: string, msg: VoteServerMsg): void => {
+  const record = (connId: string, msg: VoteServerMsg | TopicServerMsg): void => {
     sent.push({ connId, msg });
   };
   const broadcaster = makeVoteBroadcaster({ store, votes, send: record });
+  const topics = new InMemoryRoomStateStore<TopicState>();
+  const topicBroadcaster = makeTopicBroadcaster({
+    store,
+    topics,
+    send: (connIds, msg) => connIds.forEach((id) => record(id, msg)),
+  });
   const handlers = makeVoteHandlers({
     store,
     timers: new InMemoryTimerStore(),
@@ -51,6 +60,8 @@ function setup() {
     monotonicClock: { now: () => 5_000 },
     votes,
     broadcaster,
+    topics,
+    topicBroadcaster,
     send: record,
   });
   store.put({ code: ROOM, createdAt: 0, participants: [] });
@@ -60,6 +71,7 @@ function setup() {
     rosterChanged: (code: string) => handlers.rosterChanged(code),
     store,
     votes,
+    topics,
     sent,
   };
 }
@@ -164,9 +176,9 @@ describe("投票の接続でルームへ入る", () => {
 
     await h.handle("a", { command: "room.join", code: ROOM, displayName: "Alice" });
 
-    expect(h.sent.filter((s) => s.connId === "a").map((s) => s.msg.type)).toEqual(["room.joined", "vote"]);
+    expect(h.sent.filter((s) => s.connId === "a").map((s) => s.msg.type)).toEqual(["room.joined", "vote", "topic"]);
     expect(lastView(h, "a")).toEqual({ you: idOf(h, "Alice"), poll: null });
-    expect(h.votes.get(ROOM)).toEqual({ poll: null, lastSeq: 0 });
+    expect(h.votes.get(ROOM)).toEqual({ poll: null, lastSeq: 0, appliedSeq: null });
   });
 
   it("参加していない接続のコマンドは NOT_IN_ROOM で、状態を作らない", async () => {
@@ -460,5 +472,220 @@ describe("名簿の変化（rosterChanged）", () => {
     await h.handle("a", { command: "vote.close", seq: 1 });
 
     expect(pollOf(lastView(h, "a")).result?.ballots).toBe(0);
+  });
+});
+
+const topicStates = (h: Harness, connId: string): TopicState[] =>
+  h.sent.flatMap((s) => (s.connId === connId && s.msg.type === "topic" ? [s.msg.state] : []));
+
+const typesTo = (h: Harness, connId: string): string[] => h.sent.filter((s) => s.connId === connId).map((s) => s.msg.type);
+
+const listRows = (h: Harness) => h.topics.get(ROOM)!.list.items.map((i) => [i.id, i.votes]);
+
+/** 一覧に A・B・C（t-1〜t-3）を置く */
+const listed = (): TopicState => addToList(INITIAL_TOPIC_STATE, ["A", "B", "C"]).state;
+
+const DOTS = {
+  command: "vote.open",
+  question: "",
+  options: ["A", "B", "C"],
+  multiple: false,
+  visibility: "anonymous",
+  dots: 3,
+  optionKeys: ["t-1", "t-2", "t-3"],
+} as const;
+
+/** 一覧のある場で持ち票の投票を始め、B に 2 票・C に 1 票入れて締め切る。記録は空にする */
+async function closedFromList(open: object = DOTS): Promise<Harness> {
+  const h = setup();
+  h.topics.put(ROOM, listed());
+  await joined(h, "a", "Alice");
+  await joined(h, "b", "Bob");
+  await h.handle("a", open);
+  await h.handle("a", { command: "vote.cast", seq: 1, choices: [1, 1, 2] });
+  await h.handle("a", { command: "vote.close", seq: 1 });
+  if (h.votes.get(ROOM)?.poll?.status !== "closed") throw new Error("前提の構築に失敗した: 締め切れていない");
+  h.sent.length = 0;
+  return h;
+}
+
+const APPLY = { command: "vote.applyOrder", seq: 1 } as const;
+
+/**
+ * @requirements #423
+ */
+describe("投票へ参加した接続に、今のお題と一覧を送る", () => {
+  it("投票の状態が先、お題が後。本人にだけ送る（入り直しも）", async () => {
+    const h = setup();
+    const state = listed();
+    h.topics.put(ROOM, state);
+    await joined(h, "a", "Alice");
+
+    await h.handle("b", { command: "room.join", code: ROOM, displayName: "Bob" });
+
+    expect(typesTo(h, "b")).toEqual(["room.joined", "vote", "topic"]);
+    expect(topicStates(h, "b")).toEqual([state]);
+    expect(topicStates(h, "a")).toEqual([]);
+  });
+
+  it("操作の空振りへの送り直しには、お題を添えない", async () => {
+    const h = await opened();
+
+    await h.handle("a", { command: "vote.close", seq: 99 });
+
+    expect(typesTo(h, "a")).toEqual(["vote"]);
+  });
+});
+
+describe("vote.applyOrder（順をお題の一覧へ戻す）", () => {
+  it("一覧が票の多い順になって全員へ配られ、投票の写しに applied が載る。お題が先、投票が後", async () => {
+    const h = await closedFromList();
+
+    await h.handle("b", APPLY);
+
+    expect(listRows(h)).toEqual([
+      ["t-2", 2],
+      ["t-3", 1],
+      ["t-1", 0],
+    ]);
+    for (const connId of ["a", "b"]) {
+      expect(typesTo(h, connId)).toEqual(["topic", "vote"]);
+      expect(pollOf(lastView(h, connId))).toMatchObject({ canApply: true, applied: true });
+    }
+  });
+
+  it("鍵そのものは、どの接続の vote フレームにも載らない", async () => {
+    const h = await closedFromList();
+    await h.handle("a", APPLY);
+
+    for (const s of h.sent.filter((x) => x.msg.type === "vote")) expect(JSON.stringify(s.msg)).not.toContain("t-2");
+  });
+
+  it("2 回目は一覧が同じなら配らず、送り主へは必ず vote を返す", async () => {
+    const h = await closedFromList();
+    await h.handle("a", APPLY);
+    h.sent.length = 0;
+
+    await h.handle("b", APPLY);
+
+    expect(typesTo(h, "b")).toEqual(["vote"]);
+    expect(typesTo(h, "a")).toEqual([]);
+    expect(pollOf(lastView(h, "b")).applied).toBe(true);
+  });
+
+  it("一覧を手で並べ替えた後にもう一度戻すと、また配られる", async () => {
+    const h = await closedFromList();
+    await h.handle("a", APPLY);
+    h.topics.put(ROOM, moveInList(h.topics.get(ROOM)!, "t-1", 0));
+    h.sent.length = 0;
+
+    await h.handle("a", APPLY);
+
+    expect(listRows(h).map(([id]) => id)).toEqual(["t-2", "t-3", "t-1"]);
+    expect(topicStates(h, "b")).toHaveLength(1);
+  });
+
+  it("鍵のある話題がすべて消えていても、失敗にせず戻した扱いにする。一覧は配らない", async () => {
+    const h = await closedFromList();
+    let state = h.topics.get(ROOM)!;
+    for (const id of ["t-1", "t-2", "t-3"]) state = removeFromList(state, id);
+    h.topics.put(ROOM, state);
+
+    await h.handle("a", APPLY);
+
+    expect(errorsTo(h, "a")).toEqual([]);
+    expect(h.topics.get(ROOM)).toBe(state);
+    expect(topicStates(h, "a")).toEqual([]);
+    expect(pollOf(lastView(h, "b")).applied).toBe(true);
+  });
+
+  it("お題の状態がまだ無いルームでも失敗しない", async () => {
+    const h = await closedFromList();
+    h.topics.remove(ROOM);
+
+    await h.handle("a", APPLY);
+
+    expect(errorsTo(h, "a")).toEqual([]);
+    expect(pollOf(lastView(h, "a")).applied).toBe(true);
+  });
+
+  it("古い番号は、一覧を変えず送り主へ今の vote を返す", async () => {
+    const h = await closedFromList();
+    const before = h.topics.get(ROOM);
+
+    await h.handle("a", { command: "vote.applyOrder", seq: 99 });
+
+    expect(h.topics.get(ROOM)).toBe(before);
+    expect(typesTo(h, "a")).toEqual(["vote"]);
+    expect(typesTo(h, "b")).toEqual([]);
+    expect(pollOf(lastView(h, "a")).applied).toBe(false);
+  });
+
+  it("次の投票が始まった後の古い画面の操作は、一覧を変えない", async () => {
+    const h = await closedFromList();
+    await h.handle("b", DOTS);
+    const before = h.topics.get(ROOM);
+    h.sent.length = 0;
+
+    await h.handle("a", APPLY);
+
+    expect(h.topics.get(ROOM)).toBe(before);
+    expect(errorsTo(h, "a")).toEqual([]);
+    expect(pollOf(lastView(h, "a"))).toMatchObject({ seq: 2, status: "open" });
+  });
+
+  it.each([
+    ["持ち票でない投票", { ...DOTS, dots: undefined }],
+    ["鍵の無い投票", { ...DOTS, optionKeys: undefined }],
+  ])("%s は VOTE_CANNOT_APPLY で、一覧を変えない", async (_n, open) => {
+    const h = setup();
+    h.topics.put(ROOM, listed());
+    await joined(h, "a", "Alice");
+    await h.handle("a", open);
+    await h.handle("a", { command: "vote.close", seq: 1 });
+    const before = h.topics.get(ROOM);
+    h.sent.length = 0;
+
+    await h.handle("a", APPLY);
+
+    expect(errorsTo(h, "a")).toEqual(["VOTE_CANNOT_APPLY"]);
+    expect(h.topics.get(ROOM)).toBe(before);
+  });
+
+  it("投票中は VOTE_CANNOT_APPLY、投票が無ければ VOTE_NO_POLL", async () => {
+    const h = setup();
+    h.topics.put(ROOM, listed());
+    await joined(h, "a", "Alice");
+
+    await h.handle("a", APPLY);
+    await h.handle("a", DOTS);
+    await h.handle("a", APPLY);
+
+    expect(errorsTo(h, "a")).toEqual(["VOTE_NO_POLL", "VOTE_CANNOT_APPLY"]);
+    expect(listRows(h).map(([id]) => id)).toEqual(["t-1", "t-2", "t-3"]);
+  });
+
+  it.each([
+    ["今の番号", 1, ["VOTE_CANNOT_APPLY"]],
+    ["違う番号", 99, []],
+  ])("投票中に順を戻すコマンド（%s）が届いても、締め切らず状態を変えない", async (_n, seq, codes) => {
+    const h = await opened();
+    const before = h.votes.get(ROOM);
+
+    await h.handle("a", { command: "vote.applyOrder", seq });
+
+    expect(h.votes.get(ROOM)).toBe(before);
+    expect(h.votes.get(ROOM)?.poll?.status).toBe("open");
+    expect(errorsTo(h, "a")).toEqual(codes);
+  });
+
+  it("鍵が候補と合わなければ始まらない", async () => {
+    const h = setup();
+    await joined(h, "a", "Alice");
+
+    await h.handle("a", { ...DOTS, optionKeys: ["t-1"] });
+
+    expect(errorsTo(h, "a")).toEqual(["VOTE_INVALID_OPTION_KEYS"]);
+    expect(h.votes.get(ROOM)?.poll).toBeNull();
   });
 });
