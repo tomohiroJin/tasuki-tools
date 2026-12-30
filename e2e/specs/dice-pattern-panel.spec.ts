@@ -1,0 +1,190 @@
+/**
+ * 「式を組む・保存する」の枠の名前と知らせ、保存した札の見え方、長押しの案内（#917）。`local` 専用（タグ無し）。
+ * 盤の描き方に依らないので、3D を待たない数字の盤で開く。
+ */
+import type { Locator, Page } from '@playwright/test';
+import { expect, test } from '../fixtures/test';
+import { closeSheets, createRoomAndOpenNumbersDice, openPanel, showPatterns } from '../support/dice';
+import { addDieButton, presetButton } from '../support/dice-input';
+import { settleStageFirstPaint } from '../support/dice-stage';
+
+const NAME = 'e2e-pattern-panel';
+/** 使う人の札を多めに持つ（保存した札は使う人の札の末尾へ入り、送らないと一覧の外にある） */
+const MINE = Array.from({ length: 12 }, (_, i) => ({
+  id: `m${i}`,
+  name: `戦闘の命中${i}`,
+  spec: { terms: [{ count: 2, sides: 6, color: 'auto' }], modifier: i },
+}));
+const SAVED_NAME = '回復の薬';
+const SAVED_LABEL = `${SAVED_NAME} 1D8 を振る`;
+const SIZES = [
+  { width: 320, height: 640 },
+  { width: 390, height: 844 },
+  { width: 768, height: 1024 },
+  { width: 1280, height: 800 },
+  { width: 1920, height: 1080 },
+] as const;
+
+async function openWithPatterns(page: Page, items: readonly unknown[]): Promise<void> {
+  await createRoomAndOpenNumbersDice(page, NAME);
+  await page.evaluate((v) => localStorage.setItem('tasuki.dice.patterns', JSON.stringify({ version: 1, items: v })), items);
+  await page.reload();
+  await settleStageFirstPaint(page);
+}
+
+/** 名前を付けて 1D8 を保存する（枠は開いたまま） */
+async function saveOne(panel: Locator, page: Page): Promise<void> {
+  await panel.getByRole('button', { name: 'やり直す', exact: true }).click();
+  await addDieButton(page, 8).click();
+  await panel.getByLabel('名前（なくてもよい）').fill(SAVED_NAME);
+  await panel.getByRole('button', { name: 'この式を保存', exact: true }).click();
+}
+
+/** `target` が `scroller` の見える範囲に全部入っている */
+async function expectInside(target: Locator, scroller: string, label: string): Promise<void> {
+  await expect
+    .poll(
+      () =>
+        target.evaluate((el, selector) => {
+          const outer = el.closest(selector)!.getBoundingClientRect();
+          const box = el.getBoundingClientRect();
+          return Math.min(box.left - outer.left, box.top - outer.top, outer.right - box.right, outer.bottom - box.bottom);
+        }, scroller),
+      { message: label },
+    )
+    .toBeGreaterThanOrEqual(-0.5);
+}
+
+test.describe('枠の名前の欄・保存・知らせは、送らずに見える', () => {
+  for (const viewport of [SIZES[1], SIZES[3]]) {
+    test(`Given ${viewport.width}×${viewport.height} / When 枠を開いて保存する / Then 名前の欄と保存のボタンが開いた時から見え、知らせも送らずに見えて、ボタンは動かない`, async ({ page }) => {
+      // Given
+      await page.setViewportSize(viewport);
+      await openWithPatterns(page, MINE);
+      const panel = await openPanel(page);
+      const name = panel.getByLabel('名前（なくてもよい）');
+      const save = panel.getByRole('button', { name: 'この式を保存', exact: true });
+      await expect(name, '名前の欄').toBeInViewport({ ratio: 1 });
+      await expect(save, '保存のボタン').toBeInViewport({ ratio: 1 });
+      const before = await save.boundingBox();
+
+      // When
+      await saveOne(panel, page);
+
+      // Then
+      const status = panel.getByRole('status');
+      await expect(status).toHaveText('保存しました');
+      await expect(status, '知らせ').toBeInViewport({ ratio: 1 });
+      await expect(name, '名前の欄').toBeInViewport({ ratio: 1 });
+      expect((await save.boundingBox())?.y, '保存のボタンは動かない').toBeCloseTo(before?.y ?? Number.NaN, 0);
+    });
+  }
+
+  test('Given 390×844 で札が多い枠 / When 一覧の「消す」へ Tab で進む / Then 下端に隠れない', async ({ page }) => {
+    // Given
+    await page.setViewportSize(SIZES[1]);
+    await openWithPatterns(page, MINE);
+    const panel = await openPanel(page);
+    const remove = panel.getByRole('button', { name: '戦闘の命中8 2D6+8 を消す', exact: true });
+    await panel.getByRole('button', { name: '戦闘の命中8 2D6+8 を直す', exact: true }).focus();
+
+    // When
+    await page.keyboard.press('Tab');
+
+    // Then
+    await expect(remove).toBeFocused();
+    const gap = await remove.evaluate((el) => el.closest('.dice-panel-body')!.querySelector('.dice-panel-foot')!.getBoundingClientRect().top - el.getBoundingClientRect().bottom);
+    expect(gap, '下端との間').toBeGreaterThanOrEqual(0);
+  });
+
+  test('Given 文字 200% の 390×844 / When 枠を開く / Then 下端は留めず、中身と一緒に送れる', async ({ page }) => {
+    // Given
+    await page.setViewportSize(SIZES[1]);
+    await openWithPatterns(page, MINE);
+    await page.evaluate(() => void (document.documentElement.style.fontSize = '200%'));
+
+    // When
+    const panel = await openPanel(page);
+
+    // Then: 開いた直後の下端は画面の外（中身の末尾）にあり、本文を末尾まで送ると見える
+    const save = panel.getByRole('button', { name: 'この式を保存', exact: true });
+    await expect(save).not.toBeInViewport();
+    await save.scrollIntoViewIfNeeded();
+    await expect(save).toBeInViewport({ ratio: 1 });
+  });
+});
+
+test.describe('保存して枠を閉じた後、保存した札が一覧の見える所にある', () => {
+  for (const viewport of SIZES) {
+    test(`Given ${viewport.width}×${viewport.height} で札が多い / When 保存して枠を閉じる / Then 保存した札が一覧の中に見え、頁は送られない`, async ({ page }) => {
+      // Given
+      await page.setViewportSize(viewport);
+      await openWithPatterns(page, MINE);
+      await showPatterns(page);
+      const panel = await openPanel(page);
+      await saveOne(panel, page);
+      const scrollBefore = await page.evaluate(() => window.scrollY);
+
+      // When
+      await closeSheets(page);
+
+      // Then
+      await expectInside(presetButton(page, `${SAVED_NAME} 1D8`), '.dice-pattern-cards', SAVED_LABEL);
+      expect(await page.evaluate(() => window.scrollY), '頁は送られない').toBe(scrollBefore);
+    });
+  }
+});
+
+test.describe('枠と一覧の見出しは、どの幅でもはみ出さず重ならない', () => {
+  for (const viewport of SIZES) {
+    test(`Given ${viewport.width}×${viewport.height} / When 一覧の見出しと直している枠を見る / Then 案内は 1 行で隣のボタンと重ならず、枠の下端は横にはみ出さず重ならない`, async ({ page }) => {
+      // Given
+      await page.setViewportSize(viewport);
+      await openWithPatterns(page, MINE);
+      await showPatterns(page);
+
+      // When: 見出し
+      const hint = page.locator('.dice-tap-hint, .dice-pick-caption');
+
+      // Then
+      await expect(hint).toHaveText(/押すと振る・長押しで強さ/);
+      const caption = await hint.evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        const button = el.closest('.dice-rail-panel-head, .dice-pick')!.querySelector(':scope > button')!.getBoundingClientRect();
+        const overlap = Math.min(box.right, button.right) - Math.max(box.left, button.left) > 0.5 && Math.min(box.bottom, button.bottom) - Math.max(box.top, button.top) > 0.5;
+        return { lines: Math.round(box.height / parseFloat(getComputedStyle(el).lineHeight)), overflow: el.scrollWidth - el.clientWidth, overlap };
+      });
+      expect(caption).toEqual({ lines: 1, overflow: 0, overlap: false });
+
+      // When: 直している枠
+      const panel = await openPanel(page);
+      await panel.getByRole('button', { name: '戦闘の命中0 2D6+0 を直す', exact: true }).click();
+
+      // Then
+      const foot = await panel.locator('.dice-panel-foot').evaluate((el) => {
+        const boxes = [...el.querySelectorAll(':scope > p, :scope > div.dice-saved-name, .dice-panel-actions > button')].map((part) => part.getBoundingClientRect());
+        const overlaps = boxes.flatMap((a, i) =>
+          boxes.slice(i + 1).filter((b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5),
+        );
+        const body = el.closest('.dice-panel-body')!;
+        return { overlaps: overlaps.length, overflow: body.scrollWidth - body.clientWidth };
+      });
+      expect(foot).toEqual({ overlaps: 0, overflow: 0 });
+    });
+  }
+});
+
+test.describe('動きを減らす設定では、長押しの案内を出さない', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  test('Given 動きを減らす設定の 390×844 / When 開く / Then 見出しは「押すと振る」だけ', async ({ page }) => {
+    // Given
+    await page.setViewportSize(SIZES[1]);
+
+    // When
+    await createRoomAndOpenNumbersDice(page, NAME);
+
+    // Then
+    await expect(page.locator('.dice-pick-caption')).toHaveText('パターン（押すと振る）');
+  });
+});

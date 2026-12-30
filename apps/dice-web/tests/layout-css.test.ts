@@ -241,9 +241,10 @@ describe('パターンのタブの下限と札・枠の面の行', () => {
     expect(foundBody(rulesOf(inputCode, '.dice-pattern-card code'), '.dice-pattern-card code')).toMatch(/justify-self:\s*end;/);
   });
 
-  it('Given 枠の面の行 / When 規則を読む / Then 薄い地でひとまとまりにし、枠の中身の下に帯の分の余白を取る', () => {
+  it('Given 枠の面の行 / When 規則を読む / Then 薄い地でひとまとまりにし、下端は本文の中なので、中身との間は本文の gap が持つ', () => {
     expect(foundBody(rulesOf(inputCode, '.dice-face-row'), '.dice-face-row')).toMatch(/background:\s*var\(--card-inline\);/);
-    expect(foundBody(rulesOf(inputCode, '.dice-panel-body'), '.dice-panel-body')).toMatch(/padding-block-end:\s*var\(--space-5\);/);
+    expect(foundBody(rulesOf(inputCode, '.dice-panel-body'), '.dice-panel-body')).toMatch(/gap:\s*var\(--space-4\);/);
+    expect(foundBody(rulesOf(inputCode, '.dice-panel-body'), '.dice-panel-body')).toMatch(/padding-block-end:\s*0;/);
   });
 });
 

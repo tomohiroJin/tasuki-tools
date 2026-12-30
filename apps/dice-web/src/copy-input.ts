@@ -44,6 +44,8 @@ export const MODIFIER_NO_DICE = '先にダイスを選んでください';
 export const PATTERNS_HEADING = '保存したパターン';
 /** 札の一覧の上に添える、押すと何が起きるか（#897）。広い幅は脇の「式を組む・保存」の行、積む幅は一覧の見出しの行 */
 export const PATTERN_TAP_HINT = '押すと振る';
+/** 押すと何が起きるかの後ろに続ける、長押しの案内。動きを減らす設定では長押しが効かないので出さない。読み上げは `HOLD_HINT` が持つ */
+export const PATTERN_HOLD_SUFFIX = '・長押しで強さ';
 /** 札の読み上げの名前と `title`。見える字（名前と式）をそのまま含める（WCAG 2.5.3） */
 export const patternRollLabel = (label: string): string => `${label} を振る`;
 /** 広い幅の脇のタブの字（もう 1 つは `copy-result.ts` の `logTabLabel`） */

@@ -97,6 +97,15 @@ function isUntouchedInitial(pattern: Pattern): boolean {
 }
 
 /**
+ * 画面に見せる順。使う人のもの（保存した・式を直した・名前を付けた）を前、手を付けていない初めの札を後ろにする。
+ * それぞれの中は渡された並びのまま。端末の保存の並びは変えない。
+ */
+export function orderForDisplay(items: readonly Pattern[]): readonly Pattern[] {
+  const untouched = (p: Pattern): boolean => p.name === '' && isUntouchedInitial(p);
+  return [...items.filter((p) => !untouched(p)), ...items.filter(untouched)];
+}
+
+/**
  * 組んでいる式をこのパターンの式に置き換える（足し込まない）。色は保存したとおり。
  * 手を付けていない初めの札だけは、今のよく使う式と同じく、その面の覚えた色を使う。この画面で使った色の控えは残す。
  */

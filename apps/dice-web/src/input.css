@@ -291,11 +291,6 @@
 .dice-pick-head:has(.dice-notice-text) > .dice-pick-caption {
   visibility: hidden;
 }
-.dice-pick-caption {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 /* 広い幅: 脇のタブ（パターン・ログ）。選ばれた印は下線の太さと字の明るさの両方（色だけに頼らない） */
 .dice-tabs {
   display: grid;
@@ -339,7 +334,9 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: var(--space-2);
+  /* 「押すと振る・長押しで強さ」とボタンが 1 行に並ばない幅（脇の幅）では、ボタンを次の行へ回し、字は折らない */
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
   flex: none;
   /* 枠の外へはみ出すフォーカスの輪が切れないよう、内側に余白を取る */
   padding: var(--space-1);
@@ -509,12 +506,17 @@
     border-radius: var(--radius-lg);
   }
 }
+/* 縦に積む（下端の帯を本文の中で留めるため。格子の升の中では `sticky` が効かない）。下の余白は下端が持つ */
 .dice-panel-body {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: var(--space-4);
-  align-content: start;
-  /* 中身の下に、固定の帯の分の余白（いちばん下までスクロールすると、最後の操作が帯の上に余白つきで出る。#769 レビュー 2 回目 6） */
-  padding-block-end: var(--space-5);
+  padding-block-end: 0;
+}
+/* 下端より上の操作へ Tab で送るとき、留めた下端の下に隠さない（`scroll-margin` は、本文の見える範囲にある操作には送りを起こさない）。
+   下端の中へフォーカスするときは外す（留めた欄を余白の外へ出そうとして、本文が末尾まで飛ぶ） */
+.dice-panel-body:not(:has(.dice-panel-foot:focus-within)) {
+  scroll-padding-block-end: min(18rem, 60dvh);
 }
 .dice-panel-build {
   display: grid;
@@ -542,17 +544,32 @@
 .dice-panel .dice-tile {
   color: var(--coal);
 }
+/* 知らせ → 名前の欄 → 操作。本文の下端に留めて、送らずに名前を付けて保存し、結果が見える。
+   下端の高さ（約 15rem）が枠（`.ui-drawer` の 85dvh）の半分を超える低い画面・大きな字では留めず、中身の末尾として一緒に送る
+   （`bottom` を大きく負にすると、留まらない。`rem` は字の大きさに追従する） */
 .dice-panel-foot {
-  display: flex;
+  position: sticky;
+  inset-block-end: min(0px, calc((85dvh - 30rem) * 100));
+  display: grid;
   flex: none;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  margin-inline: calc(var(--space-5) * -1);
+  padding: var(--space-3) var(--space-5) calc(var(--space-4) + env(safe-area-inset-bottom));
+  border-block-start: 1px solid var(--card-inline);
+  background: var(--card-shade);
+}
+/* 直している間は、印と 3 つ目のボタンで下端が高くなる（約 18rem） */
+.dice-panel-foot:has(.dice-saved-editing) {
+  inset-block-end: min(0px, calc((85dvh - 36rem) * 100));
+}
+.dice-panel-actions {
+  display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--space-2);
-  padding: var(--space-3) var(--space-5) calc(var(--space-4) + env(safe-area-inset-bottom));
-  border-block-start: 1px solid var(--card-inline);
 }
 .dice-panel-error {
-  flex: 1 1 100%;
   margin: 0;
 }
 .dice-saved-name {
