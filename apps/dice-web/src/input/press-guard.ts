@@ -33,8 +33,9 @@ export interface DonePress extends Content {
 const REFUSED: Readonly<Record<DoneKind, readonly PressKind[]>> = {
   // 下端の並びは替わらないので、同じ中身をもう 1 枚作る押下だけ（保存してすぐ振るのは受ける）
   saved: ['save'],
-  // 下端の並びが「保存・直す」から「振る・保存」へ替わるので、下端の 2 つとも
-  'saved-while-editing': ['roll', 'save'],
+  // 下端の並びが「保存・直す」から「振る・保存」へ替わるので、下端の 2 つとも。下端を留めない大きさでは、
+  // 一覧が 1 行伸びて本文が送られ、同じ場所へ一覧の「直す」「消す」が来る
+  'saved-while-editing': ['roll', 'save', 'edit', 'delete'],
   updated: ['roll', 'save'],
   // 次の札が同じ場所へ上がる
   deleted: ['edit', 'delete'],

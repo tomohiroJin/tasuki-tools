@@ -429,6 +429,38 @@ test.describe('直し始めた直後は、下端の操作を受けない', () =>
   }
 });
 
+test.describe('直し中の保存の直後は、送られて来た一覧の操作を受けない', () => {
+  test('Given 390×844 で文字 200% / When 直し中の「この式を保存」を二度押しする / Then 札は 1 枚増えるだけで、ほかの札は残る', async ({ page }) => {
+    // Given（下端を留めない大きさ。保存すると一覧が 1 行伸びて本文が送られ、押した所へ一覧の「消す」が来る）
+    await page.setViewportSize(SIZES[1]);
+    await openWithPatterns(page, MINE);
+    await page.evaluate(() => void (document.documentElement.style.fontSize = '200%'));
+    await freezePressTime(page);
+    const panel = await openPanel(page);
+    await pressAt(page, 1000);
+    await panel.getByRole('button', { name: '戦闘の命中5 2D6+5 を直す', exact: true }).click();
+    await pressAt(page, 2000);
+    const save = panel.getByRole('button', { name: 'この式を保存', exact: true });
+    await save.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    const box = (await save.boundingBox())!;
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    await page.mouse.click(x, y);
+    await expect(panel.getByRole('status')).toHaveText('保存しました');
+    // 2 回目が当たる所に、実際に「消す」がある（無ければ、守りが無くても通ってしまう）
+    await expect
+      .poll(() => page.evaluate(([a, b]) => document.elementFromPoint(a!, b!)?.closest('button')?.getAttribute('aria-label') ?? null, [x, y]), { message: '2 回目が当たる操作' })
+      .toMatch(/を消す$/);
+
+    // When
+    await page.mouse.click(x, y);
+
+    // Then
+    await expect(panel.getByRole('status')).toHaveText('保存しました');
+    await expect(panel.locator('.dice-saved-row')).toHaveCount(MINE.length + 1);
+    for (const { name } of MINE) await expect(panel.locator('.dice-saved-row b').getByText(name, { exact: true }).first()).toBeAttached();
+  });
+});
+
 test.describe('保存して枠を閉じた後、保存した札が一覧の見える所にある', () => {
   for (const viewport of SIZES) {
     test(`Given ${viewport.width}×${viewport.height} で札が多い / When 保存して枠を閉じる / Then 保存した札が一覧の中に見え、頁は送られない`, async ({ page }) => {

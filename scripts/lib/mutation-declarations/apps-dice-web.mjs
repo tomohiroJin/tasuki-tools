@@ -4494,4 +4494,18 @@ export const PKG_MUTATIONS = [
     tests: ["tests/roll-name.test.tsx"],
     note: "#917・#919。別のパターンの名前がルームに届く。",
   },
+  {
+    label: "直し中の保存の直後の、一覧の「直す」を受ける",
+    patch: "apps-dice-web--dice-panel-guard-edit-after-save-while-editing.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/press-guard.test.ts"],
+    note: "#925。下端を留めない大きさで保存すると本文が送られ、二度押しの 2 回目が一覧の操作に当たる。",
+  },
+  {
+    label: "直し中の保存の直後の、一覧の「消す」を受ける",
+    patch: "apps-dice-web--dice-panel-guard-delete-after-save-while-editing.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/press-guard.test.ts"],
+    note: "#925。下端を留めない大きさで保存すると本文が送られ、二度押しの 2 回目が一覧の操作に当たる。",
+  },
 ];

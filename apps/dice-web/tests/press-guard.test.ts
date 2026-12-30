@@ -9,7 +9,7 @@ const PRESSES: readonly PressKind[] = ['roll', 'save', 'edit', 'delete', 'update
 const TABLE: readonly (readonly [DoneKind, string])[] = [
   //        振る 保存 直す（一覧） 消す この式で直す
   ['saved', /*               */ '○×○○○'],
-  ['saved-while-editing', /* */ '××○○○'],
+  ['saved-while-editing', /* */ '××××○'],
   ['updated', /*             */ '××○○○'],
   ['deleted', /*             */ '○○××○'],
   ['edit-started', /*        */ '×××××'],
