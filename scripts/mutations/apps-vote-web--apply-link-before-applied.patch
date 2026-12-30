@@ -1,0 +1,8 @@
+diff --git a/apps/vote-web/src/components/ResultPanel.tsx b/apps/vote-web/src/components/ResultPanel.tsx
+--- a/apps/vote-web/src/components/ResultPanel.tsx
++++ b/apps/vote-web/src/components/ResultPanel.tsx
+@@ -114,3 +114,3 @@
+-                  <a className="ui-button ui-button--quiet" href={apply.topicHref} data-hidden={poll.applied === true ? undefined : ''}>
++                  <a className="ui-button ui-button--quiet" href={apply.topicHref}>
+                     {APPLY_TOPIC_LINK}
+                   </a>

@@ -1,0 +1,10 @@
+diff --git a/apps/vote-web/src/draft.ts b/apps/vote-web/src/draft.ts
+--- a/apps/vote-web/src/draft.ts
++++ b/apps/vote-web/src/draft.ts
+@@ -85,5 +85,5 @@
+ function keysOf(draft: Draft, options: readonly string[]): { optionKeys?: (string | null)[] } {
+   const keys = options.map((option) => draft.topicKeys?.find((topic) => topic.title === option)?.id ?? null);
+-  return keys.some((key) => key !== null) ? { optionKeys: keys } : {};
++  return {};
+ }
+

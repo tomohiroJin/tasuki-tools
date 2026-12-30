@@ -1,0 +1,8 @@
+diff --git a/apps/vote-web/src/components/OpenForm.tsx b/apps/vote-web/src/components/OpenForm.tsx
+--- a/apps/vote-web/src/components/OpenForm.tsx
++++ b/apps/vote-web/src/components/OpenForm.tsx
+@@ -490,3 +490,3 @@
+               <div aria-live="polite" className={draft.dots === undefined && hasTopicKeys(draft) ? 'vote-import-warn' : 'ui-visually-hidden'}>
+-                {draft.dots === undefined && hasTopicKeys(draft) && <p className="vote-hint">{APPLY_ONLY_DOTS}</p>}
++                {null}
+               </div>

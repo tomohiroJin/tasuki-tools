@@ -682,4 +682,25 @@ export const PKG_MUTATIONS = [
     tests: ["tests/topic-list.test.tsx"],
     note: "#448。PR #930 の最後のレビュー。",
   },
+  {
+    label: "0 票の話題に票数が出ない（票が無いのと投票していないのが同じに見える）",
+    patch: "apps-topic-web--list-zero-votes-hidden.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/topic-list.test.tsx"],
+    note: "#423 段 3b。",
+  },
+  {
+    label: "行の読み上げで、題と票数がつながる",
+    patch: "apps-topic-web--list-votes-no-pause.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/topic-list.test.tsx"],
+    note: "#423 段 3b。",
+  },
+  {
+    label: "持ち帰りの Markdown に票数が載らない",
+    patch: "apps-topic-web--md-list-votes-dropped.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/topic-markdown.test.ts"],
+    note: "#423 段 3b。",
+  },
 ];

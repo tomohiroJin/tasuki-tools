@@ -1,0 +1,8 @@
+diff --git a/apps/topic-web/src/components/TopicListRow.tsx b/apps/topic-web/src/components/TopicListRow.tsx
+--- a/apps/topic-web/src/components/TopicListRow.tsx
++++ b/apps/topic-web/src/components/TopicListRow.tsx
+@@ -148,3 +148,3 @@
+-                {item.votes !== null && (
++                {!!item.votes && (
+                   <span className="topic-list-votes">
+                     <span className="ui-visually-hidden">{LIST_VOTES_PAUSE}</span>

@@ -1,0 +1,9 @@
+diff --git a/apps/vote-web/src/components/OpenForm.tsx b/apps/vote-web/src/components/OpenForm.tsx
+--- a/apps/vote-web/src/components/OpenForm.tsx
++++ b/apps/vote-web/src/components/OpenForm.tsx
+@@ -112,4 +112,4 @@
+ const STICKY_OPTIONS = 10;
+ /** 「お題の一覧を候補にする」を出す最少の件数（投票の候補は 2 個以上） */
+-const MIN_IMPORT = 2;
++const MIN_IMPORT = 1;
+

@@ -1,12 +1,12 @@
 diff --git a/apps/vote-web/src/screens/VoteRoom.tsx b/apps/vote-web/src/screens/VoteRoom.tsx
 --- a/apps/vote-web/src/screens/VoteRoom.tsx
 +++ b/apps/vote-web/src/screens/VoteRoom.tsx
-@@ -94,7 +94,7 @@ export function VoteRoom({ roomCode }: { roomCode: string }) {
+@@ -96,7 +96,7 @@
              sending={sync.sending}
              onOpen={sync.openPoll}
              onCancel={composing ? () => setComposingSeq(null) : undefined}
 -            previousDots={composing ? poll?.dots : undefined}
 +            previousDots={undefined}
              headingRef={headingRef}
+             topics={sync.topics}
            />
-         )}

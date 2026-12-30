@@ -1,0 +1,9 @@
+diff --git a/apps/vote-web/src/components/OpenForm.tsx b/apps/vote-web/src/components/OpenForm.tsx
+--- a/apps/vote-web/src/components/OpenForm.tsx
++++ b/apps/vote-web/src/components/OpenForm.tsx
+@@ -220,5 +220,4 @@
+     setImported((last) => ({ count: topics.length, round: (last?.round ?? 0) + 1 }));
+     // 移り先は見出し（入力の欄にすると、続けて押した Enter で投票が始まる）
+-    toOwnHeading.current = true;
+   };
+   const problems = draftProblems(draft);

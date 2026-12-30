@@ -12,12 +12,12 @@
 diff --git a/apps/vote-web/src/draft.ts b/apps/vote-web/src/draft.ts
 --- a/apps/vote-web/src/draft.ts
 +++ b/apps/vote-web/src/draft.ts
-@@ -76,7 +76,7 @@ const dotsOf = (draft: Draft): { dots?: number } => (draft.dots === undefined ?
+@@ -90,7 +90,7 @@
+
+ /** 送る形にする（前後の空白を落とす） */
  export function openInputOf(draft: Draft): OpenInput {
+-  const options = draft.options.map((option) => option.trim());
++  const options = [...draft.options];
    return {
      question: draft.question.trim(),
--    options: draft.options.map((option) => option.trim()),
-+    options: [...draft.options],
-     multiple: draft.multiple,
-     visibility: draft.visibility,
-     ...dotsOf(draft),
+     options,

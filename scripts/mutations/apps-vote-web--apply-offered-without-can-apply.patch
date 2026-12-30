@@ -1,0 +1,8 @@
+diff --git a/apps/vote-web/src/components/ResultPanel.tsx b/apps/vote-web/src/components/ResultPanel.tsx
+--- a/apps/vote-web/src/components/ResultPanel.tsx
++++ b/apps/vote-web/src/components/ResultPanel.tsx
+@@ -95,3 +95,3 @@
+-            {poll.canApply === true && apply !== undefined && (
++            {apply !== undefined && (
+               <div className="vote-apply">
+                 {/* 送れない間も `disabled` にしない（フォーカスを保つ） */}

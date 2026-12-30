@@ -1,0 +1,8 @@
+diff --git a/apps/vote-web/src/index.css b/apps/vote-web/src/index.css
+--- a/apps/vote-web/src/index.css
++++ b/apps/vote-web/src/index.css
+@@ -1129,3 +1129,2 @@
+-.vote-apply-sizer,
+ .vote-apply-slot > a[data-hidden] {
+   visibility: hidden;
+ }
