@@ -804,7 +804,7 @@
   gap: var(--space-2);
   box-sizing: border-box;
   min-width: 0; /* 切る題（nowrap）の幅で、帯が押し広げられないように */
-  min-block-size: calc(2.75rem + 2 * var(--space-2) + 2px); /* scale-exempt: 44px の的 + 上下の余白 + 枠 */
+  min-block-size: calc(var(--tap-target) + 2 * var(--space-2) + 2px); /* 的 + 上下の余白 + 枠 */
   padding: var(--space-2);
   border: 1px solid transparent;
   border-radius: var(--radius-md);
@@ -839,16 +839,20 @@
 
 .topic-list-bar .ui-button {
   flex: none;
-  min-width: 2.75rem; /* scale-exempt: 44px の的 */
+  min-width: var(--tap-target);
   padding-inline: var(--space-3);
 }
 
-/* 狭い幅では、ボタンを知らせの下の行へ回す（横に並べると知らせが 3 段に割れる）。場所もその高さで取る */
-@media (width < 22.5rem) {
+/* 面が狭ければ、ボタンを知らせの下の行へ回す（横に並べると知らせが 3 段に割れる）。場所もその高さで取る */
+.topic-list {
+  container: list-panel / inline-size;
+}
+
+@container list-panel (width < 18rem) {
   .topic-list-bar:not(.ui-visually-hidden) {
     flex-wrap: wrap;
     justify-content: flex-end;
-    min-block-size: calc(2.75rem + 2.7em + 3 * var(--space-2) + 2px); /* scale-exempt: 知らせ 2 行 + 44px の的 + 余白 + 枠 */
+    min-block-size: calc(var(--tap-target) + 2.7em + 3 * var(--space-2) + 2px); /* 知らせ 2 行 + 的 + 余白 + 枠 */
   }
 
   .topic-list-bar-status {
@@ -857,7 +861,7 @@
 }
 
 /* 帯の下に隠れた所へフォーカスを送らない */
-.topic-list :is(button, textarea) {
+.topic-list :is(button, .ui-input) {
   scroll-margin-block-end: 7rem; /* scale-exempt: 帯の高さ（狭い幅の 2 段）+ 余白 */
 }
 
