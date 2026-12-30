@@ -45,6 +45,10 @@ export interface PollView {
   readonly yourChoices: readonly number[] | null;
   /** closed のときだけ */
   readonly result?: ResultView;
+  /** 順をお題の一覧などへ戻せる投票のときだけ（締め切った持ち票で鍵がある）。そうでなければキーごと無い */
+  readonly canApply?: boolean;
+  /** canApply のときだけ: この投票の順をもう戻した */
+  readonly applied?: boolean;
 }
 
 export interface VoteView {
@@ -52,20 +56,40 @@ export interface VoteView {
   readonly poll: PollView | null;
 }
 
+/** 持ち票の投票のその候補の票数は、同じ添字の個数 */
+const given = (poll: Poll, id: string, i: number): number =>
+  (poll.ballots.get(id) ?? []).filter((c) => c === i).length;
+
+const countOf = (poll: Poll, i: number): number =>
+  [...poll.ballots.keys()].reduce((sum, id) => sum + given(poll, id, i), 0);
+
+/** 順を戻せる投票か（締め切った持ち票の投票で、鍵のある候補がある）。画面はこの判定を写さない */
+export function canApplyPoll(poll: Poll): boolean {
+  return poll.status === "closed" && poll.dots !== undefined && (poll.optionKeys ?? []).some((k) => k !== null);
+}
+
+/** 締め切った投票の、鍵のある候補だけを票の多い順（同数は候補の順）に。投票中は空 */
+export function rankedKeys(poll: Poll): { key: string; count: number }[] {
+  if (poll.status !== "closed") return [];
+  const tallies = poll.options.map((_, i) => ({ count: countOf(poll, i) }));
+  return rankedIndexes(tallies).flatMap((i) => {
+    const key = poll.optionKeys?.[i] ?? null;
+    return key === null ? [] : [{ key, count: tallies[i]!.count }];
+  });
+}
+
 /**
  * 締め切った結果。**選択肢の順**に数える。記名は `closedNames` の並び（締め切った時点の seats の順）で名前を写し、
  * 匿名は `names` のキーごと作らない。seats の入力には依らない（結果を凍らせる）
  */
 function resultOf(poll: Poll): ResultView {
-  /** その人が選択肢 i に入れた票の数（持ち票でなければ 0 か 1） */
-  const given = (id: string, i: number): number => (poll.ballots.get(id) ?? []).filter((c) => c === i).length;
   const tallies = poll.options.map((_, i): TallyView => {
-    const count = [...poll.ballots.keys()].reduce((sum, id) => sum + given(id, i), 0);
+    const count = countOf(poll, i);
     if (poll.visibility === "anonymous") return { count };
-    const holders = [...(poll.closedNames ?? [])].filter(([id]) => given(id, i) > 0);
+    const holders = [...(poll.closedNames ?? [])].filter(([id]) => given(poll, id, i) > 0);
     const names = holders.map(([, name]) => name);
     if (poll.dots === undefined) return { count, names };
-    return { count, names, voters: holders.map(([id, name]) => ({ name, count: given(id, i) })) };
+    return { count, names, voters: holders.map(([id, name]) => ({ name, count: given(poll, id, i) })) };
   });
   return { ballots: poll.ballots.size, tallies };
 }
@@ -107,5 +131,6 @@ export function toView(s: VoteState, viewerId: string, seats: readonly SeatInput
     yourChoices: poll.ballots.get(viewerId) ?? null,
   };
   if (poll.status === "open") return { you: viewerId, poll: head };
-  return { you: viewerId, poll: { ...head, result: resultOf(poll) } };
+  const apply = canApplyPoll(poll) ? { canApply: true, applied: s.appliedSeq === poll.seq } : {};
+  return { you: viewerId, poll: { ...head, result: resultOf(poll), ...apply } };
 }

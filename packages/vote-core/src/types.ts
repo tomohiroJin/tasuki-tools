@@ -19,6 +19,8 @@ export interface Poll {
   /** 前後の空白を落とした選択肢（2〜10 個。持ち票なら 2〜30 個。互いに違う） */
   readonly options: readonly string[];
   readonly multiple: boolean;
+  /** 候補と同じ長さの不透明な綴り（手で書いた候補は null）。null 以外は互いに違う。画面へは配らない（#423） */
+  readonly optionKeys?: readonly (string | null)[];
   /** 持ち票の投票のときだけ: 1 人が入れられる票の数（このとき multiple は false） */
   readonly dots?: number;
   readonly visibility: Visibility;
@@ -37,6 +39,8 @@ export interface VoteState {
   readonly poll: Poll | null;
   /** 最後に始めた投票の番号。投票を置き換えても戻らない（古い操作の取り違え防止） */
   readonly lastSeq: number;
+  /** 順番を戻した投票の番号。まだ一度も戻していなければ null（#423） */
+  readonly appliedSeq: number | null;
 }
 
-export const INITIAL_VOTE_STATE: VoteState = { poll: null, lastSeq: 0 };
+export const INITIAL_VOTE_STATE: VoteState = { poll: null, lastSeq: 0, appliedSeq: null };
