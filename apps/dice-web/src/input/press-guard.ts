@@ -13,11 +13,11 @@ import type { RollSpec } from '@tasuki/dice-core';
  */
 export const SETTLE_MS = 500;
 
-/** 済んだ操作。`saved-while-editing` は直している間の「この式を保存」 */
-export type DoneKind = 'saved' | 'saved-while-editing' | 'updated' | 'deleted';
+/** 済んだ操作。`saved-while-editing` は直している間の「この式を保存」、`edit-started` は一覧の「直す」 */
+export type DoneKind = 'saved' | 'saved-while-editing' | 'updated' | 'deleted' | 'edit-started';
 
-/** 守る押下。`roll`・`save` は下端の操作、`edit`・`delete` は一覧の「直す」「消す」 */
-export type PressKind = 'roll' | 'save' | 'edit' | 'delete';
+/** 守る押下。`roll`・`save`・`update` は下端の操作（`update` は「この式で直す」）、`edit`・`delete` は一覧の「直す」「消す」 */
+export type PressKind = 'roll' | 'save' | 'update' | 'edit' | 'delete';
 
 export interface Content {
   readonly spec: RollSpec;
@@ -38,10 +38,12 @@ const REFUSED: Readonly<Record<DoneKind, readonly PressKind[]>> = {
   updated: ['roll', 'save'],
   // 次の札が同じ場所へ上がる
   deleted: ['edit', 'delete'],
+  // 下端の並びが「保存・直す」へ替わり、下端を留めない大きさでは本文も送られる。二度押しの 2 回目が下端に当たる
+  'edit-started': ['roll', 'save', 'update'],
 };
 
 /**
- * 押下を受けるか。`done` は直前に済んだ操作（無い・枠を閉じた・札を直し始めた後は `null`）で、`content` はいまの式と名前。
+ * 押下を受けるか。`done` は直前に済んだ操作（無い・枠を閉じた後は `null`）で、`content` はいまの式と名前。
  * `done` の後に式か名前を変えていれば、意図した操作なので受ける
  */
 export function acceptsPress(done: DonePress | null, press: { readonly kind: PressKind; readonly at: number }, content: Content): boolean {

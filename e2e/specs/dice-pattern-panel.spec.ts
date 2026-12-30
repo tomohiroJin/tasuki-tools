@@ -42,11 +42,17 @@ async function saveOne(panel: Locator, page: Page): Promise<void> {
 }
 
 /**
- * この先の押下の時刻（`click` の `timeStamp`）を同じ値にする。二度押しの試験は「2 回目がどのボタンに当たり、何が起きるか」を見る。
+ * この先の押下の時刻（`click` の `timeStamp`）を、`pressAt` で決めた値にする。二度押しの試験は「2 回目がどのボタンに当たり、何が起きるか」を見る。
  * 混んだ機械では実際の 2 回の押下が 500ms より離れ、守りの対象の外になって揺れる（間隔の境目は単体が見る）
  */
 async function freezePressTime(page: Page): Promise<void> {
-  await page.evaluate(() => window.addEventListener('click', (event) => Object.defineProperty(event, 'timeStamp', { value: 1000 }), true));
+  await page.evaluate(() =>
+    window.addEventListener('click', (event) => Object.defineProperty(event, 'timeStamp', { value: Number(document.body.dataset['pressAt']) }), true),
+  );
+}
+/** 次の操作を押した時刻。前の操作から守りの時間より離す時は、大きく違う値にする */
+async function pressAt(page: Page, at: number): Promise<void> {
+  await page.evaluate((v) => void (document.body.dataset['pressAt'] = String(v)), at);
 }
 
 /** `target` が `scroller` の見える範囲に全部入っている */
@@ -275,7 +281,9 @@ test.describe('直し終えた後に続けて押しても、札は増えない',
       const rows = panel.locator('.dice-saved-row');
       const edit = panel.getByRole('button', { name: '戦闘の命中1 2D6+1 を直す', exact: true });
       const update = panel.getByRole('button', { name: 'この式で直す', exact: true });
+      await pressAt(page, 1000);
       await edit.click();
+      await pressAt(page, 2000);
       const box = (await update.boundingBox())!;
 
       // When: 素早い 2 回押し（2 回目は、直し終えて同じ場所に来た「この式を保存」に当たる）
@@ -286,7 +294,9 @@ test.describe('直し終えた後に続けて押しても、札は増えない',
       await expect(rows).toHaveCount(MINE.length);
 
       // When: キーで直し、続けて Enter を押し、押しっぱなしにもする
+      await pressAt(page, 3000);
       await edit.click();
+      await pressAt(page, 4000);
       await update.focus();
       await page.keyboard.press('Enter');
       await expect(edit).toBeFocused();
@@ -339,7 +349,9 @@ for (const pointer of ['マウス', '指'] as const) {
           await openWithPatterns(page, MINE);
           await freezePressTime(page);
           const panel = await openPanel(page);
+          await pressAt(page, 1000);
           if (editing) await panel.getByRole('button', { name: '戦闘の命中1 2D6+1 を直す', exact: true }).click();
+          await pressAt(page, 2000);
           const button = panel.getByRole('button', { name: target, exact: true });
           await button.scrollIntoViewIfNeeded();
           const box = (await button.boundingBox())!;
@@ -362,6 +374,27 @@ for (const pointer of ['マウス', '指'] as const) {
     }
   });
 }
+
+test.describe('直し始めた直後は、下端の操作を受けない', () => {
+  test('Given 390×844 の枠 / When 「直す」の直後に下端の「この式で直す」「この式を保存」を押す / Then 直している途中のままで、札は増えない', async ({ page }) => {
+    // Given
+    await page.setViewportSize(SIZES[1]);
+    await openWithPatterns(page, MINE);
+    await freezePressTime(page);
+    const panel = await openPanel(page);
+    await pressAt(page, 1000);
+    await panel.getByRole('button', { name: '戦闘の命中1 2D6+1 を直す', exact: true }).click();
+
+    // When（二度押しの 2 回目が下端に当たった時と同じ時刻）
+    await panel.getByRole('button', { name: 'この式で直す', exact: true }).click();
+    await panel.getByRole('button', { name: 'この式を保存', exact: true }).click();
+
+    // Then
+    await expect(panel.locator('.dice-saved-editing')).toBeVisible();
+    await expect(panel.getByRole('status')).toHaveText('');
+    await expect(panel.locator('.dice-saved-row')).toHaveCount(MINE.length);
+  });
+});
 
 test.describe('保存して枠を閉じた後、保存した札が一覧の見える所にある', () => {
   for (const viewport of SIZES) {

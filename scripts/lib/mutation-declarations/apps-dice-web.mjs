@@ -4166,11 +4166,11 @@ export const PKG_MUTATIONS = [
     note: "#917。名前を付けた保存が落ちる。",
   },
   {
-    label: "直し始めても守りを下ろさない",
-    patch: "apps-dice-web--dice-panel-save-blocked-after-edit-start.patch",
+    label: "直し始めを控えない",
+    patch: "apps-dice-web--dice-panel-guard-edit-start-not-recorded.patch",
     pkg: "apps/dice-web",
     tests: ["tests/pattern-panel.test.tsx"],
-    note: "#917。今保存した札を直し始めて別の札にする操作が落ちる。",
+    note: "#917。「直す」の二度押しの 2 回目が下端に当たり、そのまま直る・保存される。",
   },
   {
     label: "Tab の繰り返しも取り消す",
@@ -4318,5 +4318,33 @@ export const PKG_MUTATIONS = [
     pkg: "apps/dice-web",
     tests: ["tests/pattern-panel.test.tsx"],
     note: "#917。二度押しで、次の札まで消える。",
+  },
+  {
+    label: "直し始めた直後の「この式で振る」を受ける",
+    patch: "apps-dice-web--dice-panel-guard-roll-after-edit-start.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/press-guard.test.ts"],
+    note: "#917。二度押しで、意図しない振りがルームに届く。",
+  },
+  {
+    label: "直し始めた直後の「この式を保存」を受ける",
+    patch: "apps-dice-web--dice-panel-guard-save-after-edit-start.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/press-guard.test.ts"],
+    note: "#917。二度押しで札が増える。",
+  },
+  {
+    label: "直し始めた直後の「この式で直す」を受ける",
+    patch: "apps-dice-web--dice-panel-guard-update-after-edit-start.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/press-guard.test.ts"],
+    note: "#917。二度押しで、直す前に直し終える。",
+  },
+  {
+    label: "下端の「この式で直す」が守りを見ない",
+    patch: "apps-dice-web--dice-panel-guard-not-asked-on-update.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/pattern-panel.test.tsx"],
+    note: "#917。二度押しで、直す前に直し終える。",
   },
 ];

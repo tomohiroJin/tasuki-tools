@@ -188,7 +188,7 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
   };
 
   const update = (at: number): void => {
-    if (editingId === null) return;
+    if (editingId === null || !accepts('update', at)) return;
     if (!specOk) return report('invalid');
     const outcome = saved.update(editingId, name, spec);
     report(outcome);
@@ -203,8 +203,10 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
 
   const startEdit = (pattern: Pattern, at: number): void => {
     if (!accepts('edit', at)) return;
-    done.current = null;
-    roll.apply(applyPattern(roll.draft, pattern));
+    const next = applyPattern(roll.draft, pattern);
+    roll.apply(next);
+    // 式と名前は、この操作で欄に入る側を控える
+    done.current = { kind: 'edit-started', at, spec: next.spec, name: pattern.name };
     setName(pattern.name);
     setEditingId(pattern.id);
     setStatus('');

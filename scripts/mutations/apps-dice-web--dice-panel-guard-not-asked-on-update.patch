@@ -1,0 +1,12 @@
+diff --git a/apps/dice-web/src/components/rail/PatternPanel.tsx b/apps/dice-web/src/components/rail/PatternPanel.tsx
+--- a/apps/dice-web/src/components/rail/PatternPanel.tsx
++++ b/apps/dice-web/src/components/rail/PatternPanel.tsx
+@@ -188,7 +188,7 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
+   };
+ 
+   const update = (at: number): void => {
+-    if (editingId === null || !accepts('update', at)) return;
++    if (editingId === null) return;
+     if (!specOk) return report('invalid');
+     const outcome = saved.update(editingId, name, spec);
+     report(outcome);

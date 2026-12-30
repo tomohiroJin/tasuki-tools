@@ -6,6 +6,6 @@ diff --git a/apps/dice-web/src/components/rail/PatternPanel.tsx b/apps/dice-web/
  
    const startEdit = (pattern: Pattern, at: number): void => {
 -    if (!accepts('edit', at)) return;
-     done.current = null;
-     roll.apply(applyPattern(roll.draft, pattern));
-     setName(pattern.name);
+     const next = applyPattern(roll.draft, pattern);
+     roll.apply(next);
+     // 式と名前は、この操作で欄に入る側を控える

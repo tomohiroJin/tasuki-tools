@@ -9,4 +9,4 @@ diff --git a/apps/dice-web/src/input/press-guard.ts b/apps/dice-web/src/input/pr
 +  updated: ['roll'],
    // 次の札が同じ場所へ上がる
    deleted: ['edit', 'delete'],
- };
+   // 下端の並びが「保存・直す」へ替わり、下端を留めない大きさでは本文も送られる。二度押しの 2 回目が下端に当たる

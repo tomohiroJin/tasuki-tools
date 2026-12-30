@@ -4,14 +4,15 @@ import { acceptsPress, type DoneKind, type PressKind } from '../src/input/press-
 
 /** @requirements #917（終わった直後の押下の守り） */
 
-const PRESSES: readonly PressKind[] = ['roll', 'save', 'edit', 'delete'];
+const PRESSES: readonly PressKind[] = ['roll', 'save', 'edit', 'delete', 'update'];
 /** 済んだ直後（500ms 未満）に、何も変えずに押した時（○ = 受ける・× = 受けない）。列は PRESSES の順 */
 const TABLE: readonly (readonly [DoneKind, string])[] = [
-  //                      振る 保存 直す 消す
-  ['saved', /*               */ '○×○○'],
-  ['saved-while-editing', /* */ '××○○'],
-  ['updated', /*             */ '××○○'],
-  ['deleted', /*             */ '○○××'],
+  //        振る 保存 直す（一覧） 消す この式で直す
+  ['saved', /*               */ '○×○○○'],
+  ['saved-while-editing', /* */ '××○○○'],
+  ['updated', /*             */ '××○○○'],
+  ['deleted', /*             */ '○○××○'],
+  ['edit-started', /*        */ '××○○×'],
 ];
 
 const SPEC: RollSpec = { terms: [{ count: 1, sides: 6, color: 'auto' }], modifier: 0 };

@@ -72,6 +72,13 @@ function putMixed(): void {
 }
 const openPanel = (): void => void fireEvent.click(screen.getByRole('button', { name: BUILD_BUTTON }));
 const closePanel = (): void => void fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: '閉じる' }));
+/** 「直す」は守りの時間よりずっと前に押したことにする（続けて下端の操作を押しても受ける） */
+function editLongAgo(label: string): void {
+  const button = screen.getByRole('button', { name: label });
+  const event = createEvent.click(button);
+  Object.defineProperty(event, 'timeStamp', { value: 1 });
+  fireEvent(button, event);
+}
 const cardNames = (): (string | null)[] =>
   within(screen.getByRole('list', { name: PATTERNS_HEADING, hidden: true }))
     .getAllByRole('button', { hidden: true })
@@ -144,7 +151,7 @@ describe('終わった直後の続け押し', () => {
   function startEditing(onRoll = vi.fn()): void {
     renderRail({ onRoll });
     openPanel();
-    fireEvent.click(button(patternEditLabel('2D6')));
+    editLongAgo(patternEditLabel('2D6'));
   }
 
   function saveNew(onRoll = vi.fn()): number {
@@ -173,6 +180,36 @@ describe('終わった直後の続け押し', () => {
     expect(screen.getByRole('status')).toHaveTextContent(status);
     press(PANEL_SAVE, 1500);
     expect(rows()).toBe(before + added + 1);
+  });
+
+  it('Given 札を直し始めた直後 / When 下端の 3 つの操作が押される / Then どれも受けず、少し置けば受ける', () => {
+    // Given
+    const onRoll = vi.fn();
+    renderRail({ onRoll });
+    openPanel();
+    const before = rows();
+    press(patternEditLabel('2D6'), 1000);
+    // When（本文が送られて、二度押しの 2 回目が下端に当たる）
+    press(PANEL_SAVE, 1499);
+    press(PANEL_UPDATE, 1499);
+    // Then
+    expect([rows(), onRoll.mock.calls.length, screen.getByRole('status').textContent]).toEqual([before, 0, '']);
+    expect(document.querySelector('.dice-saved-editing')).not.toBeNull();
+    press(PANEL_UPDATE, 1500);
+    expect(screen.getByRole('status')).toHaveTextContent(PATTERN_UPDATED);
+  });
+
+  it.each([
+    ['式を変えた', () => fireEvent.click(button(addLabel(8)))],
+    ['名前を打った', () => fireEvent.change(screen.getByLabelText(PATTERN_NAME_LABEL), { target: { value: '火球' } })],
+  ])('Given 札を直し始めた直後 / When %s後すぐ「この式で直す」を押す / Then 受ける', (_, change) => {
+    // Given
+    startEditing();
+    change();
+    // When
+    press(PANEL_UPDATE, 1);
+    // Then
+    expect(screen.getByRole('status')).toHaveTextContent(PATTERN_UPDATED);
   });
 
   it('Given 保存した直後 / When 式も名前も変えずに「この式を保存」と「この式で振る」を押す / Then 札は増えず、振るのは受ける', () => {
@@ -220,7 +257,6 @@ describe('終わった直後の続け押し', () => {
     ['式を変えた', () => fireEvent.click(button(addLabel(8)))],
     ['名前を打った', () => fireEvent.change(screen.getByLabelText(PATTERN_NAME_LABEL), { target: { value: '火球' } })],
     ['札を消した', () => press(patternDeleteLabel('2D6'), 1001)],
-    ['別の札を直し始めた', () => press(patternEditLabel('2D6'), 1001)],
     [
       '枠を閉じて開き直した',
       () => {
@@ -239,7 +275,7 @@ describe('終わった直後の続け押し', () => {
     expect(rows()).toBe(before + 1);
   });
 
-  it('Given 端末に書けず保存した直後 / When その札を直し始めてすぐ「この式を保存」を押す / Then 受ける（組んでいる式は保存した時と同じもの）', () => {
+  it('Given 端末に書けず保存した直後 / When その札を直し始めて少し置いて「この式を保存」を押す / Then 受ける（直し始めの時刻から数える）', () => {
     // Given（書けない時の札は、端末から読み直さず、保存した式そのものを持つ）
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('quota');
@@ -248,7 +284,7 @@ describe('終わった直後の続け押し', () => {
     const before = rows();
     press('', 1001, screen.getAllByRole('button', { name: patternEditLabel('1D6') })[0]!);
     // When
-    press(PANEL_SAVE, 1002);
+    press(PANEL_SAVE, 1501);
     // Then
     expect(rows()).toBe(before + 1);
     vi.restoreAllMocks();
@@ -302,7 +338,7 @@ describe('知らせの見え方', () => {
     fireEvent.click(screen.getByRole('button', { name: addLabel(6) }));
     fireEvent.click(screen.getByRole('button', { name: PANEL_SAVE }));
     done.push(status.getAttribute('data-done'));
-    fireEvent.click(screen.getByRole('button', { name: patternEditLabel('3D6') }));
+    editLongAgo(patternEditLabel('3D6'));
     fireEvent.click(screen.getByRole('button', { name: PANEL_UPDATE }));
     done.push(status.getAttribute('data-done'));
     fireEvent.click(screen.getByRole('button', { name: patternDeleteLabel('1D20') }));
@@ -444,7 +480,7 @@ describe('保存して枠を閉じた後、保存した札が一覧の見える�
     localStorage.setItem(DICE_PATTERNS_KEY, JSON.stringify({ version: 1, items: [{ id: 'a', name: 'A', spec: spec(1, 4) }, { id: 'b', name: 'B', spec: spec(1, 8) }, { id: 'c', name: 'C', spec: spec(1, 10) }] }));
     renderRail();
     openPanel();
-    fireEvent.click(screen.getByRole('button', { name: patternEditLabel('C 1D10') }));
+    editLongAgo(patternEditLabel('C 1D10'));
     fireEvent.click(screen.getByRole('button', { name: PANEL_UPDATE }));
     // When
     closePanel();
@@ -460,7 +496,7 @@ describe('保存して枠を閉じた後、保存した札が一覧の見える�
       return this.classList.contains('dice-pattern-cards') ? rect(100, 100, 100, 100) : rect(40, 30, 70, 50);
     });
     openPanel();
-    fireEvent.click(screen.getByRole('button', { name: patternEditLabel('A 1D4') }));
+    editLongAgo(patternEditLabel('A 1D4'));
     fireEvent.click(screen.getByRole('button', { name: PANEL_UPDATE }));
     // When
     closePanel();
@@ -534,7 +570,8 @@ describe('下端を留めない大きさでも、操作の後に名前の欄と�
     // Given
     renderRail();
     openPanel();
-    buttons.slice(0, -1).forEach(click);
+    // 先に押すのは「直す」か、ダイスを足すボタン
+    buttons.slice(0, -1).forEach(editLongAgo);
     scrolled.mockReset();
     // When
     click(buttons.at(-1)!);
