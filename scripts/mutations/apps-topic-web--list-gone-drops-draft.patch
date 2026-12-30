@@ -1,0 +1,12 @@
+diff --git a/apps/topic-web/src/components/TopicListPanel.tsx b/apps/topic-web/src/components/TopicListPanel.tsx
+index 35fd82cbd..7e3b102ac 100644
+--- a/apps/topic-web/src/components/TopicListPanel.tsx
++++ b/apps/topic-web/src/components/TopicListPanel.tsx
+@@ -121,7 +121,6 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
+       if (sectionRef.current?.querySelector('[data-editor]')?.contains(document.activeElement)) focusRef.current = `[data-edit="${edit.id}"]`;
+     } else {
+       setOpenId(null);
+-      setAdd((s) => ({ ...s, text: restoreLines(s.text, [edit.draft]) }));
+       setNotice(LIST_GONE_STATUS);
+     }
+   }, [list, topic, edit]);

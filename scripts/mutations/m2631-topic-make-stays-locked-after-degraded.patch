@@ -9,12 +9,13 @@
 #       git apply scripts/mutations/m2631-*.patch
 # 復元: git apply -R scripts/mutations/m2631-*.patch
 diff --git a/apps/topic-web/src/screens/TopicRoom.tsx b/apps/topic-web/src/screens/TopicRoom.tsx
+index ffb1417d7..e099d7e12 100644
 --- a/apps/topic-web/src/screens/TopicRoom.tsx
 +++ b/apps/topic-web/src/screens/TopicRoom.tsx
-@@ -72,7 +72,7 @@
-             {/* 書くが主役。作るはその下のたためる欄（最初はたたむ）。#313 構成案 1 は作るが先だったが、
-                 利用者が実物を見て #316 PR 1 で逆にした（設計正本 §10.1） */}
-             <TopicEditor fillRequest={fillRequest} enabled={enabled} onDraftChange={onDraftChange} onSubmit={sync.setTopic} />
+@@ -84,7 +84,7 @@ export function TopicRoom({ roomCode }: { roomCode: string }) {
+                 onRaise={sync.raiseTopic}
+               />
+             )}
 -            <TopicMaker aiUnlocked={sync.topicState?.aiUnlocked ?? false} enabled={enabled} generating={sync.topicState?.generating ?? false} onGenerate={sync.generate} onUnlock={sync.unlock} />
 +            <TopicMaker aiUnlocked={sync.topicState?.aiUnlocked ?? false} enabled={enabled} generating={(sync.topicState?.generating ?? false) || (sync.topicState?.degraded ?? false)} onGenerate={sync.generate} onUnlock={sync.unlock} />
              {/* 生成の知らせは操作の面の末尾（作るの欄のすぐ下）に置く。先頭に置くと、現れた瞬間に書く欄と作るの欄を押し下げ、

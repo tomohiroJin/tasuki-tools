@@ -1,0 +1,13 @@
+diff --git a/apps/topic-web/src/topic-list-view.ts b/apps/topic-web/src/topic-list-view.ts
+index 259154b8f..eb3478f68 100644
+--- a/apps/topic-web/src/topic-list-view.ts
++++ b/apps/topic-web/src/topic-list-view.ts
+@@ -92,7 +92,7 @@ export function submitEdit(list: TopicList, state: EditState): { state: EditStat
+   if (checked.isErr()) return { state: { ...state, error: topicListRejectMessageFor(checked.error) }, send: null };
+   const title = checked.value;
+   if (list.items.find((i) => i.id === state.id)?.title === title) return { state: null, send: null };
+-  return { state: { ...state, error: null, sent: title }, send: title };
++  return { state: null, send: title };
+ }
+ 
+ /** 届いた一覧で、直している行がどうなったか。まだ分からなければ null。 */

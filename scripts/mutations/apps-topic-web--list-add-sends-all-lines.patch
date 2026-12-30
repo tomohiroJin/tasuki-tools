@@ -1,0 +1,13 @@
+diff --git a/apps/topic-web/src/topic-list-view.ts b/apps/topic-web/src/topic-list-view.ts
+index 259154b8f..34632f348 100644
+--- a/apps/topic-web/src/topic-list-view.ts
++++ b/apps/topic-web/src/topic-list-view.ts
+@@ -18,7 +18,7 @@ import {
+ /** 貼り付けた字から、送る行と、欄に残す行（理由つき）を決める。 */
+ export function planAdd(list: TopicList, text: string): { send: string[]; keep: ListRejectedLine[] } {
+   const { state, rejected } = addToList({ ...INITIAL_TOPIC_STATE, list }, splitListLines(text));
+-  return { send: state.list.items.slice(list.items.length).map((i) => i.title), keep: rejected };
++  return { send: splitListLines(text), keep: rejected };
+ }
+ 
+ /** 戻す行を欄の先頭へ置く。待つ間に書いた字は消さない。 */

@@ -1,0 +1,12 @@
+diff --git a/apps/topic-web/src/components/TopicListPanel.tsx b/apps/topic-web/src/components/TopicListPanel.tsx
+index 35fd82cbd..a79d897d6 100644
+--- a/apps/topic-web/src/components/TopicListPanel.tsx
++++ b/apps/topic-web/src/components/TopicListPanel.tsx
+@@ -95,7 +95,6 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
+     }
+     if (focused === null || document.activeElement !== document.body) return;
+     if (focused.isConnected) {
+-      focused.focus({ preventScroll: true });
+       return;
+     }
+     // 消えた。直していた欄なら足す欄へ（打った字もそこへ移る）、行なら同じ位置の行へ
