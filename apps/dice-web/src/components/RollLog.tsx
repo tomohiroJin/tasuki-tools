@@ -1,5 +1,5 @@
 /**
- * 振りのログ（#725・#769 で組み直し）。新しい順。名前・式 → 出目の札（面の種類・色の縁つき）→ 右に合計。
+ * 振りのログ（#725・#769 で組み直し）。新しい順。振った人・（あればパターンの）名前・式 → 出目の札（面の種類・色の縁つき）→ 右に合計。
  *
  * - **行は、その振りが止まってから出す**（設計 §4.3。`isSettled`）。転がっている間は行そのものを出さない
  *   （転がっていることは盤が示す）。動きを減らす設定では受け取った直後から出す。
@@ -90,10 +90,12 @@ function Entry({
 }) {
   // 集計と印は、出目が見えている行にだけ計算して出す（他人の伏せた未公開の行には、値が誤って届いていても出さない）
   const cutIn = isHidden ? null : cutInKindOf(roll.dice);
+  const rollName = isHidden ? undefined : roll.name;
   return (
-    <li className="dice-entry" data-roll={roll.id} aria-label={rollLabel(roll.by.name, roll.expr)}>
+    <li className="dice-entry" data-roll={roll.id} aria-label={rollLabel(roll.by.name, roll.expr, rollName)}>
       <p className="dice-entry-head">
-        <strong>{roll.by.name}</strong> <span className="dice-entry-expr">{roll.expr}</span>
+        <strong>{roll.by.name}</strong> {rollName !== undefined && <><strong className="dice-entry-name">{rollName}</strong> </>}
+        <span className="dice-entry-expr">{roll.expr}</span>
         {roll.secret && !roll.revealed && !isHidden && <span className="dice-entry-mark"> {SECRET_MARK}</span>}
         {isHidden && <span className="dice-entry-secret"> {SECRET_ROLL_TEXT}</span>}
         {cutIn !== null && <span className="dice-entry-mark"> {CUTIN_TITLES[cutIn]}</span>}

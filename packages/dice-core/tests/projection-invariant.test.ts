@@ -42,7 +42,9 @@ const step = (s: DiceState, rnd: (n: number) => number, clock: Clock): DiceState
   clock.now += rnd(3) === 0 ? 0 : rnd(10_000);
   const who = actors[rnd(actors.length)]!;
   if (rnd(100) < 65) {
-    const r = roll(s, { by: who, spec: randomSpec(rnd), secret: rnd(2) === 0, now: clock.now, randomInt: rnd });
+    // 名前は乱数を引かずに振りの番号から作る（操作の列を名前の有無で変えない）。中身は ID の形で、JSON の鍵の検査に混ざらない
+    const name = s.nextSeq % 2 === 0 ? `label-${s.nextSeq}` : undefined;
+    const r = roll(s, { by: who, spec: randomSpec(rnd), secret: rnd(2) === 0, name, now: clock.now, randomInt: rnd });
     return r.isOk() ? r.value : s;
   }
   // 存在しない ID も混ぜる
@@ -51,7 +53,7 @@ const step = (s: DiceState, rnd: (n: number) => number, clock: Clock): DiceState
   return r.isOk() ? r.value : s;
 };
 
-const reach = { hiddenViews: 0, ownSecretViews: 0, revealedSecretViews: 0 };
+const reach = { hiddenNamedViews: 0, hiddenViews: 0, ownSecretViews: 0, revealedSecretViews: 0 };
 
 const checkState = (s: DiceState, clock: Clock, label: string): void => {
   // 状態の不変条件
@@ -76,15 +78,18 @@ const checkState = (s: DiceState, clock: Clock, label: string): void => {
       const hidden = r.secret && !r.revealed && r.by.id !== viewer;
       if (hidden) {
         reach.hiddenViews++;
+        if (r.name !== undefined) reach.hiddenNamedViews++;
         if (text.includes('"value"') || text.includes('"total"')) expect(text, `${label} ${viewer} ${r.id} 漏れ`).not.toMatch(/"(value|total)"/);
         // undefined の代入も許さない（JSON には出ないので、キーの有無を直接見る）
         if ("total" in v) expect("total" in v, `${label} ${viewer} ${r.id} total のキー`).toBe(false);
+        if ("name" in v) expect("name" in v, `${label} ${viewer} ${r.id} name のキー`).toBe(false);
         v.dice.forEach((d, k) => {
           if ("value" in d) expect("value" in d, `${label} ${viewer} ${r.id} dice[${k}] の value のキー`).toBe(false);
         });
       } else {
         if (r.secret && r.by.id === viewer && !r.revealed) reach.ownSecretViews++;
         if (r.secret && r.revealed && r.by.id !== viewer) reach.revealedSecretViews++;
+        if (v.name !== r.name) expect(v.name, `${label} ${viewer} ${r.id} name`).toBe(r.name);
         if (v.total !== r.total) expect(v.total, `${label} ${viewer} ${r.id} total`).toBe(r.total);
         r.dice.forEach((d, k) => {
           if (v.dice[k]!.value !== d.value) expect(v.dice[k]!.value, `${label} 出目`).toBe(d.value);
@@ -107,6 +112,7 @@ describe("性質: 他人の伏せた未公開の振りの出目と合計が受�
       }
     }
     expect(reach.hiddenViews).toBeGreaterThanOrEqual(1000);
+    expect(reach.hiddenNamedViews).toBeGreaterThanOrEqual(300);
     expect(reach.ownSecretViews).toBeGreaterThanOrEqual(100);
     expect(reach.revealedSecretViews).toBeGreaterThanOrEqual(100);
   }, 60_000);

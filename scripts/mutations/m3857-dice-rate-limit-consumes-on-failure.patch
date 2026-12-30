@@ -9,18 +9,18 @@
 #       git apply scripts/mutations/m3857-*.patch
 # 復元: git apply -R scripts/mutations/m3857-*.patch
 diff --git a/apps/tasuki-sync/src/application/dice-handlers.ts b/apps/tasuki-sync/src/application/dice-handlers.ts
-index 5853e55..d34b5a8 100644
+index ebbfb2e30..cf9d15ba0 100644
 --- a/apps/tasuki-sync/src/application/dice-handlers.ts
 +++ b/apps/tasuki-sync/src/application/dice-handlers.ts
-@@ -104,6 +104,7 @@ export function makeDiceHandlers(deps: DiceHandlerDeps): DiceHandlers {
-       fail(connId, "RATE_LIMITED");
+@@ -121,6 +121,7 @@ export function makeDiceHandlers(deps: DiceHandlerDeps): DiceHandlers {
+       fail(connId, "INVALID_COMMAND");
        return;
      }
 +    if (cmd.command === "dice.roll") rollLimiter.consume(limitKey, now);
      let next: DiceState;
      if (cmd.command === "dice.clear") {
        next = clear(base, now);
-@@ -125,7 +126,6 @@ export function makeDiceHandlers(deps: DiceHandlerDeps): DiceHandlers {
+@@ -143,7 +144,6 @@ export function makeDiceHandlers(deps: DiceHandlerDeps): DiceHandlers {
        }
        next = result.value;
      }

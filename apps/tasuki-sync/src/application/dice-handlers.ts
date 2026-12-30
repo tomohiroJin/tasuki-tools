@@ -18,7 +18,9 @@
  *   `dice.reveal`・`dice.clear` には掛けない。バケツの上限・掃除は limiter 自身（満タンに戻ったエントリを件数しきい値で捨てる）に任せる
  * - `dice.clear`（ログのリセット・#909）は参加者の誰でも送れる（名簿に居ることだけを見る）。止まった振りを消し、
  *   消すものが無ければ全員へは配らない
- * - **ログを書かない。** 表示名は利用者の入力で、ログへ出さない
+ * - 振りの名前（保存したパターンの名前・#919）は表示名と同じ規則で整え、整えて何も見えなければ無しにする。
+ *   上限（コードポイント）を超えたら `INVALID_COMMAND` で拒む（枠は減らさず、乱数も引かない）
+ * - **ログを書かない。** 表示名と振りの名前は利用者の入力で、ログへ出さない
  */
 import { findParticipantByConnId } from "@tasuki/room-core";
 import type { RateLimiter } from "@tasuki/rate-limit";
@@ -27,6 +29,7 @@ import {
   diceErrorMessageFor,
   DiceCommandSchema,
   INITIAL_DICE_STATE,
+  MAX_ROLL_NAME,
   reveal,
   roll,
   type DiceCommand,
@@ -44,6 +47,7 @@ import type { SaveRosterDeps } from "./save-roster.js";
 import { findRoomByToolConnection } from "./room-lookup.js";
 import { makeToolMessageHandler } from "./tool-message-handler.js";
 import { TOOL_DICE } from "./tool-id.js";
+import { applyNameRule } from "./display-name-rule.js";
 
 /**
  * 振るコマンドの枠（設計 §4.8）。参加者ごとのトークンバケツで、容量 10・補充は 4 秒に 1 回。
@@ -69,6 +73,14 @@ export interface DiceHandlerDeps extends JoinRoomDeps, SaveRosterDeps {
 export interface DiceHandlers {
   /** ダイスの接続から届いた生テキストを捌く。**境界の検証はここで行う**（原則 IV）。 */
   handleMessage(connId: string, raw: string): Promise<void>;
+}
+
+/** 振りの名前を整える。`undefined` は名前なし、`null` は受け付けない（長すぎる） */
+function rollNameOf(raw: string | undefined): string | undefined | null {
+  if (raw === undefined) return undefined;
+  const applied = applyNameRule(raw, MAX_ROLL_NAME, (s) => [...s].length);
+  if (applied.isOk()) return applied.value;
+  return applied.error === "TooLong" ? null : undefined;
 }
 
 export function makeDiceHandlers(deps: DiceHandlerDeps): DiceHandlers {
@@ -104,6 +116,11 @@ export function makeDiceHandlers(deps: DiceHandlerDeps): DiceHandlers {
       fail(connId, "RATE_LIMITED");
       return;
     }
+    const name = cmd.command === "dice.roll" ? rollNameOf(cmd.name) : undefined;
+    if (name === null) {
+      fail(connId, "INVALID_COMMAND");
+      return;
+    }
     let next: DiceState;
     if (cmd.command === "dice.clear") {
       next = clear(base, now);
@@ -115,6 +132,7 @@ export function makeDiceHandlers(deps: DiceHandlerDeps): DiceHandlers {
               spec: { terms: cmd.terms, modifier: cmd.modifier },
               secret: cmd.secret,
               power: cmd.power,
+              name,
               now,
               randomInt: random.randomInt,
             })

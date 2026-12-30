@@ -341,6 +341,12 @@
   color: var(--ivory);
   font-size: var(--font-size-base);
 }
+/* パターンの名前（#919）。振った人の名前と同じ太字が並ぶので、間に細い線を引いて分ける。長い名前は行の中で折り返す（`.dice-entry-head`） */
+.dice-entry-head .dice-entry-name {
+  margin-inline-start: var(--space-1);
+  padding-inline-start: var(--space-2);
+  border-inline-start: 1px solid var(--gold-edge);
+}
 .dice-entry-expr {
   margin-inline-start: var(--space-1);
   font-family: var(--font-mono);
@@ -583,6 +589,7 @@
 .dice-log-sheet .dice-entry-kind {
   color: var(--coal-soft);
 }
+.dice-log-sheet .dice-entry-head .dice-entry-name,
 .dice-log-sheet .dice-entry-mark,
 .dice-log-sheet .dice-entry-secret {
   border-color: var(--gold-deep);

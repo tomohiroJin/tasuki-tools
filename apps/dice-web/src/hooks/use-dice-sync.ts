@@ -21,6 +21,7 @@ import { DEFAULT_ROLL_POWER, type DiceCommand, type DiceView, type RollPower, ty
 import { takeawayPutCommand, type RoomCall } from '@tasuki/room-core';
 import { buildSyncUrl } from '@tasuki/sync-client';
 import { useToolRoomSync, type ToolRoomView } from '@tasuki/web-kit/sync';
+import { wireRollName } from '../input/roll-name';
 import { parseDiceRoomCall, parseDiceTakeawayReceipt, parseDiceWebMessage } from '../server-message';
 
 /** 同期サーバーへの URL。**入口は玄関と同じ `/ws` で、ツールはクエリが宣言する**。 */
@@ -35,8 +36,8 @@ export interface DiceSync extends ToolRoomView<RoomCall> {
   readonly receivedAt: number;
   /** 振ってから返事（`dice` フレームか失敗）がまだ届いていない（「振る」を押させない） */
   readonly sending: boolean;
-  /** 振る。`secret` が真なら伏せて振る。`power` は転がりの強さ（省略はふつう） */
-  roll(spec: RollSpec, secret: boolean, power?: RollPower): void;
+  /** 振る。`secret` が真なら伏せて振る。`power` は転がりの強さ（省略はふつう）。`name` は振ったパターンの名前 */
+  roll(spec: RollSpec, secret: boolean, power?: RollPower, name?: string): void;
   /** 自分の伏せた振りを公開する（`dice.reveal`）。止まっていない振り・他人の振りはサーバーが拒む */
   reveal(rollId: string): void;
   /** ログをリセットする（`dice.clear`・全員分）。`ids` は消えるはずの振り（止まった振り） */
@@ -98,9 +99,10 @@ export function useDiceSync(roomCode: string): DiceSync {
 
   const roll = useMemo(
     () =>
-      (spec: RollSpec, secret: boolean, power?: RollPower): void => {
+      (spec: RollSpec, secret: boolean, power?: RollPower, name?: string): void => {
         awaitingReplyRef.current = true;
         setAwaiting(true);
+        const rollName = wireRollName(name);
         const command: DiceCommand = {
           command: 'dice.roll',
           terms: spec.terms.map((term) => ({ count: term.count, sides: term.sides, color: term.color })),
@@ -108,6 +110,8 @@ export function useDiceSync(roomCode: string): DiceSync {
           secret,
           // ふつうは載せない。古いサーバーは余計な項目を拒むので、短く押した振りは版が混ざっても通る
           ...(power === undefined || power === DEFAULT_ROLL_POWER ? {} : { power }),
+          // 名前が無ければ載せない（同じく、名前の無い振りは版が混ざっても通る）
+          ...(rollName === undefined ? {} : { name: rollName }),
         };
         send(command as unknown as Record<string, unknown>);
       },

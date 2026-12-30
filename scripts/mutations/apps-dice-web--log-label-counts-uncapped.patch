@@ -9,7 +9,7 @@
 #       git apply scripts/mutations/apps-dice-web--log-label-counts-uncapped.patch
 # 復元: git apply -R scripts/mutations/apps-dice-web--log-label-counts-uncapped.patch
 diff --git a/apps/dice-web/src/components/DiceRail.tsx b/apps/dice-web/src/components/DiceRail.tsx
-index caa182e..5970559 100644
+index 7031d5523..9fc9bc53e 100644
 --- a/apps/dice-web/src/components/DiceRail.tsx
 +++ b/apps/dice-web/src/components/DiceRail.tsx
 @@ -25,7 +25,7 @@ import {
@@ -28,5 +28,5 @@ index caa182e..5970559 100644
 -  const logLabel = logTabLabel(shown.length);
 +  const logLabel = logTabLabel(rolls.filter((r) => reducedMotion || isSettled(r, sinceReceivedMs)).length);
    const logProps = { rolls, you, sinceReceivedMs, reducedMotion, canOperate: canReveal, onReveal, onClear, cleared, exportStamp, scope: logScope, onScopeChange: setLogScope };
-   const patternProps = { items: saved.items, blocked: !roll.canRoll, reducedMotion, onPick: (pattern: Pattern, power?: RollPower) => roll.rollWith(applyPattern(roll.draft, pattern), power) };
+   const patternProps = { items: saved.items, blocked: !roll.canRoll, reducedMotion, onPick: (pattern: Pattern, power?: RollPower) => roll.rollWith(applyPattern(roll.draft, pattern), power, pattern.name) };
  

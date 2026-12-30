@@ -1,10 +1,11 @@
 diff --git a/apps/dice-web/src/hooks/use-roll-draft.ts b/apps/dice-web/src/hooks/use-roll-draft.ts
+index e3077e170..58b057312 100644
 --- a/apps/dice-web/src/hooks/use-roll-draft.ts
 +++ b/apps/dice-web/src/hooks/use-roll-draft.ts
-@@ -76,7 +76,7 @@
+@@ -76,7 +76,7 @@ export function useRollDraft({ canOperate, rolling, onRoll }: RollDraftOptions):
     * 式を置き換えた直後に振るときも読めるように、引数で受ける。
     */
-   const send = (target: Draft, typed: string, power?: RollPower): boolean => {
+   const send = (target: Draft, typed: string, power?: RollPower, name?: string): boolean => {
 -    if (!canRoll) return false;
 +    if (!canOperate) return false;
      const parsed = fromNotation(target, typed);

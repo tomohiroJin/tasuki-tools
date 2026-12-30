@@ -19,6 +19,11 @@ const LOG_ROLLING_SPARE = 20;
 export const LOG_LIMIT = LOG_VIEW_LIMIT + LOG_ROLLING_SPARE;
 /** 画面に同時に出すダイスの数（盤の合計）。D100 は 2 個と数える（`physicalCountOf` と同じ数え方）。 */
 export const MAX_STAGE_DICE = 10;
+/**
+ * 振りに付ける名前（保存したパターンの名前・#919）の上限（コードポイント）。
+ * 画面の保存の上限（`apps/dice-web` の `MAX_PATTERN_NAME`）と同じ値で、試験が固定している。
+ */
+export const MAX_ROLL_NAME = 20;
 /** 記法の文字列の長さの上限。これを超えたら読まずに拒む。 */
 export const MAX_NOTATION_LENGTH = 64;
 /** `dice.reveal` の `rollId` の長さの上限。巨大な文字列を検証の前に落とす。 */

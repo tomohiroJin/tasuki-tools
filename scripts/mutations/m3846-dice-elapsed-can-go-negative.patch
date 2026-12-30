@@ -9,14 +9,15 @@
 #       git apply scripts/mutations/m3846-*.patch
 # 復元: git apply -R scripts/mutations/m3846-*.patch
 diff --git a/packages/dice-core/src/projection.ts b/packages/dice-core/src/projection.ts
+index 1df87f14a..2744acdc4 100644
 --- a/packages/dice-core/src/projection.ts
 +++ b/packages/dice-core/src/projection.ts
-@@ -49,7 +49,7 @@
+@@ -51,7 +51,7 @@ function viewOf(r: Roll, viewerId: string, now: number): RollView {
      revealed: r.revealed,
      power: r.power,
      durationMs,
 -    elapsedMs: Math.min(durationMs, Math.max(0, Math.floor(now - r.startedAt))),
 +    elapsedMs: Math.min(durationMs, Math.floor(now - r.startedAt)),
    };
-   return hidden ? base : { ...base, total: r.total };
+   return hidden ? base : { ...base, ...(r.name === undefined ? {} : { name: r.name }), total: r.total };
  }

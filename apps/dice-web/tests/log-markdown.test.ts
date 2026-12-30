@@ -18,9 +18,9 @@ describe('logMarkdown', () => {
     const md = mdOf([rollView()]);
     expect(md[0]).toBe('## ダイスのログ（2026-12-05 14:05）');
     expect(md[1]).toBe('');
-    expect(md[2]).toBe('| 順 | 振った人 | 式 | 出目 | 修正値 | 合計 | 集計 |');
-    expect(md[3]).toBe('| --- | --- | --- | --- | --- | --- | --- |');
-    expect(md[4]).toBe('| 1 | あや | 2D6+1 | ルビー 4 3 | +1 | 8 | D6 2 個: 平均 3.5・中央値 3.5・最大 4・最小 3 |');
+    expect(md[2]).toBe('| 順 | 振った人 | 名前 | 式 | 出目 | 修正値 | 合計 | 集計 |');
+    expect(md[3]).toBe('| --- | --- | --- | --- | --- | --- | --- | --- |');
+    expect(md[4]).toBe('| 1 | あや |  | 2D6+1 | ルビー 4 3 | +1 | 8 | D6 2 個: 平均 3.5・中央値 3.5・最大 4・最小 3 |');
   });
 
   it('Given 色違いの項 / When Markdown にする / Then 出目は色の名前ごとに「・」でつなぐ', () => {
@@ -59,7 +59,7 @@ describe('logMarkdown', () => {
         ],
       }),
     ]);
-    expect(md[4]).toBe('| 1 | あや | 2D6 | 伏せて振った |  |  |  |');
+    expect(md[4]).toBe('| 1 | あや |  | 2D6 | 伏せて振った |  |  |  |');
     expect(md.join('\n')).not.toContain(' 12 ');
     expect(md.join('\n')).not.toContain('平均');
   });
@@ -78,7 +78,7 @@ describe('logMarkdown', () => {
   it('Given 名前 "a|b" / When Markdown にする / Then 表の欄は 1 つのまま（a\\|b）', () => {
     const md = mdOf([rollView({ by: { id: 'p1', name: 'a|b' } })]);
     expect(md[4]).toContain('| a\\|b |');
-    expect(md[4]!.replace(/\\\|/g, '').split('|')).toHaveLength(9);
+    expect(md[4]!.replace(/\\\|/g, '').split('|')).toHaveLength(10);
   });
 
   it('Given 名前に改行・バッククォート・< を含む / When Markdown にする / Then 行は 1 行のままで、書式にならない', () => {

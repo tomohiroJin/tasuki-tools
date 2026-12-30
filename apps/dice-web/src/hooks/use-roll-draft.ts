@@ -17,8 +17,8 @@ export interface RollDraftOptions {
   readonly canOperate: boolean;
   /** 自分の振りが転がっている */
   readonly rolling: boolean;
-  /** `power` は長押しで選んだ強さ（短く押したときは渡さない） */
-  readonly onRoll: (spec: RollSpec, secret: boolean, power?: RollPower) => void;
+  /** `power` は長押しで選んだ強さ（短く押したときは渡さない）。`name` は名前のあるパターンで振ったときだけ渡す */
+  readonly onRoll: (spec: RollSpec, secret: boolean, power?: RollPower, name?: string) => void;
 }
 
 export interface RollDraft {
@@ -34,7 +34,7 @@ export interface RollDraft {
   /** ボタン・パターンで式を変える。欄の文字は式から書き直す */
   readonly apply: (next: Draft) => void;
   /** 保存したパターンで振る。式を置き換えてそのまま振る。振れない間は何もしない（式も変えない・#897） */
-  readonly rollWith: (next: Draft, power?: RollPower) => void;
+  readonly rollWith: (next: Draft, power?: RollPower, name?: string) => void;
   /** 式を空に戻す（覚えた色は保つ。この画面で使った色の控えは空に戻す） */
   readonly clear: () => void;
   readonly typeNotation: (value: string) => void;
@@ -75,7 +75,7 @@ export function useRollDraft({ canOperate, rolling, onRoll }: RollDraftOptions):
    * 下書き（`target`）と欄の文字（`typed`）を確かめて振る。状態は次の描画まで古いので、
    * 式を置き換えた直後に振るときも読めるように、引数で受ける。
    */
-  const send = (target: Draft, typed: string, power?: RollPower): boolean => {
+  const send = (target: Draft, typed: string, power?: RollPower, name?: string): boolean => {
     if (!canRoll) return false;
     const parsed = fromNotation(target, typed);
     if (parsed.isErr()) {
@@ -88,7 +88,9 @@ export function useRollDraft({ canOperate, rolling, onRoll }: RollDraftOptions):
       return false;
     }
     setError(null);
-    onRoll(valid.value, secret, ...(power === undefined ? [] : ([power] as const)));
+    // 無い引数は渡さない（名前は強さの後ろなので、名前があれば強さの位置も埋める）
+    if (name) onRoll(valid.value, secret, power, name);
+    else onRoll(valid.value, secret, ...(power === undefined ? [] : ([power] as const)));
     // 端末に覚えるのは振ったときだけ（読めない保存・書けない端末では書かない。失敗は知らせず、このタブの中では覚える）
     saveRolledColors(valid.value);
     setDraft((current) => ({ ...current, faceColors: rememberColors(current.faceColors, valid.value) }));
@@ -103,11 +105,11 @@ export function useRollDraft({ canOperate, rolling, onRoll }: RollDraftOptions):
     return sent;
   };
 
-  const rollWith = (next: Draft, power?: RollPower): void => {
+  const rollWith = (next: Draft, power?: RollPower, name?: string): void => {
     // 振れないのに式だけが変わると、振れたと取り違える
     if (!canRoll) return;
     apply(next);
-    send(next, notationOf(next), power);
+    send(next, notationOf(next), power, name);
   };
 
   return {

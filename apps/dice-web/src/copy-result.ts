@@ -82,12 +82,13 @@ export const CSV_DONE = '保存しました';
 /** Markdown の見出し（`## ダイスのログ（2026-12-05 14:05）`） */
 export const MD_HEADING = 'ダイスのログ';
 /**
- * Markdown の表の列（順・振った人・式・出目・修正値・合計・集計）
+ * Markdown の表の列（順・振った人・名前・式・出目・修正値・合計・集計）
  */
-export const MD_COLUMNS = ['順', '振った人', '式', '出目', '修正値', '合計', '集計'] as const;
+export const MD_COLUMNS = ['順', '振った人', '名前', '式', '出目', '修正値', '合計', '集計'] as const;
 
-/** 盤・ログの 1 件の見出し（名前と式） */
-export const rollLabel = (name: string, expr: string): string => `${name} ${expr}`;
+/** 盤・ログの 1 件の見出し（振った人と式。ログは、振りに名前があれば式の前に入れる） */
+export const rollLabel = (name: string, expr: string, rollName?: string): string =>
+  rollName === undefined ? `${name} ${expr}` : `${name} ${rollName} ${expr}`;
 
 // ── 直前の札・ログのタブとシート・内訳（#769）──────────────────────
 export const LAST_LABEL = '直前の結果';

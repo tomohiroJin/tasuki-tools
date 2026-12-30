@@ -175,8 +175,8 @@ describe('ダイスの持ち帰り（ログ）', () => {
     // Then
     const rows = putTexts()[0]!.split('\n').slice(4);
     expect(rows).toHaveLength(200);
-    expect(rows[0]).toMatch(/^\| 1 \| あや \| 1D6\+11 \|/);
-    expect(rows.at(-1)).toMatch(/^\| 200 \| あや \| 1D6\+210 \|/);
+    expect(rows[0]).toMatch(/^\| 1 \| あや \| {2}\| 1D6\+11 \|/);
+    expect(rows.at(-1)).toMatch(/^\| 200 \| あや \| {2}\| 1D6\+210 \|/);
   });
 
   it('Given 見える行が無い / When 画面を見る / Then 持ち帰りに入れるは押せず、理由を帯のすぐ下で言う', () => {
