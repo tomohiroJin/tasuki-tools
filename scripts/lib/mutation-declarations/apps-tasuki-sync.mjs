@@ -2345,4 +2345,25 @@ export const PKG_MUTATIONS = [
     tests: ["test/dice-handlers.test.ts"],
     note: "#909。ほかの人の画面に消した振りが残る。",
   },
+  {
+    label: "サーバーが名前を整えずに使う",
+    patch: "apps-tasuki-sync--dice-roll-name-not-normalized.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/dice-handlers.test.ts"],
+    note: "#919。制御文字や双方向の制御文字が、全員のログと書き出しに入る。",
+  },
+  {
+    label: "整えると上限を超える名前を、名前なしで振る",
+    patch: "apps-tasuki-sync--dice-roll-name-too-long-rolls.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/dice-handlers.test.ts"],
+    note: "#919。受け付けない名前の振りが通る。",
+  },
+  {
+    label: "サーバーが、整えた名前を振りに渡さない",
+    patch: "apps-tasuki-sync--dice-roll-name-not-forwarded.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/dice-handlers.test.ts"],
+    note: "#919。名前のあるパターンで振っても式しか出ない。",
+  },
 ];

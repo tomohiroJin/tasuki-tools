@@ -338,4 +338,32 @@ export const PKG_MUTATIONS = [
     tests: ["tests/dice.test.ts"],
     note: "#909。何も変わらないのに全員へ配る。",
   },
+  {
+    label: "他人の伏せた未公開の振りにも、名前を載せて配る",
+    patch: "packages-dice-core--roll-name-leaks-hidden.patch",
+    pkg: "packages/dice-core",
+    tests: ["tests/roll-name.test.ts", "tests/projection-invariant.test.ts"],
+    note: "#919。名前から伏せた中身が相手に分かる。",
+  },
+  {
+    label: "受けた名前を振りに持たせない",
+    patch: "packages-dice-core--roll-name-not-stored.patch",
+    pkg: "packages/dice-core",
+    tests: ["tests/roll-name.test.ts"],
+    note: "#919。名前のあるパターンで振っても式しか出ない。",
+  },
+  {
+    label: "空の名前もキーとして持つ",
+    patch: "packages-dice-core--roll-name-empty-kept.patch",
+    pkg: "packages/dice-core",
+    tests: ["tests/roll-name.test.ts"],
+    note: "#919。名前の無い振りに空の名前の欄が出る。",
+  },
+  {
+    label: "境界で名前の長さを見ない",
+    patch: "packages-dice-core--roll-name-length-unchecked.patch",
+    pkg: "packages/dice-core",
+    tests: ["tests/roll-name.test.ts"],
+    note: "#919。巨大な名前が全員へ配られる。",
+  },
 ];
