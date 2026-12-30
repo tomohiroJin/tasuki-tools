@@ -4361,4 +4361,11 @@ export const PKG_MUTATIONS = [
     tests: ["tests/press-guard.test.ts"],
     note: "#917。二度押しで、送られて同じ場所へ来た別の札が消える。",
   },
+  {
+    label: "前の押下より大きく古い時刻の押下を、いつまでも受けない",
+    patch: "apps-dice-web--dice-panel-guard-old-time-refused-forever.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/press-guard.test.ts"],
+    note: "#917。作られた click の後、保存などが効かなくなる。",
+  },
 ];

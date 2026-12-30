@@ -35,6 +35,19 @@ const CASES = TABLE.flatMap(([done, row]) =>
 );
 
 describe('終わった直後の押下の守り', () => {
+  it.each([
+    ['1 回目より大きく前', -60_000, true],
+    ['500ms 前', -500, true],
+    ['少しだけ前（499ms）', -499, false],
+  ])('Given ふつうの保存の直後 / When 「この式を保存」の押した時刻が%s / Then 受ける = %s', (_, after, accepted) => {
+    // Given（時刻の起点が違う `click`（コードが作ったもの）は、前の時刻を持ちうる）
+    const record = { kind: 'saved' as const, at: 100_000, spec: SPEC, name: '' };
+    // When
+    const result = acceptsPress(record, { kind: 'save', at: 100_000 + after }, { spec: SPEC, name: '' });
+    // Then
+    expect(result).toBe(accepted);
+  });
+
   it.each(CASES)('Given %s の直後 / When %s を %ims 後に押す（%s） / Then 受ける = %s', (done, press, after, change, accepted) => {
     // Given（枠を閉じると、済んだ操作の控えは捨てる）
     const now = CHANGES[change];
