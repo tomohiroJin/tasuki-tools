@@ -1336,14 +1336,55 @@ describe('同時の操作と入り直し', () => {
     expect(rowTitles()).toEqual(['a']);
   });
 
-  it('Given 次の行を直している / When 手前の行を消す / Then フォーカスは直している欄へ移る', () => {
-    enterWith(stateOf('a', 'b'));
+  it.each([
+    ['その次の行', ['a', 'b', 'c'], () => row('c')],
+    ['ほかに行が無ければ足す欄', ['a', 'b'], () => addField()],
+  ])('Given 次の行を直している / When 手前の行を消す / Then 直している欄には入らず、%sへ移る', (_label, titles, wanted) => {
+    // 欄に入ると、Enter の二度押しの 2 回目が、打ちかけの題を保存する
+    enterWith(stateOf(...titles));
     openRow('b');
     fireEvent.click(act_('b', copy.LIST_EDIT_BUTTON));
     openRow('a');
     act_('a', copy.LIST_REMOVE_BUTTON).focus();
     fireEvent.click(act_('a', copy.LIST_REMOVE_BUTTON));
-    expect(document.activeElement).toBe(screen.getByLabelText(copy.LIST_EDIT_LABEL));
+    expect(document.activeElement).toBe(wanted());
+  });
+
+  it('Given 手前の行を直している / When 消した知らせを閉じる / Then 直している行も数えて、消した位置の行へ移る', () => {
+    enterWith(stateOf('a', 'b', 'c', 'd'));
+    openRow('a');
+    fireEvent.click(act_('a', copy.LIST_EDIT_BUTTON));
+    openRow('b');
+    fireEvent.click(act_('b', copy.LIST_REMOVE_BUTTON));
+    topic(stateItems(item('t-1', 'a'), item('t-3', 'c'), item('t-4', 'd')));
+    fireEvent.click(bar().querySelector('.topic-list-bar-close')!);
+    expect(document.activeElement).toBe(row('c'));
+  });
+
+  it('Given 消した位置に来た行を直している / When 知らせを閉じる / Then 直している欄には入らない', () => {
+    enterWith(stateOf('a', 'b', 'c'));
+    openRow('b');
+    fireEvent.click(act_('b', copy.LIST_EDIT_BUTTON));
+    openRow('a');
+    fireEvent.click(act_('a', copy.LIST_REMOVE_BUTTON));
+    topic(stateItems(item('t-2', 'b'), item('t-3', 'c')));
+    fireEvent.click(bar().querySelector('.topic-list-bar-close')!);
+    expect(document.activeElement).toBe(row('c'));
+  });
+
+  it('Given 返事の前に別の行も動かした / When 返事が順に届く / Then 行き先を数え違えず、最後に「動かしました」と伝える', () => {
+    const [a, b, c, d] = [item('t-1', 'a'), item('t-2', 'b'), item('t-3', 'c'), item('t-4', 'd')];
+    enterWith(stateItems(a, b, c, d));
+    openRow('a');
+    fireEvent.click(act_('a', copy.LIST_DOWN_BUTTON));
+    openRow('c');
+    fireEvent.click(act_('c', copy.LIST_DOWN_BUTTON));
+    topic(stateItems(b, a, c, d));
+    fireEvent.click(act_('c', copy.LIST_UP_BUTTON));
+    expect(listSends().at(-1)).toEqual({ command: 'topic.list.move', id: 't-3', toIndex: 2 });
+    topic(stateItems(b, a, d, c));
+    topic(stateItems(b, a, c, d));
+    expect(status()).toBe(copy.LIST_MOVED_STATUS);
   });
 
   it('Given 手前の行を直している / When ほかの人が触っている行を消す / Then 直している行も数えて、同じ位置の行へ移る', () => {

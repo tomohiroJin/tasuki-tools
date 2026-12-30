@@ -641,7 +641,7 @@ export const PKG_MUTATIONS = [
     note: "#448 の 3 回目のレビュー。",
   },
   {
-    label: "手前の行を消すと、直している次の行へ移れずにフォーカスが落ちる",
+    label: "手前の行を消した時、次の行が直し中だとフォーカスが落ちる",
     patch: "apps-topic-web--list-remove-misses-editor.patch",
     pkg: "apps/topic-web",
     tests: ["tests/topic-list.test.tsx"],
@@ -667,5 +667,19 @@ export const PKG_MUTATIONS = [
     pkg: "apps/topic-web",
     tests: ["tests/topic-markdown.test.ts"],
     note: "#448。PR #930 のコードレビュー。",
+  },
+  {
+    label: "知らせを閉じると、直している欄に入る（続けて押した Enter が打ちかけの題を保存する）",
+    patch: "apps-topic-web--list-close-enters-editor.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/topic-list.test.tsx"],
+    note: "#448。PR #930 の最後のレビュー。",
+  },
+  {
+    label: "返事の前に別の行も動かすと、次の行き先を数え違える",
+    patch: "apps-topic-web--list-moves-counted-per-row.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/topic-list.test.tsx"],
+    note: "#448。PR #930 の最後のレビュー。",
   },
 ];

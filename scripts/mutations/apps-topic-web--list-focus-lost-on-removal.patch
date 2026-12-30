@@ -1,10 +1,10 @@
 diff --git a/apps/topic-web/src/components/TopicListPanel.tsx b/apps/topic-web/src/components/TopicListPanel.tsx
 --- a/apps/topic-web/src/components/TopicListPanel.tsx
 +++ b/apps/topic-web/src/components/TopicListPanel.tsx
-@@ -176,7 +176,6 @@
+@@ -181,7 +181,6 @@
+     // 消えた。直していた欄なら足す欄へ（打った字もそこへ移る）、行なら同じ位置の行へ
      const at = focused.closest('[data-editor]') === null ? focused.closest('li')?.dataset['index'] : undefined;
-     const rows = section.querySelectorAll<HTMLElement>(ROW_STOPS);
-     const next = at === undefined ? undefined : rows[Math.min(Number(at), rows.length - 1)];
+     const next = at === undefined ? null : nearestRow(section, Number(at));
 -    (next ?? addRef.current)?.focus();
    });
  

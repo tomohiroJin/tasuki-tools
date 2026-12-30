@@ -112,8 +112,14 @@ function showWhole(element: HTMLElement): void {
   if (top < 0 || bottom > window.innerHeight) element.scrollIntoView?.({ block: 'start' });
 }
 
-/** 各行でフォーカスを置く所（直している行は欄）。1 行に 1 つなので、並びの番号で引ける */
-const ROW_STOPS = '[data-row], [data-editor] textarea';
+/**
+ * `index` の位置から近い、直していない行（後ろを先に見る）。直している欄には入れない:
+ * Enter を続けて押すと、2 回目が打ちかけの題を保存してしまう。
+ */
+function nearestRow(section: HTMLElement | null, index: number): HTMLElement | null {
+  const rows = [...(section?.querySelectorAll('li') ?? [])].map((li) => li.querySelector<HTMLElement>('[data-row]'));
+  return rows.slice(index).find((r) => r !== null) ?? rows.slice(0, index).reverse().find((r) => r !== null) ?? null;
+}
 
 export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editReply, lostReply, onAdd, onEdit, onRemove, onMove, onClear, onRaise }: Props) {
   const [add, setAdd] = useState<AddState>(IDLE_ADD);
@@ -174,8 +180,7 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
     if (focused === null || focused.isConnected || document.activeElement !== document.body) return;
     // 消えた。直していた欄なら足す欄へ（打った字もそこへ移る）、行なら同じ位置の行へ
     const at = focused.closest('[data-editor]') === null ? focused.closest('li')?.dataset['index'] : undefined;
-    const rows = section.querySelectorAll<HTMLElement>(ROW_STOPS);
-    const next = at === undefined ? undefined : rows[Math.min(Number(at), rows.length - 1)];
+    const next = at === undefined ? null : nearestRow(section, Number(at));
     (next ?? addRef.current)?.focus();
   });
 
@@ -287,8 +292,7 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
 
   /** 帯のボタンは消えるので、戻す位置の行（無ければ足す欄）へフォーカスを移す */
   const focusNear = (index: number): void => {
-    const rows = sectionRef.current?.querySelectorAll<HTMLElement>(ROW_STOPS) ?? [];
-    (rows[Math.min(index, rows.length - 1)] ?? addRef.current)?.focus();
+    (nearestRow(sectionRef.current, index) ?? addRef.current)?.focus();
   };
 
   // 足した返事を待つ間は戻せない（控える行は 1 組だけ）
@@ -320,13 +324,14 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
   };
 
   const remove = (target: string): void => {
-    const next = focusAfterRemove(list.items, target);
+    // 直している行へは移さない（nearestRow と同じ理由）
+    const next = focusAfterRemove(list.items.filter((i) => i.id === target || edits[i.id] === undefined), target);
     const atIndex = list.items.findIndex((i) => i.id === target);
     const title = list.items[atIndex]?.title ?? '';
     setOpenId(null);
     // 次の行は閉じているので、続けて押しても操作が開くだけ。開いていた操作を畳んで描いた後に移す
     // （先に移すと、畳んだ分だけ行が上がって、拡大した画面では外へ出る）
-    focusRef.current = next === null ? '.topic-list-add textarea' : `[data-row="${next}"], [data-editor="${next}"] textarea`;
+    focusRef.current = next === null ? '.topic-list-add textarea' : `[data-row="${next}"]`;
     const removed: Notice = { quoted: `「${title}」`, text: LIST_REMOVED_SUFFIX, undo: { titles: [title], atIndex } };
     sending({ done: (l) => !l.items.some((i) => i.id === target), notice: removed }, () => onRemove(target));
   };
@@ -431,7 +436,7 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
                   const from = moving?.id === item.id ? moving.toIndex : index;
                   const toIndex = toward === 'top' ? 0 : from + (toward === 'up' ? -1 : 1);
                   if (toIndex < 0 || toIndex >= count || toIndex === from) return;
-                  const left = moving?.id === item.id ? moving.left + 1 : 1;
+                  const left = (moving?.left ?? 0) + 1; // 別の行を動かした返事も、先に届く
                   sending({ done: (l) => l.items[toIndex]?.id === item.id, notice: { text: LIST_MOVED_STATUS }, waits: left }, () =>
                     onMove(item.id, toIndex),
                   );
