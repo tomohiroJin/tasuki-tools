@@ -3,9 +3,9 @@
 @@ -244,7 +244,7 @@ export function TakeawayPage({ code, sections, connection, onRemove, serverError
              </p>
              {/* コピーの結果（成功・失敗）は、読み上げの領域（常に在る・目には見えない。役割 status・alert は名乗らない）へ流し、
-                 見える字は読み上げから隠す（二重に読まれない）。結果が出るたびに中身を付け直す */}
+                 見える字は読み上げから隠す（二重に読まれない） */}
 -            <p className="ui-visually-hidden" aria-live="polite" aria-atomic="true">
 +            <p className="ui-visually-hidden">
-               {copyMessage === null ? null : <span key={copySettled}>{copyMessage}</span>}
+               {copyMessage === null ? null : <span>{copyMessage}</span>}
              </p>
              {copyResult === 'failed' && (

@@ -1,11 +1,11 @@
 --- a/apps/landing/src/index.css
 +++ b/apps/landing/src/index.css
-@@ -632,7 +632,7 @@
+@@ -631,7 +631,7 @@
+   /* 右に、在席のチップの場所をいつも空けておく（`table/table.css`・#766） */
    --chip-size: 2.5rem;
-   /* 縁の分を上下の余白から引いて、帯の高さを変えない */
-   --prop-edge: 1px;
+   /* 縁（下の「押せる板」の面）の分を上下の余白から引いて、帯の高さを変えない */
 -  padding: calc(var(--space-2) - var(--prop-edge)) calc(var(--chip-size) + var(--space-4)) calc(var(--space-2) - var(--prop-edge)) var(--space-4);
 +  padding: var(--space-2) calc(var(--chip-size) + var(--space-4)) var(--space-2) var(--space-4);
-   border: var(--prop-edge) solid var(--gold-edge);
    border-radius: var(--radius-lg);
-   background-color: var(--felt-700);
+   color: var(--ivory);
+   text-decoration: none;
