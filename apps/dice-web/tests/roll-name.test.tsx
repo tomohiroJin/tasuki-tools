@@ -8,6 +8,7 @@ import { saveResumeIdentity } from '@tasuki/sync-client';
 import { MAX_ROLL_NAME, type RollView } from '@tasuki/dice-core';
 import { App } from '../src/App';
 import { RollLog } from '../src/components/RollLog';
+import { LastRoll } from '../src/components/rail/LastRoll';
 import { ROLL_BUTTON, patternRollLabel } from '../src/copy-input';
 import { MAX_PATTERN_NAME } from '../src/input/patterns';
 import { wireRollName } from '../src/input/roll-name';
@@ -172,6 +173,47 @@ describe('ログの行の名前', () => {
     // Then
     expect(document.body.innerHTML).not.toContain('呪いの一撃');
     expect(within(document.body).getByRole('listitem', { name: 'ゆう 1D20' })).toBeInTheDocument();
+  });
+});
+
+const renderLast = (roll: RollView) =>
+  render(<LastRoll roll={roll} you="p1" sinceReceivedMs={1000} canReveal onReveal={() => undefined} />);
+const lastLine = (container: HTMLElement): HTMLElement => container.querySelector<HTMLElement>('.dice-last-expr')!;
+
+describe('直前の札の名前', () => {
+  it('Given 名前のある振り / When 見る / Then 式の行に「名前 式」の順で全部があり、title は持たない', () => {
+    // Given
+    const name = '命中判定あいうえおかきくけこさしすせそた';
+    // When
+    const { container } = renderLast(rollView({ name }));
+    // Then
+    expect(lastLine(container).textContent).toBe(`${name} 2D6+1`);
+    expect(lastLine(container).querySelector('.dice-last-roll')?.textContent).toBe(name);
+    expect(container.querySelector('[title]')).toBeNull();
+    expect(screen.getByRole('group', { name: '直前の結果' })).toHaveTextContent(`あや ${name} 2D6+1`);
+  });
+
+  it('Given 名前の無い振り / When 見る / Then 式の行は式だけ', () => {
+    // When
+    const { container } = renderLast(rollView());
+    // Then
+    expect(lastLine(container).textContent).toBe('2D6+1');
+    expect(container.querySelector('.dice-last-roll')).toBeNull();
+  });
+
+  it('Given 他人の伏せた未公開の振りに名前が誤って届いた / When 見る / Then 札の DOM に名前を出さない', () => {
+    // When
+    const { container } = renderLast(hiddenRoll({ name: '呪いの一撃' }));
+    // Then
+    expect(container.innerHTML).not.toContain('呪いの一撃');
+    expect(lastLine(container).textContent).toBe('1D20');
+  });
+
+  it('Given 自分の伏せた未公開の振り / When 見る / Then 本人の札には名前を出す', () => {
+    // When
+    const { container } = renderLast(rollView({ name: '呪いの一撃', secret: true }));
+    // Then
+    expect(lastLine(container).textContent).toBe('呪いの一撃 2D6+1');
   });
 });
 

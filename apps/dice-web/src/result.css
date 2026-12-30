@@ -192,6 +192,10 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* パターンの名前（#919）は式の行の先頭。字の大きさは式と同じで、色だけで主にする（札の高さを変えない） */
+.dice-last-roll {
+  color: var(--ivory);
+}
 .dice-last-expr:empty::before,
 .dice-last-total:empty::before {
   /* 空のときも 1 行分の高さを持つ（字は置かない） */

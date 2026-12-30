@@ -345,6 +345,18 @@ describe('直前の札の 1 行と、確かめの置き場', () => {
     }
   });
 
+  it('Given 直前の札の名前の規則 / When 読む / Then 名前を式より明るくし、同じ行の字のままにする（行の高さを変えない）', () => {
+    // Given
+    const selector = '.dice-last-roll';
+
+    // When
+    const body = foundBody(rulesOf(css, selector), selector);
+
+    // Then
+    expect(body).toMatch(/color:\s*var\(--ivory\);/);
+    expect(body).not.toMatch(/display|font-size|line-height|padding|margin|border/);
+  });
+
   it('Given 積む幅の行の規則 / When 読む / Then 確かめは行の全幅に重ね（狭い札でも高さに収まる）、下になる「ログ N」は隠す', () => {
     // Given
     const meta = '.dice-rail-meta';

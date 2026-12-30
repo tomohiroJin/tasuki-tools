@@ -3906,4 +3906,32 @@ export const PKG_MUTATIONS = [
     tests: ["tests/roll-name.test.tsx"],
     note: "#919。名前が表や書式を壊す。",
   },
+  {
+    label: "直前の札に名前を出さない",
+    patch: "apps-dice-web--roll-name-card-unsaid.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/roll-name.test.tsx"],
+    note: "#919。直前の結果が何の振りかが札で分からない。",
+  },
+  {
+    label: "直前の札が、他人の伏せた振りに届いた名前も出す",
+    patch: "apps-dice-web--roll-name-card-hidden-leak.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/roll-name.test.tsx"],
+    note: "#919。誤って届いた名前が札に出る。",
+  },
+  {
+    label: "直前の札で、名前を式の後ろに置く",
+    patch: "apps-dice-web--roll-name-card-after-expr.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/roll-name.test.tsx"],
+    note: "#919。幅が足りない時に、名前の頭から読めなくなる。",
+  },
+  {
+    label: "直前の札の名前を、式と別の行にする",
+    patch: "apps-dice-web--roll-name-card-own-line.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/result-css.test.ts"],
+    note: "#919。名前の有無で札の高さが変わる。",
+  },
 ];

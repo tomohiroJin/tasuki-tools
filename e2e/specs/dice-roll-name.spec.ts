@@ -5,8 +5,8 @@
  */
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
-import { createRoomAndOpenNumbersDice, joinRoomAndOpenDice, logEntries, openLog, secretCheckbox } from '../support/dice';
-import { SETTLE_TIMEOUT_MS } from '../support/dice-result';
+import { createRoomAndOpenNumbersDice, joinRoomAndOpenDice, logEntries, openLog, rollButton, secretCheckbox } from '../support/dice';
+import { lastCard, SETTLE_TIMEOUT_MS } from '../support/dice-result';
 import { settleStageFirstPaint } from '../support/dice-stage';
 import { parseFrames, watchWebSocketFrames } from '../support/ws-frames';
 
@@ -14,7 +14,13 @@ const NAME_A = 'e2e-roll-name-a';
 const NAME_B = 'e2e-roll-name-b';
 /** 上限（20 字）いっぱいの名前。行がはみ出さないかは、この長さで見る */
 const PATTERN_NAME = '命中判定あいうえおかきくけこさしすせそた';
-const ITEMS = [{ id: 'n1', name: PATTERN_NAME, spec: { terms: [{ count: 10, sides: 20, color: 'auto' }], modifier: -999 } }];
+const SPEC = { terms: [{ count: 10, sides: 20, color: 'auto' }], modifier: -999 };
+const EXPR = '10D20-999';
+/** 2 つ目は同じ式の名前なし。直前の札の高さを、名前の有無で比べる */
+const ITEMS = [
+  { id: 'n1', name: PATTERN_NAME, spec: SPEC },
+  { id: 'n2', name: '', spec: SPEC },
+];
 
 /** パターンを 1 つ保存した状態で開き、参加用 URL を返す */
 async function openWithPattern(page: Page): Promise<string> {
@@ -133,6 +139,83 @@ test.describe('ダイスのパターンの名前', () => {
       expect(measured.outside, '行の外へ出た部分').toEqual([]);
       expect(measured.overlaps, '重なった部分').toEqual([]);
       expect(measured.overflow, '行の横のはみ出し').toBeLessThanOrEqual(0);
+    });
+  }
+});
+
+const CARD_WIDTHS = [320, 390, 768, 1280] as const;
+
+/** 直前の札を 1 つの幅で測る。箱の重なり・横の溢れ・名前の頭の見え方を返す */
+async function measureCard(page: Page) {
+  const inside = await lastCard(page).evaluate((card) => {
+    const parts = [...card.querySelectorAll(':scope > .dice-last-kicker, :scope > .dice-last-who, :scope > .dice-last-total, :scope > .dice-reveal')]
+      .map((child) => ({ name: child.className, box: child.getBoundingClientRect() }));
+    const overlaps = parts.flatMap((a, i) =>
+      parts
+        .slice(i + 1)
+        .filter((b) => Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left) > 0.5 && Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top) > 0.5)
+        .map((b) => `${a.name} / ${b.name}`),
+    );
+    const name = card.querySelector('.dice-last-roll');
+    let head: { offset: number; shownEm: number } | null = null;
+    if (name !== null) {
+      const line = card.querySelector('.dice-last-expr')!.getBoundingClientRect();
+      const box = name.getClientRects()[0]!;
+      head = { offset: box.left - line.left, shownEm: (Math.min(box.right, line.right) - box.left) / Number.parseFloat(getComputedStyle(name).fontSize) };
+    }
+    return { overlaps, head };
+  });
+  const height = (await lastCard(page).boundingBox())?.height ?? Number.NaN;
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  return { ...inside, height, overflow };
+}
+
+/**
+ * @requirements #919
+ */
+test.describe('ダイスの直前の札の名前', () => {
+  for (const [scale, secret] of [['100%', false], ['100%', true], ['200%', false], ['200%', true]] as const) {
+    const state = secret ? '伏せ中' : 'ふつう';
+    test(`Given ${state}・文字 ${scale} / When 名前の有無で 320・390・768・1280 の直前の札を比べる / Then 高さは同じで、重ならず、名前の頭が読める`, async ({ page }) => {
+      // Given
+      await openWithPattern(page);
+      const card = lastCard(page);
+      const measureAll = async (line: string) => {
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await page.evaluate(() => (document.documentElement.style.fontSize = ''));
+        await expect(card.locator('.dice-last-expr')).toHaveText(line, { timeout: SETTLE_TIMEOUT_MS });
+        await expect(rollButton(page)).toBeEnabled({ timeout: SETTLE_TIMEOUT_MS });
+        await page.evaluate((size) => (document.documentElement.style.fontSize = size), scale);
+        const measured = [];
+        for (const width of CARD_WIDTHS) {
+          await page.setViewportSize({ width, height: 844 });
+          if (secret) await expect(card).toContainText('伏せ中');
+          measured.push(await measureCard(page));
+        }
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await page.evaluate(() => (document.documentElement.style.fontSize = ''));
+        return measured;
+      };
+      const press = async (index: number): Promise<void> => {
+        if (secret) await secretCheckbox(page).check();
+        await page.locator('.dice-pattern-card').nth(index).click();
+      };
+
+      // When
+      await press(1);
+      const unnamed = await measureAll(EXPR);
+      await press(0);
+      const named = await measureAll(`${PATTERN_NAME} ${EXPR}`);
+
+      // Then
+      for (const [i, width] of CARD_WIDTHS.entries()) {
+        const after = named[i]!;
+        expect(after.height, `${width}: 名前の有無で札の高さが変わらない`).toBeCloseTo(unnamed[i]!.height, 0);
+        expect(after.overlaps, `${width}: 札の中身が重なる`).toEqual([]);
+        expect(after.overflow, `${width}: 横に溢れない`).toBeLessThanOrEqual(0);
+        expect(Math.abs(after.head?.offset ?? Number.NaN), `${width}: 名前が行の先頭`).toBeLessThanOrEqual(0.5);
+        expect(after.head?.shownEm ?? 0, `${width}: 名前の頭が 2 字分は読める`).toBeGreaterThanOrEqual(2);
+      }
     });
   }
 });

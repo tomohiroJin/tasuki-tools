@@ -1,5 +1,5 @@
 /**
- * 直前の札（#769 設計 §2.1）。盤のそばの真鍮の札に、いま見えているログの先頭（直前の止まった振り）の名前・式・合計を出す。
+ * 直前の札（#769 設計 §2.1）。盤のそばの真鍮の札に、いま見えているログの先頭（直前の止まった振り）の振った人・パターンの名前（#919）・式・合計を出す。
  * ログを閉じていても直前の結果が分かる。「直前」の印で、次に振る式（式の欄）と取り違えないようにする。
  *
  * - 結果の読み上げは盤の数字（`NumbersStage`）が持つので、ここは `aria-live` を持たない（二重にしない）
@@ -48,6 +48,8 @@ export function LastRoll({ roll, you, sinceReceivedMs, canReveal, onReveal }: La
   /** 中の操作にあったフォーカスの行き先が無くなる（見せた・直前が替わった） */
   const dropped = useRef(false);
   const revealable = roll !== null && isRevealable(roll, you, sinceReceivedMs);
+  // 他人の伏せた振りの名前は投影で届かないが、届いても出さない
+  const rollName = roll === null || isHiddenRoll(roll, you) ? undefined : roll.name;
 
   // 確かめの中のフォーカスの移り（部品の effect）が先に走るので、ここで body にあれば行き先が無かったと分かる
   useEffect(() => {
@@ -81,7 +83,16 @@ export function LastRoll({ roll, you, sinceReceivedMs, canReveal, onReveal }: La
       ) : (
         <>
           <span className="dice-last-who">
-            <strong>{roll.by.name}</strong> <span className="dice-last-expr">{roll.expr}</span>
+            <strong>{roll.by.name}</strong>{' '}
+            {/* 名前が先・式が添え（ログと同じ順）。1 行で、入らない分は末尾から省く */}
+            <span className="dice-last-expr">
+              {rollName !== undefined && (
+                <>
+                  <span className="dice-last-roll">{rollName}</span>{' '}
+                </>
+              )}
+              {roll.expr}
+            </span>
           </span>
           {isHiddenRoll(roll, you) ? (
             <span className="dice-last-total" role="img" aria-label={SECRET_ROLL_TEXT}>

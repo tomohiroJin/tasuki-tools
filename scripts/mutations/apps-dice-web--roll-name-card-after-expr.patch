@@ -1,0 +1,29 @@
+# 変異: apps-dice-web--roll-name-card-after-expr
+#
+# 検出を期待するテスト:
+#   - apps/dice-web/tests/roll-name.test.tsx
+#
+# #919 直前の札で、名前を式の後ろに置く
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-dice-web--roll-name-card-after-expr.patch
+# 復元: git apply -R scripts/mutations/apps-dice-web--roll-name-card-after-expr.patch
+diff --git a/apps/dice-web/src/components/rail/LastRoll.tsx b/apps/dice-web/src/components/rail/LastRoll.tsx
+index 147f4ca12..79d9369bf 100644
+--- a/apps/dice-web/src/components/rail/LastRoll.tsx
++++ b/apps/dice-web/src/components/rail/LastRoll.tsx
+@@ -86,12 +86,13 @@ export function LastRoll({ roll, you, sinceReceivedMs, canReveal, onReveal }: La
+             <strong>{roll.by.name}</strong>{' '}
+             {/* 名前が先・式が添え（ログと同じ順）。1 行で、入らない分は末尾から省く */}
+             <span className="dice-last-expr">
++              {roll.expr}
++              {' '}
+               {rollName !== undefined && (
+                 <>
+                   <span className="dice-last-roll">{rollName}</span>{' '}
+                 </>
+               )}
+-              {roll.expr}
+             </span>
+           </span>
+           {isHiddenRoll(roll, you) ? (
