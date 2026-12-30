@@ -83,7 +83,7 @@ export default function DiceStage3D({ trays, quality, layout, onContextLost, onL
   const tokenSet = useStageTokens(boardRef, onRenderFailed);
   const tokens = tokenSet === null ? null : tokenSet.tokens;
   const gapPx = tokenSet === null ? 0 : tokenSet.gapPx;
-  const faces = useFaceTextures(tokens, settings.labelPx, settings.crystal);
+  const faces = useFaceTextures(tokens, settings.labelPx, settings.plate);
 
   const rects = useMemo<readonly SlotRect[]>(() => slotRects({ width: size.width, height: size.height, gap: gapPx, layout }), [size.width, size.height, gapPx, layout]);
   const rectsRef = useRef(rects);

@@ -10,7 +10,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import * as chooseRoll from '../src/stage/choose-roll';
 import { STAGE_EMPTY, STAGE_LABEL, HIDDEN_VALUE } from '../src/copy-result';
 import DiceStage3D from '../src/stage/DiceStage3D';
-import { buildCrystalEnvironmentScene, buildEnvironmentScene } from '../src/stage/stage-scene';
+import { buildCrystalEnvironmentScene, buildEnvironmentScene } from '../src/stage/die-looks';
 import { preloadDiceRenderer } from '../src/stage/use-dice-renderer';
 import type { StageTray } from '../src/stage/types';
 import { fakeContext } from './support/stage-canvas';

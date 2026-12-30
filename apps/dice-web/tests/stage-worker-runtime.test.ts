@@ -153,7 +153,7 @@ function buildOf(key: string, text: string) {
     labels: { kind: 'labels' as const, perDie: [[{ text, underline: false }]] },
   };
 }
-const atlasKey = (text: string, settings: RenderSettings = standard): string => atlasKeyOf({ kind: 'd6', texts: [{ text, underline: false }], color, cellPx: settings.labelPx, plate: settings.crystal });
+const atlasKey = (text: string, settings: RenderSettings = standard): string => atlasKeyOf({ kind: 'd6', texts: [{ text, underline: false }], color, cellPx: settings.labelPx, plate: settings.plate });
 
 function draw(gen: number, seq: number, over: Partial<Extract<HostToWorker, { type: 'draw' }>> = {}): HostToWorker {
   return { type: 'draw', gen, seq, frames: [{ key: 'a', slot: 0, board, pose: new Float32Array([1]) }], rects: RECTS, builds: [], atlases: [], ...over };

@@ -1229,7 +1229,7 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 4045,
-    label: "クリスタルの描画の設定から、クリスタルの作り（crystal）を外す",
+    label: "クリスタルの描画の設定から、クリスタルの作り（材質と数字の札）を外す",
     patch: "m4045-dice-crystal-setting-off.patch",
     pkg: "apps/dice-web",
     tests: ["tests/stage-quality-settings.test.ts"],
@@ -1277,7 +1277,7 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 4052,
-    label: "トーン補正（ACES・露出）を、クリスタルかどうかを見ずに全部の見た目へ当てる",
+    label: "トーン補正（ACES・露出）を、ふつうの材質にも当てる",
     patch: "m4052-dice-tone-mapping-on-standard.patch",
     pkg: "apps/dice-web",
     tests: ["tests/stage-scene.test.ts"],
