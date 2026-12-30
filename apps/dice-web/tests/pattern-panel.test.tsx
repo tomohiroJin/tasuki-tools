@@ -12,8 +12,10 @@ import {
   PATTERN_HOLD_SUFFIX,
   PATTERN_NAME_LABEL,
   PATTERN_NEED_DICE,
+  PATTERN_REMOVED_ELSEWHERE,
   PATTERN_ROW_CAPTION,
   PATTERN_SAVED,
+  PATTERN_UPDATED,
   PATTERN_TAP_HINT,
   addLabel,
   editingNote,
@@ -126,6 +128,56 @@ describe('枠の下端', () => {
     fireEvent.click(screen.getByRole('button', { name: PANEL_SAVE }));
     // Then
     expect(status).toHaveTextContent(PATTERN_SAVED);
+  });
+});
+
+describe('直し終えた後の続け押し', () => {
+  const rows = (): number => screen.getByRole('dialog').querySelectorAll('.dice-saved-row').length;
+  const button = (name: string): HTMLElement => screen.getByRole('button', { name });
+
+  function startEditing(): void {
+    renderRail();
+    openPanel();
+    fireEvent.click(button(patternEditLabel('2D6')));
+  }
+
+  it('Given 直し終えた直後 / When 同じ場所の続けての 2 回目が「この式を保存」に当たる / Then 札は増えず、1 回目の保存は受ける', () => {
+    // Given
+    startEditing();
+    const before = rows();
+    fireEvent.click(button(PANEL_UPDATE), { detail: 1 });
+    // When
+    fireEvent.click(button(PANEL_SAVE), { detail: 2 });
+    // Then
+    expect(rows()).toBe(before);
+    expect(screen.getByRole('status')).toHaveTextContent(PATTERN_UPDATED);
+    fireEvent.click(button(PANEL_SAVE), { detail: 1 });
+    expect(rows()).toBe(before + 1);
+  });
+
+  it('Given 「この式を保存」 / When キーを押しっぱなしにする / Then 繰り返しの押下は取り消し、最初の押下は通す', () => {
+    // Given
+    renderRail();
+    openPanel();
+    // When
+    const first = fireEvent.keyDown(button(PANEL_SAVE), { key: 'Enter' });
+    const repeated = fireEvent.keyDown(button(PANEL_SAVE), { key: 'Enter', repeat: true });
+    // Then
+    expect([first, repeated]).toEqual([true, false]);
+  });
+
+  it('Given 「この式で直す」にフォーカスがある / When 押す / Then 直した札の「直す」へ、画面を送らずにフォーカスを移す', () => {
+    // Given
+    startEditing();
+    const update = button(PANEL_UPDATE);
+    update.focus();
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+    // When
+    fireEvent.click(update);
+    // Then
+    expect(button(patternEditLabel('2D6'))).toHaveFocus();
+    expect(focus.mock.calls).toEqual([[{ preventScroll: true }]]);
+    focus.mockRestore();
   });
 });
 
@@ -381,6 +433,21 @@ describe('下端を留めない大きさでも、操作の後に名前の欄と�
     click(buttons.at(-1)!);
     // Then
     expect(scrolled.mock.calls).toEqual([[{ top: -50, behavior: 'instant' }]]);
+  });
+
+  it('Given 直している札 / When ほかのタブがその札を消す / Then 知らせは出るが、本文は送らない', () => {
+    // Given
+    localStorage.setItem(DICE_PATTERNS_KEY, JSON.stringify({ version: 1, items: [{ id: 'a', name: 'A', spec: spec(1, 4) }] }));
+    renderRail();
+    openPanel();
+    click(patternEditLabel('A 1D4'));
+    scrolled.mockReset();
+    // When
+    localStorage.setItem(DICE_PATTERNS_KEY, JSON.stringify({ version: 1, items: [] }));
+    act(() => void window.dispatchEvent(new StorageEvent('storage', { key: DICE_PATTERNS_KEY })));
+    // Then
+    expect(screen.getByRole('status')).toHaveTextContent(PATTERN_REMOVED_ELSEWHERE);
+    expect(scrolled).not.toHaveBeenCalled();
   });
 
   it('Given 名前の欄も知らせも本文の中 / When 直す・消す / Then 本文は送らない', () => {

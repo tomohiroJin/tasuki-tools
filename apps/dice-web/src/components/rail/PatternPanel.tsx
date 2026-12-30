@@ -105,6 +105,8 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
   const editButtons = useRef(new Map<string, HTMLButtonElement>());
   /** 消した後にフォーカスを移す先の添字（消した行の、見せる順での位置。無ければ見出し） */
   const focusAfterDelete = useRef<{ index: number } | null>(null);
+  /** 直し終えた後にフォーカスを移す札の ID */
+  const focusAfterUpdate = useRef<string | null>(null);
 
   const shownItems = orderForDisplay(saved.items);
 
@@ -131,6 +133,7 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
 
   // 直している途中の札が、自分の操作でなく他のタブの変更で無くなったら、直している印を片付けて知らせる
   // （自分で消すときは `remove` が先に `editingId` を空にするので、ここへは来ない）
+  // この知らせへは本文を送らない（`report` を通さない）。利用者が操作している途中で、画面を勝手に動かさないため
   useEffect(() => {
     if (editingId === null || editing !== null) return;
     setEditingId(null);
@@ -143,6 +146,10 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
   // 描き直した後に送る（札の増減で下端の位置が変わる）。消した後のフォーカスの移し替えより後に宣言する
   useEffect(() => {
     if (reveal === null) return;
+    // 直し終えると「この式で直す」は無くなるので、直した札の「直す」へ移す（送りは知らせの側に任せる）
+    const updated = focusAfterUpdate.current;
+    focusAfterUpdate.current = null;
+    if (updated !== null) editButtons.current.get(updated)?.focus({ preventScroll: true });
     showInBody(bodyRef.current, reveal.target === 'name' ? nameRef.current : statusRef.current);
   }, [reveal]);
 
@@ -169,6 +176,7 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
     report(outcome);
     if (outcome === 'updated' || outcome === 'write-failed') {
       onStored(editingId);
+      focusAfterUpdate.current = editingId;
       setName('');
       setEditingId(null);
     }
@@ -322,7 +330,13 @@ export function PatternPanel({ sheet, roll, saved, onQualitySlot, onStored }: Pa
                   type="button"
                   className={editing === null ? 'ui-button' : 'ui-button ui-button--secondary'}
                   aria-disabled={specOk ? undefined : 'true'}
-                  onClick={save}
+                  // 「この式で直す」を続けて押すと、2 回目は同じ場所に来るこのボタンに当たる。続けての 2 回目以降と、キーの繰り返しは受けない
+                  onClick={(event) => {
+                    if (event.detail <= 1) save();
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.repeat) event.preventDefault();
+                  }}
                 >
                   {PANEL_SAVE}
                 </button>

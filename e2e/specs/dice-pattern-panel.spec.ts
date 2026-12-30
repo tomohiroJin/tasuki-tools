@@ -247,6 +247,59 @@ test.describe('枠の本文は横にはみ出さず、保存した札の名前�
   }
 });
 
+test.describe('直し終えた後に続けて押しても、札は増えない', () => {
+  for (const viewport of [SIZES[1], SIZES[3]]) {
+    test(`Given ${viewport.width}×${viewport.height} / When 「この式で直す」を素早く 2 回押す・Enter を続けて押す / Then 札の数は変わらず、Enter で直した後のフォーカスは直した札の「直す」に移る`, async ({ page }) => {
+      // Given
+      await page.setViewportSize(viewport);
+      await openWithPatterns(page, MINE);
+      const panel = await openPanel(page);
+      const rows = panel.locator('.dice-saved-row');
+      const edit = panel.getByRole('button', { name: '戦闘の命中1 2D6+1 を直す', exact: true });
+      const update = panel.getByRole('button', { name: 'この式で直す', exact: true });
+      await edit.click();
+      const box = (await update.boundingBox())!;
+
+      // When: 素早い 2 回押し（2 回目は、直し終えて同じ場所に来た「この式を保存」に当たる）
+      await page.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2);
+
+      // Then
+      await expect(panel.getByRole('status')).toHaveText('直しました');
+      await expect(rows).toHaveCount(MINE.length);
+
+      // When: キーで直し、続けて Enter を押し、押しっぱなしにもする
+      await edit.click();
+      await update.focus();
+      await page.keyboard.press('Enter');
+      await expect(edit).toBeFocused();
+      await page.keyboard.press('Enter');
+      await page.keyboard.press('Enter');
+      await page.keyboard.down('Enter');
+      await page.keyboard.down('Enter');
+      await page.keyboard.up('Enter');
+
+      // Then
+      await expect(rows).toHaveCount(MINE.length);
+    });
+  }
+
+  test('Given 枠を開いて式がある / When 「この式を保存」にフォーカスして Enter を押しっぱなしにする / Then 札は 1 枚だけ増える', async ({ page }) => {
+    // Given
+    await page.setViewportSize(SIZES[1]);
+    await openWithPatterns(page, MINE);
+    const panel = await openPanel(page);
+    await addDieButton(page, 8).click();
+    await panel.getByRole('button', { name: 'この式を保存', exact: true }).focus();
+
+    // When
+    for (let i = 0; i < 4; i += 1) await page.keyboard.down('Enter');
+    await page.keyboard.up('Enter');
+
+    // Then
+    await expect(panel.locator('.dice-saved-row')).toHaveCount(MINE.length + 1);
+  });
+});
+
 test.describe('保存して枠を閉じた後、保存した札が一覧の見える所にある', () => {
   for (const viewport of SIZES) {
     test(`Given ${viewport.width}×${viewport.height} で札が多い / When 保存して枠を閉じる / Then 保存した札が一覧の中に見え、頁は送られない`, async ({ page }) => {
