@@ -143,17 +143,29 @@
   gap: var(--space-3);
   min-inline-size: 0;
 }
-/* お題の一覧を候補にする（#423）。始め方の切り替えの上の操作。狭い板は全幅 */
+/* 字数の添え書きと「お題の一覧を候補にする」（#423）。広い板は 1 行（添え書きの右）、狭い板は下の段に全幅 */
+.vote-qfoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
 .vote-import {
   display: grid;
-  justify-items: start;
+  justify-items: end;
+  margin-inline-start: auto;
+}
+/* 確かめは 1 行を丸ごと使う（文を上に置き、二度押しの 2 回目が「消して入れる」に当たらない） */
+.vote-import:has(> .vote-import-confirm) {
+  flex-basis: 100%;
 }
 @container (width < 30rem) {
   .vote-import {
+    flex-basis: 100%;
     justify-items: stretch;
   }
 }
-/* その場の確かめは、文を上に置く（二度押しの 2 回目が「置き換える」に当たらない） */
 .vote-import-confirm {
   display: grid;
   justify-items: start;
@@ -161,6 +173,20 @@
 }
 .vote-import-confirm > .vote-hint {
   color: var(--ivory);
+}
+/* 取り込みの知らせ。見出しと「候補を足す」の間に置き、行を足さない。語の途中で折らない */
+.vote-import-shown {
+  flex: 1 1 14rem;
+  margin: 0;
+  text-wrap: balance;
+  word-break: auto-phrase;
+}
+/* 狭い板は、見出しと「候補を足す」の下の段へ */
+@container (width < 30rem) {
+  .vote-import-shown {
+    order: 1;
+    flex-basis: 100%;
+  }
 }
 
 .vote-head {

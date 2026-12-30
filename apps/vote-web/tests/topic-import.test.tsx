@@ -116,6 +116,10 @@ describe('始める形の「お題の一覧を候補にする」', () => {
     expect(summary()).toBeInTheDocument();
     expect(note()).toBe(importedText(3, 3));
     expect(document.querySelector('.vote-import-note')).toHaveAttribute('aria-live', 'polite');
+    // 目に見える写しは見出しの行に。読み上げは 1 回にする
+    const shown = document.querySelector('.vote-own-head .vote-import-shown')!;
+    expect(shown).toHaveTextContent(importedText(3, 3));
+    expect(shown).toHaveAttribute('aria-hidden', 'true');
     expect(document.activeElement).toHaveClass('vote-own-title');
   });
 
@@ -236,6 +240,24 @@ describe('始める形の「お題の一覧を候補にする」', () => {
     field(1).focus();
     rerender(TOPICS);
     expect(scrollBy).toHaveBeenCalledWith(0, 52);
+    vi.unstubAllGlobals();
+  });
+
+  it('Given 送った画面で打っている / When ボタンが現れる / Then 同じように位置を保ち、その描画の間はブラウザの固定を切る', () => {
+    const { rerender } = renderForm(TOPICS.slice(0, 1));
+    own();
+    const scrollBy = vi.fn();
+    vi.stubGlobal('scrollBy', scrollBy);
+    vi.stubGlobal('scrollY', 70);
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(() => {
+      const top = document.querySelector('.vote-import') === null ? 100 : 152;
+      return { top, bottom: top + 1, height: 1, left: 0, right: 0, width: 0, x: 0, y: top, toJSON: () => ({}) };
+    });
+    field(1).focus();
+    rerender(TOPICS);
+    expect(scrollBy).toHaveBeenCalledWith(0, 52);
+    expect(document.documentElement.style.getPropertyValue('overflow-anchor')).toBe('none');
+    document.documentElement.style.removeProperty('overflow-anchor');
     vi.unstubAllGlobals();
   });
 

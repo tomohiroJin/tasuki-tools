@@ -115,18 +115,22 @@ const MIN_IMPORT = 2;
 
 /**
  * ほかの人が一覧を足して「候補にする」が現れる・消えると、下の欄がボタンの分だけ動く。打っている欄の画面の位置を保つ。
- * スクロールしていれば、ブラウザのスクロールの固定（scroll anchoring）が保つ。先頭（0）だけは効かないので、自分で送る。
+ * ブラウザのスクロールの固定（scroll anchoring）には任せない: 先頭（0）では効かず、ボタンより上の要素を基準に選ぶと送らない。
+ * その描画の間は固定を切る（切らないと二重に送る。`apps/topic-web` の `use-keep-in-place.ts` と同じ考え）。
  */
 function useKeepBelowInPlace(watched: boolean, below: { current: HTMLElement | null }) {
   const seen = useRef(watched);
-  const changed = seen.current !== watched;
-  // 描く直前（DOM を変える前）の位置
-  const before = changed ? below.current?.getBoundingClientRect().top : undefined;
+  const element = seen.current === watched ? null : below.current;
+  // 描く直前（DOM を変える前）の位置。欄の中にいないとき（開いた直後など）は何もしない
+  const before = element !== null && element.contains(document.activeElement) ? element.getBoundingClientRect().top : null;
+  if (before !== null) {
+    document.documentElement.style.setProperty('overflow-anchor', 'none');
+    requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.style.removeProperty('overflow-anchor')));
+  }
   useLayoutEffect(() => {
     seen.current = watched;
-    const element = below.current;
-    if (before === undefined || element === null || window.scrollY !== 0 || !element.contains(document.activeElement)) return;
-    const moved = element.getBoundingClientRect().top - before;
+    if (before === null || below.current === null) return;
+    const moved = below.current.getBoundingClientRect().top - before;
     if (moved !== 0) window.scrollBy(0, moved);
   });
 }
@@ -301,36 +305,38 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, previousDots, 
                 aria-invalid={questionInvalid || undefined}
                 onChange={(e) => setDraft({ ...draft, question: e.target.value })}
               />
-              <p id={`${id}-question-hint`} className="vote-hint">
-                {QUESTION_HINT}
-              </p>
-            </div>
-
-            {offerImport && (
-              <div className="vote-import">
-                {hasHandwritten(draft) ? (
-                  <InlineConfirm
-                    openLabel={importButton(topics.length)}
-                    text={IMPORT_CONFIRM_TEXT}
-                    noLabel={IMPORT_CONFIRM_NO}
-                    yesLabel={IMPORT_CONFIRM_YES}
-                    afterYes="close"
-                    classNames={{
-                      open: 'ui-button ui-button--secondary vote-import-button',
-                      group: 'vote-import-confirm',
-                      text: 'vote-hint',
-                      actions: 'ui-actions',
-                      yes: 'ui-button ui-button--sm',
-                    }}
-                    onConfirm={importList}
-                  />
-                ) : (
-                  <button type="button" className="ui-button ui-button--secondary vote-import-button" onClick={importList}>
-                    {importButton(topics.length)}
-                  </button>
+              {/* 字数の添え書きと同じ行に、一覧を候補にする入口を置く（広い板では行を足さず、作る → 投票中で板が跳ねない。#423） */}
+              <div className="vote-qfoot">
+                <p id={`${id}-question-hint`} className="vote-hint">
+                  {QUESTION_HINT}
+                </p>
+                {offerImport && (
+                  <div className="vote-import">
+                    {hasHandwritten(draft) ? (
+                      <InlineConfirm
+                        openLabel={importButton(topics.length)}
+                        text={IMPORT_CONFIRM_TEXT}
+                        noLabel={IMPORT_CONFIRM_NO}
+                        yesLabel={IMPORT_CONFIRM_YES}
+                        afterYes="close"
+                        classNames={{
+                          open: 'ui-button ui-button--secondary',
+                          group: 'vote-import-confirm',
+                          text: 'vote-hint',
+                          actions: 'ui-actions',
+                          yes: 'ui-button ui-button--sm',
+                        }}
+                        onConfirm={importList}
+                      />
+                    ) : (
+                      <button type="button" className="ui-button ui-button--secondary" onClick={importList}>
+                        {importButton(topics.length)}
+                      </button>
+                    )}
+                  </div>
                 )}
               </div>
-            )}
+            </div>
 
             <div ref={belowRef} className="vote-form-below">
             <fieldset className="vote-fieldset vote-tabs">
@@ -352,13 +358,9 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, previousDots, 
               ))}
             </fieldset>
 
-            {/* 読み上げの領域は先に置いておき、文だけを入れる。空の間は場所を取らない */}
-            <div aria-live="polite" className={mode === 'own' && imported !== null ? 'vote-import-note' : 'vote-import-note ui-visually-hidden'}>
-              {mode === 'own' && imported !== null && (
-                <p key={imported.round} className="vote-hint">
-                  {importedText(imported.count, draft.dots)}
-                </p>
-              )}
+            {/* 読み上げの領域は先に置いておき、文だけを入れる。目に見える写しは候補の見出しの行に出す（行を足さない） */}
+            <div aria-live="polite" className="vote-import-note ui-visually-hidden">
+              {mode === 'own' && imported !== null && <p key={imported.round}>{importedText(imported.count, draft.dots)}</p>}
             </div>
 
             {mode === 'template' ? (
@@ -398,6 +400,11 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, previousDots, 
                     </span>
                     <span className="vote-hint">{optionsHint(maxOptionsOf(draft))}</span>
                   </p>
+                  {imported !== null && (
+                    <p className="vote-hint vote-import-shown" aria-hidden="true">
+                      {importedText(imported.count, draft.dots)}
+                    </p>
+                  )}
                   <button type="button" className="ui-button ui-button--secondary ui-button--sm" disabled={!canAddOption(draft)} onClick={() => setDraft(addOption(draft))}>
                     {ADD_OPTION}
                   </button>
