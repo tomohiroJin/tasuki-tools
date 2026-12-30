@@ -2366,4 +2366,18 @@ export const PKG_MUTATIONS = [
     tests: ["test/dice-handlers.test.ts"],
     note: "#919。名前のあるパターンで振っても式しか出ない。",
   },
+  {
+    label: "長すぎる名前で拒んだ振りでも、振る枠を消費する",
+    patch: "apps-tasuki-sync--dice-roll-name-reject-consumes-limit.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/dice-handlers.test.ts"],
+    note: "#919 のレビュー。名前の長いパターンを押し続けると、普通の振りまで RATE_LIMITED になる。",
+  },
+  {
+    label: "表示名の長さをコードポイントで数える",
+    patch: "apps-tasuki-sync--display-name-length-in-code-points.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/normalize-command-names.test.ts"],
+    note: "#919 のレビュー。絵文字の名前が上限の 2 倍の長さで保存・配信される。",
+  },
 ];

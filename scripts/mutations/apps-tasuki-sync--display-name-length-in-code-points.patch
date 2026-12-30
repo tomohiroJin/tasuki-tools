@@ -1,0 +1,17 @@
+# 検出を期待するテスト:
+#   - apps/tasuki-sync/test/normalize-command-names.test.ts
+#
+# #919 表示名の長さをコードポイントで数える
+diff --git a/apps/tasuki-sync/src/application/display-name-rule.ts b/apps/tasuki-sync/src/application/display-name-rule.ts
+index dc0170f55..047148b64 100644
+--- a/apps/tasuki-sync/src/application/display-name-rule.ts
++++ b/apps/tasuki-sync/src/application/display-name-rule.ts
+@@ -52,7 +52,7 @@ export const INVALID_DISPLAY_NAME_MESSAGE = "表示名の形式が正しくあ
+  * 表示名を正規形へ直し、上限を課す。**保存・配信してよい値だけを返す。**
+  */
+ export function applyDisplayNameRule(raw: string): Result<string, DisplayNameRejection> {
+-  return applyNameRule(raw, MAX_DISPLAY_NAME, (s) => s.length);
++  return applyNameRule(raw, MAX_DISPLAY_NAME, (s) => [...s].length);
+ }
+ 
+ /**
