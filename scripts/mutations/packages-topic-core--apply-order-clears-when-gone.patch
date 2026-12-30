@@ -11,11 +11,11 @@
 diff --git a/packages/topic-core/src/topic-list.ts b/packages/topic-core/src/topic-list.ts
 --- a/packages/topic-core/src/topic-list.ts
 +++ b/packages/topic-core/src/topic-list.ts
-@@ -150,7 +150,6 @@
-     rest.delete(id);
-     head.push(item.votes === votes ? item : { ...item, votes });
-   }
--  if (head.length === 0) return s;
+@@ -160,7 +160,6 @@ export function applyListOrder(
+     if (item === undefined) unmatched.push(at);
+     else head.push(item.votes === votes ? item : { ...item, votes });
+   });
+-  if (head.length === 0) return { state: s, unmatched };
    const tail = [...rest.values()].map((i) => (i.votes === null ? i : { ...i, votes: null }));
    const items = [...head, ...tail];
-   return items.every((item, at) => item === s.list.items[at]) ? s : withItems(s, items);
+   const same = items.every((item, at) => item === s.list.items[at]);

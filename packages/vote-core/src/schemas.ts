@@ -80,6 +80,7 @@ const pollViewSchema = v.object({
   result: v.optional(v.object({ ballots: v.number(), tallies: v.array(tallyViewSchema) })),
   canApply: v.optional(v.boolean()),
   applied: v.optional(v.boolean()),
+  skipped: v.optional(boundedArray(choiceNum, MAX_DOT_OPTIONS)),
 });
 
 const VoteViewSchema = v.object({ you: v.string(), poll: v.nullable(pollViewSchema) });

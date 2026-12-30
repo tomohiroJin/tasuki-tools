@@ -181,10 +181,11 @@ export function pollToApply(s: VoteState, seq: number): Result<Poll | null, Vote
 }
 
 /**
- * その番号の投票の順を戻した、と覚える。番号が違う・もう覚えているなら同じ参照。
- * 戻せる投票かどうかは {@link pollToApply} で先に確かめる
+ * その番号の投票の順を戻した、と覚える。`skipped` は一覧と結べなかった候補の添字（新しい結果で置き換える）。
+ * 番号が違う・もう同じ結果を覚えているなら同じ参照。戻せる投票かどうかは {@link pollToApply} で先に確かめる
  */
-export function markApplied(s: VoteState, seq: number): VoteState {
-  if (s.poll?.seq !== seq || s.appliedSeq === seq) return s;
-  return { ...s, appliedSeq: seq };
+export function markApplied(s: VoteState, seq: number, skipped: readonly number[]): VoteState {
+  if (s.poll?.seq !== seq) return s;
+  const known = s.appliedSeq === seq && s.skipped.length === skipped.length && skipped.every((index, i) => s.skipped[i] === index);
+  return known ? s : { ...s, appliedSeq: seq, skipped };
 }

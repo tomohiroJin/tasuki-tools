@@ -139,4 +139,18 @@ export const PKG_MUTATIONS = [
     tests: ["tests/apply-list-order.test.ts"],
     note: "#423。投票の後に足した話題が失われる。",
   },
+  {
+    label: "番号で見つからない候補を、題で探さない",
+    patch: "packages-topic-core--apply-order-no-title-match.patch",
+    pkg: "packages/topic-core",
+    tests: ["tests/apply-list-order.test.ts"],
+    note: "#423。消して元に戻した話題や手で書いた候補が、黙って抜ける。",
+  },
+  {
+    label: "番号で結ぶ分を先に決めず、題の一致で横取りする",
+    patch: "packages-topic-core--apply-order-title-steals-id.patch",
+    pkg: "packages/topic-core",
+    tests: ["tests/apply-list-order.test.ts"],
+    note: "#423。違う話題に票数と順が付く。",
+  },
 ];

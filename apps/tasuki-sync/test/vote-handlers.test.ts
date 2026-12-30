@@ -178,7 +178,7 @@ describe("投票の接続でルームへ入る", () => {
 
     expect(h.sent.filter((s) => s.connId === "a").map((s) => s.msg.type)).toEqual(["room.joined", "vote", "topic"]);
     expect(lastView(h, "a")).toEqual({ you: idOf(h, "Alice"), poll: null });
-    expect(h.votes.get(ROOM)).toEqual({ poll: null, lastSeq: 0, appliedSeq: null });
+    expect(h.votes.get(ROOM)).toEqual({ poll: null, lastSeq: 0, appliedSeq: null, skipped: [] });
   });
 
   it("参加していない接続のコマンドは NOT_IN_ROOM で、状態を作らない", async () => {
@@ -554,6 +554,42 @@ describe("vote.applyOrder（順をお題の一覧へ戻す）", () => {
     }
   });
 
+  it("消して足し直した話題も、手で書いた候補と同じ題の話題も、題で結ぶ。全部結べたので skipped は空", async () => {
+    const h = await closedFromList({ ...DOTS, options: ["A", "B", "C"], optionKeys: ["t-1", null, "t-3"] });
+    h.topics.put(ROOM, addToList(removeFromList(h.topics.get(ROOM)!, "t-3"), ["C"]).state);
+
+    await h.handle("a", APPLY);
+
+    expect(listRows(h)).toEqual([
+      ["t-2", 2],
+      ["t-4", 1],
+      ["t-1", 0],
+    ]);
+    expect(pollOf(lastView(h, "a")).skipped).toEqual([]);
+  });
+
+  it("一覧に無い候補は入れず、その番号を票の多い順で写しに載せる", async () => {
+    const h = await closedFromList({ ...DOTS, options: ["A", "手書き", "消す"], optionKeys: ["t-1", null, "t-3"] });
+    h.topics.put(ROOM, removeFromList(h.topics.get(ROOM)!, "t-3"));
+
+    await h.handle("a", APPLY);
+
+    expect(listRows(h).map(([id]) => id)).toEqual(["t-1", "t-2"]);
+    expect(pollOf(lastView(h, "b")).skipped).toEqual([1, 2]);
+  });
+
+  it("もう一度戻して結べない候補が変わったら、一覧が同じでも全員へ配る", async () => {
+    const h = await closedFromList({ ...DOTS, options: ["A", "B", "手書き"], optionKeys: ["t-1", "t-2", null] });
+    await h.handle("a", APPLY);
+    // 「手書き」を一覧の末尾に足す（票 0 なので、順は変わらず票数だけが付く）
+    h.topics.put(ROOM, addToList(h.topics.get(ROOM)!, ["手書き"]).state);
+    h.sent.length = 0;
+
+    await h.handle("a", APPLY);
+
+    for (const connId of ["a", "b"]) expect(pollOf(lastView(h, connId)).skipped).toEqual([]);
+  });
+
   it("鍵そのものは、どの接続の vote フレームにも載らない", async () => {
     const h = await closedFromList();
     await h.handle("a", APPLY);
@@ -585,7 +621,7 @@ describe("vote.applyOrder（順をお題の一覧へ戻す）", () => {
     expect(topicStates(h, "b")).toHaveLength(1);
   });
 
-  it("鍵のある話題がすべて消えていても、失敗にせず戻した扱いにする。一覧は配らない", async () => {
+  it("鍵のある話題がすべて消えていても、失敗にせず戻した扱いにし、全部の候補を skipped に載せる。一覧は配らない", async () => {
     const h = await closedFromList();
     let state = h.topics.get(ROOM)!;
     for (const id of ["t-1", "t-2", "t-3"]) state = removeFromList(state, id);
@@ -596,7 +632,7 @@ describe("vote.applyOrder（順をお題の一覧へ戻す）", () => {
     expect(errorsTo(h, "a")).toEqual([]);
     expect(h.topics.get(ROOM)).toBe(state);
     expect(topicStates(h, "a")).toEqual([]);
-    expect(pollOf(lastView(h, "b")).applied).toBe(true);
+    expect(pollOf(lastView(h, "b"))).toMatchObject({ applied: true, skipped: [1, 2, 0] });
   });
 
   it("お題の状態がまだ無いルームでも失敗しない", async () => {

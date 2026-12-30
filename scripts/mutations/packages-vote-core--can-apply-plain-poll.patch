@@ -11,7 +11,7 @@
 diff --git a/packages/vote-core/src/projection.ts b/packages/vote-core/src/projection.ts
 --- a/packages/vote-core/src/projection.ts
 +++ b/packages/vote-core/src/projection.ts
-@@ -65,7 +65,7 @@
+@@ -67,7 +67,7 @@ const countOf = (poll: Poll, i: number): number =>
  
  /** 順を戻せる投票か（締め切った持ち票の投票で、鍵のある候補がある）。画面はこの判定を写さない */
  export function canApplyPoll(poll: Poll): boolean {
@@ -19,4 +19,4 @@ diff --git a/packages/vote-core/src/projection.ts b/packages/vote-core/src/proje
 +  return poll.status === "closed" && (poll.optionKeys ?? []).some((k) => k !== null);
  }
  
- /** 締め切った投票の、鍵のある候補だけを票の多い順（同数は候補の順）に。投票中は空 */
+ /** 締め切った投票の候補を、票の多い順（同数は候補の順）に。`index` は候補の添字、鍵の無い候補は `null`。投票中は空 */

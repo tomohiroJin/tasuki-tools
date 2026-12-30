@@ -198,4 +198,25 @@ export const PKG_MUTATIONS = [
     tests: ["tests/apply-order.test.ts"],
     note: "#423。古い画面の操作が、今の投票の順を戻す。",
   },
+  {
+    label: "もう一度戻しても、前の「入れなかった候補」を残す",
+    patch: "packages-vote-core--applied-keeps-old-skipped.patch",
+    pkg: "packages/vote-core",
+    tests: ["tests/apply-order.test.ts"],
+    note: "#423。足し直した後も「入れていません」が消えない。",
+  },
+  {
+    label: "番号の無い候補を、戻す順から落とす",
+    patch: "packages-vote-core--apply-order-drops-unkeyed.patch",
+    pkg: "packages/vote-core",
+    tests: ["tests/apply-order.test.ts"],
+    note: "#423。手で書いた候補が最多でも、黙って抜ける。",
+  },
+  {
+    label: "入れなかった候補を、写しに載せない",
+    patch: "packages-vote-core--skipped-not-projected.patch",
+    pkg: "packages/vote-core",
+    tests: ["tests/apply-order.test.ts"],
+    note: "#423。抜けたのに「この順にしました」だけが出る。",
+  },
 ];

@@ -41,6 +41,8 @@ export interface VoteState {
   readonly lastSeq: number;
   /** 順番を戻した投票の番号。まだ一度も戻していなければ null（#423） */
   readonly appliedSeq: number | null;
+  /** `appliedSeq` の順を戻した時に、一覧と結べなかった候補の添字（票の多い順） */
+  readonly skipped: readonly number[];
 }
 
-export const INITIAL_VOTE_STATE: VoteState = { poll: null, lastSeq: 0, appliedSeq: null };
+export const INITIAL_VOTE_STATE: VoteState = { poll: null, lastSeq: 0, appliedSeq: null, skipped: [] };

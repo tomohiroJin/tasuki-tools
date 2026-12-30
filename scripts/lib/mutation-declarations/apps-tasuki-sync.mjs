@@ -2464,4 +2464,18 @@ export const PKG_MUTATIONS = [
     tests: ["test/vote-handlers.test.ts"],
     note: "#423。保管は変わるのに、全員の画面が古い順のまま。",
   },
+  {
+    label: "入れなかった候補を、順位の添字で覚える",
+    patch: "apps-tasuki-sync--vote-order-skipped-as-rank.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/vote-handlers.test.ts"],
+    note: "#423。違う候補の名前が出る。",
+  },
+  {
+    label: "候補の字を一覧の側へ渡さない",
+    patch: "apps-tasuki-sync--vote-order-title-not-passed.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/vote-handlers.test.ts"],
+    note: "#423。番号の替わった話題と手で書いた候補が結べない。",
+  },
 ];

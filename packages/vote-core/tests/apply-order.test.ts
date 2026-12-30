@@ -12,7 +12,7 @@ import {
   markApplied,
   openPoll,
   pollToApply,
-  rankedKeys,
+  rankedOptions,
   toView,
   type VoteState,
 } from "../src/index.js";
@@ -82,22 +82,23 @@ describe("候補の鍵", () => {
 });
 
 describe("戻す順を読む", () => {
-  it("締め切った投票の、鍵のある候補を票の多い順に返す。同数は候補の順で、0 票も返す", () => {
+  it("締め切った投票の候補を、番号・鍵・字・票数つきで票の多い順に返す。同数は候補の順で、鍵の無い候補も 0 票も返す", () => {
     const s = close(cast(cast(keyed(), "p-a", [1, 1, 3]), "p-b", [3, 1, 2]));
 
-    expect(rankedKeys(s.poll!)).toEqual([
-      { key: "k-4", count: 2 },
-      { key: "k-3", count: 1 },
-      { key: "k-1", count: 0 },
+    expect(rankedOptions(s.poll!)).toEqual([
+      { index: 1, key: null, title: "B", count: 3 },
+      { index: 3, key: "k-4", title: "D", count: 2 },
+      { index: 2, key: "k-3", title: "C", count: 1 },
+      { index: 0, key: "k-1", title: "A", count: 0 },
     ]);
   });
 
   it("投票中は空", () => {
-    expect(rankedKeys(cast(keyed(), "p-a", [0]).poll!)).toEqual([]);
+    expect(rankedOptions(cast(keyed(), "p-a", [0]).poll!)).toEqual([]);
   });
 
-  it("鍵の無い投票は空", () => {
-    expect(rankedKeys(close(openWith(undefined)._unsafeUnwrap()).poll!)).toEqual([]);
+  it("鍵の無い投票は、鍵が null", () => {
+    expect(rankedOptions(close(openWith(undefined)._unsafeUnwrap()).poll!).map((o) => o.key)).toEqual([null, null, null, null]);
   });
 });
 
@@ -118,22 +119,41 @@ describe("戻せるか（canApply）と戻した印（applied）", () => {
     expect("applied" in viewOf(s)).toBe(false);
   });
 
-  it("戻すと applied が真になる。もう一度戻しても同じ参照", () => {
+  it("戻すと applied が真になり、結べなかった候補の番号が載る。もう一度同じ結果で戻しても同じ参照", () => {
     const closed = close(keyed());
-    const applied = markApplied(closed, 1);
+    const applied = markApplied(closed, 1, [2, 0]);
 
-    expect(viewOf(applied).applied).toBe(true);
-    expect(markApplied(applied, 1)).toBe(applied);
+    expect(viewOf(applied)).toMatchObject({ applied: true, skipped: [2, 0] });
+    expect(markApplied(applied, 1, [2, 0])).toBe(applied);
+  });
+
+  it("全部結べれば skipped は空の並び。戻す前は skipped のキーごと無い", () => {
+    const closed = close(keyed());
+
+    expect(viewOf(markApplied(closed, 1, [])).skipped).toEqual([]);
+    expect("skipped" in viewOf(closed)).toBe(false);
+  });
+
+  it.each([
+    ["増えた", [0, 2]],
+    ["並びが替わった", [2, 1]],
+    ["無くなった", []],
+  ])("もう一度戻して結果が%sら、置き換える（別の参照）", (_n, next) => {
+    const applied = markApplied(close(keyed()), 1, [1, 2]);
+    const again = markApplied(applied, 1, next);
+
+    expect(again).not.toBe(applied);
+    expect(viewOf(again).skipped).toEqual(next);
   });
 
   it("番号が違う・投票が無いなら、同じ参照", () => {
     const closed = close(keyed());
-    expect(markApplied(closed, 2)).toBe(closed);
-    expect(markApplied(empty, 1)).toBe(empty);
+    expect(markApplied(closed, 2, [])).toBe(closed);
+    expect(markApplied(empty, 1, [])).toBe(empty);
   });
 
   it("新しい投票を始めると applied は偽に戻る", () => {
-    const applied = markApplied(close(keyed()), 1);
+    const applied = markApplied(close(keyed()), 1, [0]);
     const next = close(openPoll(applied, { ...base, optionKeys: KEYS })._unsafeUnwrap());
 
     expect(viewOf(next).applied).toBe(false);
@@ -194,6 +214,8 @@ describe("wire", () => {
   it("受けるフレームは canApply・applied を落とさずに読み、無くても読める", () => {
     const withFlags = v.parse(VoteFrameSchema, frameOf(close(keyed())));
     expect(withFlags.state.poll).toMatchObject({ canApply: true, applied: false });
+    const after = v.parse(VoteFrameSchema, frameOf(markApplied(close(keyed()), 1, [3])));
+    expect(after.state.poll).toMatchObject({ applied: true, skipped: [3] });
     const without = v.parse(VoteFrameSchema, frameOf(close(openWith(undefined)._unsafeUnwrap())));
     expect(without.state.poll?.canApply).toBeUndefined();
   });

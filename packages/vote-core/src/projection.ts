@@ -49,6 +49,8 @@ export interface PollView {
   readonly canApply?: boolean;
   /** canApply のときだけ: この投票の順をもう戻した */
   readonly applied?: boolean;
+  /** applied が真のときだけ: 戻した時に一覧と結べなかった候補の添字（票の多い順。無ければ空） */
+  readonly skipped?: readonly number[];
 }
 
 export interface VoteView {
@@ -68,14 +70,16 @@ export function canApplyPoll(poll: Poll): boolean {
   return poll.status === "closed" && poll.dots !== undefined && (poll.optionKeys ?? []).some((k) => k !== null);
 }
 
-/** 締め切った投票の、鍵のある候補だけを票の多い順（同数は候補の順）に。投票中は空 */
-export function rankedKeys(poll: Poll): { key: string; count: number }[] {
+/** 締め切った投票の候補を、票の多い順（同数は候補の順）に。`index` は候補の添字、鍵の無い候補は `null`。投票中は空 */
+export function rankedOptions(poll: Poll): { index: number; key: string | null; title: string; count: number }[] {
   if (poll.status !== "closed") return [];
   const tallies = poll.options.map((_, i) => ({ count: countOf(poll, i) }));
-  return rankedIndexes(tallies).flatMap((i) => {
-    const key = poll.optionKeys?.[i] ?? null;
-    return key === null ? [] : [{ key, count: tallies[i]!.count }];
-  });
+  return rankedIndexes(tallies).map((index) => ({
+    index,
+    key: poll.optionKeys?.[index] ?? null,
+    title: poll.options[index]!,
+    count: tallies[index]!.count,
+  }));
 }
 
 /**
@@ -131,6 +135,7 @@ export function toView(s: VoteState, viewerId: string, seats: readonly SeatInput
     yourChoices: poll.ballots.get(viewerId) ?? null,
   };
   if (poll.status === "open") return { you: viewerId, poll: head };
-  const apply = canApplyPoll(poll) ? { canApply: true, applied: s.appliedSeq === poll.seq } : {};
+  const applied = s.appliedSeq === poll.seq;
+  const apply = canApplyPoll(poll) ? { canApply: true, applied, ...(applied ? { skipped: s.skipped } : {}) } : {};
   return { you: viewerId, poll: { ...head, result: resultOf(poll), ...apply } };
 }

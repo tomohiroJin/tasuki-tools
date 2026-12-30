@@ -5,7 +5,7 @@
  * 投票の鍵（不透明な綴り）を話題の番号として読み替えるのもここである（`docs/adr/0021` 決定 3 の追記）。
  */
 import { applyListOrder } from "@tasuki/topic-core";
-import { markApplied, pollToApply, rankedKeys, type VoteError, type VoteState } from "@tasuki/vote-core";
+import { markApplied, pollToApply, rankedOptions, type VoteError, type VoteState } from "@tasuki/vote-core";
 import type { Result } from "neverthrow";
 import type { TopicState } from "@tasuki/topic-core";
 import type { RoomStateStore } from "../ports/room-state-store.js";
@@ -29,15 +29,20 @@ export function applyVoteOrder(
   return pollToApply(state, seq).map((poll) => {
     if (poll === null) return state;
     const current = topicStateOrInitial(deps.topics, roomCode);
-    const next = applyListOrder(
+    const ranked = rankedOptions(poll);
+    const { state: next, unmatched } = applyListOrder(
       current,
-      rankedKeys(poll).map(({ key, count }) => ({ id: key, votes: count })),
+      ranked.map(({ key, title, count }) => ({ id: key, title, votes: count })),
     );
-    // 一覧が変わらなければ配らない（鍵の話題がすべて消えていた・同じ順をもう一度戻した）
+    // 一覧が変わらなければ配らない（話題がすべて消えていた・同じ順をもう一度戻した）
     if (next !== current) {
       deps.topics.put(roomCode, next);
       deps.topicBroadcaster.publish(roomCode);
     }
-    return markApplied(state, seq);
+    return markApplied(
+      state,
+      seq,
+      unmatched.map((at) => ranked[at]!.index),
+    );
   });
 }

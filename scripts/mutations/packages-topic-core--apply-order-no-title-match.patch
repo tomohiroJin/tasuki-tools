@@ -1,0 +1,22 @@
+# 変異 packages-topic-core--apply-order-no-title-match
+#
+# 検出を期待するテスト:
+#   - packages/topic-core/tests/apply-list-order.test.ts
+#
+# #423 番号で見つからない候補を題で探さない。消して元に戻した話題や手で書いた候補が、黙って抜ける。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/packages-topic-core--apply-order-no-title-match.patch
+# 復元: git apply -R scripts/mutations/packages-topic-core--apply-order-no-title-match.patch
+diff --git a/packages/topic-core/src/topic-list.ts b/packages/topic-core/src/topic-list.ts
+--- a/packages/topic-core/src/topic-list.ts
++++ b/packages/topic-core/src/topic-list.ts
+@@ -152,7 +152,7 @@ export function applyListOrder(
+     return item;
+   };
+   const byId = ranked.map(({ id }) => (id === null ? undefined : take(rest.get(id))));
+-  const matched = ranked.map(({ title }, at) => byId[at] ?? take([...rest.values()].find((i) => i.title === title)));
++  const matched = ranked.map(({ title }, at) => byId[at]);
+   const head: TopicListItem[] = [];
+   const unmatched: number[] = [];
+   matched.forEach((item, at) => {
