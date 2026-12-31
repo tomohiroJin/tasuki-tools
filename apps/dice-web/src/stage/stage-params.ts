@@ -265,8 +265,10 @@ export const STONE = {
   ground: 0.78,
   cloud: 0.6,
   vein: 0.2,
+  /** 軽い表示の色（暗い色へ寄せる割合）。筋が無いぶん地を明るくして、緑の石が緑の盤に沈まないようにする */
+  lite: 0.56,
   /** 無色は白い大理石（白い地に、灰色の筋） */
-  marble: { ground: 0xe6e3da, cloud: 0xcfccc4, vein: 0x6f7276 },
+  marble: { ground: 0xe6e3da, cloud: 0xcfccc4, vein: 0x6f7276, lite: 0xdbd8cf },
   surface: { roughness: 0.3, clearcoat: 0.5, clearcoatRoughness: 0.12 },
   /** 平らな面の映り込み（象牙の字を載せる色つきの石は弱く、白い大理石は強く）と、稜・角の映り込み */
   flatEnv: { colored: 0.08, marble: 0.4 },

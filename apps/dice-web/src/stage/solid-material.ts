@@ -116,17 +116,17 @@ const STONE_COLOR = /* glsl */ `
   diffuseColor.rgb = mix(mix(uGround, uCloud, smoothstep(.25, .75, fbm(w))), uVein, veins);
 }`;
 
-/** 石の地の 2 色と筋の色。無色は白い大理石、ほかはダイスの色を深くした石 */
-function stoneColors(name: DiceColor, color: number): { readonly ground: number; readonly cloud: number; readonly vein: number } {
+/** 石の地の 2 色と筋の色、軽い表示の色。無色は白い大理石、ほかはダイスの色を深くした石 */
+function stoneColors(name: DiceColor, color: number): { readonly ground: number; readonly cloud: number; readonly vein: number; readonly lite: number } {
   if (name === 'clear') return STONE.marble;
-  return { ground: mixColor(color, STONE.dark, STONE.ground), cloud: mixColor(color, STONE.dark, STONE.cloud), vein: mixColor(color, 0xffffff, STONE.vein) };
+  return { ground: mixColor(color, STONE.dark, STONE.ground), cloud: mixColor(color, STONE.dark, STONE.cloud), vein: mixColor(color, 0xffffff, STONE.vein), lite: mixColor(color, STONE.dark, STONE.lite) };
 }
 
 /** 石の材質。`edge` は稜と角（映り込みを強くして、磨いた艶を出す） */
 export function stoneMaterial({ settings, name, color, seed, envMap }: SolidInput, edge: boolean): Material {
-  const { ground, cloud, vein } = stoneColors(name, color);
+  const { ground, cloud, vein, lite } = stoneColors(name, color);
   const envMapIntensity = edge ? STONE.edgeEnv : name === 'clear' ? STONE.flatEnv.marble : STONE.flatEnv.colored;
-  if (!settings.transmission) return new MeshStandardMaterial({ color: mixColor(ground, cloud, 0.5), envMap, envMapIntensity, metalness: 0, roughness: STONE.surface.roughness });
+  if (!settings.transmission) return new MeshStandardMaterial({ color: lite, envMap, envMapIntensity, metalness: 0, roughness: STONE.surface.roughness });
   return patterned({ envMap, envMapIntensity, metalness: 0, ...STONE.surface }, seed, {
     key: 'stone',
     head: STONE_HEAD,

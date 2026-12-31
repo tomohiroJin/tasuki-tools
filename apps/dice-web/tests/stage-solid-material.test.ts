@@ -7,7 +7,6 @@ import { describe, expect, it } from 'vitest';
 import { lookOf } from '../src/stage/die-looks';
 import { settingsOf } from '../src/stage/quality-settings';
 import { convexShape } from '../src/stage/shapes';
-import { mixColor } from '../src/stage/stage-colors';
 import { METAL, STONE } from '../src/stage/stage-params';
 import { dot, len } from '../src/stage/vec3';
 
@@ -103,10 +102,16 @@ describe('石の材質', () => {
     expect(bodies('ruby', full)[0].customProgramCacheKey()).not.toBe(bodies('ruby')[0].customProgramCacheKey());
   });
 
-  it('Given 軽い表示 / When 材質を作る / Then 模様を描かず、地の 2 色の中間の材質で代える（無色は白い大理石の地）', () => {
+  it('Given 軽い表示 / When 材質を作る / Then 模様を描かず、軽い表示の色の材質で代える', () => {
     const material = bodies('clear', lite)[0] as MeshStandardMaterial;
     expect(material).not.toBeInstanceOf(MeshPhysicalMaterial);
-    expect(material.color.getHex()).toBe(mixColor(STONE.marble.ground, STONE.marble.cloud, 0.5));
+    expect(material.color.getHex()).toBe(STONE.marble.lite);
     expect(compiled(material).fragmentShader).toBe(ShaderLib.physical.fragmentShader);
+  });
+
+  it('Given 緑の石 / When 軽い表示の色を見る / Then 模様の地より明るい（筋が無いぶん、緑の盤に沈まないように）', () => {
+    const light = (hex: number) => new Color(hex).getHSL({ h: 0, s: 0, l: 0 }).l;
+    const flat = bodies('emerald', lite)[0] as MeshStandardMaterial;
+    expect(light(flat.color.getHex())).toBeGreaterThan(light(uniform('emerald', 'uCloud')));
   });
 });

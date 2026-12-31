@@ -4688,7 +4688,7 @@ export const PKG_MUTATIONS = [
     patch: "apps-dice-web--stone-shares-metal-program.patch",
     pkg: "apps/dice-web",
     tests: ["tests/stage-solid-material.test.ts"],
-    note: "#913。いまは材質を変えるたびに描画器を作り直し、クリアコートの有無も違うので表に出ない。どちらかが変わると、別の材質の式で描かれうる。",
+    note: "#913。いまは材質を変えるたびに描画器を作り直し、クリアコートの有無も違うので表に出ない。両方が無くなると、別の材質の式で描かれうる。",
   },
   {
     label: "石の乱れを、画素より細かくても消さない",
