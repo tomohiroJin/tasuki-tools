@@ -923,18 +923,6 @@
     min-block-size: 5.25rem;
   }
 }
-/* いちばん狭い板は、字数の目安が次の行へ落ちて板が伸びる（投票中との高さの差が 48px を超える）。
-   読み上げ（欄の説明）には残し、超えたときの理由は欄の下に出る */
-@container (width < 20rem) {
-  .vote-qlabel > .vote-qlimit {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-}
 .vote-problems {
   display: grid;
   gap: var(--space-1);
