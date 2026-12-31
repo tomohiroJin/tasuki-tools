@@ -4688,7 +4688,7 @@ export const PKG_MUTATIONS = [
     patch: "apps-dice-web--stone-shares-metal-program.patch",
     pkg: "apps/dice-web",
     tests: ["tests/stage-solid-material.test.ts"],
-    note: "#913。先に金属を描いた画面で石を選ぶと、金属の式のまま描かれうる。",
+    note: "#913。いまは材質を変えるたびに描画器を作り直し、クリアコートの有無も違うので表に出ない。どちらかが変わると、別の材質の式で描かれうる。",
   },
   {
     label: "石の乱れを、画素より細かくても消さない",
@@ -4696,5 +4696,12 @@ export const PKG_MUTATIONS = [
     pkg: "apps/dice-web",
     tests: ["tests/stage-solid-material.test.ts"],
     note: "#913。小さく描いたとき、筋が画素ごとの粒になって転がる間にちらつく。",
+  },
+  {
+    label: "白い大理石（無色の石）にも、象牙の字を使う",
+    patch: "apps-dice-web--stone-marble-light-ink.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/stage-quality-settings.test.ts"],
+    note: "#913。白い地に象牙の字になり、出目が読めなくなる。",
   },
 ];

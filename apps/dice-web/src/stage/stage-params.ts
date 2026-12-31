@@ -260,16 +260,16 @@ export const METAL = {
 
 /** 石（#913）。磨いた石の深い地に、淡い筋。模様の式は `solid-material.ts` */
 export const STONE = {
-  /** 色つきの石: ダイスの色を暗い色へ寄せて地（2 色のむら）を、白へ寄せて筋を作る割合 */
+  /** 色つきの石: ダイスの色を暗い色へ寄せて地（2 色のむら）を、白へ寄せて筋を作る割合。筋が字の真下に来ても、黄の象牙の字が読める明るさに抑える */
   dark: 0x0d0d12,
-  ground: 0.74,
-  cloud: 0.52,
-  vein: 0.5,
+  ground: 0.78,
+  cloud: 0.6,
+  vein: 0.2,
   /** 無色は白い大理石（白い地に、灰色の筋） */
   marble: { ground: 0xe6e3da, cloud: 0xcfccc4, vein: 0x6f7276 },
   surface: { roughness: 0.3, clearcoat: 0.5, clearcoatRoughness: 0.12 },
   /** 平らな面の映り込み（象牙の字を載せる色つきの石は弱く、白い大理石は強く）と、稜・角の映り込み */
-  flatEnv: { colored: 0.18, marble: 0.4 },
+  flatEnv: { colored: 0.08, marble: 0.4 },
   edgeEnv: 0.8,
 } as const;
 
