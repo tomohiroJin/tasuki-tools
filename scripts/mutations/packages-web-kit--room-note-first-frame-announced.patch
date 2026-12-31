@@ -1,11 +1,11 @@
 diff --git a/packages/web-kit/src/sync/use-room-note.ts b/packages/web-kit/src/sync/use-room-note.ts
-index e2a5201e7..805ac1826 100644
+index d90b17361..b41a957b1 100644
 --- a/packages/web-kit/src/sync/use-room-note.ts
 +++ b/packages/web-kit/src/sync/use-room-note.ts
-@@ -102,7 +102,7 @@ export function useRoomNoteSync({ sendIfOpen, encode }: RoomNoteSyncOptions): Ro
+@@ -110,7 +110,7 @@ export function useRoomNoteSync({ sendIfOpen, encode }: RoomNoteSyncOptions): Ro
      }
      setState((prev) => {
-       if (frame.mine === true) return { note: frame.note, remoteChange: null, seq: prev.seq };
+       if (saved || frame.mine === true) return { note: frame.note, remoteChange: null, seq: prev.seq };
 -      if (prev.note === null || prev.note === frame.note) return { ...prev, note: frame.note };
 +      if (prev.note === frame.note) return { ...prev, note: frame.note };
        const seq = prev.seq + 1;

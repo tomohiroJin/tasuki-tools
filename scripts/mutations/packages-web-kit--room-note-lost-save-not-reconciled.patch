@@ -1,12 +1,12 @@
 diff --git a/packages/web-kit/src/sync/use-room-note.ts b/packages/web-kit/src/sync/use-room-note.ts
-index e2a5201e7..7cabf5eab 100644
+index d90b17361..ed4f55d89 100644
 --- a/packages/web-kit/src/sync/use-room-note.ts
 +++ b/packages/web-kit/src/sync/use-room-note.ts
-@@ -120,7 +120,6 @@ export function useRoomNoteSync({ sendIfOpen, encode }: RoomNoteSyncOptions): Ro
-   const onClosed = useCallback((): void => {
-     if (!waiting.current) return;
-     settle();
--    unanswered.current = sent.current;
-     setStatus('failed');
-   }, [settle]);
+@@ -126,7 +126,6 @@ export function useRoomNoteSync({ sendIfOpen, encode }: RoomNoteSyncOptions): Ro
+   );
  
+   const onClosed = useCallback((): void => {
+-    reconcile.current = unanswered.current.size > 0;
+     const id = waiting.current?.id;
+     if (id === undefined) return;
+     settle();

@@ -1,13 +1,13 @@
 diff --git a/packages/web-kit/src/room/room-note-panel.tsx b/packages/web-kit/src/room/room-note-panel.tsx
-index d5d1f25f5..7207da01c 100644
+index 5ac2adc08..7a7ff18de 100644
 --- a/packages/web-kit/src/room/room-note-panel.tsx
 +++ b/packages/web-kit/src/room/room-note-panel.tsx
-@@ -165,7 +165,7 @@ export function useRoomNotePanel(port: RoomNotePort, { maxLength, shortStarter =
+@@ -163,7 +163,7 @@ export function useRoomNotePanel(port: RoomNotePort, { maxLength, shortStarter =
        close();
      }
    };
--  const changedElsewhere = note !== editing.base && note !== editing.draft.trim() && note !== editing.sent?.trim();
+-  const changedElsewhere = note !== editing.base && note !== editing.draft.trim() && note !== editing.pending?.text.trim();
 +  const changedElsewhere = false;
  
    const body = (
-     <div className="ui-room-note ui-room-note--editing">
+     <div ref={editorRef} className="ui-room-note ui-room-note--editing">

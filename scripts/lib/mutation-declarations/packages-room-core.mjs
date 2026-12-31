@@ -249,4 +249,11 @@ export const PKG_MUTATIONS = [
     tests: ["tests/room-note.test.ts"],
     note: "#941。決めた 80 字を超える文が置かれる。",
   },
+  {
+    label: "「いまどこ」の保存の番号の上限を外す",
+    patch: "packages-room-core--room-note-save-id-unbounded.patch",
+    pkg: "packages/room-core",
+    tests: ["tests/room-note.test.ts"],
+    note: "#941 のレビュー。境界で上限の無い数を受けて返す。",
+  },
 ];

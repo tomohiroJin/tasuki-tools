@@ -2527,4 +2527,11 @@ export const PKG_MUTATIONS = [
     tests: ["test/live-ws.room-note.test.ts"],
     note: "#941 のレビュー。メモを知らない古い画面に「同期できていません」が出たまま残る。",
   },
+  {
+    label: "「いまどこ」の返事に保存の番号を付けない",
+    patch: "apps-tasuki-sync--room-note-receipt-drops-id.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/room-note-handlers.test.ts"],
+    note: "#941 のレビュー。画面がどの保存の結果か分からず、保存中のままになる。",
+  },
 ];
