@@ -3,8 +3,9 @@
  *
  * **送れない間は `aria-disabled` にする**（`disabled` にすると、切断や端への移動でフォーカスが body に落ちる）。
  */
-import { useId, type KeyboardEvent } from 'react';
+import { useId } from 'react';
 import type { TopicListItem } from '@tasuki/topic-core';
+import { isComposingEnter } from '@tasuki/web-kit/room';
 import {
   LIST_ACTIONS_SUFFIX,
   LIST_CANCEL_BUTTON,
@@ -48,11 +49,6 @@ interface Props {
   onCancel(): void;
   onMove(toward: 'top' | 'up' | 'down'): void;
   onRemove(): void;
-}
-
-/** 変換の確定の Enter か（Safari は確定の Enter で isComposing が偽になり、keyCode が 229 になる） */
-export function isComposingEnter(event: KeyboardEvent): boolean {
-  return event.nativeEvent.isComposing || event.keyCode === 229;
 }
 
 export function TopicListRow({ item, index, position, count, open, edit, showVotes, mark, enabled, waiting, onToggle, onRaise, onStartEdit, onDraft, onSave, onCancel, onMove, onRemove }: Props) {
