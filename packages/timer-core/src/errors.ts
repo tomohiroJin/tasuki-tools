@@ -69,6 +69,16 @@ export interface NotOnBreak {
   type: "NotOnBreak";
 }
 
+/** エージェント待ちの間は時計を動かせない（#938） */
+export interface AgentWaiting {
+  type: "AgentWaiting";
+}
+
+/** 待っていないのに agentWait.end が届いた（#938） */
+export interface NotAgentWaiting {
+  type: "NotAgentWaiting";
+}
+
 /** 時間を足せないルール（禁止・交代を待つ）で session.extend が届いた（#742） */
 export interface ExtensionNotAllowed {
   type: "ExtensionNotAllowed";
@@ -101,6 +111,8 @@ export type DomainError =
   | InvalidIndex
   | OnBreak
   | NotOnBreak
+  | AgentWaiting
+  | NotAgentWaiting
   | ExtensionNotAllowed
   | ExtensionLimitReached
   | ExtensionTurnChanged

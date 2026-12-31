@@ -7,6 +7,7 @@ import type { Aggregate, BreakMark, RandomRotation, TimerConfig, RotationEntry, 
 import {
   INITIAL_BREAK_STATE,
   freshRandomRotation,
+  isAgentWaiting,
   initialAggregateInSeconds,
   isCurrentIndexFor,
   isPermutation,
@@ -56,7 +57,9 @@ function freezeRunningClock(clock: ServerClock, now: number): ServerClock {
  * **休憩中（`session.break.since !== null`）の `SessionPaused`・`SessionResumed`・`DriverTimerReset`・
  * `DriverSwitched` も同じく無視する（#402）。** どれも時計を走らせる／一時停止を立てるので、通すと
  * 「走っている時計は休憩中でない」「休憩中は一時停止でない」が崩れる。decide は休憩中にこれらを出さない
- * ので製品の経路は変わらない。evolve を直に当てる性質テストで、この 2 つの不変条件を evolve 単体で成り立たせる。
+ * ので製品の経路は変わらない。 * evolve を直に当てる性質テストで、この 2 つの不変条件を evolve 単体で成り立たせる。
+ *
+ * **エージェント待ち（#938）の間も同じく無視する**（加えて `SessionStarted` も）。待ちは時計を止めた状態である。
  */
 // 第3引数は呼び出し側の「この適用の時刻」を表すが、各イベントは自身に now を持つため
 // 分岐側では event.now を使う。引数はイベントを持たない将来の適用や呼び出し規約の
@@ -95,13 +98,19 @@ function withRandomRotation(agg: Aggregate, randomRotation: RandomRotation | und
   return { ...agg, session: { ...agg.session, randomRotation } };
 }
 
+/** 休憩中かエージェント待ちで、時計を止めたまま持っているか。この間は時計を動かすイベントを無視する */
+function holdsClock(session: Aggregate["session"]): boolean {
+  return isOnBreak(session) || isAgentWaiting(session);
+}
+
 function evolveByType(agg: Aggregate, event: DomainEvent): Aggregate {
   switch (event.type) {
     case "SessionStarted":
+      if (isAgentWaiting(agg.session)) return agg;
       return withRandomRotation(evolveSessionStarted(agg, event.now), event.randomRotation);
 
     case "DriverSwitched": {
-      if (isOnBreak(agg.session)) return agg;
+      if (holdsClock(agg.session)) return agg;
       const switched = evolveDriverSwitched(agg, event.nextIndex, event.now);
       // 袋を進めるのは運転者が替わったときだけ（範囲外の添字・同じ席への交代では、イベントの袋を使わない。#660）
       return switched.session.currentIndex === agg.session.currentIndex
@@ -110,11 +119,11 @@ function evolveByType(agg: Aggregate, event: DomainEvent): Aggregate {
     }
 
     case "SessionPaused":
-      if (isOnBreak(agg.session)) return agg;
+      if (holdsClock(agg.session)) return agg;
       return evolveSessionPaused(agg, event.now);
 
     case "SessionResumed":
-      if (isOnBreak(agg.session)) return agg;
+      if (holdsClock(agg.session)) return agg;
       return evolveSessionResumed(agg, event.now);
 
     case "SessionReset": {
@@ -147,7 +156,7 @@ function evolveByType(agg: Aggregate, event: DomainEvent): Aggregate {
     }
 
     case "DriverTimerReset":
-      if (isOnBreak(agg.session)) return agg;
+      if (holdsClock(agg.session)) return agg;
       return evolveDriverTimerReset(agg, event.now);
 
     case "PhaseSet":
@@ -189,6 +198,12 @@ function evolveByType(agg: Aggregate, event: DomainEvent): Aggregate {
 
     case "BreakSuggested":
       return evolveBreakSuggested(agg);
+
+    case "AgentWaitStarted":
+      return evolveAgentWaitStarted(agg, event.now);
+
+    case "AgentWaitEnded":
+      return evolveAgentWaitEnded(agg, event.now);
 
     case "DriverTimeExtended":
       return applyExtension(agg, event);
@@ -381,7 +396,7 @@ function evolveBreakStarted(agg: Aggregate, now: number): Aggregate {
   const clock = freezeRunningClock(agg.clock, now);
   const frozen = { ...agg, clock };
   return {
-    session: { ...agg.session, isPaused: false, break: { since: now, baseline: markOf(frozen), suggestedAt: null } },
+    session: { ...closeAgentWait(agg.session, now), isPaused: false, break: { since: now, baseline: markOf(frozen), suggestedAt: null } },
     clock,
   };
 }
@@ -399,6 +414,31 @@ function evolveBreakEnded(agg: Aggregate, now: number): Aggregate {
   return { ...cleared, clock: { ...cleared.clock, running: true, anchorServerTime: now, runningSince: now } };
 }
 
+/** 待っていれば締めて、回数と時間を足す。待っていなければそのまま */
+function closeAgentWait(session: Aggregate["session"], now: number): Aggregate["session"] {
+  const { since, count, totalMs } = session.agentWait;
+  if (since === null) return session;
+  return { ...session, agentWait: { since: null, count: count + 1, totalMs: totalMs + Math.max(0, now - since) } };
+}
+
+/** 待ちに入る（#938）。走っている時計だけを凍結する（開始前・一時停止中・休憩中には何もしない） */
+function evolveAgentWaitStarted(agg: Aggregate, now: number): Aggregate {
+  if (!agg.clock.running) return agg;
+  return {
+    session: { ...agg.session, agentWait: { ...agg.session.agentWait, since: now } },
+    clock: freezeRunningClock(agg.clock, now),
+  };
+}
+
+/** 待ちを終える（#938）。凍結した残りから走り直す */
+function evolveAgentWaitEnded(agg: Aggregate, now: number): Aggregate {
+  if (!isAgentWaiting(agg.session)) return agg;
+  return {
+    session: closeAgentWait(agg.session, now),
+    clock: { ...agg.clock, running: true, anchorServerTime: now, runningSince: now },
+  };
+}
+
 function evolveBreakSuggested(agg: Aggregate): Aggregate {
   return { ...agg, session: { ...agg.session, break: { ...agg.session.break, suggestedAt: markOf(agg) } } };
 }
@@ -406,7 +446,11 @@ function evolveBreakSuggested(agg: Aggregate): Aggregate {
 /** 完成・中断（#402 設計 §3.5）。時計を止め、休憩を畳む。それまでは完成後のロビーでも時計が走り、自動交代が予約されていた */
 function evolveSessionEnded(agg: Aggregate, now: number): Aggregate {
   // 一時停止も解く（残すと、完成・ロビーのあとも「止まっているが一時停止」に見え、足す命令が通る。#742）
-  return { session: { ...agg.session, break: INITIAL_BREAK_STATE, isPaused: false }, clock: freezeRunningClock(agg.clock, now) };
+  // エージェント待ちは締めて、回数と合計は残す（完成記録が読む・#938）
+  return {
+    session: { ...closeAgentWait(agg.session, now), break: INITIAL_BREAK_STATE, isPaused: false },
+    clock: freezeRunningClock(agg.clock, now),
+  };
 }
 
 /**

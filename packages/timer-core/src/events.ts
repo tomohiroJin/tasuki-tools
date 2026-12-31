@@ -146,6 +146,18 @@ interface BreakSuggested {
   now: number;
 }
 
+/** エージェント待ちに入った（#938） */
+interface AgentWaitStarted {
+  type: "AgentWaitStarted";
+  now: number;
+}
+
+/** エージェント待ちを終えた（#938） */
+interface AgentWaitEnded {
+  type: "AgentWaitEnded";
+  now: number;
+}
+
 /** 完成 */
 interface SessionCompleted {
   type: "SessionCompleted";
@@ -225,6 +237,8 @@ export type DomainEvent =
   | BreakStarted
   | BreakEnded
   | BreakSuggested
+  | AgentWaitStarted
+  | AgentWaitEnded
   | SessionCompleted
   | SessionAborted
   | ProxyMemberAdded
