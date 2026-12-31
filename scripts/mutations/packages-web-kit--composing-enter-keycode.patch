@@ -1,0 +1,11 @@
+diff --git a/packages/web-kit/src/room/composing-enter.ts b/packages/web-kit/src/room/composing-enter.ts
+index 8ed597a5b..5d46decb3 100644
+--- a/packages/web-kit/src/room/composing-enter.ts
++++ b/packages/web-kit/src/room/composing-enter.ts
+@@ -3,5 +3,5 @@
+  * Safari は確定の Enter で `isComposing` が偽になり、`keyCode` が 229 になる。React の `KeyboardEvent` をそのまま渡せる形で受ける。
+  */
+ export function isComposingEnter(event: { readonly keyCode: number; readonly nativeEvent: { readonly isComposing: boolean } }): boolean {
+-  return event.nativeEvent.isComposing || event.keyCode === 229;
++  return event.nativeEvent.isComposing;
+ }

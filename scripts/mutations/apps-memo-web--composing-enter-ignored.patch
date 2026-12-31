@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/components/Composer.tsx b/apps/memo-web/src/components/Composer.tsx
+index 3dd89d67b..9b99e4950 100644
+--- a/apps/memo-web/src/components/Composer.tsx
++++ b/apps/memo-web/src/components/Composer.tsx
+@@ -36,7 +36,7 @@ export function Composer({ draft, onChange, onSubmit, canSend, keywordRef, bodyR
+   const onEnter = (event: KeyboardEvent, run: () => void): void => {
+     if (event.key !== 'Enter') return;
+     event.preventDefault();
+-    if (!isComposingEnter(event)) run();
++    run();
+   };
+ 
+   return (

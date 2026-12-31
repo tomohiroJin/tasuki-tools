@@ -1,5 +1,5 @@
 diff --git a/packages/web-kit/src/room/tool-destinations.ts b/packages/web-kit/src/room/tool-destinations.ts
-index d2cccd56..db035abe 100644
+index 250150aba..6fcd3443c 100644
 --- a/packages/web-kit/src/room/tool-destinations.ts
 +++ b/packages/web-kit/src/room/tool-destinations.ts
 @@ -27,7 +27,6 @@ export const TOOL_DESTINATIONS = {
@@ -7,6 +7,6 @@ index d2cccd56..db035abe 100644
    track: { name: 'Uchiwake', href: '/track/' },
    vote: { name: 'Quick Vote', href: '/vote/' },
 -  amida: { name: 'Amida', href: '/amida/' },
+   memo: { name: 'Memo', href: '/memo/' },
    // 玄関の札には載せない道具（#725）。名前と公開パスは `apps/landing/src/tools.ts` の `OFF_HAND_TOOLS` にも写しがある。
    dice: { name: 'Dice', href: '/dice/' },
- } as const satisfies Readonly<Record<string, ToolDestination>>;

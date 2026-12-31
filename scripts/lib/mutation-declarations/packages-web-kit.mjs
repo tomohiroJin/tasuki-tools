@@ -1267,4 +1267,11 @@ export const PKG_MUTATIONS = [
     tests: ["tests/room-note-save.test.tsx"],
     note: "#941。切断中に書き直した文が、前の文の照合で欄ごと消える。",
   },
+  {
+    label: "変換の確定の判定が keyCode 229 を見ない",
+    patch: "packages-web-kit--composing-enter-keycode.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/composing-enter.test.ts"],
+    note: "#956。Safari で変換を確定する Enter が、書きかけを送る",
+  },
 ];

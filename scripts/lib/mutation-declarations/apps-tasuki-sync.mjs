@@ -2555,4 +2555,11 @@ export const PKG_MUTATIONS = [
     tests: ["test/roulette-handlers.test.ts"],
     note: "#940。分け方を押しても誰の画面も変わらない",
   },
+  {
+    label: "足せた後に頻度の枠を使わない",
+    patch: "apps-tasuki-sync--memo-rate-not-consumed.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/memo-handlers.test.ts"],
+    note: "#956。1 人が続けて足し放題になり、一覧の全部を配り続ける",
+  },
 ];

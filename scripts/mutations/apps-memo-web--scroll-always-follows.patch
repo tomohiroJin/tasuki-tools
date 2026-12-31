@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/components/MemoList.tsx b/apps/memo-web/src/components/MemoList.tsx
+index 568a54821..8a2654dcb 100644
+--- a/apps/memo-web/src/components/MemoList.tsx
++++ b/apps/memo-web/src/components/MemoList.tsx
+@@ -21,7 +21,7 @@ export function MemoList({ items }: { items: readonly MemoItem[] }) {
+ 
+   const follow = (): void => {
+     const list = ref.current;
+-    if (list !== null && atEnd.current) list.scrollTop = list.scrollHeight;
++    if (list !== null) list.scrollTop = list.scrollHeight;
+   };
+ 
+   useLayoutEffect(follow, [items]);
