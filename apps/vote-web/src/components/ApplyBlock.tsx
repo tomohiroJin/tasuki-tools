@@ -9,6 +9,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { PollView } from '@tasuki/vote-core';
 import {
+  APPLY_ADD_LINK,
   APPLY_AGAIN,
   APPLY_AGENDA_LINK,
   APPLY_BUTTON,
@@ -83,7 +84,7 @@ export function ApplyBlock({ poll, apply }: { poll: PollView; apply: ApplyOrder 
           </div>
         </div>
       </div>
-      {link(apply.topicHref, APPLY_TOPIC_LINK, applied)}
+      {link(apply.topicHref, left ? APPLY_ADD_LINK : APPLY_TOPIC_LINK, applied)}
       {link(apply.agendaHref, APPLY_AGENDA_LINK, ordered)}
     </div>
   );

@@ -342,18 +342,18 @@ test.describe('投票の板は、段階の間で高さが跳ねない', () => {
       for (const width of widths) {
         await page.setViewportSize({ width, height: 900 });
         const line = page.locator('.vote-apply-status .vote-apply-skipped');
-        await expect(line).toContainText('抜けた 2 件: ');
+        await expect(line).toContainText('一覧に無い 2 件: ');
         const box = await line.evaluate((el) => ({ height: el.getBoundingClientRect().height, line: parseFloat(getComputedStyle(el).lineHeight), over: document.documentElement.scrollWidth - innerWidth }));
         expect(box.height, `幅 ${String(width)}: 1 行に収まる`).toBeLessThan(box.line * 1.5);
         expect(box.over, `幅 ${String(width)}: 横に溢れる`).toBeLessThanOrEqual(0);
-        // 切れても件数は見える（先頭の「2 件」が行の右端より手前に収まる）
-        const hidden = await line.evaluate((el) => {
+        // 切れても意味が逆にならない（先頭の「一覧に無い」が行の右端より手前に収まる）。文字 100% では件数まで見える
+        const hidden = await line.evaluate((el, until) => {
           const range = document.createRange();
           range.setStart(el.firstChild!, 0);
-          range.setEnd(el.firstChild!, '2 件'.length);
+          range.setEnd(el.firstChild!, until.length);
           return range.getBoundingClientRect().right - el.getBoundingClientRect().right;
-        });
-        expect(hidden, `幅 ${String(width)}: 件数が切れて見えない`).toBeLessThanOrEqual(0);
+        }, scale === '100%' ? '一覧に無い 2 件' : '一覧に無い');
+        expect(hidden, `幅 ${String(width)}: 切れて読めない`).toBeLessThanOrEqual(0);
         if (scale !== '100%') continue;
         // 名前の頭の 4 字も、「…」の分（1em）を残して見える
         const room = await line.evaluate((el) => {

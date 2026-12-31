@@ -16,6 +16,7 @@ import {
   APPLY_NONE,
   APPLY_NOTE,
   APPLY_TOPIC_LINK,
+  APPLY_ADD_LINK,
   OPEN_BUTTON,
   RESULT_LABEL,
   importButton,
@@ -203,12 +204,12 @@ describe('一覧に無かった候補を伝える・戻した後の行き先', (
   it('Given 一部が結べない / When 戻した / Then 入れなかった候補の名前を、写しの並び（票の多い順）で出す', () => {
     renderRoom(applied([2, 0]));
     expect(note()).toBe(`${APPLY_DONE}${skippedNotice(['パン', 'そば'])}`);
-    expect(skippedNotice(['パン', 'そば'])).toBe('抜けた 2 件: パン、そば');
+    expect(skippedNotice(['パン', 'そば'])).toBe('一覧に無い 2 件: パン、そば');
     expect(shownLinks()).toHaveLength(2);
   });
 
   it('Given 4 件以上が結べない / When 文にする / Then 件数を先に書き、名前は打ち切らずに並べる（切るのは画面の幅）', () => {
-    expect(skippedNotice(['a', 'b', 'c', 'd', 'e'])).toBe('抜けた 5 件: a、b、c、d、e');
+    expect(skippedNotice(['a', 'b', 'c', 'd', 'e'])).toBe('一覧に無い 5 件: a、b、c、d、e');
   });
 
   it('Given 一部が結べない / When 戻した後 / Then もう一度の注意の代わりに、入れなかった候補の 1 行を出す（高さを増やさない）', () => {
@@ -292,5 +293,37 @@ describe('隠れる行き先にいた時', () => {
     copyButton.focus();
     deliver(voteFrame(noneApplied()));
     expect(copyButton).toHaveFocus();
+  });
+});
+
+describe('一部が結べない時の、次の一手と目立たせ方', () => {
+  const rule = (selector: string): string => css.match(new RegExp(`\\n${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{([^}]*)\\}`))?.[1] ?? '';
+  const topicLink = (): HTMLElement => document.querySelector<HTMLElement>('.vote-apply > a')!;
+
+  it('Given 一覧へのリンクにフォーカス / When 一部が結べない形に変わる / Then 同じ要素のまま「お題の一覧に足す」になり、フォーカスは落ちない', () => {
+    renderRoom(dotsClosed({ applied: true, skipped: [] }));
+    const link = screen.getByRole('link', { name: APPLY_TOPIC_LINK });
+    link.focus();
+    deliver(voteFrame(dotsClosed({ applied: true, skipped: [1] })));
+    expect(topicLink()).toBe(link);
+    expect(link).toHaveTextContent(APPLY_ADD_LINK);
+    expect(APPLY_ADD_LINK).toBe('お題の一覧に足す');
+    expect(link).toHaveAttribute('href', '/topic/?room=R1');
+    expect(link).toHaveFocus();
+  });
+
+  it.each([
+    ['全部結べた', []],
+    ['1 つも結べない', [0, 1, 2]],
+  ] as const)('Given %s / When 戻した / Then 一覧への行き先は「お題の一覧を見る」のまま', (_name, skipped) => {
+    renderRoom(dotsClosed({ applied: true, skipped: [...skipped] }));
+    expect(topicLink()).toHaveTextContent(APPLY_TOPIC_LINK);
+  });
+
+  it('Given 一部が結べない / When 規則を読む / Then 金色は抜けた行で、「この順にしました」は普通の色（光る動きは残す）', () => {
+    expect(rule('.vote-apply-status > .vote-apply-skipped')).toMatch(/color:\s*var\(--gold-bright\);/);
+    expect(rule('.vote-apply-status > p[data-done]:not(:has(+ .vote-apply-skipped))')).toMatch(/color:\s*var\(--gold-bright\);/);
+    expect(rule('.vote-apply-status > p[data-done]')).not.toMatch(/color:/);
+    expect(rule('.vote-apply-status > p[data-done]')).toMatch(/animation:\s*vote-apply-flash/);
   });
 });

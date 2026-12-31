@@ -1198,8 +1198,14 @@
   visibility: hidden;
 }
 .vote-apply-status > p[data-done] {
-  color: var(--gold-bright);
   animation: vote-apply-flash 1.2s ease-out;
+}
+/* 金色は、次の一手がある方へ付ける。一部が一覧に無ければ、「しました」でなくその行 */
+.vote-apply-status > p[data-done]:not(:has(+ .vote-apply-skipped)) {
+  color: var(--gold-bright);
+}
+.vote-apply-status > .vote-apply-skipped {
+  color: var(--gold-bright);
 }
 /* 2 回目の返事も目で分かるように、字の地を一度だけ光らせる（動きを減らす設定では、部品層の reset が止める） */
 @keyframes vote-apply-flash {
