@@ -1,0 +1,12 @@
+diff --git a/apps/dice-web/src/stage/stage-params.ts b/apps/dice-web/src/stage/stage-params.ts
+--- a/apps/dice-web/src/stage/stage-params.ts
++++ b/apps/dice-web/src/stage/stage-params.ts
+@@ -251,7 +251,7 @@
+    * 磨き筋が細かく変わる向き（単位ベクトル）。筋は、この向きと直角に並ぶ。面の法線と平行だとその面の筋が消えるので、
+    * どの形のどの面の法線からも 30° ほど離れた向きを計算で選んだ（形を足したら選び直す。試験が 25° 以上を見る）
+    */
+-  brushAxis: [0.864, -0.149, -0.481],
++  brushAxis: [0, 1, 0],
+   /** 平らな面の映り込み。暗い字を載せる色（緑・黄・銀）は明るく、象牙の字を載せる色は暗くして、字を読めるようにする */
+   flatEnv: { ruby: 0.19, sapphire: 0.19, amethyst: 0.13, emerald: 0.3, amber: 0.3, clear: 0.3 },
+   /** 稜と角の映り込み */

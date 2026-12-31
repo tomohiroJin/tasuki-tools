@@ -214,6 +214,19 @@ describe('draw', () => {
     expect(texture.version).toBeGreaterThan(0);
   });
 
+  it('Given 暗い字の札の格子（金属の緑） / When 描く / Then 暗い字の鍵で引け、象牙の字の鍵とは別物', () => {
+    const h = harness();
+    h.send(init(1));
+    const key = (ink: 'light' | 'dark') => atlasKeyOf({ kind: 'd6', texts: [{ text: '3', underline: false }], color, cellPx: 256, plate: true, ink });
+    const [light, dark] = [new FakeImageBitmap(), new FakeImageBitmap()] as unknown as [ImageBitmap, ImageBitmap];
+    const metal = { ...(init(2) as Extract<HostToWorker, { type: 'init' }>), settings: settingsOf({ material: 'metal', lite: false }) };
+    h.send(metal);
+    h.send(draw(2, 1, { builds: [{ ...buildOf('a', '3'), colors: ['emerald' as const] }], atlases: [{ key: key('light'), bitmap: light }, { key: key('dark'), bitmap: dark }] }));
+    const build = h.renderers.at(-1)!.drawn[0]!.frames[0]!.build!;
+    expect(build.atlasFor('d6', [{ text: '3', underline: false }], color, 'dark').image).toBe(dark);
+    expect(build.atlasFor('d6', [{ text: '3', underline: false }], color, 'light').image).toBe(light);
+  });
+
   it('Given draw / When 描く / Then 同じタスクで drawn（afterPresent の前）、afterPresent が済んだ後に presented（同じ gen・seq）', () => {
     const h = harness();
     h.send(init(1));

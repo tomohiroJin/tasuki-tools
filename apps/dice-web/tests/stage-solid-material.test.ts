@@ -1,0 +1,69 @@
+/**
+ * 模様を計算で描く不透明の材質（#913。金属）。文字列のシェーダーへの差し込みと、色ごとの値を見る（絵は実画面で確かめる）。
+ */
+import { DICE_COLORS, type DiceColor } from '@tasuki/dice-core';
+import { MeshPhysicalMaterial, MeshStandardMaterial, ShaderLib, type Color, type Material, type Vector3 } from 'three';
+import { describe, expect, it } from 'vitest';
+import { lookOf } from '../src/stage/die-looks';
+import { settingsOf } from '../src/stage/quality-settings';
+import { convexShape } from '../src/stage/shapes';
+import { METAL } from '../src/stage/stage-params';
+import { dot, len } from '../src/stage/vec3';
+
+const FULL = settingsOf({ material: 'metal', lite: false });
+const LITE = settingsOf({ material: 'metal', lite: true });
+const RUBY = 0xe0405a;
+
+const bodies = (name: DiceColor, settings = FULL, seed = 1): readonly [Material, Material] =>
+  lookOf(settings).body({ settings, kind: 'd6', name, color: RUBY, seed, map: null, envMap: null }) as [Material, Material];
+
+/** three の本物の元に、材質の差し込みを当てる */
+function compiled(material: Material) {
+  const { vertexShader, fragmentShader } = ShaderLib.physical;
+  const shader = { uniforms: {} as Record<string, { value: unknown }>, vertexShader, fragmentShader };
+  material.onBeforeCompile(shader as never, null as never);
+  return shader;
+}
+
+describe('金属の材質', () => {
+  it('Given three の物理材質の元 / When 差し込む / Then 立体の中の位置から、色とざらつきを決める（three の版が上がって目印が消えると赤）', () => {
+    const shader = compiled(bodies('ruby')[0]);
+    expect(shader.vertexShader).toContain('vSolid = position;');
+    expect(shader.fragmentShader).toContain('float vn(vec3 p)');
+    expect(shader.fragmentShader).toContain('diffuseColor.rgb = uGround');
+    expect(shader.fragmentShader).toContain('roughnessFactor +=');
+    expect(shader.fragmentShader, '画素より細かい筋は消す（転がる間のちらつき）').toContain('smoothstep(.8, 1.6, fwidth(along) * fine)');
+  });
+
+  it.each(DICE_COLORS)('Given %s / When 材質を作る / Then 金属で、稜は平らな面より強く映り込む（並びは [平らな面, 稜]）', (name) => {
+    const [flat, edge] = bodies(name) as [MeshPhysicalMaterial, MeshPhysicalMaterial];
+    expect(flat.metalness).toBe(1);
+    expect(flat.transmission).toBe(0);
+    expect(edge.envMapIntensity).toBe(METAL.edgeEnv);
+    expect(edge.envMapIntensity).toBeGreaterThan(flat.envMapIntensity * 2);
+  });
+
+  it('Given 赤と無色 / When 地の色を見る / Then 赤は赤みが残り、無色は銀（ダイスの色のくすんだ緑みを持ち込まない）', () => {
+    const ground = (name: DiceColor) => compiled(bodies(name)[0]).uniforms['uGround']?.value as Color;
+    expect(ground('ruby').r).toBeGreaterThan(ground('ruby').g * 2);
+    expect(ground('clear').getHex()).toBe(METAL.silver);
+  });
+
+  it.each(['d4', 'd6', 'd8', 'd10', 'd12', 'd20'] as const)('Given %s / When 磨き筋の向きを見る / Then どの面の法線からも 25° 以上離れている（平行な面は筋が消える）', (kind) => {
+    expect(len(METAL.brushAxis)).toBeCloseTo(1, 2);
+    for (const n of convexShape(kind).faceNormals) expect(Math.abs(dot(n, METAL.brushAxis))).toBeLessThan(Math.cos((25 * Math.PI) / 180));
+  });
+
+  it('Given 違うダイス / When 模様の種を見る / Then 1 個ずつ違う（同じ磨き筋が並ばない）', () => {
+    const seed = (n: number) => (compiled(bodies('ruby', FULL, n)[0]).uniforms['uSeed']?.value as Vector3).toArray();
+    expect(seed(1)).not.toEqual(seed(2));
+  });
+
+  it('Given 軽い表示 / When 材質を作る / Then 模様を描かず、同じ地の色の金属で代える', () => {
+    const material = bodies('clear', LITE)[0] as MeshStandardMaterial;
+    expect(material).not.toBeInstanceOf(MeshPhysicalMaterial);
+    expect(material.metalness).toBe(1);
+    expect(material.color.getHex()).toBe(METAL.silver);
+    expect(compiled(material).fragmentShader).toBe(ShaderLib.physical.fragmentShader);
+  });
+});

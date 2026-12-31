@@ -8,7 +8,10 @@ import { renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { settingsOf } from '../src/stage/quality-settings';
 import type { StageTokens } from '../src/stage/stage-colors';
+import type { DiceMaterial } from '../src/stage/types';
+import type { TrayDraw } from '../src/stage/use-tray-rolls';
 import type { RendererHandle } from '../src/stage/use-dice-renderer';
+import type { FaceTextureStore } from '../src/stage/use-face-textures';
 import { useOffscreenStage } from '../src/stage/use-offscreen-stage';
 
 const color = { css: '#112233', value: 0x112233 };
@@ -52,7 +55,7 @@ afterEach(() => {
   Reflect.deleteProperty(HTMLCanvasElement.prototype, 'transferControlToOffscreen');
 });
 
-function mount() {
+function mount(over: { readonly material?: DiceMaterial; readonly faces?: FaceTextureStore; readonly trays?: readonly TrayDraw[] } = {}) {
   const handleRef = { current: null as RendererHandle | null };
   const onFallbackToMain = vi.fn();
   const view = renderHook(() =>
@@ -63,12 +66,12 @@ function mount() {
         workers.push(worker);
         return worker as unknown as Worker;
       },
-      surface: { canvas: document.createElement('canvas'), settings: settingsOf({ material: 'standard', lite: false }) },
+      surface: { canvas: document.createElement('canvas'), settings: settingsOf({ material: over.material ?? 'standard', lite: false }) },
       tokens,
       size: { width: 100, height: 100 },
       handleRef,
-      faces: null,
-      composeNow: () => [],
+      faces: over.faces ?? null,
+      composeNow: () => over.trays ?? [],
       requestFrame: vi.fn(),
       onFallbackToMain,
       onContextLost: vi.fn(),
@@ -78,6 +81,27 @@ function mount() {
   );
   return { handleRef, onFallbackToMain, view };
 }
+
+describe('Worker へ送る数字の格子', () => {
+  it('Given 金属の緑の D6 と D4 / When Worker の用意ができる / Then D6 は暗い字・D4 は象牙の字で格子を描かせる', async () => {
+    const canvasFor = vi.fn(() => {
+      throw new Error('ここで描くのを止める');
+    });
+    const face = [{ text: '3', underline: false }];
+    const build = {
+      physical: [{ kind: 'd6', source: 0, role: 'single' }, { kind: 'd4', source: 1, role: 'single' }],
+      colors: ['emerald', 'emerald'],
+      labels: { kind: 'labels', perDie: [face, face] },
+      atlasFor: vi.fn(),
+    };
+    const trays = [{ key: 'a', slot: 0, board: { width: 8, depth: 6 }, pose: new Float32Array(14), build }] as unknown as readonly TrayDraw[];
+    const { handleRef } = mount({ material: 'metal', faces: { canvasFor } as unknown as FaceTextureStore, trays });
+    workers[0]!.emit('message', { data: { type: 'ready', gen: 1 } });
+    handleRef.current!.draw(trays, []);
+    await vi.waitFor(() => expect(canvasFor).toHaveBeenCalled());
+    expect((canvasFor.mock.calls as unknown as unknown[][]).map((call) => [call[0], call[3]])).toEqual([['d6', 'dark'], ['d4', 'light']]);
+  });
+});
 
 describe('Worker の取っ手の draw の返り値', () => {
   it('Given 起こした Worker / When draw する / Then 描けた（true）', () => {

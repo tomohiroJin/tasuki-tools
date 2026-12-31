@@ -8,6 +8,8 @@ export const LOOKS = {
   crystalLite: { material: 'crystal', lite: true },
   gem: { material: 'gem', lite: false },
   gemLite: { material: 'gem', lite: true },
+  metal: { material: 'metal', lite: false },
+  metalLite: { material: 'metal', lite: true },
 } as const satisfies Record<string, StageQuality>;
 
 export type LookName = keyof typeof LOOKS;

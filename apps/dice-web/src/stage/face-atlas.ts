@@ -2,7 +2,7 @@
  * 面の数字の格子（アトラス）の描き方（#725 3D の Task 6）。純粋判断（描く先の 2D コンテキストは引数。大域に触れない）。
  *
  * 数字は canvas の 2D で描く（画像ファイルも取得もしない。CSP を変えない）。
- * 地は**ダイスの色**（材質の色は白にして、この地が色を持つ）。字は象牙（`--ivory`）に濃い縁（`--coal`）。
+ * 地は**ダイスの色**（材質の色は白にして、この地が色を持つ）。字と縁は、象牙（`--ivory`）と暗い色（`--coal`）の組（どちらを字にするかは渡された様式に従う）。
  * - 字の大きさ: 面の内接円の 62%（縁の太さは字の大きさの 8%。札は 16%）。幅が足りなければ縮める
  * - 1 桁の 6 と 9 には下線（上下を取り違えないため）
  * - D4: 面の 3 つの角に、その角の頂点の数字を描く（角の外へ向けて字の上を向ける）
@@ -39,14 +39,14 @@ export interface AtlasContext {
 export interface AtlasStyle {
   /** ダイスの色（地。CSS の色の文字列） */
   readonly background: string;
-  /** 字の色（`--ivory`）と縁の色（`--coal`） */
+  /** 字の色と縁の色（`--ivory` と `--coal` のどちらか） */
   readonly ink: string;
   readonly outline: string;
   /** `font` の書体の並び（`--font-display` を実行時に読んだもの、または読み込めなかったときの代わり） */
   readonly fontFamily: string;
   /**
    * 札（透きとおったダイス用）。格子の地は塗らず（透明のまま。ダイスのガラスが見える）、下地の円も塗らない。
-   * 字は `ink`（象牙）で、周りに `outline`（暗い色）の濃い縁を付ける（試作と同じ。字と縁のコントラストで読ませる。`background` は使わない）。
+   * 字は `ink` で、周りに `outline`（字と反対の色）の濃い縁を付ける（試作と同じ。字と縁のコントラストで読ませる。`background` は使わない）。
    */
   readonly plate?: boolean;
 }
@@ -60,13 +60,18 @@ const OUTLINE_RATIO = 0.08;
 /** 札（透きとおったダイス用）の濃い縁の太さ: 字の大きさに対する割合（試作の字 88px に縁 14px ≒ 16%） */
 const PLATE_OUTLINE_RATIO = 0.16;
 
-/** 格子 1 枚を決める値（形・字・色・マスの大きさ・札かどうか） */
+/** 札の字の濃淡。`light` は象牙の字に暗い縁、`dark` はその逆 */
+export type PlateInk = 'light' | 'dark';
+
+/** 格子 1 枚を決める値（形・字・色・マスの大きさ・札かどうか・札の字の濃淡） */
 export interface AtlasKeyInput {
   readonly kind: ShapeKind;
   readonly texts: readonly FaceText[];
   readonly color: TokenColor;
   readonly cellPx: number;
   readonly plate: boolean;
+  /** 省けば象牙の字。面に貼る字（札でない）には効かない */
+  readonly ink?: PlateInk | undefined;
 }
 
 /**
@@ -75,7 +80,7 @@ export interface AtlasKeyInput {
  */
 export function atlasKeyOf(input: AtlasKeyInput): string {
   const texts = input.texts.map((t) => `${t.text}${t.underline ? '_' : ''}`).join(',');
-  return `${input.kind}|${input.color.css}|${texts}|${input.cellPx}|${input.plate ? 'plate' : 'face'}`;
+  return `${input.kind}|${input.color.css}|${texts}|${input.cellPx}|${input.plate ? (input.ink === 'dark' ? 'plate-dark' : 'plate') : 'face'}`;
 }
 
 /** 格子の大きさ（px）。マス 1 つは `cellPx` 四方 */

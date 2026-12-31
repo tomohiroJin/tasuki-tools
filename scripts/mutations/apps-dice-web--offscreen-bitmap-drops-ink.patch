@@ -1,0 +1,12 @@
+diff --git a/apps/dice-web/src/stage/use-offscreen-stage.ts b/apps/dice-web/src/stage/use-offscreen-stage.ts
+--- a/apps/dice-web/src/stage/use-offscreen-stage.ts
++++ b/apps/dice-web/src/stage/use-offscreen-stage.ts
+@@ -78,7 +78,7 @@
+     makeBitmap: async (request) => {
+       const faces = read().faces;
+       if (faces === null) throw new Error('数字の格子の持ち主が無い');
+-      return atlasBitmapOf(faces.canvasFor(request.kind, request.texts, request.color, request.ink).canvas);
++      return atlasBitmapOf(faces.canvasFor(request.kind, request.texts, request.color).canvas);
+     },
+     post: (message, transfer) => send(message, transfer as readonly Transferable[]),
+     onFailure: () => fall('failed'),

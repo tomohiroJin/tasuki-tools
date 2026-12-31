@@ -31,7 +31,8 @@ import type { BoardSize } from './board';
 import { fitDistance, type SlotRect } from './camera-fit';
 import { lookOf } from './die-looks';
 import type { FaceText, TrayLabels } from './face-labels';
-import type { RenderSettings } from './quality-settings';
+import type { PlateInk } from './face-atlas';
+import { plateInkOf, type RenderSettings } from './quality-settings';
 import { createResourceBag } from './resource-bag';
 import type { PhysicalDie } from './simulate';
 import type { ShapeKind } from './shapes';
@@ -71,8 +72,8 @@ export interface DieBuild {
   /** 物理のダイスごとの色 */
   readonly colors: readonly DiceColor[];
   readonly labels: TrayLabels;
-  /** 数字の格子のテクスチャ（形・字・色ごとに 1 枚を使い回す。解くのは持ち主） */
-  atlasFor(kind: ShapeKind, texts: readonly FaceText[], color: TokenColor): Texture;
+  /** 数字の格子のテクスチャ（形・字・色・字の濃淡ごとに 1 枚を使い回す。解くのは持ち主） */
+  atlasFor(kind: ShapeKind, texts: readonly FaceText[], color: TokenColor, ink?: PlateInk): Texture;
 }
 
 /** 1 盤ぶんの描く内容。`build` が null の間は空の盤（受け皿だけ）。`pose` はダイスごとの位置と向き（描画器と、主スレッドの組み立ての両方が読むので、ここに置く） */
@@ -182,10 +183,10 @@ export function createTrayScene(assets: SceneAssets, settings: RenderSettings, t
         const color = tokens.dice[name];
         // 数字は `labels` のときだけ貼る。`none`（伏せた札）は色だけで、どの面にも何も貼らない
         const texts = build.labels.kind === 'labels' ? build.labels.perDie[i] : undefined;
-        const map = texts === undefined ? null : build.atlasFor(die.kind, texts, color);
+        const map = texts === undefined ? null : build.atlasFor(die.kind, texts, color, plateInkOf(settings.material, name, die.kind));
         const geometry = assets.geometryFor(die.kind);
         // 面の群は [平らな面, 稜と角]。字を札に描く材質は、本体に字を渡さない
-        const [flat, edge] = look.body({ settings, kind: die.kind, name, color: color.value, map: settings.plate ? null : map, envMap: assets.envMap });
+        const [flat, edge] = look.body({ settings, kind: die.kind, name, color: color.value, seed: i + 1, map: settings.plate ? null : map, envMap: assets.envMap });
         const mesh = new Mesh(geometry, [diceBag.add(flat), diceBag.add(edge)]);
         if (settings.plate && map !== null) {
           // 札は平らな面にだけ重ね、稜と角の群は描かない。表の面だけ（裏の面の数字は描かない）。透過の先に写らない（透明な物）ので、最後に重なる
