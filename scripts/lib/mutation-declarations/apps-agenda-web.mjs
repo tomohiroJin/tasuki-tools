@@ -2241,4 +2241,18 @@ export const PKG_MUTATIONS = [
     tests: ["tests/css-formulas.test.ts"],
     note: "#942。置くほど「次へ」が下がる。",
   },
+  {
+    label: "切れている間の失敗で置き場の待ちを解く",
+    patch: "apps-agenda-web--parking-failure-releases-while-cut.patch",
+    pkg: "apps/agenda-web",
+    tests: ["tests/parking.test.tsx"],
+    note: "#942。入り直しの混雑の断りで待ちが解け、届いていた字が欄に残る。",
+  },
+  {
+    label: "打ち切った後に届いた自分の 1 件を受け取らない",
+    patch: "apps-agenda-web--parking-late-arrival-forgotten.patch",
+    pkg: "apps/agenda-web",
+    tests: ["tests/parking.test.tsx"],
+    note: "#942。置けたのに欄に字が残り、ほかの人の追加と読み上げる。",
+  },
 ];

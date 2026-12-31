@@ -1,12 +1,12 @@
 diff --git a/apps/agenda-web/src/hooks/use-parking.ts b/apps/agenda-web/src/hooks/use-parking.ts
-index 1cb07cd69..47d550fff 100644
+index ffff04e6d..1e3472e14 100644
 --- a/apps/agenda-web/src/hooks/use-parking.ts
 +++ b/apps/agenda-web/src/hooks/use-parking.ts
-@@ -149,7 +149,7 @@ export function useParking({
+@@ -167,7 +167,7 @@ export function useParking({
      reason,
      waiting,
      submit: () => {
--      if (!canOperate || pendingRef.current !== null) return;
+-      if (!canOperate || inFlight(pendingRef.current)) return;
 +      if (!canOperate) return;
        const checked = checkParkingText(items.length, text);
        if (checked.isErr()) {

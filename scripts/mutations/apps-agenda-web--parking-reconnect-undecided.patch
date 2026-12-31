@@ -1,10 +1,10 @@
 diff --git a/apps/agenda-web/src/hooks/use-parking.ts b/apps/agenda-web/src/hooks/use-parking.ts
-index 1cb07cd69..25991a3b4 100644
+index ffff04e6d..20ebe3b85 100644
 --- a/apps/agenda-web/src/hooks/use-parking.ts
 +++ b/apps/agenda-web/src/hooks/use-parking.ts
-@@ -110,7 +110,7 @@ export function useParking({
-       settle();
-       setText('');
+@@ -128,7 +128,7 @@ export function useParking({
+       setText((current) => (current === pending.typed ? '' : current));
+       setReason('');
        announceRef.current(PARKING_PLACED_ANNOUNCE);
 -    } else if (pending.cut) {
 +    } else if (pending.cut && reply.parking.length < 0) {

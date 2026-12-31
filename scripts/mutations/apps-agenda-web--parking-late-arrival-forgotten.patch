@@ -1,0 +1,13 @@
+diff --git a/apps/agenda-web/src/hooks/use-parking.ts b/apps/agenda-web/src/hooks/use-parking.ts
+index ffff04e6d..48a611217 100644
+--- a/apps/agenda-web/src/hooks/use-parking.ts
++++ b/apps/agenda-web/src/hooks/use-parking.ts
+@@ -104,7 +104,7 @@ export function useParking({
+ 
+   const expire = (): void => {
+     if (pendingRef.current === null) return;
+-    pendingRef.current = { ...pendingRef.current, expired: true };
++    pendingRef.current = null;
+     setWaiting(false);
+     setReason(PARKING_UNCONFIRMED);
+   };
