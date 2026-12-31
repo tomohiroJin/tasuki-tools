@@ -16,7 +16,7 @@ const ROULETTE_ERROR_MESSAGES: Record<RouletteErrorCode, string> = {
   NOT_IN_ROOM: "ルームに参加していません",
   MESSAGE_TOO_LARGE: "メッセージが大きすぎます",
   INTERNAL_ERROR: "サーバー内部でエラーが発生しました",
-  ROULETTE_SPINNING: "回っている間は回せません",
+  ROULETTE_SPINNING: "結果が出るまで待ってください",
   ROULETTE_TOO_FEW: "2 人から回せます",
   ROULETTE_TOO_MANY: `${MAX_WHEEL} 人までで回せます`,
   INVALID_GUEST_NAME: "この名前は追加できません",

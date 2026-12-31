@@ -45,12 +45,12 @@ export function groupsStageOf(input: {
   const tooFew = groupSizesOf(poolCount, grouping) === null;
   const tooMany = poolCount > MAX_WHEEL;
   const button = { label: result === null ? GROUPS_BUTTON : GROUPS_AGAIN_BUTTON, disabled: !operable || holding || tooFew || tooMany };
-  if (result === null) {
-    const caption = tooMany ? GROUPS_TOO_MANY_TEXT : tooFew ? groupsTooFewText(minPeopleFor(grouping)) : GROUPS_IDLE;
-    return { button, caption, captionHidden: '', result };
-  }
-  const done = groupsDoneText(result.groups.length);
-  const caption = result.repeated > 0 ? `${done}。${GROUPS_REPEATED}` : done;
+  // 分けられない理由。結果が出た後も添える（ボタンが押せない理由が分からなくならない）
+  const reason = tooMany ? GROUPS_TOO_MANY_TEXT : tooFew ? groupsTooFewText(minPeopleFor(grouping)) : null;
+  if (result === null) return { button, caption: reason ?? GROUPS_IDLE, captionHidden: '', result };
+  const caption = [groupsDoneText(result.groups.length), result.repeated > 0 ? GROUPS_REPEATED : null, reason]
+    .filter((text) => text !== null)
+    .join('。');
   const spoken = result.groups.map((g, i) => groupSpokenText(i + 1, ...g.map((e) => e.name)));
   return {
     button,

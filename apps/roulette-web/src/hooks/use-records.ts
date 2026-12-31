@@ -21,13 +21,15 @@ import {
  * `enabled` になったとき 1 度だけ、その結果を端末に残す。残せなかったら true を返す（画面が「残せません」を出す）。
  * 残せなくても画面は変えない（コピーは別に使える）。部品は結果ごとに key で作り直される。時刻は最初に出したときのまま 1 度だけ使う。
  */
-export function useSaveRecord(record: ResultRecord, enabled: boolean): boolean {
+export function useSaveRecord(record: ResultRecord, enabled: boolean, onSaved?: () => void): boolean {
   const done = useRef(false);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     if (!enabled || done.current) return;
     done.current = true;
-    setFailed(!addRecord(safeLocalStorage(), record).ok);
+    const saved = addRecord(safeLocalStorage(), record).ok;
+    if (saved) onSaved?.();
+    setFailed(!saved);
     // 記録は最初に出したときの 1 度だけ使う
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled]);

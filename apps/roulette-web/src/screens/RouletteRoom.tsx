@@ -45,6 +45,7 @@ import { batchNoticeText, planBatch, restoreOf } from '../regulars-view';
 import type { RegularGroup } from '../storage/regulars';
 import type { RecentGroup } from '../storage/recent';
 import { useRecent, useRememberSpin } from '../hooks/use-recent';
+import { useResultStamps } from '../hooks/use-result-stamps';
 import { modeKeptText, restoreSettingsOf } from '../recent-view';
 import { recordableOf } from '../result-record';
 import { usePressMotion } from '../hooks/use-press-motion';
@@ -78,6 +79,8 @@ export function RouletteRoom({ roomCode }: { roomCode: string }) {
   // 新しい回転が始まったのを見たら、その場の名前・決め方・選ぶ人数を残す（操作した端末に限らず、その場にいた各端末が残す）
   const startedSeqs = useRememberSpin(sync.roulette, recent.remember);
   const reducedMotion = usePrefersReducedMotion();
+  // 結果ごとの日時と記録済みかは、決め方を行き来してコピーの部品を作り直しても保つ
+  const stampOf = useResultStamps();
 
   // 入室の門（玄関への送り返しを含む）。順と理由は `useRoomGate` が持つ
   const gate = useRoomGate({
@@ -267,6 +270,7 @@ export function RouletteRoom({ roomCode }: { roomCode: string }) {
             {result !== null && (
               <ResultCopy
                 key={`${result.mode}-${result.seq}-${result.names.length}`}
+                stamp={stampOf(`${result.mode}-${result.seq}-${result.names.length}`)}
                 result={result}
                 roomCode={roomCode}
                 takeaway={sync.takeaway}

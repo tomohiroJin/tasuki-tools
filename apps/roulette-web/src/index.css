@@ -544,9 +544,14 @@
   min-width: 0;
   padding-inline: var(--space-2);
 }
-/* グループの数（2〜6）は 5 つを 1 行に（#940） */
+/* グループの数（2〜6）は 5 つを 1 行に（#940）。幅 320px でも「6 組」が折れないよう左右の余白を詰める。
+   文字を大きくしたときは、列を減らして次の行へ回す */
 .roulette-pick-options.roulette-pick-options--five {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(2.5rem, 1fr));
+}
+.roulette-pick-options--five .ui-button {
+  padding-inline: 0;
+  white-space: nowrap;
 }
 /* 選んだボタン（決め方・選ぶ人数・#401 順番に回す T10）。topic-web の「書く / プレビュー」と同じ: 金の薄い敷きと内側の線。
    部品（副のボタン）は aria-pressed を飾らないので、画面が当てる */

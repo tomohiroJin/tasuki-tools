@@ -14,6 +14,7 @@ import {
   GROUPS_IDLE,
   GROUPS_LIST_LABEL,
   GROUPS_REPEATED,
+  GROUPS_TOO_MANY_TEXT,
   MODE_GROUPS,
   RESULT_COPY_BUTTON,
   groupCountOption,
@@ -178,9 +179,14 @@ describe('組に分ける: 舞台', () => {
   });
 
   it('2 組に分けられない人数では押せず、何人から分けられるかを言う', () => {
-    enterRoom(groupsState({ by: 'size', value: 3 }));
+    enterRoom(groupsState({ by: 'size', value: 3 }), NAMES.slice(0, 3));
     expect(drawButton()).toBeDisabled();
-    expect(stageCaption()).toHaveTextContent(groupsTooFewText(5));
+    expect(stageCaption()).toHaveTextContent(groupsTooFewText(4));
+  });
+
+  it('4 人を 3 人組にする指定でも分けられる', () => {
+    enterRoom(groupsState({ by: 'size', value: 3 }));
+    expect(drawButton()).toBeEnabled();
   });
 
   it('結果は引いた時点の名前で出る（抜けた人がいても崩れない）', () => {
@@ -218,6 +224,91 @@ describe('組に分ける: 持ち帰り', () => {
   });
 });
 
+const records = (): { markdown: string; seq: number }[] =>
+  JSON.parse(localStorage.getItem(RECORDS_KEY) ?? '{"items":[]}').items;
+const onceSpin = (elapsedMs: number) => ({
+  ...IDLE_ROULETTE,
+  pickCount: 1,
+  mode: 'once',
+  order: null,
+  spin: { seq: 1, wheel: [E(0), E(1), E(2), E(3)], winnerIndex: 0, settle: 0.5, spunBy: 'ゆう', durationMs: 4000, elapsedMs },
+});
+const copied = async (writeText: ReturnType<typeof vi.fn>): Promise<string> => {
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: RESULT_COPY_BUTTON }));
+  });
+  return writeText.mock.calls.at(-1)![0] as string;
+};
+
+describe('組に分ける: 決め方を行き来しても、記録と日時は結果ごとに 1 つ', () => {
+  const stubClipboard = () => {
+    const writeText = vi.fn((_text: string) => Promise.resolve());
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+    return writeText;
+  };
+
+  it('組 → 1 回で決める → 組', async () => {
+    const writeText = stubClipboard();
+    vi.setSystemTime(Date.UTC(2026, 11, 31, 3, 0, 0));
+    enterRoom(groupsState());
+    deliver(groupsState({ result: result(1, 0) }));
+    const first = await copied(writeText);
+    advance(60_000);
+    deliver(onceSpin(0));
+    advance(10 * 60_000);
+    expect(records()).toHaveLength(2);
+    deliver({ ...groupsState({ result: result(1, 1200) }), spin: onceSpin(4000).spin });
+    advance(1000);
+    expect(records()).toHaveLength(2);
+    expect(await copied(writeText)).toBe(first);
+  });
+
+  it('1 回で決める → 組 → 1 回で決める', async () => {
+    const writeText = stubClipboard();
+    vi.setSystemTime(Date.UTC(2026, 11, 31, 3, 0, 0));
+    enterRoom({ ...IDLE_ROULETTE, pickCount: 1, mode: 'once', order: null });
+    deliver(onceSpin(0));
+    advance(10_000);
+    const first = await copied(writeText);
+    advance(60_000);
+    deliver({ ...groupsState({ result: result(1, 0) }), spin: onceSpin(4000).spin });
+    advance(10 * 60_000);
+    deliver(onceSpin(4000));
+    advance(1000);
+    expect(records()).toHaveLength(2);
+    expect(await copied(writeText)).toBe(first);
+  });
+});
+
+describe('組に分ける: 結果が出た後に分けられなくなった', () => {
+  const many = Array.from({ length: 25 }, (_, i) => `p${i}`);
+  it.each([
+    ['3 人以下', NAMES.slice(0, 3), {}, groupsTooFewText(4)],
+    ['25 人以上', many, {}, GROUPS_TOO_MANY_TEXT],
+    ['グループの数が多すぎる', NAMES, { by: 'count' as const, value: 6 }, groupsTooFewText(12)],
+  ])('%s: 札は残したまま、理由を添える', (_, names, grouping, reason) => {
+    enterRoom(groupsState({ ...grouping, result: result(1, 1200) }), names);
+    expect(cards()).toHaveLength(2);
+    expect(drawButton(GROUPS_AGAIN_BUTTON)).toBeDisabled();
+    expect(stageCaption()).toHaveTextContent(groupsDoneText(2));
+    expect(stageCaption()).toHaveTextContent(reason);
+  });
+});
+
+describe('組に分ける: 切れている間の回', () => {
+  it('組に分ける状態を見た端末は、切れている間に分けられた回も残す', () => {
+    enterRoom(groupsState({ result: result(1, 1200) }));
+    deliver(groupsState({ result: result(2, 1200) }));
+    expect(records().map((r) => r.seq)).toEqual([2]);
+  });
+
+  it('初めて見た状態が終わった組なら、決め方を切り替えた後でも残さない', () => {
+    enterRoom({ ...IDLE_ROULETTE, pickCount: 1, mode: 'once', order: null });
+    deliver(groupsState({ result: result(3, 1200) }));
+    expect(records()).toHaveLength(0);
+  });
+});
+
 describe('組に分ける: 画面の判断', () => {
   const view = (over: Record<string, unknown> = {}) => ({ ...groupsState(), ...over }) as never;
 
@@ -229,8 +320,8 @@ describe('組に分ける: 画面の判断', () => {
 
   it.each([
     ['size', 2, 4],
-    ['size', 3, 5],
-    ['size', 4, 7],
+    ['size', 3, 4],
+    ['size', 5, 4],
     ['count', 2, 4],
     ['count', 6, 12],
   ] as const)('%s=%i は %i 人から分けられる', (by, value, min) => {
@@ -248,6 +339,9 @@ describe('組に分ける: 画面の判断', () => {
   it('新しい結果は、押せない時間の中で届いた、見たことのない通し番号だけ', () => {
     expect(startedGroupSeq(view({ grouping: groupsState({ result: result(2, 0) }).grouping }), 1)).toBe(2);
     expect(startedGroupSeq(view({ grouping: groupsState({ result: result(2, 0) }).grouping }), 2)).toBeNull();
-    expect(startedGroupSeq(view({ grouping: groupsState({ result: result(2, 1200) }).grouping }), null)).toBeNull();
+    expect(startedGroupSeq(view({ grouping: groupsState({ result: result(2, 1200) }).grouping }), undefined)).toBeNull();
+    // 組に分ける状態を一度でも見ていれば、切れている間に終わった回も新しい
+    expect(startedGroupSeq(view({ grouping: groupsState({ result: result(2, 1200) }).grouping }), 1)).toBe(2);
+    expect(startedGroupSeq(view({ grouping: groupsState({ result: result(1, 1200) }).grouping }), null)).toBe(1);
   });
 });

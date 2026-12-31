@@ -23,7 +23,7 @@ describe("ルーレットのエラーの文言", () => {
     // Given
     // When
     expect(rouletteErrorMessageFor("ROULETTE_TOO_FEW")).toBe("2 人から回せます");
-    expect(rouletteErrorMessageFor("ROULETTE_SPINNING")).toBe("回っている間は回せません");
+    expect(rouletteErrorMessageFor("ROULETTE_SPINNING")).toBe("結果が出るまで待ってください");
     expect(rouletteErrorMessageFor("GUEST_NAME_TAKEN")).toBe("この名前はすでにいます");
     expect(rouletteErrorMessageFor("TOO_MANY_GUESTS")).toBe("名前は 24 人まで追加できます");
     expect(rouletteErrorMessageFor("ROULETTE_TOO_MANY")).toBe("24 人までで回せます");

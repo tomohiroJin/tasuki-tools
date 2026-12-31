@@ -12,17 +12,18 @@ import type { RouletteError } from "./errors.js";
 import type { Entry, Grouping } from "./types.js";
 
 /**
- * 組の大きさの並び（大きい順）。2 組以上にできなければ null（分ける意味が無い）。
+ * 組の大きさの並び（大きい順）。どの組も 2 人以上の 2 組以上にできなければ null。
  *
- * - 組の人数で分ける: 組の数は「人数 ÷ 組の人数」を四捨五入（ちょうど半分は少ない側）する。どの組も 2 人以上になる
+ * - 組の人数で分ける: 組の数は「人数 ÷ 組の人数」を四捨五入（ちょうど半分は少ない側）し、2 より少なければ 2 にする。
+ *   4 人以上なら必ず分けられる
  * - グループの数で分ける: どの組も 2 人以上にできない数は使えない
  *
  * 人数はできるだけ均等に配る（差は 1 まで）。
  */
 export function groupSizesOf(n: number, { by, value }: Grouping): number[] | null {
-  // 組の人数は 2 以上なので、四捨五入した組の数で割っても各組 2 人を下回らない（改めて減らす段は要らない）
-  const k = by === "count" ? value : Math.ceil(n / value - 0.5);
-  if (k < 2 || Math.floor(n / k) < 2) return null;
+  // 組の人数は 2 以上なので、四捨五入した組の数は「2 人ずつに分けた数」を超えない（改めて減らす段は要らない）
+  const k = by === "count" ? value : Math.max(2, Math.ceil(n / value - 0.5));
+  if (Math.floor(n / k) < 2) return null;
   const base = Math.floor(n / k);
   return Array.from({ length: k }, (_, i) => base + (i < n % k ? 1 : 0));
 }

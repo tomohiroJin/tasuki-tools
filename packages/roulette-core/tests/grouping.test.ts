@@ -64,6 +64,12 @@ describe("組の大きさ（groupSizesOf）", () => {
     [7, "size", 3, [4, 3]],
     [8, "size", 3, [3, 3, 2]],
     [4, "size", 2, [2, 2]],
+    [4, "size", 3, [2, 2]],
+    [5, "size", 4, [3, 2]],
+    [5, "size", 5, [3, 2]],
+    [6, "size", 4, [3, 3]],
+    [6, "size", 5, [3, 3]],
+    [7, "size", 5, [4, 3]],
     [9, "size", 4, [5, 4]],
     [10, "size", 4, [5, 5]],
     [11, "size", 4, [4, 4, 3]],
@@ -76,14 +82,20 @@ describe("組の大きさ（groupSizesOf）", () => {
 
   it.each([
     [3, "size", 2],
-    [4, "size", 3],
-    [6, "size", 4],
+    [3, "size", 5],
+    [2, "size", 2],
     [1, "size", 2],
     [0, "size", 2],
     [3, "count", 2],
     [11, "count", 6],
   ] as const)("%i 人は %s=%i で 2 組以上にできないので分けない", (n, by, value) => {
     expect(groupSizesOf(n, { by, value })).toBeNull();
+  });
+
+  it("組の人数で分けるなら、4 人以上は必ず分けられる", () => {
+    for (let n = 4; n <= 24; n++) {
+      for (let value = 2; value <= 5; value++) expect(groupSizesOf(n, { by: "size", value })).not.toBeNull();
+    }
   });
 
   it("分けられるなら、どの組も 2 人以上で、大きさの差は 1 まで、合計は人数", () => {

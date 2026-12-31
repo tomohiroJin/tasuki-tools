@@ -81,7 +81,7 @@ export interface StartedSeqs {
  */
 export function useRememberSpin(view: RouletteView | null, remember: UseRecent['remember']): StartedSeqs {
   const handled = useRef<number | null | undefined>(undefined);
-  const handledGroup = useRef<number | null>(null);
+  const handledGroup = useRef<number | null | undefined>(undefined);
   const [started, setStarted] = useState<StartedSeqs>(() => ({ spins: new Set(), groups: new Set() }));
   useEffect(() => {
     if (view === null) return;
@@ -89,7 +89,7 @@ export function useRememberSpin(view: RouletteView | null, remember: UseRecent['
     // 最初の状態を見たら、残す・残さないにかかわらず「見た」ことにする
     handled.current = seq ?? view.spin?.seq ?? null;
     const groupSeq = startedGroupSeq(view, handledGroup.current);
-    handledGroup.current = view.grouping?.result?.seq ?? handledGroup.current;
+    if (view.grouping !== undefined) handledGroup.current = view.grouping.result?.seq ?? handledGroup.current ?? null;
     if (seq === null && groupSeq === null) return;
     setStarted((prev) => ({
       spins: seq === null ? prev.spins : new Set(prev.spins).add(seq),
