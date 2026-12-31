@@ -63,6 +63,7 @@ export function spyDestroyer(
         takeaways.remove(c);
       },
     },
+    roomNotes: { clearRoom: (c) => calls.push(`roomNotes.clearRoom:${c}`) },
     scheduler: { clear: (c) => calls.push(`scheduler.clear:${c}`) },
     presence: { clearRoomTimers: (c) => calls.push(`presence.clearRoomTimers:${c}`) },
     releaseRoom: (c) => calls.push(`releaseRoom:${c}`),

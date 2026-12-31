@@ -23,6 +23,7 @@ import type { RoomState } from "../apply-room-level-event.js";
 import { TOOL_TIMER } from "../tool-id.js";
 import { joinFailureMessage, joinRoom, ROOM_NOT_FOUND_MESSAGE } from "../join-room.js";
 import type { TopicBroadcaster } from "../topic-broadcast.js";
+import type { RoomNoteHandlers } from "../room-note-handlers.js";
 
 /** `room.join` が呼び出し元へ返す値。 */
 export interface JoinResult {
@@ -53,6 +54,8 @@ export interface RoomJoinDeps {
    * お題ツールでは正しく出るので誰も気づかない。
    */
   topicBroadcaster: Pick<TopicBroadcaster, "sendCurrent">;
+  /** いまの「いまどこ」のメモを本人へ 1 通送る（#941）。必須（`topicBroadcaster` と同じ理由）。 */
+  roomNote: Pick<RoomNoteHandlers, "sendCurrent">;
 }
 
 export function createRoomJoinHandler(deps: RoomJoinDeps) {
@@ -107,6 +110,7 @@ export function createRoomJoinHandler(deps: RoomJoinDeps) {
     // お題の状態を 1 通送る（#91・E4）。**名簿の保管のあとに呼ぶ**
     // （ルームの在否を名簿で見るため・ハブと同じ）。
     deps.topicBroadcaster.sendCurrent(connId, cmd.code);
+    deps.roomNote.sendCurrent(connId, cmd.code);
 
     return ok({ code: cmd.code, participantId, resumeToken });
   };

@@ -6,6 +6,7 @@
 import { makeHubHandlers, type HubHandlers } from "../application/hub-handlers.js";
 import type { RoomCallGate } from "../application/room-call.js";
 import type { TakeawayHandlers } from "../application/takeaway-handlers.js";
+import type { RoomNoteHandlers } from "../application/room-note-handlers.js";
 import type { TopicBroadcaster } from "../application/topic-broadcast.js";
 import type { AssemblyBase, TimerSide } from "./context.js";
 
@@ -23,6 +24,7 @@ export function assembleHub(
   topicBroadcaster: TopicBroadcaster,
   roomCalls: RoomCallGate,
   takeaway: Pick<TakeawayHandlers, "handleRemove" | "sendCurrent">,
+  roomNote: Pick<RoomNoteHandlers, "sendCurrent">,
 ): HubHandlers {
   return makeHubHandlers({
     store: base.store,
@@ -43,5 +45,7 @@ export function assembleHub(
     sendCall: (connIds, frame) => base.ws.get().to.hub.broadcast(connIds, frame),
     // 持ち帰り箱（#741）。外す・作成と参加の後の箱の送りは、持ち帰りの処理へ渡すだけ。
     takeaway,
+    // 「いまどこ」のメモ（#941）。作成・参加の後に本人へ送るだけ（書き換えは接続層の前段が受ける）。
+    roomNote,
   });
 }

@@ -48,6 +48,7 @@ describe("createRoomDestroyer", () => {
       "c.stop:AAA",
       "roomCalls.clearRoom:AAA",
       "takeaways.clearRoom:AAA",
+      "roomNotes.clearRoom:AAA",
       "presence.clearRoomTimers:AAA",
       "releaseRoom:AAA",
       "store.remove:AAA",
@@ -74,6 +75,7 @@ describe("createRoomDestroyer", () => {
       tools: [holding(states)],
       roomCalls: { clearRoom: () => {} },
       takeaways: { clearRoom: () => {} },
+      roomNotes: { clearRoom: () => {} },
       releaseRoom: () => {},
     });
 
@@ -117,6 +119,7 @@ describe("createRoomDestroyer", () => {
       tools: [],
       roomCalls: gate,
       takeaways: { clearRoom: () => {} },
+      roomNotes: { clearRoom: () => {} },
       releaseRoom: () => {},
     });
 
@@ -143,6 +146,7 @@ describe("createRoomDestroyer", () => {
       tools: [holding(states)],
       roomCalls: { clearRoom: () => {} },
       takeaways: { clearRoom: () => {} },
+      roomNotes: { clearRoom: () => {} },
       releaseRoom: (c) => released.push(c),
     });
 
