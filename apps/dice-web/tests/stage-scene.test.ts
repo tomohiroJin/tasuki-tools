@@ -134,7 +134,7 @@ describe('createTrayScene', () => {
     expect(scene.hasDice).toBe(true);
   });
 
-  it.each(['standard', 'crystal', 'lite'] as const)(
+  it.each(['standard', 'crystal', 'lite', 'crystalLite'] as const)(
     'Given 数字なしで足した場面（%s） / When 数字つきで足し直す / Then ダイスは増えず数字が貼られ、前の材質は解かれる',
     (quality) => {
       // Given
@@ -159,7 +159,7 @@ describe('createTrayScene', () => {
     },
   );
 
-  it.each(['standard', 'crystal', 'lite'] as const)(
+  it.each(['standard', 'crystal', 'lite', 'crystalLite'] as const)(
     'Given 数字なしで足した 2 個（%s） / When 数字つきで足し直して姿を当てる / Then 新しいダイスと影が、それぞれの位置と向きになる',
     (quality) => {
       // Given
@@ -217,13 +217,12 @@ describe('createTrayScene', () => {
         const [flat, edge] = matsOf(mesh) as [MeshPhysicalMaterial, MeshPhysicalMaterial];
         for (const material of [flat, edge]) {
           expect([material.transmission, material.thickness, material.ior, material.dispersion]).toEqual([1, 0.9, 1.6, 1.6]);
-          expect([material.roughness, material.clearcoatRoughness, material.attenuationDistance]).toEqual([0.015, 0.01, CRYSTAL.material.attenuationDistance]);
+          expect([material.roughness, material.clearcoatRoughness, material.attenuationDistance]).toEqual([0.015, 0.01, 0.9]);
           expect([material.iridescence, material.iridescenceIOR, material.envMapIntensity]).toEqual([0.25, 1.3, 1.5]);
           expect(material.side, '裏の面も描く（奥の面が手前ごしに屈折して見える）').toBe(DoubleSide);
           expect(material.transparent, '半透明の代用でなく、透過の描画').toBe(false);
           expect(material.map).toBeNull();
           expect(material.color.getHex()).toBe(0xffffff);
-          expect(material.attenuationDistance, '色が濃く乗る（#913。前の 3 は淡く、赤と青を見分けにくかった）').toBeLessThanOrEqual(1.5);
         }
         // 平らな面だけ映り込み（鏡面・クリアコート）を弱める。稜と角はそのまま
         expect(edge.specularIntensity).toBe(1);

@@ -24,10 +24,14 @@ function sourcesUnder(rel: string, only?: RegExp): string[] {
   return out;
 }
 
-/** 見た目の項目・名前（ふつう・クリスタル・軽いの選びと、その保存の名前） */
-const QUALITY_NAMES = /stage-?quality|StageQuality|DICE_MATERIALS|\bquality\b|\bcrystal\b|'lite'/i;
+/** 見た目の項目・名前（材質と軽い表示の選びと、その保存の名前） */
+const QUALITY_NAMES = /stage-?quality|StageQuality|DICE_MATERIALS|\bquality\b|\bmaterial\b|\bcrystal\b|'lite'|\blite\??\s*:/i;
 
 describe('見た目の選びは wire に乗らない', () => {
+  it.each(['material: v.string(),', 'lite: v.boolean(),', 'readonly lite?: boolean;', "v.picklist(['standard', 'crystal'])"])('対照: 漏れた形 %s を検査が拾う', (leak) => {
+    expect(QUALITY_NAMES.test(leak)).toBe(true);
+  });
+
   const targets = [
     ...sourcesUnder('packages/protocol/src'),
     ...sourcesUnder('packages/dice-core/src'),
