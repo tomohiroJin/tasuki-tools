@@ -126,6 +126,8 @@ describe('木の材質', () => {
     const shader = compiled(bodies('ruby', full)[0]);
     expect(shader.vertexShader).toContain('vSolid = position;');
     expect(shader.fragmentShader).toContain('diffuseColor.rgb = mix(uGround, uRing');
+    expect(shader.fragmentShader, '年輪').toContain('fract(r)');
+    expect(shader.fragmentShader, '導管').toContain('mix(diffuseColor.rgb, uPore, .45');
     expect(shader.fragmentShader).toContain('roughnessFactor += .16 * (grain(');
     expect(shader.fragmentShader, '画素より細かい木目は消す（転がる間のちらつき）').toContain('mix(vn(q), .5, smoothstep(.8, 1.6, max(d.x, max(d.y, d.z))))');
   });
@@ -153,5 +155,11 @@ describe('木の材質', () => {
     expect(material).not.toBeInstanceOf(MeshPhysicalMaterial);
     expect(material.color.getHex()).toBe(WOOD.plain.lite);
     expect(compiled(material).fragmentShader).toBe(ShaderLib.physical.fragmentShader);
+  });
+
+  it.each(DICE_COLORS)('Given %s / When 軽い表示の色を見る / Then その色の木の地より暗く、年輪より明るい', (name) => {
+    const flat = light((bodies(name, lite)[0] as MeshStandardMaterial).color.getHex());
+    expect(flat).toBeLessThan(light(uniform(name, 'uGround')));
+    expect(flat).toBeGreaterThan(light(uniform(name, 'uRing')));
   });
 });

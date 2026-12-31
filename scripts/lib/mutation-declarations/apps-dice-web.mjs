@@ -4739,4 +4739,18 @@ export const PKG_MUTATIONS = [
     tests: ["tests/stage-quality-settings.test.ts"],
     note: "#913。明るい木の地に象牙の字になり、出目が読めなくなる。",
   },
+  {
+    label: "木の軽い表示を、どの色でも染めない木の色にする",
+    patch: "apps-dice-web--wood-lite-loses-colour.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/stage-solid-material.test.ts"],
+    note: "#913。軽い表示で 6 色を見分けられず、明るい地に象牙の字が載って読めなくなる。",
+  },
+  {
+    label: "木の年輪を描かない",
+    patch: "apps-dice-web--wood-rings-not-drawn.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/stage-solid-material.test.ts"],
+    note: "#913。木目の大きな縞が消え、色を塗っただけに見える。",
+  },
 ];
