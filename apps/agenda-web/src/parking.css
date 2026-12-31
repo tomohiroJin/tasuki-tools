@@ -12,7 +12,7 @@
 }
 .parking-heading {
   margin: 0;
-  font-size: var(--font-size-md);
+  font-size: var(--font-size-base);
 }
 .parking-toggle {
   justify-content: flex-start;
