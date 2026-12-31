@@ -293,11 +293,15 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
   const submit = (): void => {
     if (!enabled) return;
     const next = submitAdd(add, list);
+    // 返事待ちの間と空の欄は、何も足そうとしていない
+    if (next.state === add) return;
     setAdd(next.state);
+    // 足そうとしたら、前の知らせは下ろす（送る行が無くても）。「元に戻す」の帯は、戻せなくなるので残す
+    setAddedBeside(null);
+    setNotice((shown) => (shown?.undo === undefined ? null : shown));
     const titles = next.send;
     if (titles === null) return;
     sentRef.current = { count: titles.length, undone: false, beside: next.state.rejected.length > 0 || next.state.listed > 0 };
-    setAddedBeside(null);
     sending(null, () => onAdd(titles));
   };
 
@@ -351,6 +355,8 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
   };
 
   const busy = add.sent !== null || add.text.trim() === '';
+  /** 欄のそばに理由や「もう一覧にあります」が出ている（下端に留めた帯は重なるので、面の末尾に置く） */
+  const beside = add.rejected.length > 0 || add.listed > 0;
   const quiet = count === 0 && add.rejected.length === 0 && add.listed === 0;
 
   return (
@@ -396,10 +402,12 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
       </form>
       {/* 件数と、足せなかった理由の場所。空の間は場所を取らない（読み上げの領域は先に置いておく） */}
       <div className={quiet ? 'ui-visually-hidden' : 'topic-list-meta'}>
+        <div className="topic-list-notes">
+        {/* 件数は後から入る。理由と同じ status に入れると、理由まで読み直される */}
+        <div className="topic-list-added" role="status">
+          {addedBeside !== null && beside && <p className="ui-note topic-list-text">{addedBeside}</p>}
+        </div>
         <div className="topic-list-status" role="status">
-          {addedBeside !== null && (add.rejected.length > 0 || add.listed > 0) && (
-            <p className="ui-note topic-list-text">{addedBeside}</p>
-          )}
           {add.rejected.length > 0 && (
             <>
               <p className="ui-note ui-note--error topic-list-text">{LIST_REJECTED_HEADING}</p>
@@ -418,6 +426,7 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
             </>
           )}
           {add.listed > 0 && <p className="ui-note topic-list-text">{`${add.listed}${LIST_LISTED_SUFFIX}`}</p>}
+        </div>
         </div>
         {count > 0 && <p className="ui-note topic-list-text topic-list-count">{`${count} / ${MAX_LIST_ITEMS}`}</p>}
       </div>
@@ -506,6 +515,7 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
         className={barUsed ? 'topic-list-bar' : 'topic-list-bar ui-visually-hidden'}
         data-shown={notice === null ? undefined : ''}
         data-guard={guard ? '' : undefined}
+        data-inline={beside ? '' : undefined}
         // 二度押しの 2 回目で、行へ移したフォーカスが外れないように
         onMouseDown={(e) => {
           if (guard) e.preventDefault();

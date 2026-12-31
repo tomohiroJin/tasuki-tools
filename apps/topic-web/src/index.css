@@ -586,9 +586,14 @@
   gap: var(--space-3);
 }
 
-.topic-list-status {
+.topic-list-notes {
   flex: 1 1 auto;
   min-width: 0;
+}
+
+/* 空の間は場所を取らない（読み上げの領域は先に置いておく） */
+.topic-list-added:not(:empty) {
+  margin-block-end: var(--space-2);
 }
 
 /* 件数は縮めない（知らせが長いと 1 字ずつ縦に折れる） */
@@ -848,6 +853,11 @@
   border: 1px solid transparent;
   border-radius: var(--radius-md);
   pointer-events: none;
+}
+
+/* 欄のそばに理由が出ている間は、下端に留めない（理由の上に重なる） */
+.topic-list-bar[data-inline]:not(.ui-visually-hidden) {
+  position: static;
 }
 
 .topic-list-bar[data-shown] {

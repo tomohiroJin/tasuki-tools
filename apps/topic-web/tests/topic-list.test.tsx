@@ -560,6 +560,72 @@ describe('知らせの件数と、足せなかった行', () => {
     expect(status()).toBe('');
   });
 
+  /** 一部が入り、件数が理由の所に出ている */
+  const addSomeOfThem = (): void => {
+    enterWith(stateOf('a'));
+    type(addField(), `${'x'.repeat(41)}\nb`);
+    enter(addField());
+    topic(stateOf('a', 'b'));
+    receipt();
+    expect(within(panel()).getByText(`1${copy.LIST_ADDED_SUFFIX}`)).toBeInTheDocument();
+  };
+
+  it.each([
+    ['全部長い', ['', 'y'.repeat(41)]],
+    ['全部もう一覧にある', ['', 'a']],
+    ['理由が出たままもう一度 Enter', []],
+  ] as const)('Given 一部が入った後 / When 次の足し方が%s / Then 前の件数は出さない', (_what, inputs) => {
+    addSomeOfThem();
+    for (const value of inputs) type(addField(), value);
+    enter(addField());
+    expect(within(panel()).queryByText(`1${copy.LIST_ADDED_SUFFIX}`)).toBeNull();
+  });
+
+  const bottomBar = (): HTMLElement => panel().querySelector<HTMLElement>('.topic-list-bar')!;
+
+  it('Given 下端の帯に「足しました」 / When 入らない行だけを足す / Then 帯は下ろす（理由の上に重ねない）', () => {
+    enterWith();
+    type(addField(), 'a');
+    enter(addField());
+    topic(stateOf('a'));
+    receipt();
+    expect(status()).toBe(`1${copy.LIST_ADDED_SUFFIX}`);
+    type(addField(), 'x'.repeat(41));
+    enter(addField());
+    expect(status()).toBe('');
+    expect(bottomBar()).toHaveAttribute('data-inline');
+    type(addField(), '');
+    expect(bottomBar()).not.toHaveAttribute('data-inline');
+  });
+
+  it('Given 「元に戻す」の帯 / When 入らない行だけを足す / Then 帯は残して下端に留めず、押せば戻る', () => {
+    enterWith(stateOf('a', 'b'));
+    openRow('a');
+    fireEvent.click(act_('a', copy.LIST_REMOVE_BUTTON));
+    topic(stateItems(item('t-2', 'b')));
+    expect(bottomBar()).not.toHaveAttribute('data-inline');
+    type(addField(), 'x'.repeat(41));
+    enter(addField());
+    expect(bottomBar()).toHaveAttribute('data-inline');
+    fireEvent.click(within(bottomBar()).getByRole('button', { name: copy.LIST_UNDO_BUTTON }));
+    expect(listSends().at(-1)).toMatchObject({ command: 'topic.list.add', titles: ['a'] });
+  });
+
+  it('Given サーバーが一部を断った / When 理由が出る / Then 帯は下端に留めない', () => {
+    enterWith();
+    type(addField(), 'a');
+    enter(addField());
+    receipt([{ title: 'a', reason: 'full' }]);
+    expect(bottomBar()).toHaveAttribute('data-inline');
+  });
+
+  it('Given 件数と理由 / When 件数が後から入る / Then 件数は別の status で伝え、理由の status は読み直させない', () => {
+    addSomeOfThem();
+    const added = within(panel()).getByText(`1${copy.LIST_ADDED_SUFFIX}`).closest('[role="status"]')!;
+    expect(added).not.toHaveTextContent(copy.LIST_REJECTED_HEADING);
+    expect(panel().querySelector('.topic-list-status')).toHaveTextContent(copy.LIST_REJECTED_HEADING);
+  });
+
   it('Given 送った行が全部拒まれた / When 受け取りが届く / Then 足した知らせは出ない', () => {
     enterWith();
     type(addField(), 'a');
