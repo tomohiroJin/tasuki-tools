@@ -5256,4 +5256,51 @@ export const PKG_MUTATIONS = [
     tests: ["wiring-audit-tool-list.test.mjs"],
     note: "#856 の D8。画面が在るのに一覧に無い道具の WebSocket の置き場が、見られないまま緑になる。",
   },
+  {
+    label: "verify:prod が、出すはずのページの noindex を見逃す",
+    patch: "scripts--prod-verify-indexable-noindex-accepted.patch",
+    pkg: "scripts",
+    tests: ["lib/prod-verify.test.mjs"],
+    note: "#943。Caddy を配り忘れて検索に出ないままでも緑になる。",
+  },
+
+  {
+    label: "verify:prod が、出してはいけない URL の noindex の欠けを見逃す",
+    patch: "scripts--prod-verify-unindexed-not-required.patch",
+    pkg: "scripts",
+    tests: ["lib/prod-verify.test.mjs"],
+    note: "#943。ルームの URL が検索に載りうる配り方が緑になる。",
+  },
+
+  {
+    label: "verify:prod の検索の確かめが、状態コードを見ない",
+    patch: "scripts--prod-verify-indexing-status-ignored.patch",
+    pkg: "scripts",
+    tests: ["lib/prod-verify.test.mjs"],
+    note: "#943。説明のページが 404 でも「noindex が無い」で緑になる。",
+  },
+
+  {
+    label: "verify:prod が参加用 URL を読まない",
+    patch: "scripts--prod-verify-room-url-not-probed.patch",
+    pkg: "scripts",
+    tests: ["lib/prod-verify.test.mjs"],
+    note: "#943。問い合わせつきの URL が検索に出る設定でも緑になる。",
+  },
+
+  {
+    label: "verify:prod が道具の入口を読まない",
+    patch: "scripts--prod-verify-tool-paths-not-probed.patch",
+    pkg: "scripts",
+    tests: ["lib/prod-verify.test.mjs"],
+    note: "#943。道具の画面が検索に出る設定でも緑になる。",
+  },
+
+  {
+    label: "verify-prod が X-Robots-Tag を応答から読まず、いつも noindex とする",
+    patch: "scripts--verify-prod-robots-tag-dropped.patch",
+    pkg: "scripts",
+    tests: ["verify-prod.test.mjs"],
+    note: "#943。本番の見出しを見ないまま判定する。",
+  },
 ];
