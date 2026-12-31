@@ -964,4 +964,11 @@ export const PKG_MUTATIONS = [
     tests: ["tests/topic-room.test.tsx"],
     note: "#423。広い板の高さが伸びる。",
   },
+  {
+    label: "隠れる行き先にいた人のフォーカスを移さない",
+    patch: "apps-vote-web--apply-hidden-link-focus-dropped.patch",
+    pkg: "apps/vote-web",
+    tests: ["tests/topic-room.test.tsx"],
+    note: "#423。ほかの人の操作で body に落ちる。",
+  },
 ];
