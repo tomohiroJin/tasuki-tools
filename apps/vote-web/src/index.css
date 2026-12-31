@@ -144,7 +144,6 @@
   flex-direction: row-reverse;
   flex-wrap: wrap;
   align-items: flex-end;
-  /* 段の間は空けない: 切り替えは字を下に寄せた 44px の枠で、上に余白を持つ */
   column-gap: var(--space-3);
   border-block-end: 1px solid var(--line);
 }
@@ -159,6 +158,10 @@
   align-items: center;
   justify-items: end;
   min-inline-size: 0;
+  /* 下の切り替え・線と押す面を接させない。置き場を変えずに描く位置だけ上へ寄せる
+     （行の間を足すと、640 幅で段階の間の高さの差が 48px を超える） */
+  position: relative;
+  inset-block-start: calc(-1 * var(--space-1));
 }
 .vote-import > * {
   grid-area: 1 / 1;
