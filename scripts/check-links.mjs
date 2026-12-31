@@ -244,6 +244,7 @@ export const LIVE_DOCS = [
   "CLAUDE.md",
   "GEMINI.md", // #483: AI ツールの入口。AGENTS.md へ向ける薄いファイル。
   "SECURITY.md",
+  "CONTRIBUTING.md", // #944: 外からの貢献の受け方。SECURITY.md・ガイドを指す。
   "docs/README.md",
   "docs/superpowers/README.md", // #506: 設計文書の置き場の案内。改定のしかたのガイドへ向ける。
   "docs/adr/",
