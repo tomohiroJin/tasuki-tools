@@ -1,0 +1,13 @@
+diff --git a/apps/topic-web/src/components/TopicListPanel.tsx b/apps/topic-web/src/components/TopicListPanel.tsx
+index 6702a6f6b..89a4cf9ee 100644
+--- a/apps/topic-web/src/components/TopicListPanel.tsx
++++ b/apps/topic-web/src/components/TopicListPanel.tsx
+@@ -205,7 +205,7 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
+ 
+   // 移動の待ちは、押した回数だけ写しが届いたら解く（行き先が端に丸められても、残らない）
+   useEffect(() => {
+-    setMoving((m) => (m === null || m.left <= 1 || list.items[m.toIndex]?.id === m.id ? null : { ...m, left: m.left - 1 }));
++    setMoving((m) => (m === null || list.items[m.toIndex]?.id === m.id ? null : m));
+   }, [list]);
+ 
+   useEffect(() => {

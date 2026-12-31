@@ -1,0 +1,13 @@
+diff --git a/apps/topic-web/src/components/TopicListPanel.tsx b/apps/topic-web/src/components/TopicListPanel.tsx
+index d865dc849..646e23d3e 100644
+--- a/apps/topic-web/src/components/TopicListPanel.tsx
++++ b/apps/topic-web/src/components/TopicListPanel.tsx
+@@ -101,7 +101,7 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
+   /** 1 件を書き換える。null なら欄を閉じる */
+   const setEdit = (target: string, next: EditState | null): void =>
+     setEdits(({ [target]: _old, ...rest }) => (next === null ? rest : { ...rest, [target]: next }));
+-  const waiting = Object.values(edits).some((e) => e.sent !== null);
++  const waiting = false;
+   const [notice, setNotice] = useState<Notice | null>(null);
+   // 帯は 1 度出たら場所を取り続ける（消えた時にページが縮んで、行がずれないように）
+   const [barUsed, setBarUsed] = useState(false);

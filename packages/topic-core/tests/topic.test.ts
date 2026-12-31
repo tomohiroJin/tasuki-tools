@@ -8,7 +8,7 @@ const AI_TOPIC: Topic = { title: "FizzBuzz", body: "3 の倍数で…", source: 
 const FALLBACK_TOPIC: Topic = { title: "文字列の反転", body: "…", source: "fallback" };
 /** 「定型に落ちた」知らせが立っていて、生成中でもある状態(取り下げを見るための出発点) */
 const DEGRADED_AND_GENERATING: TopicState = {
-  topic: FALLBACK_TOPIC, generating: true, degraded: true, aiUnlocked: true,
+  topic: FALLBACK_TOPIC, generating: true, degraded: true, aiUnlocked: true, list: { items: [], nextId: 1 },
 };
 
 /**
@@ -17,7 +17,7 @@ const DEGRADED_AND_GENERATING: TopicState = {
 describe("お題の帳簿の遷移", () => {
   it("既定はお題なし・生成していない・縮退していない・未解錠", () => {
     expect(INITIAL_TOPIC_STATE).toEqual({
-      topic: null, generating: false, degraded: false, aiUnlocked: false,
+      topic: null, generating: false, degraded: false, aiUnlocked: false, list: { items: [], nextId: 1 },
     });
   });
 
@@ -28,29 +28,29 @@ describe("お題の帳簿の遷移", () => {
 
   it("AI のお題で確定すると生成中を降ろし、縮退なしで掲げる", () => {
     expect(settleWithAi(DEGRADED_AND_GENERATING, AI_TOPIC)).toEqual({
-      topic: AI_TOPIC, generating: false, degraded: false, aiUnlocked: true,
+      topic: AI_TOPIC, generating: false, degraded: false, aiUnlocked: true, list: { items: [], nextId: 1 },
     });
   });
 
   it("定型で確定するとき、縮退かどうかは呼び出し側が決める", () => {
     expect(settleWithFallback(DEGRADED_AND_GENERATING, FALLBACK_TOPIC, true)).toEqual({
-      topic: FALLBACK_TOPIC, generating: false, degraded: true, aiUnlocked: true,
+      topic: FALLBACK_TOPIC, generating: false, degraded: true, aiUnlocked: true, list: { items: [], nextId: 1 },
     });
     expect(settleWithFallback(DEGRADED_AND_GENERATING, FALLBACK_TOPIC, false)).toEqual({
-      topic: FALLBACK_TOPIC, generating: false, degraded: false, aiUnlocked: true,
+      topic: FALLBACK_TOPIC, generating: false, degraded: false, aiUnlocked: true, list: { items: [], nextId: 1 },
     });
   });
 
   it("手で掲げると source は manual になり、生成中と縮退を降ろす", () => {
     expect(setManualTopic(DEGRADED_AND_GENERATING, { title: "t", body: "b" })).toEqual({
       topic: { title: "t", body: "b", source: "manual" },
-      generating: false, degraded: false, aiUnlocked: true,
+      generating: false, degraded: false, aiUnlocked: true, list: { items: [], nextId: 1 },
     });
   });
 
   it("下ろすとお題なしになり、生成中と縮退を降ろし、解錠は残す", () => {
     expect(clearTopic(DEGRADED_AND_GENERATING)).toEqual({
-      topic: null, generating: false, degraded: false, aiUnlocked: true,
+      topic: null, generating: false, degraded: false, aiUnlocked: true, list: { items: [], nextId: 1 },
     });
   });
 

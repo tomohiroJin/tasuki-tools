@@ -8,7 +8,7 @@ import { expectScreenAcrossWidths } from './a11y';
 /**
  * 画面固有の理由で `.ui-button` を持たない `<button>` の許可一覧（クラスの選択子）。
  * - `.card`: poker の手札（札の形をした投票の選択肢。ボタンの形ではない）
- * - `.topic-tab`: お題ツールの読む面のタブ（`role="tab"`）
+ * - `.topic-tab`: お題ツールのタブ（読む面と、書く・一覧の切り替え。どちらも `role="tab"`）
  * - `.tab`: timer のセッション／ルームのタブ（`role="tab"`）
  * - `.roster-panel-mini-button`: timer の名簿の行の小さな操作（見た目を保ち、当たりだけ 44px に広げる）
  * - `.notify-hint-close`・`.notify-settings-trigger`: timer の通知のヒントの閉じる・ステータスの「通知」（ボタンの形をしない操作）

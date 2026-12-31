@@ -1,0 +1,13 @@
+diff --git a/apps/topic-web/src/screens/TopicRoom.tsx b/apps/topic-web/src/screens/TopicRoom.tsx
+index fafa0ef4e..47599dbab 100644
+--- a/apps/topic-web/src/screens/TopicRoom.tsx
++++ b/apps/topic-web/src/screens/TopicRoom.tsx
+@@ -79,7 +79,7 @@ export function TopicRoom({ roomCode }: { roomCode: string }) {
+             {/* 書くと一覧（#448）をタブで切り替える。一覧を書くの下に置くと開いた画面に入らず、
+                 ほかの人が足した話題に気づけない。書くの面は、書くが主役で作るはその下のたためる欄（#316 PR 1・設計正本 §10.1） */}
+             <TopicFaces
+-              face={face ?? 'write'}
++              face={(sync.topicState?.list.items.length ?? 0) > 0 ? 'list' : (face ?? 'write')}
+               count={sync.topicState?.list.items.length ?? 0}
+               onSelect={setFace}
+               write={

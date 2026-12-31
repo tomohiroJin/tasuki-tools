@@ -40,8 +40,10 @@ export async function closeStageNote(page: Page): Promise<void> {
   await expect(stageNote(page)).toHaveCount(0);
 }
 
-/** ダイスの見た目の選択のラベル */
+/** ダイスの見た目（材質）の選択のラベル */
 export const QUALITY_LABEL = 'ダイスの見た目';
+/** 軽い表示の入り切りのラベル */
+export const LITE_LABEL = '軽い表示にする';
 
 /** 舞台の根（3D を描いているときだけ在る）。 */
 export function stageRoot(page: Page): Locator {
@@ -211,9 +213,14 @@ export function numbersValues(page: Page): Locator {
   return numbersRegion(page).locator('.dice-card-value');
 }
 
-/** ダイスの見た目の選択（`select`。ふつう・クリスタル・軽い。3D を描いているときだけ在る）。 */
+/** ダイスの見た目（材質）の選択（`select`。ふつう・クリスタル。3D を描いているときだけ在る）。 */
 export function qualityToggle(page: Page): Locator {
   return page.getByLabel(QUALITY_LABEL, { exact: true });
+}
+
+/** 軽い表示の入り切り（どの材質とも組める。3D を描いているときだけ在る）。 */
+export function liteToggle(page: Page): Locator {
+  return page.getByRole('checkbox', { name: LITE_LABEL, exact: true });
 }
 
 /** 数字へ戻した理由の一言。 */
@@ -632,7 +639,7 @@ async function dumpStage(page: Page): Promise<readonly DumpedElement[]> {
 }
 
 /** 舞台の DOM に出てよい属性の名前。ここに無い属性（`data-value` など）が付いたら赤になる。 */
-const ALLOWED_ATTRIBUTES = new Set(['class', 'style', 'aria-hidden', 'aria-label', 'role', 'width', 'height', 'data-layout', 'data-slot', 'data-color', 'data-engine', 'data-quality', 'data-renderer', 'data-painted']);
+const ALLOWED_ATTRIBUTES = new Set(['class', 'style', 'aria-hidden', 'aria-label', 'role', 'width', 'height', 'data-layout', 'data-slot', 'data-color', 'data-engine', 'data-material', 'data-lite', 'data-renderer', 'data-painted']);
 
 /**
  * 他人が伏せた振りの 3D の舞台の DOM（属性と字）に、出目が出ていない。
@@ -649,7 +656,8 @@ export async function expectStageDomHidesValues(page: Page, owners: readonly str
     for (const [name, value] of Object.entries(el.attrs)) {
       expect(ALLOWED_ATTRIBUTES.has(name), `舞台の DOM に許可の無い属性 ${el.tag}[${name}=${value}]`).toBe(true);
       if (name === 'style') expect(value, `style は区画の位置だけ（${el.tag}）`).toMatch(/^left: [\d.]+px; top: [\d.]+px;$/);
-      if (name === 'data-quality') expect(value, `data-quality は見た目の名前だけ（${el.tag}）`).toMatch(/^(standard|crystal|lite)$/);
+      if (name === 'data-material') expect(value, `data-material は材質の名前だけ（${el.tag}）`).toMatch(/^(standard|crystal)$/);
+      if (name === 'data-lite') expect(value, `data-lite は true か false だけ（${el.tag}）`).toMatch(/^(true|false)$/);
       // 描き方と描き終えの合図。値は 2 語ずつだけ（出目を含む値は通さない）
       if (name === 'data-renderer') expect(value, `data-renderer は worker か main だけ（${el.tag}）`).toMatch(/^(worker|main)$/);
       if (name === 'data-painted') expect(value, `data-painted は true か false だけ（${el.tag}）`).toMatch(/^(true|false)$/);

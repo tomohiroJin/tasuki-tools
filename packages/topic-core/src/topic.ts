@@ -8,6 +8,7 @@
  * 画面は `generating` / `degraded` を推測してはならない(#283 の教訓。推測の正体は
  * お題の内容差分で、それを落とすことが #283 の目的だった)。
  */
+import type { TopicList } from "./topic-list.js";
 import type { TopicDraft } from "./validate.js";
 
 export type TopicSource = "manual" | "ai" | "fallback";
@@ -27,6 +28,8 @@ export interface TopicState {
   degraded: boolean;
   /** AI 解錠。いったん立ったらルームの寿命の間続く(再施錠の操作は持たない) */
   aiUnlocked: boolean;
+  /** 出した話題の一覧（#448）。いまのお題の遷移は変えない */
+  list: TopicList;
 }
 
 export const INITIAL_TOPIC_STATE: TopicState = {
@@ -34,6 +37,7 @@ export const INITIAL_TOPIC_STATE: TopicState = {
   generating: false,
   degraded: false,
   aiUnlocked: false,
+  list: { items: [], nextId: 1 },
 };
 
 /** 作り始めた。**縮退の知らせはここで取り下げる**(新しい依頼は前の結果を語らない)。 */

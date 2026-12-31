@@ -1,0 +1,13 @@
+diff --git a/apps/topic-web/src/components/TopicListPanel.tsx b/apps/topic-web/src/components/TopicListPanel.tsx
+index 6702a6f6b..6a91208fa 100644
+--- a/apps/topic-web/src/components/TopicListPanel.tsx
++++ b/apps/topic-web/src/components/TopicListPanel.tsx
+@@ -294,7 +294,7 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
+     setGuard(true);
+     sentRef.current = { count: titles.length, undone: true };
+     setAdd((s) => ({ ...s, sent: titles, rejected: [], listed: 0 }));
+-    sending(null, () => onAdd(titles, atIndex));
++    sending(null, () => onAdd(titles));
+   };
+ 
+   const cancelEdit = (target: string): void => {

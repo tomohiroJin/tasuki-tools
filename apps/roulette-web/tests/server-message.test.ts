@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseRouletteWebMessage } from '../src/server-message';
 
-const TOPIC_STATE = { topic: null, generating: false, degraded: false, aiUnlocked: false };
+const TOPIC_STATE = { topic: null, generating: false, degraded: false, aiUnlocked: false, list: { items: [], nextId: 1 } };
 const ROULETTE_STATE = {
   excluded: [],
   guests: [],

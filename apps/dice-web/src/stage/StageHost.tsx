@@ -82,12 +82,12 @@ export function StageHost({ trays, layout, qualityTarget }: StageHostProps): Rea
   if (reason !== null) {
     // 知らせは盤の中に置く（盤の外に足すと盤の区画を分け合って、知らせが遅れて出たとき盤の箱が縮む。#785）
     const note = dismissed.has(reason) ? undefined : { text: FALLBACK_NOTES[reason], onClose: () => dismiss(reason) };
-    return <NumbersStage trays={trays} layout={layout} quality="lite" note={note} />;
+    return <NumbersStage trays={trays} layout={layout} note={note} />;
   }
   return (
     <>
       <StageBoundary onError={onRenderFailed}>
-        <Suspense fallback={<NumbersStage trays={trays} layout={layout} quality={quality} />}>
+        <Suspense fallback={<NumbersStage trays={trays} layout={layout} />}>
           <DiceStage3D
             trays={trays}
             layout={layout}

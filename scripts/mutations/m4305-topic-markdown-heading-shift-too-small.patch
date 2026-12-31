@@ -1,9 +1,9 @@
 diff --git a/apps/topic-web/src/topic-markdown.ts b/apps/topic-web/src/topic-markdown.ts
-index 9fe6d804..e2fae0ad 100644
+index f1a034165..0e8f00665 100644
 --- a/apps/topic-web/src/topic-markdown.ts
 +++ b/apps/topic-web/src/topic-markdown.ts
-@@ -11,7 +11,7 @@ import type { Topic } from '@tasuki/topic-core';
- import { TOPIC_MD_HEADING } from './copy';
+@@ -12,7 +12,7 @@ import type { Topic, TopicList } from '@tasuki/topic-core';
+ import { TOPIC_LIST_MD_HEADING, TOPIC_MD_HEADING } from './copy';
  
  /** 本文の見出しを下げる段数。 */
 -const HEADING_SHIFT = 3;

@@ -1,0 +1,13 @@
+diff --git a/apps/topic-web/src/index.css b/apps/topic-web/src/index.css
+--- a/apps/topic-web/src/index.css
++++ b/apps/topic-web/src/index.css
+@@ -868,9 +868,6 @@
+ 
+ /* 背の低い画面（400% に拡大した画面・文字を大きくした横向きのスマホ）では留めない。帯が行をほとんど隠す */
+ @media (height < 24rem) {
+-  .topic-list-bar:not(.ui-visually-hidden) {
+-    position: static;
+-  }
+ 
+   .topic-list :is(button, .ui-input) {
+     scroll-margin-block-end: 0;

@@ -66,7 +66,7 @@ export function createWorkerRuntime(deps: WorkerRuntimeDeps): WorkerRuntime {
       colors: build.colors,
       labels: build.labels,
       atlasFor(kind, texts, color): Texture {
-        const key = atlasKeyOf({ kind, texts, color, cellPx: current.labelPx, plate: current.crystal });
+        const key = atlasKeyOf({ kind, texts, color, cellPx: current.labelPx, plate: current.plate });
         const texture = textures.get(key);
         // 主スレッドが載せる順（組み立てと格子は同じ送り）が破れたとき。描画で投げて `failed` になる
         if (texture === undefined) throw new Error(`格子を受けていない: ${key}`);

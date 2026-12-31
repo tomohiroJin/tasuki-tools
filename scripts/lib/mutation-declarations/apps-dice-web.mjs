@@ -1085,7 +1085,7 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 3999,
-    label: "品質の保存の知らない値を、既定の crystal へ直さずそのまま返す",
+    label: "品質の保存の知らない材質を、既定の「ふつう」へ直さずそのまま返す",
     patch: "m3999-dice-3d-stage-quality-unknown-value-passes.patch",
     pkg: "apps/dice-web",
     tests: ["tests/stage-quality-storage.test.ts"],
@@ -1229,7 +1229,7 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 4045,
-    label: "クリスタルの描画の設定から、クリスタルの作り（crystal）を外す",
+    label: "クリスタルの描画の設定から、クリスタルの作り（材質と数字の札）を外す",
     patch: "m4045-dice-crystal-setting-off.patch",
     pkg: "apps/dice-web",
     tests: ["tests/stage-quality-settings.test.ts"],
@@ -1277,7 +1277,7 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 4052,
-    label: "トーン補正（ACES・露出）を、クリスタルかどうかを見ずに全部の見た目へ当てる",
+    label: "トーン補正（ACES・露出）を、ふつうの材質にも当てる",
     patch: "m4052-dice-tone-mapping-on-standard.patch",
     pkg: "apps/dice-web",
     tests: ["tests/stage-scene.test.ts"],
@@ -4535,5 +4535,33 @@ export const PKG_MUTATIONS = [
     pkg: "apps/dice-web",
     tests: ["tests/pattern-panel.test.tsx"],
     note: "#925。「やり直す」で一覧が上がり、二度押しの 2 回目が一覧の操作に当たる。",
+  },
+  {
+    label: "版 2 の保存の「軽い」を、軽い表示へ読み替えない",
+    patch: "apps-dice-web--quality-v2-lite-lost.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/stage-quality-storage.test.ts"],
+    note: "#913。前に「軽い」を選んでいた端末が、開くと重い描き方に変わる。",
+  },
+  {
+    label: "クリスタルの軽い表示でも、透過の描画を使う",
+    patch: "apps-dice-web--crystal-lite-still-transmits.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/stage-scene.test.ts"],
+    note: "#913。軽い表示を入れても、いちばん重い透過の描画が残る。",
+  },
+  {
+    label: "材質を変えると、軽い表示が切れる",
+    patch: "apps-dice-web--material-change-drops-lite.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/stage-host.test.tsx"],
+    note: "#913。重い端末の人が材質を試すたびに、重い描き方へ戻る。",
+  },
+  {
+    label: "クリスタルの材質を、自分の色で光らせない",
+    patch: "apps-dice-web--crystal-no-glow.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/stage-scene.test.ts"],
+    note: "#913。色を濃くしたクリスタルの D4〜D10 が黒く沈み、6 色を見分けられない。",
   },
 ];

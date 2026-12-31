@@ -20,17 +20,46 @@
  * `SyncConnection` は確立前の送信をキューに溜め、再接続時に**`onReconnected` より先に**流す。
  * 切断中に押された操作は入り直しより先に届いて `NOT_IN_ROOM` になるので、画面は
  * `canOperate`（`topic-view.ts`）で押させない。
+ *
+ * ## 操作の失敗の表示を下ろすとき（#448）
+ *
+ * `topic` フレームは他の人の操作でも届く。届くたびに下ろすと、自分の失敗の文が読む前に消える。
+ * 下ろすのは、自分が次の操作を送ったときだけ（`useToolRoomSync` の `send` が消す。投票の画面と同じ）。
+ *
+ * ## 一覧の返事
+ *
+ * 足した・直したときは受け取り（`topic.list.receipt`）が返り、`addReply`・`editReply` として画面へ渡す。
+ * 失敗か入り直しは返事が来ないかもしれないので、`lostReply` で待ちを解く
+ * （どれも届くたびに新しい object。画面は同一性で受ける）。
  */
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { takeawayPutCommand, type RoomCall } from '@tasuki/room-core';
 import { buildSyncUrl } from '@tasuki/sync-client';
 import { useToolRoomSync, type ToolRoomView } from '@tasuki/web-kit/sync';
-import type { Category, Difficulty, Language, TopicCommand, TopicState } from '@tasuki/topic-core';
+import type { Category, Difficulty, Language, ListRejectedLine, ListRejectReason, TopicCommand, TopicList, TopicState } from '@tasuki/topic-core';
 import { parseTopicRoomCall, parseTopicTakeawayReceipt, parseTopicWebMessage } from '../server-message';
+import { failsList } from '../topic-list-view';
 
 /** 同期サーバーへの URL。**入口は玄関と同じ `/ws` で、ツールはクエリが宣言する**。 */
 export function topicSyncUrl(location: { protocol: string; host: string }): string {
   return buildSyncUrl(location, 'topic');
+}
+
+/** 足した返事。`refused` はサーバーが足せなかった行。 */
+export interface AddReply {
+  readonly refused: readonly ListRejectedLine[];
+  readonly list: TopicList;
+}
+
+/** 直した返事。`reason` が null なら直せた。 */
+export interface EditReply {
+  readonly id: string;
+  readonly reason: ListRejectReason | null;
+}
+
+/** 失敗か入り直し。返事を待っている操作は、もう待たない（足した行は、`list` に無いものを戻す）。 */
+export interface LostReply {
+  readonly list: TopicList;
 }
 
 export interface TopicSync extends ToolRoomView<RoomCall> {
@@ -40,10 +69,27 @@ export interface TopicSync extends ToolRoomView<RoomCall> {
   clearTopic(): void;
   generate(mode: 'ai' | 'fallback', language: Language, difficulty: Difficulty, category: Category): void;
   unlock(key: string): void;
+  readonly addReply: AddReply | null;
+  readonly editReply: EditReply | null;
+  readonly lostReply: LostReply | null;
+  /** `atIndex` は入れる位置（省けば末尾） */
+  addTopics(titles: readonly string[], atIndex?: number): void;
+  editTopic(id: string, title: string, from: string): void;
+  removeTopic(id: string): void;
+  moveTopic(id: string, toIndex: number): void;
+  clearTopics(ids: readonly string[]): void;
+  raiseTopic(id: string): void;
 }
 
 export function useTopicSync(roomCode: string): TopicSync {
   const [topicState, setTopicState] = useState<TopicState | null>(null);
+  const [addReply, setAddReply] = useState<AddReply | null>(null);
+  const [editReply, setEditReply] = useState<EditReply | null>(null);
+  const [lostReply, setLostReply] = useState<LostReply | null>(null);
+  /** 最後に届いた一覧（受け取りは一覧のフレームの後に届く） */
+  const listRef = useRef<TopicList>({ items: [], nextId: 1 });
+  /** 入り直した後の最初の `topic` フレームで、返事の来なかった操作の待ちを解く（先に解くと、足せていた行まで戻す） */
+  const rejoinedRef = useRef(false);
 
   const room = useToolRoomSync({
     roomCode,
@@ -54,16 +100,24 @@ export function useTopicSync(roomCode: string): TopicSync {
     onFrame: (msg, handlers) => {
       switch (msg.type) {
         case 'topic':
-          // 状態が変わったら、前の操作の失敗の表示は下ろす（残すと、別の人の解錠の後にも
-          // 「合言葉が正しくありません」が次に押すまで出続ける）。
           setTopicState(msg.state);
-          handlers.clearError();
+          listRef.current = msg.state.list;
+          if (rejoinedRef.current) {
+            rejoinedRef.current = false;
+            setLostReply({ list: msg.state.list });
+          }
+          return;
+        case 'topic.list.receipt':
+          if (msg.op === 'add') setAddReply({ refused: msg.rejected, list: listRef.current });
+          else setEditReply({ id: msg.id, reason: msg.reason });
           return;
         case 'room.joined':
+          rejoinedRef.current = true;
           handlers.joined(msg);
           return;
         case 'error':
           handlers.failed(msg.code, msg.message);
+          if (failsList(msg.code)) setLostReply({ list: listRef.current });
           return;
         default:
           return;
@@ -80,6 +134,13 @@ export function useTopicSync(roomCode: string): TopicSync {
       generate: (mode: 'ai' | 'fallback', language: Language, difficulty: Difficulty, category: Category) =>
         sendCommand({ command: 'topic.generate', mode, language, difficulty, category }),
       unlock: (key: string) => sendCommand({ command: 'ai.unlock', key }),
+      addTopics: (titles: readonly string[], atIndex?: number) =>
+        sendCommand({ command: 'topic.list.add', titles: [...titles], ...(atIndex === undefined ? {} : { atIndex }) }),
+      editTopic: (id: string, title: string, from: string) => sendCommand({ command: 'topic.list.edit', id, title, from }),
+      removeTopic: (id: string) => sendCommand({ command: 'topic.list.remove', id }),
+      moveTopic: (id: string, toIndex: number) => sendCommand({ command: 'topic.list.move', id, toIndex }),
+      clearTopics: (ids: readonly string[]) => sendCommand({ command: 'topic.list.clear', ids: [...ids] }),
+      raiseTopic: (id: string) => sendCommand({ command: 'topic.list.raise', id }),
     };
   }, [send]);
 
@@ -87,8 +148,11 @@ export function useTopicSync(roomCode: string): TopicSync {
     () => ({
       ...room,
       topicState,
+      addReply,
+      editReply,
+      lostReply,
       ...actions,
     }),
-    [room, topicState, actions],
+    [room, topicState, addReply, editReply, lostReply, actions],
   );
 }

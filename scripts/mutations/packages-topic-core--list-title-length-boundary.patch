@@ -1,0 +1,13 @@
+diff --git a/packages/topic-core/src/topic-list.ts b/packages/topic-core/src/topic-list.ts
+index 09beab4c6..df2ce8c59 100644
+--- a/packages/topic-core/src/topic-list.ts
++++ b/packages/topic-core/src/topic-list.ts
+@@ -42,7 +42,7 @@ export function checkListTitle(list: TopicList, raw: string, exceptId?: string):
+   const title = raw.trim();
+   if (title === "") return err("blank");
+   if (CONTROL_CHARS.test(title)) return err("control");
+-  if (title.length > MAX_LIST_TITLE) return err("too-long");
++  if (title.length >= MAX_LIST_TITLE) return err("too-long");
+   if (list.items.some((i) => i.id !== exceptId && i.title === title)) return err("duplicate");
+   if (exceptId === undefined && list.items.length >= MAX_LIST_ITEMS) return err("full");
+   return ok(title);

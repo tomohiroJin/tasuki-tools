@@ -214,6 +214,61 @@
   gap: var(--space-5);
 }
 
+/* ---------- 書くと一覧の切り替え（#448） ----------
+   暗い卓の上の下線のタブ。選んだタブは太い下線と明るい字で示す（色だけに頼らない）。 */
+.topic-faces {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.topic-face-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  border-bottom: 1px solid var(--line);
+}
+
+/* 形は読む面のタブ（`.topic-tab`）と同じ作り。暗い卓の上に置くので、字と線の色を上書きする */
+.topic-tab.topic-face-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--tap-target);
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ivory-dim);
+  font-weight: 700;
+}
+
+.topic-tab.topic-face-tab[aria-selected='true'] {
+  border-bottom-color: var(--gold);
+  color: var(--ivory);
+}
+
+.topic-tab.topic-face-tab:hover:not(:disabled) {
+  background: var(--gold-tint);
+}
+
+.topic-face-count {
+  font-variant-numeric: tabular-nums;
+}
+
+.topic-face {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+}
+
+.topic-face[hidden] {
+  display: none;
+}
+
 /* 面は部品（`.ui-panel`）が持つ。ここには並びだけを置く。 */
 .topic-panel {
   display: grid;
@@ -494,8 +549,335 @@
   }
 }
 
+/* ---------- お題の一覧（#448） ----------
+   面は `.ui-panel`、縦の間は親の gap（docs/adr/0035）。`.topic-panel form`（格子）より詳しく書いて、足す欄の並びを決める。 */
+.topic-list-text {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* 欄が主。狭くてボタンが並べないときは、ボタンが次の行の右端へ回る */
+.topic-list .topic-list-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+/* 1 行で始まり、書いた量・貼った量に合わせて伸びる（効かないブラウザは rows で広がる） */
+.topic-list-field {
+  flex: 1 1 14rem;
+  field-sizing: content;
+  min-block-size: 3.25rem; /* scale-exempt: 1 行の `.ui-input` の高さ（余白 12px×2 + 行 + 枠） */
+  max-block-size: 16rem;
+}
+
+.topic-list-add .ui-button {
+  flex: none;
+  min-height: 3.25rem; /* scale-exempt: 隣の欄の高さに合わせる */
+  margin-inline-start: auto;
+}
+
+/* 知らせ（左）と件数（右） */
+.topic-list-meta {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.topic-list-status {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* 件数は縮めない（知らせが長いと 1 字ずつ縦に折れる） */
+.topic-list-count {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* 足せなかった行は理由が主。題は入るだけ 1 行で切り、入らなければ理由の下の行へ回る */
+.topic-list-rejected {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-2);
+  margin: 0;
+}
+
+.topic-list-rejected-title {
+  flex: 1 1 8rem;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.topic-list-status,
+.topic-list-items,
+.topic-list-items li,
+.topic-list-foot,
+.topic-list-confirm,
+.topic-list .topic-list-edit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.topic-list-items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 開いた行（直している行）は、行と操作を 1 つの枠で囲む。どの話題の操作かが分かるように。
+   枠は outline で描き、行の位置と大きさは変えない（開いた瞬間に指の下の行が動かない） */
+.topic-list-items li[data-open] {
+  outline: 2px solid var(--gold-deep);
+  outline-offset: 0;
+  border-radius: var(--radius-md);
+}
+
+/* 行全体がボタン。話題は中身なので、操作のボタン（金の太字）でなく象牙の字と控えめな枠にする。
+   長い題は行の中で折り返す（全幅を使うので細く折れない） */
+.topic-list .topic-list-row {
+  width: 100%;
+  justify-content: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-color: var(--line);
+  border-radius: var(--radius-md);
+  color: var(--ivory);
+  font-weight: 400;
+  text-align: start;
+}
+
+.topic-list .topic-list-row:hover {
+  border-color: var(--gold-deep);
+}
+
+.topic-list-items li[data-open] .topic-list-row {
+  border-color: transparent;
+}
+
+/* 行の印。上の縁に載せて、題の幅も行の高さも変えない（行の間は空いている） */
+.topic-list .topic-list-row {
+  position: relative;
+}
+
+.topic-list-mark {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: var(--space-2);
+  translate: 0 -50%;
+  padding-inline: var(--space-1);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--felt-900);
+  color: var(--ivory-dim);
+  font-size: var(--font-size-xs);
+  font-weight: 400;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.topic-list-mark[data-mark='stage'] {
+  border-color: var(--gold);
+  color: var(--gold-bright);
+  font-weight: 700;
+}
+
+.topic-list-number {
+  flex: none;
+  min-width: 2ch;
+  color: var(--ivory-dim);
+}
+
+.topic-list-title {
+  line-height: 1.5;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* 開閉の印（字を使わない）。閉じていれば右向き、開いていれば下向き */
+.topic-list-chevron {
+  flex: none;
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-block-start: 2px solid var(--gold);
+  border-inline-end: 2px solid var(--gold);
+  transform: rotate(45deg);
+}
+
+.topic-list-row[aria-expanded='true'] .topic-list-chevron {
+  transform: rotate(135deg);
+}
+
+.topic-list-edit,
+.topic-list-actions {
+  padding: 0 var(--space-2) var(--space-2);
+}
+
+.topic-list .topic-list-edit {
+  padding-block-start: var(--space-2);
+}
+
+/* 書くのタイトルの欄と同じく、書いた量に合わせて伸ばす（効かないブラウザは rows の高さ） */
+.topic-list-edit-field {
+  field-sizing: content;
+  min-block-size: 3.25rem; /* scale-exempt: 1 行の `.ui-input` の高さ */
+  resize: none;
+}
+
+/* 操作。「消す」は右端。広ければ 1 段、狭ければ移動の 3 つが次の段に回る（container は下） */
+.topic-list-items {
+  container: topics / inline-size;
+}
+
+.topic-list-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.topic-list-actions-use,
+.topic-list-actions-move,
+.topic-list-edit-actions,
+.topic-list-clear {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.topic-list-actions .topic-list-remove {
+  margin-inline-start: auto;
+}
+
+.topic-list-clear {
+  justify-content: flex-end;
+}
+
+/* 「全部消す」を二度押ししても、確かめの「全部消す」に当たらないように、文の上を空ける
+   （空けないと、広い幅では確かめのボタンが開くボタンに重なる） */
+.topic-list .topic-list-confirm {
+  padding-block-start: var(--space-3);
+}
+
+/* 狭い幅で操作を詰めて並べる（押せる高さ 44px は部品が持つ）。「上へ」「下へ」は続けて押すので、スマホの 2 度打ちの拡大を止める */
+.topic-list-actions .ui-button {
+  min-width: var(--tap-target);
+  padding-inline: var(--space-3);
+  touch-action: manipulation;
+}
+
+/* 1 段目は「場に出す」「直す」と右端の「消す」、2 段目が移動。移動の 3 つは「消す」の左端より手前で終わる
+   （行が上下に動いても、移動のボタンを押し続ける指の下に「消す」が来ない） */
+@container topics (width < 30rem) {
+  .topic-list-actions-move {
+    order: 1;
+    flex-basis: 100%;
+  }
+}
+
+@container topics (width < 18rem) {
+  .topic-list-actions .ui-button {
+    padding-inline: var(--space-2);
+    font-size: var(--font-size-sm);
+  }
+}
+
 /* 共通の見出し（`RoomHeader`）と段組みの間（札・盤が行に接しない）。部品層には置かない:
    timer の詰めた見出し（`.app-room-header-compact`）と margin が相殺して、詰めた間隔が space-5 に戻るため（#472 レビュー）。 */
 .ui-room-header {
   margin-block-end: var(--space-5);
+}
+
+/* 一覧の下端の帯（#448）。面の末尾に置き、画面の下端に留める。
+   高さは知らせの有無・ボタンの有無で変えない（消えた時にページが縮んで行がずれないように） */
+.topic-list-bar:not(.ui-visually-hidden) {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  min-width: 0; /* 切る題（nowrap）の幅で、帯が押し広げられないように */
+  min-block-size: calc(var(--tap-target) + 2 * var(--space-2) + 2px); /* 的 + 上下の余白 + 枠 */
+  padding: var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  pointer-events: none;
+}
+
+.topic-list-bar[data-shown] {
+  border-color: var(--line-strong);
+  background: var(--felt-900);
+  pointer-events: auto;
+}
+
+.topic-list-bar-status {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* 題は 1 行で切り、「を消しました」は必ず見せる（入らなければ次の行へ回る） */
+.topic-list-bar-text {
+  display: flex;
+  flex-wrap: wrap;
+  line-height: 1.35;
+}
+
+.topic-list-bar-quoted {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.topic-list-bar .ui-button {
+  flex: none;
+  min-width: var(--tap-target);
+  padding-inline: var(--space-3);
+}
+
+/* 帯のボタンを押した直後は、下ろした帯の場所が押下を受け止める（二度押しの 2 回目が後ろの行を開かない） */
+.topic-list-bar[data-guard] {
+  pointer-events: auto;
+}
+
+/* 面が狭ければ、ボタンを知らせの下の行へ回す（横に並べると知らせが 3 段に割れる）。場所もその高さで取る */
+.topic-list {
+  container: list-panel / inline-size;
+}
+
+@container list-panel (width < 18rem) {
+  .topic-list-bar:not(.ui-visually-hidden) {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    min-block-size: calc(var(--tap-target) + 2.7em + 3 * var(--space-2) + 2px); /* 知らせ 2 行 + 的 + 余白 + 枠 */
+  }
+
+  .topic-list-bar-status {
+    flex-basis: 100%;
+  }
+}
+
+/* 帯の下に隠れた所へフォーカスを送らない */
+.topic-list :is(button, .ui-input) {
+  scroll-margin-block-end: 7rem; /* scale-exempt: 帯の高さ（狭い幅の 2 段）+ 余白 */
+}
+
+/* 背の低い画面（400% に拡大した画面・文字を大きくした横向きのスマホ）では留めない。帯が行をほとんど隠す */
+@media (height < 24rem) {
+  .topic-list-bar:not(.ui-visually-hidden) {
+    position: static;
+  }
+
+  .topic-list :is(button, .ui-input) {
+    scroll-margin-block-end: 0;
+  }
 }

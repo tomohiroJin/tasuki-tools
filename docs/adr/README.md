@@ -147,7 +147,7 @@ Michael Nygard 形式（背景 / 決定 / 影響 / ステータス）に従い�
 | [0008](./0008-dependency-supply-chain.md) | 依存の供給網対策 | Accepted | 決定の一部（CI の `audit`）を 0024 が置換（#334 の追記） |
 | [0009](./0009-ci-scope-and-checks.md) | CI が守る範囲と検査の配置 | Accepted | ジョブの構成は追記で変わっている（#334 は 0024、#481 は 0029） |
 | [0010](./0010-trust-policy.md) | trustPolicy による信頼証跡の降格拒否 | Accepted | |
-| [0011](./0011-threat-model-and-data-classification.md) | 脅威モデルとデータ分類 | Accepted | 本文は改訂を重ねている（冒頭のステータスの行に履歴）。追記（#638・#476・#476 第 2 段・#671・#672・#725）は見出しに Accepted。追記（#741）も Accepted（2026-12-08・0040 と一緒に採択）。追記（#573）も Accepted（2026-12-08・0041 と一緒に採択）。追記（#735）も Accepted（2026-12-14・0042 と一緒に採択）。追記（#764・#769）も Accepted（2026-12-14）。追記（#423。持ち票の候補 30 個）は、この追記を入れた PR のマージで採択 |
+| [0011](./0011-threat-model-and-data-classification.md) | 脅威モデルとデータ分類 | Accepted | 本文は改訂を重ねている（冒頭のステータスの行に履歴）。追記（#638・#476・#476 第 2 段・#671・#672・#725）は見出しに Accepted。追記（#741）も Accepted（2026-12-08・0040 と一緒に採択）。追記（#573）も Accepted（2026-12-08・0041 と一緒に採択）。追記（#735）も Accepted（2026-12-14・0042 と一緒に採択）。追記（#764・#769）も Accepted（2026-12-14）。追記（#423。持ち票の候補 30 個）は、この追記を入れた PR のマージで採択。追記（#448。お題の一覧）は Accepted（2026-12-31 起草・追記を入れた PR のマージで採択） |
 | [0012](./0012-logging-secrets-and-disclosure.md) | ログ・秘密・開示の取り扱い | Accepted | 追記（#459・#638）は見出しに Accepted |
 | [0013](./0013-pr-granularity.md) | PR の粒度 — 既定は 1 Issue = 1 PR | Accepted | |
 | [0014](./0014-scan-target-integrity.md) | 検査の走査対象は宣言と実体の照合で決める | Accepted | |
@@ -157,7 +157,7 @@ Michael Nygard 形式（背景 / 決定 / 影響 / ステータス）に従い�
 | [0018](./0018-single-entry-and-url-scheme.md) | 入口を LP に一本化し、URL 体系を揃える | Accepted | 追記（#638・#476・#725・#725 の 2。戻す先の許可の一覧を札に載せない道具へ広げる・#725 の 3。在席の表示に札に載せない道具の名前を出す）も Accepted。追記（#738。玄関の説明のページの経路を足す）も Accepted（2026-12-08）。追記（#573。投票の公開パスと 8 枚目の札）も Accepted（2026-12-08）。追記（#735。あみだくじの公開パス）も Accepted（2026-12-14・0042 と一緒に採択）。追記（2026-12-08。題を「データの扱い」へ戻す・#763・#766）も Accepted（2026-12-14） |
 | [0019](./0019-web-layer-scope-includes-landing.md) | web 層の規範の適用範囲に `apps/landing` を含める | Accepted | |
 | [0020](./0020-invite-browser-operations.md) | 招待のブラウザ操作を共有フックに集める | Accepted | 決定の一部（スタイル）を 0022 が置換（#320 の追記）。#447 の追記がルームの見出しの扱いを変えた |
-| [0021](./0021-topic-as-shared-context.md) | お題を 4 つ目の文脈にし、ルームの全接続へ同じフレームで配る | Accepted | 決定 7 の一部を追記（#371）が改めた |
+| [0021](./0021-topic-as-shared-context.md) | お題を 4 つ目の文脈にし、ルームの全接続へ同じフレームで配る | Accepted | 決定 7 の一部を追記（#371）が改めた。追記（#448。お題の一覧）は Accepted（2026-12-31 起草・追記を入れた PR のマージで採択） |
 | [0022](./0022-ui-components-layer.md) | 部品層を置き、共有は既定・外すなら申告する | Accepted | 一部を 0023（#321 の追記）と 0035（#553 の追記）が置換 |
 | [0023](./0023-timer-without-tailwind.md) | timer は Tailwind を使わず、素の CSS とトークン層・部品層で組む | Accepted | |
 | [0024](./0024-vulnerability-detection-outside-ci.md) | 依存の脆弱性の検知を CI から GitHub と Renovate へ移す | Accepted | 0008 の決定の一部を置換。推移依存の扱いは追記（#444） |

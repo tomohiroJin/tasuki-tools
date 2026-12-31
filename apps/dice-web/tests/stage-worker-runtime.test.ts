@@ -13,6 +13,7 @@ import type { TrayDraw } from '../src/stage/stage-scene';
 import type { SlotRect } from '../src/stage/camera-fit';
 import { createWorkerRuntime, type WorkerRuntimeDeps } from '../src/stage/worker-runtime';
 import type { HostToWorker, WorkerToHost } from '../src/stage/worker-protocol';
+import { LOOKS } from './support/looks';
 
 const fake = vi.hoisted(() => ({ environments: [] as { meshes: number; sigma: number | undefined }[], renderers: 0 }));
 
@@ -60,7 +61,7 @@ const tokens: StageTokens = {
   dice: { ruby: color, sapphire: color, emerald: color, amethyst: color, amber: color, clear: color },
   fontDisplay: 'serif',
 };
-const standard = settingsOf('standard');
+const standard = settingsOf(LOOKS.standard);
 
 beforeEach(() => {
   vi.stubGlobal('OffscreenCanvas', FakeOffscreenCanvas);
@@ -153,7 +154,7 @@ function buildOf(key: string, text: string) {
     labels: { kind: 'labels' as const, perDie: [[{ text, underline: false }]] },
   };
 }
-const atlasKey = (text: string, settings: RenderSettings = standard): string => atlasKeyOf({ kind: 'd6', texts: [{ text, underline: false }], color, cellPx: settings.labelPx, plate: settings.crystal });
+const atlasKey = (text: string, settings: RenderSettings = standard): string => atlasKeyOf({ kind: 'd6', texts: [{ text, underline: false }], color, cellPx: settings.labelPx, plate: settings.plate });
 
 function draw(gen: number, seq: number, over: Partial<Extract<HostToWorker, { type: 'draw' }>> = {}): HostToWorker {
   return { type: 'draw', gen, seq, frames: [{ key: 'a', slot: 0, board, pose: new Float32Array([1]) }], rects: RECTS, builds: [], atlases: [], ...over };
@@ -318,8 +319,8 @@ describe('環境の地図（Worker の道も同じ関数を通る）', () => {
   const real = (): ReturnType<typeof createWorkerRuntime> => createWorkerRuntime({ post: () => undefined, createRenderer: createDiceRenderer, afterPresent: () => undefined });
 
   it('Given クリスタルで init / When 描画器を作る / Then クリスタルの環境の場面を sigma 0 で 1 度だけ作る。ふつうは別の場面・sigma 0.04', () => {
-    real().handle(init(1, settingsOf('crystal')));
-    real().handle(init(1, settingsOf('standard')));
+    real().handle(init(1, settingsOf(LOOKS.crystal)));
+    real().handle(init(1, settingsOf(LOOKS.standard)));
     expect(fake.environments).toHaveLength(2);
     expect(fake.environments[0]!.sigma).toBe(0);
     expect(fake.environments[1]!.sigma).toBe(0.04);

@@ -1,12 +1,13 @@
 diff --git a/apps/topic-web/src/components/CurrentTopic.tsx b/apps/topic-web/src/components/CurrentTopic.tsx
+index aed711c90..63a072bde 100644
 --- a/apps/topic-web/src/components/CurrentTopic.tsx
 +++ b/apps/topic-web/src/components/CurrentTopic.tsx
-@@ -47,7 +47,7 @@
- function TopicTakeawayBand({ port, topic, place }: { port: TakeawayPort; topic: { title: string; body: string }; place: 'in' | 'below' }) {
+@@ -47,7 +47,7 @@ const TABS: readonly { readonly id: ReaderTab; readonly label: string }[] = [
+ function TopicTakeawayBand({ port, topic, list, place }: { port: TakeawayPort; topic: { title: string; body: string }; list: TopicList; place: 'in' | 'below' }) {
    return (
      <div className={`topic-reader-takeaway topic-reader-takeaway--${place}`}>
--      <TakeawayPutButton port={port} slot="topic" markdown={topicMarkdown(topic)} />
-+      <TakeawayPutButton port={port} slot="current" markdown={topicMarkdown(topic)} />
+-      <TakeawayPutButton port={port} slot="topic" markdown={topicMarkdown({ topic, list })} />
++      <TakeawayPutButton port={port} slot="current" markdown={topicMarkdown({ topic, list })} />
      </div>
    );
  }

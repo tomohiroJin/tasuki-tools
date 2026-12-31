@@ -1,0 +1,13 @@
+diff --git a/apps/topic-web/src/components/TopicListRow.tsx b/apps/topic-web/src/components/TopicListRow.tsx
+index 22a71d46e..ead6ea20e 100644
+--- a/apps/topic-web/src/components/TopicListRow.tsx
++++ b/apps/topic-web/src/components/TopicListRow.tsx
+@@ -58,7 +58,7 @@ export function TopicListRow({ item, index, position, count, open, edit, mark, e
+   const editField = useSingleLineField(edit?.draft ?? '', onDraft);
+   const canSave = enabled && !waiting;
+   // 返事を待つ間は閉じさせない。切れている間は返事が来ないかもしれないので、やめられる
+-  const canCancel = !enabled || edit?.sent == null;
++  const canCancel = true;
+ 
+   /** 操作の 1 つ。押せないときは押しても何もしない（フォーカスは残る） */
+   const action = (label: string, run: () => void, off = false, kind = 'ui-button--secondary', extra: Record<string, string> = {}) => (

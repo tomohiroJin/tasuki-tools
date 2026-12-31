@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { settingsOf } from '../src/stage/quality-settings';
 import type { StageTokens } from '../src/stage/stage-colors';
 import { useDiceRenderer, type RendererHandle } from '../src/stage/use-dice-renderer';
+import { LOOKS } from './support/looks';
 
 vi.mock('../src/stage/dice-renderer', () => {
   throw new Error('描画器の塊が配り直しで消えた');
@@ -26,7 +27,7 @@ describe('主スレッドの描画器の塊が読めない', () => {
   it('Given 動的 import が reject / When 描画器を作ろうとする / Then onImportFailed を 1 度呼び、描画器の置き場は空のまま', async () => {
     const handleRef = { current: null as RendererHandle | null };
     const options = {
-      surface: { canvas: document.createElement('canvas'), settings: settingsOf('standard') },
+      surface: { canvas: document.createElement('canvas'), settings: settingsOf(LOOKS.standard) },
       tokens,
       size: { width: 100, height: 100 },
       handleRef,
@@ -43,7 +44,7 @@ describe('主スレッドの描画器の塊が読めない', () => {
 
   it('Given 読み込みの途中で部品が外れる / When reject が届く / Then 何も知らせない', async () => {
     const options = {
-      surface: { canvas: document.createElement('canvas'), settings: settingsOf('standard') },
+      surface: { canvas: document.createElement('canvas'), settings: settingsOf(LOOKS.standard) },
       tokens,
       size: { width: 100, height: 100 },
       handleRef: { current: null as RendererHandle | null },

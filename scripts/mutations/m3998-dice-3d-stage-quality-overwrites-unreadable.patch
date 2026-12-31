@@ -9,13 +9,12 @@
 #       git apply scripts/mutations/m3998-*.patch
 # 復元: git apply -R scripts/mutations/m3998-*.patch
 diff --git a/apps/dice-web/src/storage/stage-quality.ts b/apps/dice-web/src/storage/stage-quality.ts
-index 78fba110..bdd40418 100644
 --- a/apps/dice-web/src/storage/stage-quality.ts
 +++ b/apps/dice-web/src/storage/stage-quality.ts
-@@ -48,6 +48,5 @@ export function saveStageQuality(quality: StageQuality, storage?: Storage | null
+@@ -55,6 +55,5 @@
    const target = storageOf(storage);
    if (target === null) return false;
    const read = readVersionedList(target, STAGE_QUALITY_KEY, STAGE_QUALITY_VERSION, MIGRATIONS);
 -  if (read.kind === 'unreadable') return false;
-   return writeVersionedList(target, STAGE_QUALITY_KEY, STAGE_QUALITY_VERSION, [quality]);
+   return writeVersionedList(target, STAGE_QUALITY_KEY, STAGE_QUALITY_VERSION, quality.lite ? [quality.material, LITE_MARK] : [quality.material]);
  }

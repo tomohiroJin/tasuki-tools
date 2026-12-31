@@ -1,0 +1,14 @@
+diff --git a/apps/tasuki-sync/src/application/topic-handlers.ts b/apps/tasuki-sync/src/application/topic-handlers.ts
+index 5023534bf..8de93f426 100644
+--- a/apps/tasuki-sync/src/application/topic-handlers.ts
++++ b/apps/tasuki-sync/src/application/topic-handlers.ts
+@@ -110,8 +110,7 @@ export function makeTopicHandlers(deps: TopicHandlerDeps): TopicHandlers {
+   function commitList(connId: string, roomCode: string, next: (s: TopicState) => TopicState): void {
+     const current = currentState(roomCode);
+     const state = next(current);
+-    if (state === current) broadcaster.sendCurrent(connId, roomCode);
+-    else commit(roomCode, state);
++    commit(roomCode, state);
+   }
+ 
+   /**

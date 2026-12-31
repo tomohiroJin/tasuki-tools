@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parseVoteRoomCall, parseVoteTakeawayReceipt, parseVoteWebMessage } from '../src/server-message';
 import { JOINED, NO_POLL, ROSTER_FRAME, closedPoll, namedClosedPoll, openPoll, voteFrame } from './support/vote-states';
 
-const TOPIC_STATE = { topic: null, generating: false, degraded: false, aiUnlocked: false };
+const TOPIC_STATE = { topic: null, generating: false, degraded: false, aiUnlocked: false, list: { items: [], nextId: 1 } };
 
 /**
  * 投票の接続へ届くのは、`vote` フレーム・お題の `topic` フレーム・ハブと同じ形の応答である。

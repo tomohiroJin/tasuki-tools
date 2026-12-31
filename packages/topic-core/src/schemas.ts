@@ -9,7 +9,18 @@
  * 文言は同じパッケージの `error-messages.ts` が持つ。
  */
 import * as v from "valibot";
-import { CATEGORIES, DIFFICULTIES, LANGUAGES, MAX_AI_UNLOCK_KEY, MAX_TOPIC_BODY, MAX_TOPIC_TITLE } from "./limits.js";
+import {
+  CATEGORIES,
+  DIFFICULTIES,
+  LANGUAGES,
+  MAX_AI_UNLOCK_KEY,
+  MAX_LIST_ADD_LINES,
+  MAX_LIST_ID_LENGTH,
+  MAX_LIST_ITEMS,
+  MAX_LIST_RAW_TITLE,
+  MAX_TOPIC_BODY,
+  MAX_TOPIC_TITLE,
+} from "./limits.js";
 
 /**
  * 空白だけのタイトルを拒む(見出しが空の札が全員の画面に出る)。
@@ -31,17 +42,53 @@ export const TopicSchema = v.object({
   source: v.picklist(["manual", "ai", "fallback"]),
 });
 
+const TopicListItemSchema = v.pipe(
+  v.object({ id: v.string(), title: v.string(), votes: v.nullable(v.number()), raised: v.boolean() }),
+  v.readonly(),
+);
+
+const TopicListSchema = v.object({
+  items: v.pipe(v.array(TopicListItemSchema), v.readonly()),
+  nextId: v.number(),
+});
+
 export const TopicStateSchema = v.object({
   topic: v.nullable(TopicSchema),
   generating: v.boolean(),
   degraded: v.boolean(),
   aiUnlocked: v.boolean(),
+  // **`list` の無いフレームは空の一覧として読む**（新しい画面 × 古いサーバー）。古い画面は読み飛ばす。
+  list: v.optional(v.pipe(TopicListSchema, v.readonly()), () => ({ items: [], nextId: 1 })),
 });
 
 export const TopicFrameSchema = v.object({
   type: v.literal("topic"),
   state: TopicStateSchema,
 });
+
+const listRejectReason = v.picklist(["blank", "too-long", "control", "duplicate", "full", "changed"]);
+
+/**
+ * 一覧の受け取り（#448）。送った接続にだけ返す。`add` は足せなかった行、
+ * `edit` は直せたか（`reason` が null）・拒んだ理由。
+ */
+export const TopicListReceiptSchema = v.variant("op", [
+  v.object({
+    type: v.literal("topic.list.receipt"),
+    op: v.literal("add"),
+    rejected: v.array(v.object({ title: v.string(), reason: listRejectReason })),
+  }),
+  v.object({
+    type: v.literal("topic.list.receipt"),
+    op: v.literal("edit"),
+    id: v.string(),
+    reason: v.nullable(listRejectReason),
+  }),
+]);
+
+const listId = v.pipe(v.string(), v.minLength(1), v.maxLength(MAX_LIST_ID_LENGTH));
+/** 一覧の 1 行。長さだけを境界で見る（40 字などの規則は行ごとにドメインが見る）。 */
+const listLine = v.pipe(v.string(), v.maxLength(MAX_LIST_RAW_TITLE));
 
 // **余計なフィールドは拒む**（`v.strictObject`）。`docs/adr/0011` 決定 2 S3 の MUST
 // 「未知 type・余剰フィールド・サイズ超過は即拒否」。poker と `room.check` は既に揃えてある
@@ -66,6 +113,22 @@ export const TopicCommandSchema = v.variant("command", [
     // 空文字は合言葉として無効(かつての timer-core の AiUnlockCommand と同じ。あちらは #91 PR 3 で撤去)。
     key: v.pipe(v.string(), v.minLength(1), v.maxLength(MAX_AI_UNLOCK_KEY)),
   }),
+  v.strictObject({
+    command: v.literal("topic.list.add"),
+    titles: v.pipe(v.array(listLine), v.minLength(1), v.maxLength(MAX_LIST_ADD_LINES)),
+    // 入れる位置。省けば末尾（範囲の外はドメインが端に丸める）
+    atIndex: v.optional(v.pipe(v.number(), v.integer())),
+  }),
+  // `from` は直し始めた時の題（ほかの人の直しを黙って上書きしない）
+  v.strictObject({ command: v.literal("topic.list.edit"), id: listId, title: listLine, from: listLine }),
+  v.strictObject({ command: v.literal("topic.list.remove"), id: listId }),
+  v.strictObject({ command: v.literal("topic.list.move"), id: listId, toIndex: v.pipe(v.number(), v.integer()) }),
+  // `ids` は押した人に見えていた話題（同時に足された話題は消さない）
+  v.strictObject({
+    command: v.literal("topic.list.clear"),
+    ids: v.pipe(v.array(listId), v.minLength(1), v.maxLength(MAX_LIST_ITEMS)),
+  }),
+  v.strictObject({ command: v.literal("topic.list.raise"), id: listId }),
 ]);
 export type TopicCommand = v.InferOutput<typeof TopicCommandSchema>;
 

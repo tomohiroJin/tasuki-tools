@@ -1,0 +1,12 @@
+diff --git a/apps/topic-web/src/hooks/use-topic-sync.ts b/apps/topic-web/src/hooks/use-topic-sync.ts
+index df6aca4e4..520aa9385 100644
+--- a/apps/topic-web/src/hooks/use-topic-sync.ts
++++ b/apps/topic-web/src/hooks/use-topic-sync.ts
+@@ -90,6 +90,7 @@ export function useTopicSync(roomCode: string): TopicSync {
+     onFrame: (msg, handlers) => {
+       switch (msg.type) {
+         case 'topic':
++          handlers.clearError();
+           setTopicState(msg.state);
+           listRef.current = msg.state.list;
+           if (rejoinedRef.current) {
