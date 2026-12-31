@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { MAX_STEP_NAME, type TimeoutBehavior } from '@tasuki/agenda-core';
 import {
   MINUTES_UNIT,
@@ -47,6 +47,19 @@ export function StepEditorRow({ step, number, isFirst, isLast, focus, onFocused,
   const nameRef = useRef<HTMLInputElement>(null);
   const upRef = useRef<HTMLButtonElement>(null);
   const downRef = useRef<HTMLButtonElement>(null);
+  // 欄は 1 行なので、長い名前は切れて何の話か読めない。切れている時だけ欄の下に全文を出す
+  const [clipped, setClipped] = useState(false);
+  useLayoutEffect(() => {
+    const input = nameRef.current;
+    if (input === null) return;
+    const measure = (): void => setClipped(input.scrollWidth > input.clientWidth);
+    measure();
+    // 幅と字の大きさが変われば測り直す（jsdom は ResizeObserver を持たない）
+    if (typeof ResizeObserver !== 'function') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(input);
+    return () => observer.disconnect();
+  }, [step.name]);
   useEffect(() => {
     if (focus === null) return;
     ({ name: nameRef, up: upRef, down: downRef })[focus].current?.focus();
@@ -66,6 +79,12 @@ export function StepEditorRow({ step, number, isFirst, isLast, focus, onFocused,
         value={step.name}
         onChange={(event) => onChange({ name: clipStepName(event.target.value) })}
       />
+      {/* 読み上げは欄の値が全部読むので、目で読むためだけ */}
+      {clipped && (
+        <span className="builder-row-full" aria-hidden="true">
+          {step.name}
+        </span>
+      )}
       <div className="builder-row-controls">
         <div className="builder-minutes">
           <button

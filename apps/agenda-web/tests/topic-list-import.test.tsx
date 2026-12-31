@@ -471,6 +471,83 @@ describe('お題の一覧から時間割を作る', () => {
     expect(nameInput(2)).toHaveFocus();
   });
 
+  /** 脇が下に積まれる狭い幅（64rem 未満）にする */
+  const narrow = (): void => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(width < 64rem)',
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+  };
+  const notice = (): HTMLElement => document.querySelector<HTMLElement>('.builder-added')!;
+
+  it('Given 狭い幅 / When まとめて足し、知らせの行の「ルームに読み込む」を押す / Then 読み込みを送り、開始のある所へ送って、フォーカスは合計へ（開始には置かない）', () => {
+    vi.useFakeTimers();
+    narrow();
+    const scrolled: string[] = [];
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this.classList[0] ?? '');
+    };
+    joinedRoom();
+    deliverList(THREE);
+    importAll(3);
+    expireGuard();
+    scrolled.length = 0;
+    fireEvent.click(within(notice()).getByRole('button', { name: LOAD_TO_ROOM_BUTTON }));
+    expect(latestSocket().sentJson().filter((m) => m.command === 'agenda.scenario.set')).toHaveLength(1);
+    expect(document.querySelector('.builder-added')).toBeNull();
+    expect(scrolled).toEqual(['builder-actions']);
+    expect(document.activeElement).toBe(document.querySelector('.builder-total'));
+    // 二度押しの 2 回目が、送った先の操作に当たらない
+    expect(builder()).toHaveAttribute('data-guard');
+  });
+
+  it('Given 狭い幅で足した後 / When 行が正しくない / Then 知らせの行には、読み込めない理由を出す（ボタンは出さない）', () => {
+    vi.useFakeTimers();
+    narrow();
+    joinedRoom();
+    deliverList(THREE);
+    importAll(3);
+    expireGuard();
+    fireEvent.change(nameInput(1), { target: { value: '' } });
+    expect(within(notice()).queryByRole('button', { name: LOAD_TO_ROOM_BUTTON })).toBeNull();
+    const reason = document.querySelector('.builder-reason')!.textContent!;
+    expect(reason).not.toBe('');
+    expect(notice()).toHaveTextContent(reason);
+  });
+
+  it('Given 広い幅（主の操作が並んで見える） / When まとめて足す / Then 知らせの行に「ルームに読み込む」は足さない', () => {
+    joinedRoom();
+    deliverList(THREE);
+    importAll(3);
+    expect(within(notice()).queryByRole('button', { name: LOAD_TO_ROOM_BUTTON })).toBeNull();
+  });
+
+  it('Given 名前の欄に入りきらない題 / When まとめて足す / Then その行だけ欄の下に全文を出し（読み上げには重ねない）、短くすれば消える', () => {
+    // jsdom は寸法を持たない。欄は 10 字ぶんとして返す
+    Object.defineProperty(HTMLInputElement.prototype, 'clientWidth', { configurable: true, get: () => 10 });
+    Object.defineProperty(HTMLInputElement.prototype, 'scrollWidth', {
+      configurable: true,
+      get(this: HTMLInputElement) {
+        return this.value.length;
+      },
+    });
+    try {
+      const long = 'あ'.repeat(30);
+      joinedRoom();
+      deliverList([long, '短い話']);
+      importAll(2);
+      const full = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('.builder-row-full')];
+      expect(full().map((e) => e.textContent)).toEqual([long]);
+      expect(full()[0]).toHaveAttribute('aria-hidden', 'true');
+      fireEvent.change(nameInput(1), { target: { value: '短くした' } });
+      expect(full()).toEqual([]);
+    } finally {
+      delete (HTMLInputElement.prototype as { clientWidth?: unknown }).clientWidth;
+      delete (HTMLInputElement.prototype as { scrollWidth?: unknown }).scrollWidth;
+    }
+  });
+
   it('Given 開いた画面 / When Esc / Then 閉じて開くボタンへ戻る', () => {
     joinedRoom();
     deliverList(THREE);

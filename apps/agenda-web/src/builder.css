@@ -185,6 +185,11 @@
   min-block-size: var(--tap-target);
   padding-inline: var(--space-3);
 }
+/* 次の一手（読み込む・読み込めない理由）は 1 行を使う */
+.builder-added-load,
+.builder-added-reason {
+  flex-basis: 100%;
+}
 /* 足した・消した直後は押下を受け付けない（二度押しの 2 回目が、ずれて来た操作に当たらない） */
 .builder[data-guard] * {
   pointer-events: none;
@@ -250,6 +255,13 @@
   font-family: var(--font-display);
   font-size: var(--font-size-sm);
   font-variant-numeric: tabular-nums lining-nums;
+}
+/* 欄に入りきらない名前の全文。欄の下（名前の列）に小さく折り返す */
+.builder-row-full {
+  grid-column: 2;
+  color: var(--ivory-dim);
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
 }
 .builder-row-controls {
   /* 狭い幅（と文字を大きくした幅）では行の全幅から始める。2 列目から始めると、320・文字 200% で「＋」や「分」が行をはみ出す
