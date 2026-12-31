@@ -185,6 +185,26 @@ describe('投票中の画面', () => {
   });
 });
 
+describe('「入れました」の札へのフォーカス（#423）', () => {
+  it.each([
+    ['見えている', { top: 300, bottom: 340 }, true],
+    ['画面の外', { top: 900, bottom: 940 }, false],
+  ])('Given 札が%s / When 入れた返事が来る / Then preventScroll は %o', (_where, rect, preventScroll) => {
+    const props = { you: 'p1', canOperate: true, sending: false, onCast: vi.fn(), onClose: vi.fn() };
+    const { rerender } = render(<BallotPanel poll={openPoll()} {...props} />);
+    fireEvent.click(screen.getByRole('radio', { name: 'そば' }));
+    fireEvent.click(screen.getByRole('button', { name: CAST_BUTTON }));
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(rect as DOMRect);
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+    try {
+      rerender(<BallotPanel poll={openPoll({ yourChoices: [0] })} {...props} />);
+      expect(focus).toHaveBeenCalledWith({ preventScroll });
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+});
+
 describe('投票中の脇の人数（階層・#765 のレビュー）', () => {
   it('Given 投票中 / When 脇の人数を見る / Then 入れた人数を大きな数字で、総数を小さく添える（飾り）。読み上げの文は見えない字で別に置く', () => {
     const { container } = render(<BallotPanel poll={openPoll()} you="p1" canOperate sending={false} onCast={vi.fn()} onClose={vi.fn()} />);

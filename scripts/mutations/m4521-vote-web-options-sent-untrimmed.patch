@@ -12,7 +12,7 @@
 diff --git a/apps/vote-web/src/draft.ts b/apps/vote-web/src/draft.ts
 --- a/apps/vote-web/src/draft.ts
 +++ b/apps/vote-web/src/draft.ts
-@@ -61,7 +61,7 @@
+@@ -76,7 +76,7 @@ const dotsOf = (draft: Draft): { dots?: number } => (draft.dots === undefined ?
  export function openInputOf(draft: Draft): OpenInput {
    return {
      question: draft.question.trim(),
@@ -20,4 +20,4 @@ diff --git a/apps/vote-web/src/draft.ts b/apps/vote-web/src/draft.ts
 +    options: [...draft.options],
      multiple: draft.multiple,
      visibility: draft.visibility,
-   };
+     ...dotsOf(draft),

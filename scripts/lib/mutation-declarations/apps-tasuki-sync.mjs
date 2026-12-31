@@ -2381,6 +2381,13 @@ export const PKG_MUTATIONS = [
     note: "#919 のレビュー。絵文字の名前が上限の 2 倍の長さで保存・配信される。",
   },
   {
+    label: "vote.open の dots を状態へ渡さない",
+    patch: "apps-tasuki-sync--vote-open-drops-dots.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/vote-handlers.test.ts"],
+    note: "#423。持ち票を選んで始めても、1 つ選ぶ投票になる。",
+  },
+  {
     label: "一覧に全部の行が入ったとき、送り主へ受け取りを返さない",
     patch: "apps-tasuki-sync--topic-list-receipt-only-on-reject.patch",
     pkg: "apps/tasuki-sync",

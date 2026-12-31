@@ -1,0 +1,12 @@
+diff --git a/apps/vote-web/src/components/OpenForm.tsx b/apps/vote-web/src/components/OpenForm.tsx
+--- a/apps/vote-web/src/components/OpenForm.tsx
++++ b/apps/vote-web/src/components/OpenForm.tsx
+@@ -123,7 +123,7 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, previousDots,
+   const [draft, setDraft] = useState<Draft>(() => (previousDots === undefined ? INITIAL_DRAFT : { ...INITIAL_DRAFT, dots: previousDots }));
+   /** 「始める」（または、ひな形）を一度押した（空の候補の問題も出す） */
+   const [tried, setTried] = useState(false);
+-  const [mode, setMode] = useState<'template' | 'own'>(previousDots === undefined ? 'template' : 'own');
++  const [mode, setMode] = useState<'template' | 'own'>('template');
+   // 持ち票の数（ほかの選び方へ移っても覚えておく）
+   const [dotCount, setDotCount] = useState(previousDots ?? DEFAULT_DOTS);
+   // 脇の「選び方と見え方」は、広い幅（右の脇）では開き、狭い幅（板の下）では要約の 1 行（「1 つ選ぶ・匿名」）にたたむ。

@@ -1,0 +1,12 @@
+diff --git a/apps/vote-web/src/components/BallotPanel.tsx b/apps/vote-web/src/components/BallotPanel.tsx
+--- a/apps/vote-web/src/components/BallotPanel.tsx
++++ b/apps/vote-web/src/components/BallotPanel.tsx
+@@ -78,7 +78,7 @@ export function BallotPanel({ poll, you, canOperate, sending, onCast, onClose, h
+       // 見えている札へは送らない（下端に留めた帯の札へ素の focus を送ると、scroll-padding の分だけ画面が勝手に動く）。
+       // 外れているときだけ送る（ラジオで Enter を押して入れた形）
+       const { top, bottom } = badge.getBoundingClientRect();
+-      badge.focus({ preventScroll: top >= 0 && bottom <= window.innerHeight });
++      badge.focus({ preventScroll: false });
+     }
+   }, [status]);
+ 

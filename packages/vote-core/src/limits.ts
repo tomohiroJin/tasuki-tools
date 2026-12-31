@@ -13,3 +13,7 @@ export const MAX_OPTION_LENGTH = 40;
 export const MIN_OPTIONS = 2;
 /** 選択肢の数の上限 */
 export const MAX_OPTIONS = 10;
+/** 持ち票（1 人が入れる票の数。1〜10）の上限（#423） */
+export const MAX_DOTS = 10;
+/** 持ち票の投票の、選択肢の数の上限（話題の一覧を候補にするので多い。#423） */
+export const MAX_DOT_OPTIONS = 30;

@@ -4,7 +4,7 @@
  */
 import type { CSSProperties, Ref } from 'react';
 import type { PollView } from '@tasuki/vote-core';
-import { KIND_LABEL, NO_QUESTION_TAG, STAGE_CLOSED, STAGE_OPEN, VISIBILITY_LABEL, headcountOf, startedByText } from '../copy';
+import { KIND_LABEL, NO_QUESTION_TAG, STAGE_CLOSED, STAGE_OPEN, VISIBILITY_LABEL, dotsSummary, headcountOf, startedByText } from '../copy';
 import { pollHeading } from '../vote-view';
 import { templateOf } from '../templates';
 import { Thumb } from './marks';
@@ -21,7 +21,7 @@ export function PollHead({ poll, live, headingId, headingRef }: { poll: PollView
         <span>{startedByText(poll.openedByName)}</span>
         {/* 型と見え方の札は、狭い幅では次の行にまとめる（段階の札の字の長さで、札の行の数が変わらないように） */}
         <span className="vote-tags">
-          <span className="vote-tag">{KIND_LABEL[poll.multiple ? 'multiple' : 'single']}</span>
+          <span className="vote-tag">{poll.dots === undefined ? KIND_LABEL[poll.multiple ? 'multiple' : 'single'] : dotsSummary(poll.dots)}</span>
           <span className="vote-tag">{VISIBILITY_LABEL[poll.visibility]}</span>
         </span>
       </p>
@@ -80,5 +80,5 @@ export function Meter({ total, voted }: { total: number; voted: number }) {
   );
 }
 
-/** 行の頭の A〜J（飾り） */
-export const indexLetter = (i: number): string => String.fromCharCode(65 + i);
+/** 行の頭の A〜Z（飾り）。持ち票は候補が 26 個を超えるので、その先は AA・AB と続ける */
+export const indexLetter = (i: number): string => (i < 26 ? String.fromCharCode(65 + i) : indexLetter(Math.floor(i / 26) - 1) + indexLetter(i % 26));

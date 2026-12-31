@@ -9,15 +9,14 @@
 #       git apply scripts/mutations/m4956-*.patch
 # 復元: git apply -R scripts/mutations/m4956-*.patch
 diff --git a/apps/vote-web/src/components/ResultPanel.tsx b/apps/vote-web/src/components/ResultPanel.tsx
-index 736620e6f..c4cee5654 100644
 --- a/apps/vote-web/src/components/ResultPanel.tsx
 +++ b/apps/vote-web/src/components/ResultPanel.tsx
-@@ -62,7 +62,7 @@ export function ResultPanel({ poll, you, takeaway, onNew, headingRef }: Props) {
-               {poll.options.map((option, index) => {
+@@ -77,7 +77,7 @@ export function ResultPanel({ poll, you, takeaway, onNew, headingRef }: Props) {
+                 const option = poll.options[index];
                  const tally = result.tallies[index] ?? { count: 0 };
                  const isTop = top.has(index);
 -                const mine = poll.yourChoices?.includes(index) === true;
 +                const mine = poll.yourChoices !== null;
-                 const share = sharePercent(tally.count, result.ballots);
-                 return (
-                   <li key={option} className="vote-row vote-tally" data-result="true" data-top={isTop ? 'true' : 'false'}>
+                 const share = dotted ? Math.round((tally.count / most) * 100) : sharePercent(tally.count, result.ballots);
+                 const myDots = dotted ? dotCount(poll.yourChoices ?? [], index) : 0;
+                 const namesLine = dotted

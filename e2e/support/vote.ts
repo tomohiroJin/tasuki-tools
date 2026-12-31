@@ -43,7 +43,7 @@ export interface PollDraft {
   readonly options?: readonly string[];
   readonly template?: TemplateTitle;
   readonly visibility?: '匿名' | '記名';
-  readonly kind?: '1 つ選ぶ' | 'いくつでも選ぶ';
+  readonly kind?: '1 つ選ぶ' | 'いくつでも選ぶ' | '持ち票';
 }
 
 /** 始める形の `<form>` */
