@@ -31,6 +31,18 @@ export interface PlannedStep extends StepInput {
   readonly spentMs: number | null;
 }
 
+/** 「あとで話す」の 1 件（#942）。置いた人は持たない */
+export interface ParkedItem {
+  readonly id: string;
+  readonly text: string;
+}
+
+export interface Parking {
+  readonly items: readonly ParkedItem[];
+  /** 次に採番する番号。**消しても戻さない**（古い画面の操作が別の 1 件に当たらないように） */
+  readonly nextId: number;
+}
+
 export type AgendaPhase = "idle" | "running" | "paused" | "finished";
 
 /**
@@ -83,6 +95,8 @@ export interface AgendaState {
    * そのステップは超過を許して進み続ける（進める・終えるのは人の「次へ」だけ）。ステップを離れたら null に戻る。無ければ null
    */
   readonly holdId: string | null;
+  /** 「あとで話す」置き場（#942）。会の段に関わらず持ち、置き換え・やり直しでも引き継ぐ */
+  readonly parking: Parking;
 }
 
 export type StepView = PlannedStep;
@@ -116,4 +130,6 @@ export interface AgendaView {
    * 戻ると 1 増えるので、画面は「前の写しより通番が増えて、位置が戻った」ことで、取り消しでなく戻ったと見分ける
    */
   readonly advanceSeq: number;
+  /** 「あとで話す」置き場（#942） */
+  readonly parking: readonly ParkedItem[];
 }
