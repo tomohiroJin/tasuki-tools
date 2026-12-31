@@ -85,6 +85,14 @@ async function composerBox(page: Page): Promise<{ x: number; y: number; width: n
   });
 }
 
+/** 入力欄が動いていない（描画の端数は 1/64px ほど揺れるので、0.5px まで許す） */
+async function expectComposerStill(page: Page, before: Awaited<ReturnType<typeof composerBox>>): Promise<void> {
+  const now = await composerBox(page);
+  for (const key of ['x', 'y', 'width', 'height'] as const) {
+    expect(Math.abs(now[key] - before[key]), `入力欄の ${key}（${before[key]} → ${now[key]}）`).toBeLessThanOrEqual(0.5);
+  }
+}
+
 /**
  * メモの同期を実サーバーへ中継し、返事（`memo.ack`）を止めておく口と、切断する口を返す。**メモを開く前に掛けること**。
  * 切断の作り方は `notices-a11y.spec.ts` と同じ（掴んでいる接続を閉じ、以後の接続は開く前に閉じる）。
@@ -207,7 +215,7 @@ test.describe('自分の操作の返事と接続の状態は、状態の行に�
       await expect(statusLine(page)).toContainText(REFUSED);
       expect(await overflowOf(statusLine(page))).toBeLessThanOrEqual(0.5);
       await expect(page.getByRole('button', { name: '欄に戻す' })).toHaveCount(0);
-      expect(await composerBox(page)).toEqual(before);
+      await expectComposerStill(page, before);
       await expectStageKept(page);
     });
 
@@ -232,7 +240,7 @@ test.describe('自分の操作の返事と接続の状態は、状態の行に�
       await expect(statusLine(page)).toContainText('件を足せていません');
       await expect(bodyField(page)).toHaveValue('書きかけ');
       expect(await overflowOf(statusLine(page))).toBeLessThanOrEqual(0.5);
-      expect(await composerBox(page)).toEqual(before);
+      await expectComposerStill(page, before);
       await expectStageKept(page);
 
       await page.getByRole('button', { name: '見る' }).click();
