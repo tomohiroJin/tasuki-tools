@@ -643,7 +643,7 @@ export const PKG_MUTATIONS = [
     note: "#423 の試用とレビュー。持ち票の画面。",
   },
   {
-    label: "開票や次の投票でも、板の頭へ画面を送る",
+    label: "次の投票や、別の投票がもう開票していた時にも、板の頭へ画面を送る",
     patch: "apps-vote-web--stage-top-on-any-change.patch",
     pkg: "apps/vote-web",
     tests: ["tests/vote-room.test.tsx"],
@@ -1019,5 +1019,13 @@ export const PKG_MUTATIONS = [
     pkg: "apps/vote-web",
     tests: ["tests/open-form.test.tsx"],
     note: "#423。二度押しの 2 回目が、ずれて来た操作に当たる。",
+  },
+
+  {
+    label: "欄を足した直後の Enter でも送る",
+    patch: "apps-vote-web--enter-right-after-add-submits.patch",
+    pkg: "apps/vote-web",
+    tests: ["tests/open-form.test.tsx"],
+    note: "#423。Enter の二度押しで「候補 N が空です」が出る。",
   },
 ];

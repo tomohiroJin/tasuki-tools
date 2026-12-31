@@ -1,0 +1,16 @@
+diff --git a/apps/topic-web/src/components/TopicListPanel.tsx b/apps/topic-web/src/components/TopicListPanel.tsx
+index eb7267574..32b7b82f5 100644
+--- a/apps/topic-web/src/components/TopicListPanel.tsx
++++ b/apps/topic-web/src/components/TopicListPanel.tsx
+@@ -297,10 +297,10 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
+     if (next.state === add) return;
+     setAdd(next.state);
+     // 足そうとしたら、前の知らせは下ろす（送る行が無くても）。「元に戻す」の帯は、戻せなくなるので残す
+-    setAddedBeside(null);
+     setNotice((shown) => (shown?.undo === undefined ? null : shown));
+     const titles = next.send;
+     if (titles === null) return;
++    setAddedBeside(null);
+     sentRef.current = { count: titles.length, undone: false, beside: next.state.rejected.length > 0 || next.state.listed > 0 };
+     sending(null, () => onAdd(titles));
+   };

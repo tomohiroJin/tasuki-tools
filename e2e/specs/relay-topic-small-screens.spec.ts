@@ -105,7 +105,91 @@ test.describe('狭い画面で次の一手と結果が画面に入る', () => {
     await expect(meta.getByText('話題は 40 字までです。短くしてください。')).toBeInViewport(WHOLE);
     await expect(page.locator('.topic-list-bar[data-shown]')).toHaveCount(0);
   });
+
+  test('Given 候補を書き終えた / When 「候補を足す」を Enter で二度押しする / Then 空の欄のまま送らない', async ({ page }) => {
+    await openVoteTool(page, 'e2e-small-j');
+    await fillOwnOptions(page, ['そば', 'カレー']);
+    const form = openForm(page);
+
+    await form.getByRole('button', { name: '候補を足す', exact: true }).focus();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Enter');
+
+    await expect(form.getByRole('textbox', { name: '候補 3', exact: true })).toBeFocused();
+    await expect(form.getByText(/が空です/)).toHaveCount(0);
+  });
+
+  for (const bar of ['足しました', '元に戻す'] as const) {
+    test(`Given スマホで下端の帯に「${bar}」 / When 入らない行だけを足す / Then 理由の行と帯は重ならない`, async ({ page }) => {
+      await page.setViewportSize(PHONE);
+      await openTopicTool(page, 'e2e-small-g');
+      await addTopics(page, ['残る題', '消す題']);
+      const field = page.getByRole('region', { name: 'お題の一覧', exact: true }).getByLabel('足す話題');
+      const strip = page.locator('.topic-list-bar');
+      if (bar === '元に戻す') {
+        await page.getByRole('button', { name: '消す題', exact: true }).click();
+        await page.getByRole('group', { name: /消す題/ }).getByRole('button', { name: '消す', exact: true }).click();
+        await expect(strip.getByRole('button', { name: '元に戻す', exact: true })).toBeVisible();
+      } else {
+        await expect(strip.getByText('2 件を足しました')).toBeVisible();
+      }
+
+      await field.fill(['あ'.repeat(120), 'い'.repeat(121)].join('\n'));
+      await field.press('Enter');
+
+      await expect(page.locator('.topic-list-rejected').first()).toBeVisible();
+      await expect.poll(() => overlapping(page, '.topic-list-bar[data-shown]', '.topic-list-status p'), { message: '帯が理由に重なる' }).toBe(0);
+      if (bar === '元に戻す') {
+        await strip.getByRole('button', { name: '元に戻す', exact: true }).click();
+        await expect(page.getByRole('button', { name: '消す題', exact: true })).toBeVisible();
+      } else {
+        await expect(strip.getByText('2 件を足しました')).toHaveCount(0);
+      }
+    });
+  }
+
+  for (const width of [390, 320]) {
+    test(`Given 幅 ${String(width)} でお題を時間割に足した / When 行を直して読み込めなくする / Then 打っている欄は上下に動かない`, async ({ page, openPeer }) => {
+      await page.setViewportSize({ width, height: 800 });
+      const url = await openAgendaTool(page, 'e2e-small-h');
+      const writer = (await openPeer('small-writer-2')).page;
+      await joinTopicTool(writer, url, 'e2e-small-i');
+      await addTopics(writer, ['リリースの手順を見直す', '新しい人を受け入れる']);
+      await page.getByRole('button', { name: 'お題の一覧から足す（2 件）', exact: true }).click();
+      await page.getByRole('button', { name: '2 件（10 分）を足す', exact: true }).click();
+      await expect(page.locator('.builder-added-load')).toBeVisible();
+
+      for (const [field, value] of [
+        [page.getByRole('spinbutton', { name: 'ステップ 1 の分' }), ''],
+        [page.getByRole('textbox', { name: 'ステップ 2 の名前' }), ''],
+        [page.getByRole('spinbutton', { name: 'ステップ 1 の分' }), '999'],
+      ] as const) {
+        await field.focus();
+        const top = await field.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+        const before = await field.inputValue();
+        await field.fill(value);
+        await expect(page.locator('.builder-added-reason')).toBeVisible();
+        expect(await field.evaluate((el) => el.getBoundingClientRect().top + window.scrollY)).toBeCloseTo(top, 0);
+        await field.fill(before);
+        await expect(page.locator('.builder-added-load')).toBeVisible();
+      }
+    });
+  }
 });
+
+/** `over` の箱と重なる `under` の要素の数 */
+async function overlapping(page: Page, over: string, under: string): Promise<number> {
+  return page.evaluate(
+    ([a, b]) => {
+      const tops = [...document.querySelectorAll(a!)].map((e) => e.getBoundingClientRect());
+      return [...document.querySelectorAll(b!)].filter((e) => {
+        const r = e.getBoundingClientRect();
+        return tops.some((t) => r.top < t.bottom && r.bottom > t.top && r.left < t.right && r.right > t.left);
+      }).length;
+    },
+    [over, under],
+  );
+}
 
 /** 全文の行が、行の箱の中で折り返している（切れていない・横にはみ出さない） */
 async function expectNoHorizontalOverflow(full: Locator): Promise<void> {

@@ -1,0 +1,12 @@
+diff --git a/apps/vote-web/src/components/OpenForm.tsx b/apps/vote-web/src/components/OpenForm.tsx
+index c5cc717e5..64142ea55 100644
+--- a/apps/vote-web/src/components/OpenForm.tsx
++++ b/apps/vote-web/src/components/OpenForm.tsx
+@@ -415,7 +415,6 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, previousDots,
+                         value={option}
+                         onChange={(e) => revise(setOption(draft, index, e.target.value))}
+                         onKeyDown={(e) => {
+-                          if (e.key === 'Enter' && Date.now() - addedAt.current < GUARD_MS) e.preventDefault();
+                         }}
+                       />
+                       <button

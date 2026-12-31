@@ -759,4 +759,20 @@ export const PKG_MUTATIONS = [
     tests: ["tests/topic-list.test.tsx"],
     note: "#448。足せなかった理由が帯に隠れて読めない。",
   },
+
+  {
+    label: "送る行が無い足し方では、前回の「N 件を足しました」を消さない",
+    patch: "apps-topic-web--added-count-kept-on-next-add.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/topic-list.test.tsx"],
+    note: "#448。1 件も足していないのに、足したと出る。",
+  },
+
+  {
+    label: "理由が出ている間も、帯を下端に留める",
+    patch: "apps-topic-web--list-bar-over-reasons.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/topic-list.test.tsx"],
+    note: "#448。帯が理由の行に重なる。",
+  },
 ];
