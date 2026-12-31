@@ -173,10 +173,23 @@ describe("操作の帯の並び", () => {
 });
 
 describe("待ちの間の並び順", () => {
+  // 「約 M 分後」は次の人の次から出るので、3 人で見る
+  const three = (since: number | null) =>
+    aRoomView({
+      code: "AA0001",
+      phase: "session",
+      config: { intervalMinutes: 5 },
+      memberNames: ["Alice", "Bob", "Carol"],
+      participants: [participant("p-alice", "Alice"), participant("p-bob", "Bob"), participant("p-carol", "Carol")],
+      session: { rotation: ["p-alice", "p-bob", "p-carol"], driverCounts: [0, 0, 0], agentWait: { since, count: 0, totalMs: 0 } },
+      clock: { running: since === null, secondsLeftAtAnchor: 240, anchorServerTime: NOW },
+    });
+
   it("「約 M 分後」は出さない", () => {
-    const { container, rerender } = render(<Session {...props(roomWith({}))} />);
+    const { container, rerender } = render(<Session {...props(three(null))} />);
     const lineup = () => container.querySelector(".rotation-lineup")!.textContent;
-    rerender(<Session {...props(roomWith({ since: NOW }))} />);
+    expect(lineup()).toMatch(/約\d+分後/);
+    rerender(<Session {...props(three(NOW))} />);
     expect(lineup()).not.toMatch(/約\d+分後/);
   });
 });
