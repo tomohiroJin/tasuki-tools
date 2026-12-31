@@ -46,6 +46,7 @@ Tasuki は二本柱で成り立つ。**実用ツール集**（timer・poker 等�
 
 - **構成**: [`apps/landing`](apps/landing/) — Vite + React・静的サイト（同期サーバー無し・`base=/`）
 - 世界観は [`packages/ui`](packages/ui/) の「夜のカードテーブル」を共有
+- ルームの「いまどこ」の一行メモ（80 字まで・ルームの誰でも書ける）を、玄関と timer で見て直せる。途中から入った人の最初の画面に出る。サーバーのメモリにだけ置き、ルームの破棄で消える（[#941](https://github.com/tomohiroJin/tasuki-tools/issues/941)）
 
 ### 4. お題（Topic Board）
 
