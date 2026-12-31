@@ -11,12 +11,8 @@
 diff --git a/apps/dice-web/src/stage/use-tray-rolls.ts b/apps/dice-web/src/stage/use-tray-rolls.ts
 --- a/apps/dice-web/src/stage/use-tray-rolls.ts
 +++ b/apps/dice-web/src/stage/use-tray-rolls.ts
-@@ -151,7 +151,7 @@
-     const result = stepChoice(started.progress, {
-       dice: started.physical,
+@@ -174,3 +174,3 @@
        durationMs: tray.durationMs,
 -      power: tray.power,
 +      power: 'normal',
-       random: deps.random,
-       // 1 フレームの予算（`COMPUTE.frameBudgetMs`）の内で、試行を少しずつ進める（終わらなければ次のフレームで続ける）
-       measureMs: (run) => {
+       material: started.material,

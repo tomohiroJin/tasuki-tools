@@ -266,6 +266,18 @@ describe('計算し直さない', () => {
     expect(fake.renderers).toHaveLength(1);
   });
 
+  it('Given 石を選んだ舞台 / When 盤が届いて転がりを選ぶ / Then 選ぶ計算に石が渡る（材質ごとの重さの感じ。#913）', () => {
+    // Given
+    stepChoice.mockClear();
+
+    // When
+    render(stage([stageTray({ durationMs: 60000 })], { quality: 'stone' }).element);
+    settle();
+
+    // Then
+    expect(new Set(stepChoice.mock.calls.map((call) => (call[1] as { material: string }).material))).toEqual(new Set(['stone']));
+  });
+
   it('Given 品質を切り替える / When 描き直す / Then stepChoice を呼び直さず、描画器は作り直して古いものを解く', () => {
     const tray = stageTray({ durationMs: 60000 });
     const view = render(stage([tray], { quality: 'crystal' }).element);

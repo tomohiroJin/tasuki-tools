@@ -12,6 +12,7 @@ import { placedPose } from './place';
 import { isWithinSpeedUp } from './playback';
 import { PHYSICS, RETRY, COMPUTE } from './stage-params';
 import { createSimulation, type DieSpec, type Recording, type Simulation } from './simulate';
+import type { DiceMaterial } from './types';
 
 export type ChosenRoll =
   | { readonly kind: 'rolled'; readonly recording: Recording; readonly attempts: number }
@@ -34,6 +35,8 @@ export interface StepChoiceInput {
   readonly durationMs: number;
   /** 転がりの強さ。新しい試行を始めるときに読む */
   readonly power: RollPower;
+  /** ダイスの材質（重さの感じ）。新しい試行を始めるときに読む */
+  readonly material: DiceMaterial;
   readonly random: () => number;
   /**
    * 計算を、呼ぶ側の時間の予算の内で進める。`run` は 1 回呼ぶと少し（`COMPUTE.sliceSteps` 刻み）進み、試行が終われば記録を・
@@ -57,8 +60,8 @@ export function isAcceptable(recording: Recording, durationMs: number): boolean 
  * 時間の合計の上限は、試行が終わった時点で見る（途中で切って、採れる記録を捨てない。1 試行は `PHYSICS.limitMs` で止まる）
  */
 export function stepChoice(progress: ChoiceProgress, input: StepChoiceInput): { done: ChosenRoll } | { next: ChoiceProgress } {
-  const { dice, durationMs, power, random, measureMs } = input;
-  const simulation = progress.running ?? createSimulation(dice, random, PHYSICS.limitMs, power);
+  const { dice, durationMs, power, material, random, measureMs } = input;
+  const simulation = progress.running ?? createSimulation(dice, random, PHYSICS.limitMs, power, material);
   const { recording, ms } = measureMs(() => (simulation.advance(COMPUTE.sliceSteps) ? simulation.finish() : null));
   if (recording === null) return { next: { attempts: progress.attempts, spentMs: progress.spentMs + ms, running: simulation } };
   const attempts = progress.attempts + 1;

@@ -1,0 +1,8 @@
+diff --git a/apps/dice-web/src/stage/use-tray-rolls.ts b/apps/dice-web/src/stage/use-tray-rolls.ts
+--- a/apps/dice-web/src/stage/use-tray-rolls.ts
++++ b/apps/dice-web/src/stage/use-tray-rolls.ts
+@@ -348,3 +348,3 @@
+   useLayoutEffect(() => {
+-    engine.setMaterial(material);
++    engine.setMaterial('standard');
+   }, [engine, material]);

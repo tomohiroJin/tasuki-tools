@@ -1,0 +1,8 @@
+diff --git a/apps/dice-web/src/stage/DiceStage3D.tsx b/apps/dice-web/src/stage/DiceStage3D.tsx
+--- a/apps/dice-web/src/stage/DiceStage3D.tsx
++++ b/apps/dice-web/src/stage/DiceStage3D.tsx
+@@ -99,3 +99,3 @@
+     trays,
+-    material: quality.material,
++    material: 'standard',
+     draw,

@@ -4,6 +4,7 @@
  * 単位は世界の単位（D6 の辺が 1.0）・秒・ラジアン・度。ブラウザの大域に触れない（純粋判断）。
  */
 import type { RollPower } from '@tasuki/dice-core';
+import type { DiceMaterial } from './types';
 
 /**
  * 盤の作り（世界の単位）。床の広さは物理のダイスの個数で決める（`BOARD_TIERS`・`board.ts` の `boardFor`）。
@@ -121,6 +122,37 @@ export const ROLL_POWER: Readonly<Record<RollPower, RollPowerParams>> = {
   soft: { speedScale: 0.85, spinScale: 0.4, height: 1.1, lift: 0, restitution: 0.15, lateralRatio: 0.12 },
   normal: { speedScale: 1.1, spinScale: 1.5, height: 2.3, lift: 3, restitution: 0.3, lateralRatio: 0.35 },
   strong: { speedScale: 1.2, spinScale: 2.2, height: 2.6, lift: 5.5, restitution: 0.3, lateralRatio: 0.5 },
+};
+
+/** 材質ごとの重さの感じ（#913）。どれも `ROLL_POWER`・`PHYSICS` の数への倍率（使うのは `roll-feel.ts` の `feelOf`） */
+export interface MaterialWeight {
+  /** 重力（「弱」では 1 より上げない） */
+  readonly gravity: number;
+  /** 跳ね返り（「弱」では 1 より下げない） */
+  readonly bounce: number;
+  /** 投げ込みの回転（「弱」と D4 では 1 より下げない） */
+  readonly spin: number;
+  /** 投げ込みの上向きの初速 */
+  readonly lift: number;
+  readonly friction: number;
+  /** 回転の減り方。大きいほど早く回り止む */
+  readonly spinDamping: number;
+  /** 投げ込みの、手前から奥への初速 */
+  readonly speed: number;
+}
+
+/**
+ * 差を「はっきり」付けることは、利用者が試作で決めた（2027-01-01）。数はその後に、選び直し（置いた状態で出る割合）が増えにくいように詰めた:
+ * よく跳ねる材質は回転を早く減らして時間の内に止め、重い石は奥へ滑らせて手前で重ならせない。変えるときは割合を、D4 と混ぜた式も含めて測り直す（`docs/adr/0039` の追記（#913 の 8））
+ */
+export const MATERIAL_WEIGHT: Readonly<Record<DiceMaterial, MaterialWeight>> = {
+  standard: { gravity: 1, bounce: 1, spin: 1, lift: 1, friction: 1, spinDamping: 1, speed: 1 },
+  crystal: { gravity: 1.1, bounce: 1.2, spin: 0.9, lift: 1, friction: 0.6, spinDamping: 1.5, speed: 1.05 },
+  gem: { gravity: 1.1, bounce: 1.6, spin: 1.3, lift: 1.1, friction: 0.5, spinDamping: 3, speed: 1 },
+  metal: { gravity: 1.3, bounce: 0.6, spin: 0.65, lift: 0.8, friction: 0.6, spinDamping: 1, speed: 1 },
+  stone: { gravity: 1.3, bounce: 0.4, spin: 0.45, lift: 0.7, friction: 0.5, spinDamping: 1, speed: 1.2 },
+  wood: { gravity: 1, bounce: 1.7, spin: 0.9, lift: 1.15, friction: 1, spinDamping: 6, speed: 1 },
+  bone: { gravity: 1, bounce: 1.35, spin: 1.15, lift: 1, friction: 0.5, spinDamping: 5, speed: 1.05 },
 };
 
 /**

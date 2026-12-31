@@ -1,0 +1,8 @@
+diff --git a/apps/dice-web/src/stage/roll-feel.ts b/apps/dice-web/src/stage/roll-feel.ts
+--- a/apps/dice-web/src/stage/roll-feel.ts
++++ b/apps/dice-web/src/stage/roll-feel.ts
+@@ -21,3 +21,3 @@
+   const soft = power === 'soft';
+-  const gravity = soft ? Math.min(1, weight.gravity) : weight.gravity;
++  const gravity = weight.gravity;
+   const bounce = soft ? Math.max(1, weight.bounce) : weight.bounce;

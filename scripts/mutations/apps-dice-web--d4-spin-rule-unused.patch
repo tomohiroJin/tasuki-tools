@@ -1,0 +1,8 @@
+diff --git a/apps/dice-web/src/stage/simulate.ts b/apps/dice-web/src/stage/simulate.ts
+--- a/apps/dice-web/src/stage/simulate.ts
++++ b/apps/dice-web/src/stage/simulate.ts
+@@ -203,3 +203,3 @@
+     body.velocity.set(lateral, feel.lift, -speed);
+-    const spin = lerp(THROW.spinMin, THROW.spinMax, random()) * (die.kind === 'd4' ? feel.spinScaleD4 : feel.spinScale);
++    const spin = lerp(THROW.spinMin, THROW.spinMax, random()) * feel.spinScale;
+     body.angularVelocity.copy(randomDirection(random).scale(spin));

@@ -657,7 +657,7 @@ describe('useTrayRolls', () => {
   });
 
   function Probe({ trays, draw }: { trays: readonly StageTray[]; draw: (frames: readonly TrayDraw[]) => boolean }) {
-    useTrayRolls({ trays, draw, atlasFor: null, onLabelFailed: vi.fn(), onFailure: vi.fn() });
+    useTrayRolls({ trays, material: 'standard', draw, atlasFor: null, onLabelFailed: vi.fn(), onFailure: vi.fn() });
     return null;
   }
 
