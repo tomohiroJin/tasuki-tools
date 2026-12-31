@@ -1,0 +1,8 @@
+diff --git a/apps/dice-web/src/stage/roll-feel.ts b/apps/dice-web/src/stage/roll-feel.ts
+--- a/apps/dice-web/src/stage/roll-feel.ts
++++ b/apps/dice-web/src/stage/roll-feel.ts
+@@ -23,3 +23,3 @@
+   const bounce = soft ? Math.max(1, weight.bounce) : weight.bounce;
+-  const spin = soft ? Math.max(1, weight.spin) : weight.spin;
++  const spin = weight.spin;
+   return {

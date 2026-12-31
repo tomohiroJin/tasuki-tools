@@ -1,5 +1,5 @@
 /**
- * 材質ごとの重さの感じ（#913 の 8）。変えるのは見た目（転がりの計算）だけ。「はっきり」の差は利用者が試作で決めた（2027-01-01）。
+ * 材質ごとの重さの感じ（#913 の 8）。変えるのは見た目（転がりの計算）だけ。差を「はっきり」付けることは利用者が試作で決め（2027-01-01）、数はその後に詰めた。
  */
 import { describe, expect, it, vi } from 'vitest';
 import { ROLL_POWERS, type RollPower } from '@tasuki/dice-core';
@@ -50,7 +50,7 @@ function motionOf(material: DiceMaterial, power: RollPower): { readonly bounces:
 }
 
 describe('材質ごとの重さの感じ', () => {
-  it('Given 利用者が試作で決めた差 / When 表を読む / Then そのとおり（変えるときは、置いた状態で出る割合を測り直す）', () => {
+  it('Given 割合を測って詰めた値 / When 表を読む / Then そのとおり（変えるときは、置いた状態で出る割合を測り直す）', () => {
     expect(MATERIAL_WEIGHT).toEqual({
       standard: { gravity: 1, bounce: 1, spin: 1, lift: 1, friction: 1, spinDamping: 1, speed: 1 },
       crystal: { gravity: 1.1, bounce: 1.2, spin: 0.9, lift: 1, friction: 0.6, spinDamping: 1.5, speed: 1.05 },

@@ -4907,4 +4907,11 @@ export const PKG_MUTATIONS = [
     tests: ["tests/stage-material-weight.test.ts"],
     note: "#913。強さでも材質でも、投げ上げ方が変わらない。",
   },
+  {
+    label: "「弱」でも、材質で回転を弱める",
+    patch: "apps-dice-web--soft-spin-lowered.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/stage-material-weight.test.ts"],
+    note: "#913。勢いの無い「弱」がさらに回らなくなり、寄りかかって傾いたまま止まりやすい。",
+  },
 ];

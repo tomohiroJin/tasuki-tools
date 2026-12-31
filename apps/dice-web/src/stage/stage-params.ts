@@ -142,7 +142,7 @@ export interface MaterialWeight {
 }
 
 /**
- * 差の強さは利用者が試作で決めた（2027-01-01）。`friction`・`spinDamping`・`speed` は、選び直しが増えない（置いた状態で出る割合が上がらない）ように詰めた:
+ * 差を「はっきり」付けることは、利用者が試作で決めた（2027-01-01）。数はその後に、選び直し（置いた状態で出る割合）が増えにくいように詰めた:
  * よく跳ねる材質は回転を早く減らして時間の内に止め、重い石は奥へ滑らせて手前で重ならせない。変えるときは割合を、D4 と混ぜた式も含めて測り直す（`docs/adr/0039` の追記（#913 の 8））
  */
 export const MATERIAL_WEIGHT: Readonly<Record<DiceMaterial, MaterialWeight>> = {
