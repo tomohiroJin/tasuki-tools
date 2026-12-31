@@ -18,6 +18,7 @@ import { collectBlocks, expectBlocksSeparated as scanOnce, findBlockProblems, se
 import { openAgendaTool } from '../support/agenda';
 import { expectRecordsNotOverlapping } from '../support/records-overlap';
 import { fillButton, fillDestinations, joinAmidaTool, openAmidaTool, showList, startButton } from '../support/amida';
+import { addMemo, openMemoTool } from '../support/memo';
 import { closeSheets, createRoomAndOpenDice as createDiceRoom, logEntries, openLog, openPanel, roll as rollDice } from '../support/dice';
 import { chooseMethod, handCard, joinCheckinTool, openCheckinTool } from '../support/checkin';
 import { chooseCard, createRoom as createPokerRoom, joinRoom as joinPokerRoom } from '../support/poker';
@@ -245,6 +246,15 @@ test.describe('主な画面は隣り合うブロックが重ならず、縦の�
     await expect(display.getByRole('timer')).toBeVisible();
     await expectBlocksSeparated(display, 'timer（映す画面）', { minNodes: 6 });
     await display.close();
+  });
+
+  test('Given メモのルーム（空・2 件。#956） / When 5 つの幅で開く / Then 隣り合うブロックが重ならず、縦の間が 8px 以上', async ({ page }) => {
+    test.setTimeout(180_000);
+    await openMemoTool(page, 'block-memo');
+    await expectBlocksSeparated(page, 'メモ（空）');
+    await addMemo(page, '認可', '手順を確かめる');
+    await addMemo(page, '配布', '同期サーバーが先');
+    await expectBlocksSeparated(page, 'メモ（2 件）');
   });
 
   test('Given あみだのルーム（入れる・選ぶ・結果のあみだ・結果の誰がどれか） / When 5 つの幅で開く / Then 隣り合うブロックが重ならず、縦の間が 8px 以上（#764）', async ({ page, openPeer }) => {

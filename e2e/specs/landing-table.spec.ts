@@ -21,7 +21,7 @@ const EXPECTED_ZONES: readonly { id: string; title: string; cards: readonly stri
   { id: 'start', title: '始める', cards: ['Facilitator Roulette', 'Check-in Cards'], props: [] },
   { id: 'decide', title: '決める', cards: ['Planning Poker', 'Quick Vote', 'Amida'], props: ['Dice'] },
   { id: 'run', title: '進める', cards: ['TDD Mob Pro Timer', 'Topic Board', 'Agenda Timer'], props: [] },
-  { id: 'record', title: '記録する', cards: ['Uchiwake'], props: [] },
+  { id: 'record', title: '記録する', cards: ['Uchiwake', 'Memo'], props: [] },
 ];
 
 interface Box {

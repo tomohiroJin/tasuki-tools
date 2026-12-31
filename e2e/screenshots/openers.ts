@@ -10,6 +10,7 @@
 import { expect, type Page } from '@playwright/test';
 import { openAgendaTool } from '../support/agenda';
 import { openAmidaTool } from '../support/amida';
+import { addMemo, openMemoTool } from '../support/memo';
 import { openCheckinTool } from '../support/checkin';
 import { createRoomAndOpenDice } from '../support/dice';
 import { createRoom as createPokerRoom } from '../support/poker';
@@ -69,6 +70,17 @@ export const OPENERS: Readonly<Record<string, readonly ShotState[]>> = {
   track: [{ state: 'room', open: (page) => discard(openTrackTool(page, NAME)) }],
   dice: [{ state: 'room', open: (page) => discard(createRoomAndOpenDice(page, NAME)) }],
   amida: [{ state: 'room', open: (page) => discard(openAmidaTool(page, NAME)) }],
+  memo: [
+    { state: 'room', open: (page) => discard(openMemoTool(page, NAME)) },
+    {
+      state: 'items',
+      open: async (page) => {
+        await openMemoTool(page, NAME);
+        await addMemo(page, '認可', '手順を確かめる');
+        await addMemo(page, '配布', '同期サーバーが先');
+      },
+    },
+  ],
   vote: [
     { state: 'room', open: (page) => discard(openVoteTool(page, NAME)) },
     {

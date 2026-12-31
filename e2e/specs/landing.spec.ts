@@ -78,6 +78,8 @@ test.describe('選択画面の札から各ツールへ移動できる', () => {
     // あみだくじ（#735）。目印は用意の画面の「テンプレート」ボタン（玄関にも他のツールにも無い。`apps/amida-web/src/copy.ts` の TEMPLATE_TOGGLE）。
     // 「行き先を足す」は #764 で常に 1 つある空の入力欄（textbox）になりボタンではなくなった
     { card: 'Amida', path: '/amida/', landmark: /^テンプレート$/ },
+    // メモ（#956）。目印は入力欄の「足す」（玄関には無い。`apps/memo-web/src/copy.ts` の ADD_BUTTON）
+    { card: 'Memo', path: '/memo/', landmark: /^足す$/ },
   ] as const;
 
   // 道具を足して、この表へ足し忘れたら落とす。ダイスは札に載せない道具（dice-hub.spec.ts）、
