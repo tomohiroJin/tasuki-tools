@@ -1,0 +1,13 @@
+diff --git a/packages/web-kit/src/room/room-note-panel.tsx b/packages/web-kit/src/room/room-note-panel.tsx
+index 5ac2adc08..4294b6cd8 100644
+--- a/packages/web-kit/src/room/room-note-panel.tsx
++++ b/packages/web-kit/src/room/room-note-panel.tsx
+@@ -82,7 +82,7 @@ export function useRoomNotePanel(port: RoomNotePort, { maxLength, shortStarter =
+   }, []);
+ 
+   /** この欄から押した保存の状態。ほかの保存の結果は見ない。 */
+-  const status = editing?.pending != null && result?.id === editing.pending.id ? result.status : null;
++  const status = editing !== null && result !== null ? result.status : null;
+ 
+   // 保存できたら、下書きが送った文のままなら閉じる。
+   useEffect(() => {

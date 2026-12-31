@@ -1,0 +1,11 @@
+--- a/packages/web-kit/src/sync/use-room-note.ts
++++ b/packages/web-kit/src/sync/use-room-note.ts
+@@ -107,7 +107,7 @@
+       saved = [...unanswered.current.values()].some((text) => text.trim() === frame.note);
+       unanswered.current.clear();
+       // 切断中に同じ文を押し直していれば、いちばん新しい保存は送れていないが、望んだ文は届いている
+-      if (saved && latestText.current.trim() === frame.note) setResult((prev) => prev && { id: prev.id, status: 'stored' });
++      if (saved) setResult((prev) => prev && { id: prev.id, status: 'stored' });
+     }
+     setState((prev) => {
+       if (saved || frame.mine === true) return { note: frame.note, remoteChange: null, seq: prev.seq };

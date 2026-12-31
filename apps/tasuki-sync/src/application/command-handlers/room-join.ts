@@ -23,6 +23,7 @@ import type { RoomState } from "../apply-room-level-event.js";
 import { TOOL_TIMER } from "../tool-id.js";
 import { joinFailureMessage, joinRoom, ROOM_NOT_FOUND_MESSAGE } from "../join-room.js";
 import type { TopicBroadcaster } from "../topic-broadcast.js";
+import type { RoomNoteHandlers } from "../room-note-handlers.js";
 
 /** `room.join` が呼び出し元へ返す値。 */
 export interface JoinResult {
@@ -53,6 +54,8 @@ export interface RoomJoinDeps {
    * お題ツールでは正しく出るので誰も気づかない。
    */
   topicBroadcaster: Pick<TopicBroadcaster, "sendCurrent">;
+  /** いまの「いまどこ」のメモを本人へ 1 通送る（#941）。必須（`topicBroadcaster` と同じ理由）。 */
+  roomNote: Pick<RoomNoteHandlers, "sendCurrent">;
 }
 
 export function createRoomJoinHandler(deps: RoomJoinDeps) {
@@ -95,6 +98,10 @@ export function createRoomJoinHandler(deps: RoomJoinDeps) {
     if (kind === "joined") {
       broadcaster.sendTo(connId, { type: "room.joined", resumeToken, participantId });
     }
+
+    // いまのメモは **snapshot より先に**送る（#941）。メモを知らない古い画面は「同期できていません」を出すので、
+    // 直後の snapshot で下ろさせる。
+    deps.roomNote.sendCurrent(connId, cmd.code);
 
     // 保管は `commit` に一本化してある（下の 1 行）。間の `sendTo` は connId 直送で
     // ストアを引かないので、ここで先に put する必要は無い。

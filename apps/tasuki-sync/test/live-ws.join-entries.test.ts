@@ -181,7 +181,7 @@ const SCENES: readonly Scene[] = [
   "参加の試しすぎ",
 ];
 
-/** 期待値（まとめる前の実装で得たもの。ルーレットのフレームの `pickCount` は #401 で、`mode`・`order` は #401 順番に回すで足した。agenda のお題のフレームは #423 で足した）。キーは `入口 / 場面`。 */
+/** 期待値（まとめる前の実装で得たもの。ルーレットのフレームの `pickCount` は #401 で、`mode`・`order` は #401 順番に回すで足した。agenda のお題のフレームは #423 で足した。ハブと timer の `room.note` は #941 で足した）。キーは `入口 / 場面`。 */
 const EXPECTED: Record<string, unknown> = {
   "hub / 新しく参加する": [
     {
@@ -229,6 +229,10 @@ const EXPECTED: Record<string, unknown> = {
     {
       "type": "takeaway",
       "sections": []
+    },
+    {
+      "type": "room.note",
+      "note": ""
     }
   ],
   "hub / 復帰する": [
@@ -277,6 +281,10 @@ const EXPECTED: Record<string, unknown> = {
     {
       "type": "takeaway",
       "sections": []
+    },
+    {
+      "type": "room.note",
+      "note": ""
     }
   ],
   "hub / 2 度目の参加": [
@@ -740,17 +748,20 @@ const EXPECTED: Record<string, unknown> = {
   ],
   "timer / 新しく参加する": [
     "room.joined",
+    "room.note",
     "snapshot",
     "snapshot",
     "topic"
   ],
   "timer / 復帰する": [
+    "room.note",
     "snapshot",
     "snapshot",
     "topic"
   ],
   "timer / 2 度目の参加": [
     "room.joined",
+    "room.note",
     "snapshot",
     "snapshot",
     "snapshot",

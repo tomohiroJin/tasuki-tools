@@ -59,6 +59,7 @@ function setup() {
     sendCall: (connIds, frame) => calls.push({ connIds, frame }),
     // 持ち帰り箱はこのテストの対象外
     takeaway: { handleRemove: () => {}, sendCurrent: () => {} },
+    roomNote: { sendCurrent: () => {} },
   });
   const call = (connId: string, tool: unknown) =>
     handlers.handleMessage(connId, JSON.stringify({ command: "room.call", tool }));

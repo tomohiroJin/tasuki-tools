@@ -56,9 +56,9 @@ import { persistRecordIfComplete } from "../records/persist.js";
 import { displayMessageFor } from "@tasuki/timer-core";
 import type { CompletionRecord, Room } from "@tasuki/timer-core";
 import type { Topic } from "@tasuki/topic-core";
-import { takeawayPutCommand, type RoomCall } from "@tasuki/room-core";
-import { useTakeawayPut } from "@tasuki/web-kit/sync";
-import type { TakeawayPort } from "@tasuki/web-kit/room";
+import { roomNoteSetCommand, takeawayPutCommand, type RoomCall } from "@tasuki/room-core";
+import { useRoomNoteSync, useTakeawayPut } from "@tasuki/web-kit/sync";
+import type { RoomNotePort, TakeawayPort } from "@tasuki/web-kit/room";
 
 /** ルームの中で表示する画面（正本は `app-mode.ts`）。 */
 export type { AppMode } from "./app-mode.js";
@@ -124,6 +124,8 @@ export interface TimerSync extends TimerActions {
   roomCall: RoomCall | null;
   /** 呼びかけの知らせを閉じる（#677）。 */
   dismissRoomCall: () => void;
+  /** 「いまどこ」の一行メモ（#941）の口。参加の直後の 1 通が届くまで `note` は null。 */
+  roomNote: RoomNotePort;
   /**
    * 持ち帰りに入れる口（#741）。**送るのは `sendIfOpen` だけ**（溜めて繋ぎ直しの後に流すと、古い中身が新しい中身を上書きする）。
    * サーバーの受け取りは `takeaway.receipt` で届き（timer の契約より先に見分ける）、接続が閉じたら返事の無い枠は失敗にする。
@@ -183,6 +185,9 @@ export function useTimerSync(banner: BannerController): TimerSync {
   const sendIfOpen = useCallback((payload: Record<string, unknown>) => client?.sendIfOpen(payload) ?? false, [client]);
   const takeaway = useTakeawayPut({ sendIfOpen, encode: takeawayPutCommand, ...(room?.code !== undefined ? { roomCode: room.code } : {}) });
   const { onReceipt: onTakeawayReceipt, onClosed: onTakeawayClosed } = takeaway;
+  // 「いまどこ」の一行メモ（#941）。持ち帰りと同じく、送る時点の接続でその場で送れるときだけ送る
+  const roomNote = useRoomNoteSync({ sendIfOpen, encode: roomNoteSetCommand });
+  const { onFrame: onNoteFrame, onReceipt: onNoteReceipt, onClosed: onNoteClosed, reset: resetNote } = roomNote;
   // 注: timer 内でのお題の作成・生成・AI 解錠は #91 PR 3 で撤去した。お題は
   // お題ツール（別アプリ）が作り、timer は `topic` フレームで読むだけになった。
 
@@ -338,6 +343,8 @@ export function useTimerSync(banner: BannerController): TimerSync {
         setTopic(null);
         // 呼びかけの知らせもルームのもの（#677）。抜けた後に、抜けたルームへの「移る」を残さない
         setRoomCall(null);
+        // メモもルームのもの（#941）
+        resetNote();
         // このルームの話は終わった。残すと、次に別ルームへ入る前の再送が
         // 消えたルームを指す（#95 S4b）。
         roomCodeRef.current = null;
@@ -433,6 +440,7 @@ export function useTimerSync(banner: BannerController): TimerSync {
         showBanner("接続が切れました。再接続しています...", "warn", { autoDismiss: false });
         // 返事を待っている「持ち帰りに入れる」は届かない（#741）
         onTakeawayClosed();
+        onNoteClosed();
       },
       onConnectionChange: (s) => setConnState(s),
       onReconnected: () => handlersRef.current.handleReconnected(newClient),
@@ -445,6 +453,9 @@ export function useTimerSync(banner: BannerController): TimerSync {
       onTopic: (state) => setTopic(state.topic),
       // 呼びかけの知らせ（#677）。お題と同じ理由で転送を挟まない
       onRoomCall: (call) => setRoomCall(call),
+      // 「いまどこ」のメモ（#941）。どれも identity が変わらない
+      onRoomNote: (frame) => onNoteFrame(frame),
+      onRoomNoteReceipt: (receipt) => onNoteReceipt(receipt),
       // 持ち帰りの受け取り（#741）。`onReceipt` は identity が変わらない
       onTakeawayReceipt: (receipt) => onTakeawayReceipt(receipt),
     });
@@ -506,6 +517,7 @@ export function useTimerSync(banner: BannerController): TimerSync {
     roomCall,
     dismissRoomCall: () => setRoomCall(null),
     takeaway: takeaway.port,
+    roomNote: roomNote.port,
     commands,
     ...actions,
   };

@@ -61,6 +61,8 @@ export interface RoomDestroyerDeps {
    * 入れる・外すの歯止めの鍵（ルーム:参加者）は limiter が満タンに戻ると自分で捨てるので、ここには載せない。
    */
   takeaways: { clearRoom(roomCode: string): void };
+  /** 「いまどこ」の一行メモ（#941）。破棄で捨てる（消えたルームのメモを残さない・憲法 III）。 */
+  roomNotes: { clearRoom(roomCode: string): void };
   /** サーバー権威タイマー。省略時は予約を持たない構成（テスト用の `makeHandlers` 単体など）。 */
   scheduler?: { clear(roomCode: string): void } | undefined;
   /** 不在検知タイマー。`makeHandlers` は `PresenceManager` を知らないため省略可能にしてある。 */
@@ -71,13 +73,14 @@ export interface RoomDestroyerDeps {
 
 /** ルームを破棄する関数を組み立てる。返す関数は何度呼んでも安全（各解放は不在なら no-op）。 */
 export function createRoomDestroyer(deps: RoomDestroyerDeps): (roomCode: string) => void {
-  const { store, timers, tools, roomCalls, takeaways, scheduler, presence, releaseRoom } = deps;
+  const { store, timers, tools, roomCalls, takeaways, roomNotes, scheduler, presence, releaseRoom } = deps;
 
   return (roomCode: string): void => {
     scheduler?.clear(roomCode);
     for (const tool of tools) tool.stop(roomCode);
     roomCalls.clearRoom(roomCode);
     takeaways.clearRoom(roomCode);
+    roomNotes.clearRoom(roomCode);
     presence?.clearRoomTimers(roomCode);
     releaseRoom(roomCode);
     store.remove(roomCode);

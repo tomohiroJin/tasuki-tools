@@ -1,7 +1,7 @@
 import { participantLabel, type RoomCall, type RosterRoom } from '@tasuki/room-core';
 import { useId, useState } from 'react';
 import { useCopyText, useInviteQr } from '@tasuki/invite-ui';
-import { RoomCallNotice } from '@tasuki/web-kit/room';
+import { RoomCallNotice, type RoomNoteView } from '@tasuki/web-kit/room';
 import { presenceCounts } from '../table/presence.js';
 import { tableLayout } from '../table/table-layout.js';
 import { TableZones } from '../table/TableZones.js';
@@ -56,11 +56,16 @@ export interface RoomChoiceProps {
   readonly takeaway?: readonly TakeawaySectionView[] | null;
   /** 持ち帰りのページを開く（#766。履歴へ積んで画面を替える）。 */
   onOpenTakeaway?(): void;
+  /** 「いまどこ」の一行メモ（#941）の口。省略は「まだ分からない」で何も描かない。 */
+  readonly note?: RoomNoteView;
 }
 
 const noop = (): void => undefined;
 
-export function RoomChoice({ code, inviteUrl, roster, connection, topicTitle, passphraseProtected, passphraseError = null, settingPassphrase = false, onSetPassphrase, roomCall = null, onDismissRoomCall = noop, calling = false, callError = null, onCall = noop, takeaway = null, onOpenTakeaway = noop }: RoomChoiceProps) {
+const NO_ROOM_NOTE: RoomNoteView = { starter: null, body: null, announcer: null };
+
+export function RoomChoice({ code, inviteUrl, roster, connection, topicTitle, passphraseProtected, passphraseError = null, settingPassphrase = false, onSetPassphrase, roomCall = null, onDismissRoomCall = noop, calling = false, callError = null, onCall = noop, takeaway = null, onOpenTakeaway = noop, note = NO_ROOM_NOTE }: RoomChoiceProps) {
+  // 途中から入った人に最初に見せる（#941）。本文は見出しのすぐ下・道具の札より前、書くボタンは見出しの行の中。
   const participants = roster?.participants ?? [];
   const copy = useCopyText(inviteUrl);
   const [showQr, setShowQr] = useState(false);
@@ -78,6 +83,7 @@ export function RoomChoice({ code, inviteUrl, roster, connection, topicTitle, pa
         <div className="hub-room-summary">
           <span className="hub-label">ルーム</span>
           <p className="hub-room-code">{code}</p>
+          {note.starter}
         </div>
         {connection === 'reconnecting' && (
           <p className="hub-notice ui-note" role="status">
@@ -85,6 +91,8 @@ export function RoomChoice({ code, inviteUrl, roster, connection, topicTitle, pa
           </p>
         )}
       </header>
+      {note.body}
+      {note.announcer}
 
       <div className="hub-workspace">
         <section className="hub-tools felt-table" aria-labelledby="hub-tools-heading">

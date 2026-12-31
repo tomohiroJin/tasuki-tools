@@ -18,7 +18,8 @@ import { History } from "./ui/History.js";
 import { Loading } from "./ui/Loading.js";
 import { Display } from "./ui/Display.js";
 import { RoomHeader } from "@tasuki/invite-ui";
-import { RoomCallNotice } from "@tasuki/web-kit/room";
+import { RoomCallNotice, useRoomNotePanel } from "@tasuki/web-kit/room";
+import { MAX_ROOM_NOTE_LENGTH } from "@tasuki/room-core";
 import { ROOM_HEADING, roomChoiceHref } from "./ui/room-heading.js";
 import { StatusStrip } from "./ui/components/StatusStrip.js";
 import { deriveConnectionStatus } from "./ui/connection-status.js";
@@ -27,6 +28,7 @@ import { isOnBreakRoom } from "./ui/break-view.js";
 import { useBanner } from "./ui/use-banner.js";
 import { useTopBandHeight } from "./ui/use-top-band-height.js";
 import { useTimerSync } from "./sync/use-timer-sync.js";
+import { useNarrowInRem } from "./ui/use-narrow-in-rem.js";
 // 注: `records/indexeddb.js` は import しない。永続化は同期フックの
 // `saveRecordManually` を通す（画面は表示に徹する・ADR-0015 MUST 3）。
 
@@ -44,6 +46,9 @@ function pageOf(historyOpen: boolean, sessionLost: boolean, mode: string | null 
   if (mode != null && hasRoom) return "wide";
   return "prose";
 }
+
+/** 字を大きくしたとき、見出しの中に書くボタンを置ける幅の下限（rem）。 */
+const HEADER_STARTER_MIN_REM = 20;
 
 export default function App() {
   // バナーは同期フックと画面の両方が出す（前者は WS 由来、後者は記録保存の失敗）。
@@ -71,6 +76,11 @@ export default function App() {
     joinTimedOut,
     commands,
   } = sync;
+
+  // 「いまどこ」の一行メモ（#941）。書きかけは画面の段階（ロビー → セッション）をまたいで残す
+  const note = useRoomNotePanel(sync.roomNote, { maxLength: MAX_ROOM_NOTE_LENGTH, shortStarter: true });
+  // 書くボタンは見出しの行の中に置く。字の大きさに対して幅が足りないと 1 段を取るので、そのときは見出しの外（メモの位置）へ出す
+  const [headerRef, narrowHeader] = useNarrowInRem(HEADER_STARTER_MIN_REM);
 
   // 画面遷移時は先頭へスクロールする（ロビー→セッションでタイマーが最上部に来るように・⑨）。
   useEffect(() => {
@@ -281,7 +291,7 @@ export default function App() {
       {/* ルーム画面の共通の見出し（#447 段 2）。帯と同じ条件で 1 か所に置く（画面が変わっても位置が変わらず、完了にも戻るリンクが残る）。
           ロビーは通常、セッションと完了は詰めた見た目。休憩中は覆いの外へフォーカスを入れさせない（Session の本体と同じ inert）。 */}
       {mode !== null && !sessionLost && room != null && (
-        <div inert={onBreak} className={compactHeader ? "app-room-header app-room-header-compact" : "app-room-header"}>
+        <div ref={headerRef} inert={onBreak} className={compactHeader ? "app-room-header app-room-header-compact" : "app-room-header"}>
           {/* 画面が変わる（ロビー → セッション → 完了）たびに部品を作り直す。開いた招待の欄や QR を次の画面へ
               持ち越さない（開いたままだと計器や記録が押し下げられる）。 */}
           <RoomHeader
@@ -291,9 +301,14 @@ export default function App() {
             roomCode={room.code}
             inviteUrl={sync.inviteUrl ?? ""}
             compact={compactHeader}
+            titleExtras={narrowHeader ? null : note.starter}
           />
+          {narrowHeader && note.starter !== null && <div className="app-room-note-start">{note.starter}</div>}
+          {note.body}
         </div>
       )}
+      {/* 読み上げは見出しの外に置く。休憩中の見出しは `inert` で、中の読み上げは届かない */}
+      {note.announcer}
 
       {renderBody()}
     </Stage>

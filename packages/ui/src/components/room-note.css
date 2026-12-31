@@ -1,0 +1,87 @@
+/* ============================================================
+   Tasuki UI — ルームの「いまどこ」の一行メモ（#941）
+   本文の行（`.ui-room-note`：見出しの語＋本文＋「直す」）と、直している欄（`.ui-room-note--editing`：入力・操作・一言）。
+   - 320px 幅では横にあふれない（`min-width: 0`・`overflow-wrap: anywhere`・操作は折り返す）。
+   - 動きは持たない。空の一言（失敗の欄）は場所を取らない。
+   ============================================================ */
+
+.ui-room-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  min-width: 0;
+  width: 100%;
+}
+
+.ui-room-note-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  flex: 1 1 12rem;
+  min-width: 0;
+  margin: 0;
+}
+
+.ui-room-note-label {
+  color: var(--ivory-faint);
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+}
+
+.ui-room-note-value {
+  min-width: 0;
+  color: var(--ivory);
+  overflow-wrap: anywhere;
+}
+
+.ui-room-note-input {
+  flex: 1 1 14rem;
+  width: auto;
+}
+
+.ui-room-note-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.ui-room-note-hint,
+.ui-room-note-changed,
+.ui-room-note-error {
+  flex-basis: 100%;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.ui-room-note-error:empty {
+  display: none;
+}
+
+/* 320px の詰めた見出し。書くボタンを、戻る・「仲間を招く」と同じ行に収める（段を増やさない）。 */
+@media (width < 40rem) {
+  .ui-room-header.ui-room-header--compact:has(.ui-room-note-start) {
+    gap: var(--space-1);
+  }
+
+  .ui-room-header--compact .ui-room-note-start {
+    padding-inline: var(--space-1);
+  }
+}
+
+/* 見出しのすぐ下に置くとき（timer）は、上の「選択画面へ戻る」との間を空ける。 */
+.ui-room-header + .ui-room-note {
+  margin-block-start: var(--space-2);
+}
+
+/* 狭い幅の見出しの下では、見出し語を本文と同じ行の頭に置き、1 行減らす（時計を下端の帯に隠さない）。 */
+@media (width < 40rem) {
+  .ui-room-header + .ui-room-note .ui-room-note-text {
+    display: block;
+  }
+
+  .ui-room-header + .ui-room-note .ui-room-note-label {
+    margin-inline-end: var(--space-3);
+  }
+}

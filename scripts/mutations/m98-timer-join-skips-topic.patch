@@ -14,10 +14,10 @@
 #       git apply scripts/mutations/m98-*.patch
 # 復元: git apply -R scripts/mutations/m98-*.patch
 diff --git a/apps/tasuki-sync/src/application/command-handlers/room-join.ts b/apps/tasuki-sync/src/application/command-handlers/room-join.ts
-index 24e8ecc..c2260f6 100644
+index e64b53ebd..0c0c5b6bc 100644
 --- a/apps/tasuki-sync/src/application/command-handlers/room-join.ts
 +++ b/apps/tasuki-sync/src/application/command-handlers/room-join.ts
-@@ -110,7 +110,6 @@ export function createRoomJoinHandler(deps: RoomJoinDeps) {
+@@ -113,7 +113,6 @@ export function createRoomJoinHandler(deps: RoomJoinDeps) {
      commit({ membership, timer });
      // お題の状態を 1 通送る（#91・E4）。**名簿の保管のあとに呼ぶ**
      // （ルームの在否を名簿で見るため・ハブと同じ）。

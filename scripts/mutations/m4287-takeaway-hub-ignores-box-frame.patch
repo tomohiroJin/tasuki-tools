@@ -1,7 +1,8 @@
 diff --git a/apps/landing/src/hub/use-hub-sync.ts b/apps/landing/src/hub/use-hub-sync.ts
+index 852a11967..e3915bb67 100644
 --- a/apps/landing/src/hub/use-hub-sync.ts
 +++ b/apps/landing/src/hub/use-hub-sync.ts
-@@ -347,8 +347,7 @@ export function useHubSync(): HubSync {
+@@ -357,7 +357,6 @@ export function useHubSync(): HubSync {
            return;
          }
          if (frame.kind === 'takeaway') {
@@ -9,4 +10,3 @@ diff --git a/apps/landing/src/hub/use-hub-sync.ts b/apps/landing/src/hub/use-hub
            setTakeawayError(null);
            return;
          }
-         if (frame.kind === 'drop') return;
