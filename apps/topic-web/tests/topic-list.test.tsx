@@ -1,6 +1,8 @@
 /**
  * お題の一覧（#448）の画面。WebSocket を差し替え、フックと画面を通しで見る。
  */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { saveResumeIdentity } from '@tasuki/sync-client';
@@ -26,7 +28,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const item = (id: string, title: string, raised = false) => ({ id, title, votes: null, raised });
+const item = (id: string, title: string, raised = false) => ({ id, title, votes: null as number | null, raised });
 const stateOf = (...titles: string[]) => ({ ...IDLE_STATE, list: { items: titles.map((t, i) => item(`t-${i + 1}`, t)), nextId: titles.length + 1 } });
 const stateItems = (...items: ReturnType<typeof item>[]) => ({ ...IDLE_STATE, list: { items, nextId: 100 } });
 
@@ -744,6 +746,52 @@ describe('場に出した印', () => {
   });
 });
 
+/** 投票の順を戻すと、行に票数が付く（#423） */
+describe('行の票数', () => {
+  const voted = (id: string, title: string, votes: number | null, raised = false) => ({ ...item(id, title, raised), votes });
+  const shown = () => within(panel()).getAllByRole('listitem').map((li) => li.querySelector('.topic-list-votes')?.textContent ?? '');
+
+  it('Given 票数のある話題と無い話題 / When 開く / Then 0 票も出し、無いものは何も出さない', () => {
+    enterWith(stateItems(voted('t-1', 'a', 5), voted('t-2', 'b', 0), voted('t-3', 'c', null)));
+    expect(shown()).toEqual([`、${copy.listVotes(5)}`, `、${copy.listVotes(0)}`, '']);
+  });
+
+  it('Given 5 票の話題 / When 読み上げの名前を見る / Then 「題、5 票」と読まれる（区切りは目に見せない）', () => {
+    enterWith(stateItems(voted('t-1', 'a', 5)));
+    expect(within(panel()).getByRole('button', { name: 'a、5 票' })).toBeInTheDocument();
+    expect(panel().querySelector('.topic-list-votes .ui-visually-hidden')).toHaveTextContent('、');
+  });
+
+  it('Given 票数と「出した」が並ぶ / When 開く / Then 票数は行の中の開く印の手前、印は縁の置き場。名前は「題、5 票出した」の順', () => {
+    enterWith(stateItems(voted('t-1', 'a', 5, true)));
+    const row = panel().querySelector('.topic-list-row')!;
+    expect([...row.children].map((c) => c.className)).toEqual([
+      'topic-list-number',
+      'topic-list-title',
+      'topic-list-votes',
+      'topic-list-badges',
+      'topic-list-chevron',
+    ]);
+    expect(row.querySelector('.topic-list-badges')!.querySelector('.topic-list-votes')).toBeNull();
+    expect(within(panel()).getByRole('button', { name: new RegExp(`^a、5 票\\s*${copy.LIST_RAISED_MARK}`) })).toBeInTheDocument();
+  });
+
+  it('Given どれか 1 件に票数がある / When 開く / Then 無い行も同じ置き場を持ち、題の幅と数字の位置がそろう', () => {
+    enterWith(stateItems(voted('t-1', 'a', 5), voted('t-2', 'b', null)));
+    expect(panel().querySelectorAll('.topic-list-votes')).toHaveLength(2);
+  });
+
+  it('Given どの話題にも票数が無い / When 開く / Then 置き場を作らない（題の幅を削らない）', () => {
+    enterWith(stateOf('a', 'b'));
+    expect(panel().querySelector('.topic-list-votes')).toBeNull();
+  });
+
+  it('Given 票数も印も無い話題 / When 開く / Then 置き場を作らない', () => {
+    enterWith(stateOf('a'));
+    expect(panel().querySelector('.topic-list-badges')).toBeNull();
+  });
+});
+
 describe('直しは話題ごと', () => {
   const fields = () => within(panel()).queryAllByLabelText(copy.LIST_EDIT_LABEL) as HTMLTextAreaElement[];
   const saves = () => within(panel()).getAllByRole('button', { name: copy.LIST_SAVE_BUTTON });
@@ -1394,5 +1442,140 @@ describe('同時の操作と入り直し', () => {
     row('b').focus();
     topic(stateItems(item('t-1', 'a'), item('t-3', 'c'), item('t-4', 'd')));
     expect(document.activeElement).toBe(row('c'));
+  });
+});
+
+describe('票数の列の CSS', () => {
+  const css = readFileSync(resolve(import.meta.dirname, '../src/index.css'), 'utf8');
+
+  it('Given 票数の列 / When 規則を読む / Then 行の中で縮まず、数字の幅がそろい、右に寄せる', () => {
+    const rule = css.match(/\n\.topic-list-votes\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(rule).toMatch(/flex:\s*none;/);
+    expect(rule).toMatch(/min-inline-size:\s*5ch;/);
+    expect(rule).toMatch(/font-variant-numeric:\s*tabular-nums;/);
+    expect(rule).toMatch(/text-align:\s*end;/);
+    expect(rule).not.toMatch(/position:\s*absolute;/);
+  });
+
+  it('Given 字の大きさに比べて狭い一覧 / When 規則を読む / Then 票数は題の下の段へ回し、題の幅を潰さない', () => {
+    const narrow = css.match(/@container topics \(width < 18rem\)\s*\{\s*\.topic-list \.topic-list-row:has\(\.topic-list-votes\)([\s\S]*?)\n\}/)?.[0] ?? '';
+    expect(narrow).toMatch(/display:\s*grid;/);
+    expect(narrow).toMatch(/grid-template-columns:\s*auto minmax\(0, 1fr\) auto;/);
+    expect(narrow).toMatch(/\.topic-list-votes\s*\{\s*grid-area:\s*2 \/ 2;/);
+  });
+});
+
+describe('元に戻すと票数も戻る（#423）', () => {
+  const voted1 = (id: string, title: string, votes: number) => ({ ...item(id, title), votes });
+  // 票数のある行の名前には票数が続く
+  const openVoted = (title: string) => fireEvent.click(within(panel()).getByRole('button', { name: new RegExp(`^${title}、`) }));
+  const undoButton = () => within(bar()).getByRole('button', { name: copy.LIST_UNDO_BUTTON });
+  const voted = () => stateItems(voted1('t-1', 'a', 4), voted1('t-2', 'b', 0), item('t-3', 'c'));
+  function clearAll(): void {
+    fireEvent.click(within(panel()).getByRole('button', { name: copy.LIST_CLEAR_BUTTON }));
+    fireEvent.click(within(panel()).getByRole('button', { name: copy.LIST_CLEAR_BUTTON }));
+    topic(stateOf());
+  }
+
+  it('Given 票数のある 1 件を消した / When 「元に戻す」 / Then 票数を添えて送る', () => {
+    enterWith(voted());
+    openVoted('b');
+    fireEvent.click(act_('b', copy.LIST_REMOVE_BUTTON));
+    topic(stateItems(voted1('t-1', 'a', 4), item('t-3', 'c')));
+    fireEvent.click(undoButton());
+    expect(listSends().at(-1)).toEqual({ command: 'topic.list.add', titles: ['b'], atIndex: 1, votes: [0] });
+  });
+
+  it('Given 票数のある一覧を全部消した / When 「元に戻す」 / Then 並びと同じ順で票数を送る', () => {
+    enterWith(voted());
+    clearAll();
+    fireEvent.click(undoButton());
+    expect(listSends().at(-1)).toEqual({ command: 'topic.list.add', titles: ['a', 'b', 'c'], atIndex: 0, votes: [4, 0, null] });
+  });
+
+  it('Given 戻すのを断られて行が欄へ戻った / When 足し直す / Then 票数は送らない', () => {
+    enterWith(voted());
+    openVoted('a');
+    fireEvent.click(act_('a', copy.LIST_REMOVE_BUTTON));
+    topic(stateItems(voted1('t-2', 'b', 0), item('t-3', 'c')));
+    fireEvent.click(undoButton());
+    receipt([{ title: 'a', reason: 'full' }]);
+    fireEvent.keyDown(addField(), { key: 'Enter' });
+    expect(listSends().at(-1)).toEqual({ command: 'topic.list.add', titles: ['a'] });
+  });
+});
+
+describe('一覧の面を指定して開く（投票からの行き先・#423）', () => {
+  const open = (search: string, state: object = IDLE_STATE) => {
+    window.history.replaceState(null, '', `/topic/${search}`);
+    arrive(state);
+  };
+
+  it('Given 指定つき・一覧が空 / When 開く / Then 一覧の面が選ばれ、足す欄へは移さない', () => {
+    open('?room=R1&view=list');
+    expect(listTab()).toHaveAttribute('aria-selected', 'true');
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('Given 指定が知らない値 / When 開く / Then 今までどおり「お題を書く」', () => {
+    open('?room=R1&view=zzz');
+    expect(writeTab()).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('Given 指定つきで開いた / When 「お題を書く」を選んで一覧が届き直す / Then 選んだ面のまま', () => {
+    open('?room=R1&view=list');
+    fireEvent.click(writeTab());
+    topic(stateOf('a'));
+    expect(writeTab()).toHaveAttribute('aria-selected', 'true');
+  });
+});
+
+describe('ほかの票数が変わった後の「元に戻す」は、順だけ戻す（#423）', () => {
+  const voted = (id: string, title: string, votes: number | null) => ({ ...item(id, title), votes });
+  const undoButton = () => within(bar()).getByRole('button', { name: copy.LIST_UNDO_BUTTON });
+  const openVoted = (title: string) => fireEvent.click(within(panel()).getByRole('button', { name: new RegExp(`^${title}、`) }));
+  const before = () => stateItems(voted('t-1', 'a', 3), voted('t-2', 'b', 1), voted('t-3', 'c', 0));
+  function removeA(): void {
+    enterWith(before());
+    openVoted('a');
+    fireEvent.click(act_('a', copy.LIST_REMOVE_BUTTON));
+    topic(stateItems(voted('t-2', 'b', 1), voted('t-3', 'c', 0)));
+  }
+  const sent = () => listSends().at(-1);
+  const orderOnly = { command: 'topic.list.add', titles: ['a'], atIndex: 0 };
+
+  it('Given 1 件を消した / When 残りで次の投票の順が戻されてから「元に戻す」 / Then 票数を添えない', () => {
+    removeA();
+    topic(stateItems(voted('t-3', 'c', 2), voted('t-2', 'b', 1)));
+    fireEvent.click(undoButton());
+    expect(sent()).toEqual(orderOnly);
+  });
+
+  it('Given 1 件を消した / When 残りの票数が外れてから「元に戻す」 / Then 票数を添えない', () => {
+    removeA();
+    topic(stateItems(voted('t-2', 'b', 1), voted('t-3', 'c', null)));
+    fireEvent.click(undoButton());
+    expect(sent()).toEqual(orderOnly);
+  });
+
+  it('Given 全部消した / When ほかの人が足して投票の順を戻してから「元に戻す」 / Then 票数を添えない', () => {
+    enterWith(before());
+    fireEvent.click(within(panel()).getByRole('button', { name: copy.LIST_CLEAR_BUTTON }));
+    fireEvent.click(within(panel()).getByRole('button', { name: copy.LIST_CLEAR_BUTTON }));
+    topic(stateOf());
+    topic(stateItems(voted('t-9', 'z', 2)));
+    fireEvent.click(undoButton());
+    expect(sent()).toEqual({ command: 'topic.list.add', titles: ['a', 'b', 'c'], atIndex: 0 });
+  });
+
+  it.each([
+    ['並べ替えただけ', () => stateItems(voted('t-3', 'c', 0), voted('t-2', 'b', 1))],
+    ['足しただけ', () => stateItems(voted('t-2', 'b', 1), voted('t-3', 'c', 0), voted('t-9', 'z', null))],
+    ['消しただけ', () => stateItems(voted('t-2', 'b', 1))],
+  ])('Given 1 件を消した / When %s の後で「元に戻す」 / Then 票数を添える', (_name, next) => {
+    removeA();
+    topic(next());
+    fireEvent.click(undoButton());
+    expect(sent()).toEqual({ ...orderOnly, votes: [3] });
   });
 });

@@ -274,7 +274,7 @@ export function createSyncServer(config: SyncConfig): SyncServer {
   const checkin = assembleCheckin(base, timerSide);
   const track = assembleTrack(base, timerSide);
   const dice = assembleDice(base, timerSide);
-  const vote = assembleVote(base, timerSide);
+  const vote = assembleVote(base, timerSide, topicResources);
   const amida = assembleAmida(base, timerSide);
   const poker = assemblePoker(base, timerSide, topicResources.broadcaster);
   const parts: ToolParts = { topic, roulette, agenda, checkin, track, dice, vote, amida, poker };

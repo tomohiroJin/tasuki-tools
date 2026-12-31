@@ -11,6 +11,8 @@
  * - 名簿の変化で、ルームを去った人の票を落とす（`prune`。投票中だけ。締め切った結果は凍る）。
  *   **コマンドの前にも落とす**（名簿の配信より先にコマンドが届いても、去った人の票を数えない）
  * - 状態が同じ参照なら送り主にだけ今の状態を返し、変われば保管して全員へ配る
+ * - 順をお題の一覧へ戻すコマンド（`vote.applyOrder`）の、お題への書き込みは `apply-vote-order.ts` が持つ
+ * - 参加した接続には、投票の状態の後に今のお題と一覧も送る（一覧を候補にする入口を出すため・#423）
  * - ドメインのエラーはエラーフレームで送り主にだけ返す
  * - **ログを書かない。** 問い・選択肢・表示名は利用者の入力で、ログへ出さない
  */
@@ -28,12 +30,15 @@ import {
   type VoteErrorCode,
   type VoteState,
 } from "@tasuki/vote-core";
+import type { TopicState } from "@tasuki/topic-core";
 import type { Result } from "neverthrow";
 import type { VoteServerMsg } from "../ports/vote-server-msg.js";
 import type { RoomStateStore } from "../ports/room-state-store.js";
 import type { JoinRoomDeps } from "./join-room.js";
 import type { SaveRosterDeps } from "./save-roster.js";
 import { seatsOf, type VoteBroadcaster } from "./vote-broadcast.js";
+import { applyVoteOrder } from "./apply-vote-order.js";
+import type { TopicBroadcaster } from "./topic-broadcast.js";
 import { findRoomByToolConnection } from "./room-lookup.js";
 import { makeToolMessageHandler } from "./tool-message-handler.js";
 import { TOOL_VOTE } from "./tool-id.js";
@@ -42,6 +47,9 @@ export interface VoteHandlerDeps extends JoinRoomDeps, SaveRosterDeps {
   votes: RoomStateStore<VoteState>;
   broadcaster: VoteBroadcaster;
   send: (connId: string, msg: VoteServerMsg) => void;
+  /** お題と一覧（参加した接続へ送る・順を戻す） */
+  topics: RoomStateStore<TopicState>;
+  topicBroadcaster: Pick<TopicBroadcaster, "sendCurrent" | "publish">;
 }
 
 export interface VoteHandlers {
@@ -55,7 +63,7 @@ export interface VoteHandlers {
 const idsOf = (room: Room): Set<string> => new Set(room.participants.map((p) => p.id));
 
 export function makeVoteHandlers(deps: VoteHandlerDeps): VoteHandlers {
-  const { votes, broadcaster, send } = deps;
+  const { votes, broadcaster, send, topicBroadcaster } = deps;
 
   /** コマンドの失敗。文言は vote-core の文言表から引く。 */
   function fail(connId: string, code: VoteErrorCode): void {
@@ -73,19 +81,27 @@ export function makeVoteHandlers(deps: VoteHandlerDeps): VoteHandlers {
     const base = votes.get(room.code) ?? INITIAL_VOTE_STATE;
     const state = prune(base, idsOf(room));
 
-    const result: Result<VoteState, VoteError> =
-      cmd.command === "vote.open"
-        ? openPoll(state, {
+    // **`default` を置かない**: コマンドを足して分岐を忘れると、返り値が `undefined` を含んで型で落ちる
+    const result = ((): Result<VoteState, VoteError> => {
+      switch (cmd.command) {
+        case "vote.open":
+          return openPoll(state, {
             question: cmd.question,
             options: cmd.options,
             multiple: cmd.multiple,
             visibility: cmd.visibility,
             dots: cmd.dots,
+            optionKeys: cmd.optionKeys,
             openedByName: me.displayName,
-          })
-        : cmd.command === "vote.cast"
-          ? castVote(state, { seq: cmd.seq, voterId: me.id, choices: cmd.choices })
-          : closePoll(state, { seq: cmd.seq, seats: seatsOf(room) });
+          });
+        case "vote.cast":
+          return castVote(state, { seq: cmd.seq, voterId: me.id, choices: cmd.choices });
+        case "vote.close":
+          return closePoll(state, { seq: cmd.seq, seats: seatsOf(room) });
+        case "vote.applyOrder":
+          return applyVoteOrder(deps, room.code, state, cmd.seq);
+      }
+    })();
     if (result.isErr()) {
       fail(connId, result.error.code);
       return;
@@ -107,7 +123,12 @@ export function makeVoteHandlers(deps: VoteHandlerDeps): VoteHandlers {
       commandSchema: VoteCommandSchema,
       reply: send,
       // 参加の後に、いまの状態を本人へ 1 通。状態が無ければここで既定の状態を置く。
-      sendCurrent: (connId, roomCode) => broadcaster.sendCurrent(connId, roomCode),
+      // 続けてお題を送る（進行タイマーと同じ。お題の配信は変わった時だけなので、後から開くと一覧が届かない・#423）。
+      // 操作の空振りへの送り直しには添えない。
+      sendCurrent: (connId, roomCode) => {
+        broadcaster.sendCurrent(connId, roomCode);
+        topicBroadcaster.sendCurrent(connId, roomCode);
+      },
       fail,
       handleCommand: handleVoteCommand,
     }),

@@ -119,6 +119,10 @@ export const LIST_GONE_STATUS = `${LIST_GONE_ONLY_STATUS}打った字は足す�
 /** 行の印。色だけに頼らず字で出す */
 export const LIST_STAGE_MARK = '場に出ています';
 export const LIST_RAISED_MARK = '出した';
+/** 投票の順を戻した話題の票数（#423） */
+export const listVotes = (votes: number): string => `${votes} 票`;
+/** 行の読み上げで、題と票数を区切る（目には見せない） */
+export const LIST_VOTES_PAUSE = '、';
 /** ほかの人が直した話題の今の題（前後で挟む） */
 export const LIST_NOW_TITLE_PREFIX = '今の題は「';
 export const LIST_NOW_TITLE_SUFFIX = '」です。';

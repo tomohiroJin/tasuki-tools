@@ -11,7 +11,14 @@
  */
 import * as v from "valibot";
 import { VOTE_DOMAIN_ERROR_CODES } from "./errors.js";
-import { MAX_DOT_OPTIONS, MAX_DOTS, MAX_OPTION_LENGTH, MAX_OPTIONS, MAX_QUESTION_LENGTH } from "./limits.js";
+import {
+  MAX_DOT_OPTIONS,
+  MAX_DOTS,
+  MAX_OPTION_KEY_LENGTH,
+  MAX_OPTION_LENGTH,
+  MAX_OPTIONS,
+  MAX_QUESTION_LENGTH,
+} from "./limits.js";
 import { VISIBILITIES } from "./types.js";
 
 /** 投票の番号（1 から） */
@@ -27,6 +34,7 @@ const MAX_CHOICES = Math.max(MAX_OPTIONS, MAX_DOTS);
 
 const questionStr = v.pipe(v.string(), v.maxLength(MAX_QUESTION_LENGTH));
 const optionStr = v.pipe(v.string(), v.maxLength(MAX_OPTION_LENGTH));
+const optionKey = v.nullable(v.pipe(v.string(), v.maxLength(MAX_OPTION_KEY_LENGTH)));
 const choiceNum = v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(MAX_DOT_OPTIONS - 1));
 
 // **余計なフィールドは拒む**（`v.strictObject`）。`docs/adr/0011` 決定 2 S3 の MUST。
@@ -39,9 +47,11 @@ export const VoteCommandSchema = v.variant("command", [
     multiple: v.boolean(),
     visibility: v.picklist(VISIBILITIES),
     dots: v.optional(v.number()),
+    optionKeys: v.optional(boundedArray(optionKey, MAX_DOT_OPTIONS)),
   }),
   v.strictObject({ command: v.literal("vote.cast"), seq: seqNum, choices: boundedArray(choiceNum, MAX_CHOICES) }),
   v.strictObject({ command: v.literal("vote.close"), seq: seqNum }),
+  v.strictObject({ command: v.literal("vote.applyOrder"), seq: seqNum }),
 ]);
 export type VoteCommand = v.InferOutput<typeof VoteCommandSchema>;
 
@@ -68,6 +78,9 @@ const pollViewSchema = v.object({
   voterCount: v.number(),
   yourChoices: v.nullable(v.array(v.number())),
   result: v.optional(v.object({ ballots: v.number(), tallies: v.array(tallyViewSchema) })),
+  canApply: v.optional(v.boolean()),
+  applied: v.optional(v.boolean()),
+  skipped: v.optional(boundedArray(choiceNum, MAX_DOT_OPTIONS)),
 });
 
 const VoteViewSchema = v.object({ you: v.string(), poll: v.nullable(pollViewSchema) });

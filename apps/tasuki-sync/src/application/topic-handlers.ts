@@ -1,7 +1,7 @@
 /**
  * お題ツール（`?tool=topic`）のメッセージ層（#91・spec §5.3）。
  *
- * **お題を変えられるのはここだけである**（spec T4）。お題のコマンドはハブ・timer・poker の
+ * **お題を変えられるのはここだけである**（spec T4。例外は、締め切った投票の順と票数を一覧へ戻す `apply-vote-order.ts` の 1 つ・`docs/adr/0021` の追記）。お題のコマンドはハブ・timer・poker の
  * スキーマに含めず、この接続の境界（`TopicCommandSchema`）にだけ置く。共通の処理
  * （`handlers.ts` の `handleRoomCommand`）にツール別の可否判定を戻さない。
  *
@@ -163,7 +163,7 @@ export function makeTopicHandlers(deps: TopicHandlerDeps): TopicHandlers {
         return;
       case "topic.list.add": {
         const current = currentState(roomCode);
-        const { state, rejected } = addToList(current, cmd.titles, cmd.atIndex);
+        const { state, rejected } = addToList(current, cmd.titles, cmd.atIndex, cmd.votes);
         if (state !== current) commit(roomCode, state);
         // 全部入っても返す（画面が欄を空にする合図）。配信の後に送る。
         send(connId, { type: "topic.list.receipt", op: "add", rejected });

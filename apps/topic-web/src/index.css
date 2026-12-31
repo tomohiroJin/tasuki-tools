@@ -660,16 +660,31 @@
   border-color: transparent;
 }
 
-/* 行の印。上の縁に載せて、題の幅も行の高さも変えない（行の間は空いている） */
+/* 行の印。上の縁に載せて、題の幅も行の高さも変えない（行の間は空いている）。下の縁に分けると、次の行の印と同じ間で重なる */
 .topic-list .topic-list-row {
   position: relative;
 }
 
-.topic-list-mark {
+.topic-list-badges {
   position: absolute;
   inset-block-start: 0;
   inset-inline-end: var(--space-2);
   translate: 0 -50%;
+  display: flex;
+  gap: var(--space-2);
+}
+
+.topic-list-votes {
+  flex: none;
+  min-inline-size: 5ch;
+  color: var(--ivory-dim);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  white-space: nowrap;
+}
+
+.topic-list-mark {
   padding-inline: var(--space-1);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-sm);
@@ -770,6 +785,29 @@
   min-width: var(--tap-target);
   padding-inline: var(--space-3);
   touch-action: manipulation;
+}
+
+/* 字の大きさに比べて狭い一覧は、票数を題の下の段へ回す（横に並べると題が 1 字ずつに折れ、文字 200% では幅が無くなる） */
+@container topics (width < 18rem) {
+  .topic-list .topic-list-row:has(.topic-list-votes) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    row-gap: 0;
+  }
+  .topic-list-row > .topic-list-number {
+    grid-area: 1 / 1 / 3;
+  }
+  .topic-list-row > .topic-list-title {
+    grid-area: 1 / 2;
+  }
+  .topic-list-row > .topic-list-votes {
+    grid-area: 2 / 2;
+    justify-self: end;
+  }
+  .topic-list-row > .topic-list-chevron {
+    grid-area: 1 / 3 / 3;
+  }
 }
 
 /* 1 段目は「場に出す」「直す」と右端の「消す」、2 段目が移動。移動の 3 つは「消す」の左端より手前で終わる

@@ -18,6 +18,7 @@ import {
   MAX_LIST_ID_LENGTH,
   MAX_LIST_ITEMS,
   MAX_LIST_RAW_TITLE,
+  MAX_LIST_VOTES,
   MAX_TOPIC_BODY,
   MAX_TOPIC_TITLE,
 } from "./limits.js";
@@ -113,12 +114,19 @@ export const TopicCommandSchema = v.variant("command", [
     // 空文字は合言葉として無効(かつての timer-core の AiUnlockCommand と同じ。あちらは #91 PR 3 で撤去)。
     key: v.pipe(v.string(), v.minLength(1), v.maxLength(MAX_AI_UNLOCK_KEY)),
   }),
-  v.strictObject({
-    command: v.literal("topic.list.add"),
-    titles: v.pipe(v.array(listLine), v.minLength(1), v.maxLength(MAX_LIST_ADD_LINES)),
-    // 入れる位置。省けば末尾（範囲の外はドメインが端に丸める）
-    atIndex: v.optional(v.pipe(v.number(), v.integer())),
-  }),
+  v.pipe(
+    v.strictObject({
+      command: v.literal("topic.list.add"),
+      titles: v.pipe(v.array(listLine), v.minLength(1), v.maxLength(MAX_LIST_ADD_LINES)),
+      // 入れる位置。省けば末尾（範囲の外はドメインが端に丸める）
+      atIndex: v.optional(v.pipe(v.number(), v.integer())),
+      // 行ごとの票数（消した話題を戻すときに添える・#423）。`titles` と同じ長さ・同じ並び
+      votes: v.optional(
+        v.pipe(v.array(v.nullable(v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(MAX_LIST_VOTES)))), v.maxLength(MAX_LIST_ADD_LINES)),
+      ),
+    }),
+    v.check((c) => c.votes === undefined || c.votes.length === c.titles.length, "票数は行と同じ数だけ添える"),
+  ),
   // `from` は直し始めた時の題（ほかの人の直しを黙って上書きしない）
   v.strictObject({ command: v.literal("topic.list.edit"), id: listId, title: listLine, from: listLine }),
   v.strictObject({ command: v.literal("topic.list.remove"), id: listId }),

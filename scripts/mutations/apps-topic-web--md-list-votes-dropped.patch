@@ -1,0 +1,8 @@
+diff --git a/apps/topic-web/src/topic-markdown.ts b/apps/topic-web/src/topic-markdown.ts
+--- a/apps/topic-web/src/topic-markdown.ts
++++ b/apps/topic-web/src/topic-markdown.ts
+@@ -68,3 +68,3 @@
+     const line = (item: TopicList['items'][number], i: number): string =>
+-      `${i + 1}. ${escapeTitle(item.title)}${item.votes === null ? '' : `（${listVotes(item.votes)}）`}`;
++      `${i + 1}. ${escapeTitle(item.title)}`;
+     parts.push(list.items.map(line).join('\n'));

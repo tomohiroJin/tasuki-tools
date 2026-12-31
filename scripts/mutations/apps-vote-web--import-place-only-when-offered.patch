@@ -1,0 +1,22 @@
+# 変異 apps-vote-web--import-place-only-when-offered
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/topic-import.test.tsx
+#
+# #423 件数が足りない間は置き場の大きさを取らない。2 件目が足された時に、ひな形の札と「始める」が下がる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-vote-web--import-place-only-when-offered.patch
+# 復元: git apply -R scripts/mutations/apps-vote-web--import-place-only-when-offered.patch
+diff --git a/apps/vote-web/src/components/ImportSlot.tsx b/apps/vote-web/src/components/ImportSlot.tsx
+--- a/apps/vote-web/src/components/ImportSlot.tsx
++++ b/apps/vote-web/src/components/ImportSlot.tsx
+@@ -39,7 +39,7 @@ export function ImportSlot({ offered, count, confirm, onImport, modes }: Props)
+   return (
+     <div ref={slotRef} className="vote-import">
+       <span className="ui-button ui-button--secondary vote-import-sizer" aria-hidden="true">
+-        {importButton(MAX_DOT_OPTIONS)}
++        {offered ? importButton(MAX_DOT_OPTIONS) : ''}
+       </span>
+       {offered &&
+         (confirm ? (

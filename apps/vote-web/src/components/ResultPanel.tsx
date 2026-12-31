@@ -5,6 +5,7 @@
  *   （字の後ろを塗らない）。候補の順（票数の多い順でない）。**持ち票だけは**票の多い順に順位をつけて並べ、割合は出さない。帯は飾りで読み上げから外し、数と字（「N 票」・「最多」）を正本にする
  * - 最多の印は同数なら全部、0 票には付けない（`topIndexes`）。自分が入れた行には「あなたの票」
  * - 記名なら候補ごとに入れた人の名前。匿名は名前のキーが無い（サーバーが作らない）ので出しようが無い
+ * - お題の一覧を候補にした持ち票（`canApply`）は、並びの下に「この順をお題の一覧に戻す」（`ApplyBlock`）
  * - 脇: 入れた人の数・「Markdown でコピー」と持ち帰り（`ResultExport`）。在席の人の並びは出さない（人数と「入れないまま」の数で足りる）。下の帯に「新しく始める」（始める形へ。送るのは次の `vote.open`）
  */
 import { useId, type CSSProperties, type Ref } from 'react';
@@ -34,6 +35,7 @@ import {
 import { sharePercent, topIndexes } from '../vote-view';
 import { Headcount, Meter, OptionText, PollHead, indexLetter } from './board-parts';
 import { ResultExport } from './ResultExport';
+import { ApplyBlock, type ApplyOrder } from './ApplyBlock';
 
 interface Props {
   /** 開票した投票（`result` を持つ。持たなければ何も描かない） */
@@ -43,9 +45,11 @@ interface Props {
   onNew: () => void;
   takeaway?: TakeawayPort | undefined;
   headingRef?: Ref<HTMLHeadingElement> | undefined;
+  /** 順をお題の一覧に戻す操作（`poll.canApply` のときだけ描く） */
+  apply?: ApplyOrder | undefined;
 }
 
-export function ResultPanel({ poll, you, takeaway, onNew, headingRef }: Props) {
+export function ResultPanel({ poll, you, takeaway, onNew, headingRef, apply }: Props) {
   const id = useId();
   const result = poll.result;
   if (result === undefined) return null;
@@ -119,6 +123,8 @@ export function ResultPanel({ poll, you, takeaway, onNew, headingRef }: Props) {
                 );
               })}
             </ol>
+            {/* 結果を読み終えた所に置く（並びの上だと、狭い幅では開票した時に画面の上へ外れる） */}
+            {poll.canApply === true && apply !== undefined && <ApplyBlock poll={poll} apply={apply} />}
           </div>
 
           <div className="vote-foot">

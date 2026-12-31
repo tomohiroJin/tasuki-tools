@@ -1,0 +1,22 @@
+# 変異 apps-vote-web--import-bar-not-reversed
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/topic-import.test.tsx
+#
+# #423 狭い板で入口が切り替えの下へ回る。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-vote-web--import-bar-not-reversed.patch
+# 復元: git apply -R scripts/mutations/apps-vote-web--import-bar-not-reversed.patch
+diff --git a/apps/vote-web/src/index.css b/apps/vote-web/src/index.css
+--- a/apps/vote-web/src/index.css
++++ b/apps/vote-web/src/index.css
+@@ -141,7 +141,7 @@
+    逆向きの行にする: 広い板は切り替えの右に置き（行を足さず、作る → 投票中で板が跳ねない）、入り切らない狭い板は切り替えの上の段になる */
+ .vote-modebar {
+   display: flex;
+-  flex-direction: row-reverse;
++  flex-direction: row;
+   flex-wrap: wrap;
+   align-items: flex-end;
+   column-gap: var(--space-3);

@@ -9,10 +9,12 @@
  * - 送ってから返事が来るまで（`sending`）と切断中（`canOperate` が偽）は押させない。Enter で送るときも同じ判断を通す
  */
 import { ExportSpace } from './ExportSpace';
-import { useEffect, useId, useState, type FormEvent, type Ref } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type Ref } from 'react';
 import { MAX_DOTS, MAX_OPTION_LENGTH, MAX_OPTIONS, MAX_QUESTION_LENGTH, VISIBILITIES } from '@tasuki/vote-core';
 import {
   ADD_OPTION,
+  APPLY_ONLY_DOTS,
+  importedText,
   BACK_TO_RESULT,
   DOTS_BEFORE,
   DOTS_GROUP,
@@ -70,6 +72,9 @@ import {
   canAddOption,
   canRemoveOption,
   draftProblems,
+  hasHandwritten,
+  hasTopicKeys,
+  importTopics,
   isLiveProblem,
   maxOptionsOf,
   openInputOf,
@@ -80,9 +85,11 @@ import {
   type Draft,
   type DraftProblem,
   type OpenInput,
+  type TopicOption,
 } from '../draft';
 import { TEMPLATES, type Template } from '../templates';
 import { Thumb } from './marks';
+import { ImportSlot } from './ImportSlot';
 
 interface Props {
   canOperate: boolean;
@@ -93,7 +100,14 @@ interface Props {
   /** 直前の投票が持ち票だったときの票の数 */
   previousDots?: number | undefined;
   headingRef?: Ref<HTMLHeadingElement> | undefined;
+  /** お題の一覧（2 件以上のときだけ「候補にする」を出す） */
+  topics?: readonly TopicOption[] | undefined;
 }
+
+/** これより多い候補は、一覧を取り込んだ持ち票の形。「始める」の帯を下端に留める */
+const STICKY_OPTIONS = 10;
+/** 「お題の一覧を候補にする」を出す最少の件数（投票の候補は 2 個以上） */
+const MIN_IMPORT = 2;
 
 function problemText(problem: DraftProblem): string {
   switch (problem.kind) {
@@ -119,7 +133,7 @@ function isNarrow(): boolean {
   return typeof window.matchMedia === 'function' && window.matchMedia(NARROW_QUERY).matches;
 }
 
-export function OpenForm({ canOperate, sending, onOpen, onCancel, previousDots, headingRef }: Props) {
+export function OpenForm({ canOperate, sending, onOpen, onCancel, previousDots, headingRef, topics = [] }: Props) {
   const [draft, setDraft] = useState<Draft>(() => (previousDots === undefined ? INITIAL_DRAFT : { ...INITIAL_DRAFT, dots: previousDots }));
   /** 「始める」（または、ひな形）を一度押した（空の候補の問題も出す） */
   const [tried, setTried] = useState(false);
@@ -142,6 +156,40 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, previousDots, 
     onChange();
     return () => query.removeEventListener('change', onChange);
   }, []);
+  // 一覧を取り込んだ知らせ。字は取り込んだ時のまま（押すたびに `round` を進めて作り直し、もう一度読み上げる）。
+  // 候補・選び方・票の数に手を入れたら下ろす（`current` を偽に。見える写しは場所を残して隠し、下の並びを動かさない）
+  const [imported, setImported] = useState<{ text: string; round: number; current: boolean } | null>(null);
+  const offerImport = topics.length >= MIN_IMPORT;
+  const modesRef = useRef<HTMLFieldSetElement>(null);
+  const ownHeadingRef = useRef<HTMLParagraphElement>(null);
+  /** 次の描画の後に、候補の見出しへフォーカスを移す */
+  const toOwnHeading = useRef(false);
+  const alertRef = useRef<HTMLDivElement>(null);
+  /**
+   * 直すところがあるまま「始める」を押した回数。押すたびに理由を画面に入れる（帯を留めていると、理由が画面の外に出る）。
+   * 合図を ref に残すと、描き直しの無い 2 回目の分が、後の無関係な描画で実行される
+   */
+  const [askedProblems, setAskedProblems] = useState(0);
+  useLayoutEffect(() => {
+    if (askedProblems > 0) alertRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [askedProblems]);
+  useLayoutEffect(() => {
+    if (toOwnHeading.current) {
+      toOwnHeading.current = false;
+      ownHeadingRef.current?.focus();
+    }
+  });
+  const importList = (): void => {
+    const dots = draft.dots ?? DEFAULT_DOTS;
+    setDraft(importTopics(draft, topics, dots));
+    setDotCount(dots);
+    setMode('own');
+    setEnterNote(false);
+    setTried(false);
+    setImported((last) => ({ text: importedText(topics.length, dots), round: (last?.round ?? 0) + 1, current: true }));
+    // 移り先は見出し（入力の欄にすると、続けて押した Enter で投票が始まる）
+    toOwnHeading.current = true;
+  };
   const problems = draftProblems(draft);
   // ひな形で始めるときは候補を見ない（ひな形の候補は検証済み）。問いの長さだけを見る
   const relevant = mode === 'template' ? problems.filter((p) => p.kind === 'question-long') : problems;
@@ -153,13 +201,20 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, previousDots, 
   const kind = draft.dots !== undefined ? 'dots' : draft.multiple ? 'multiple' : 'single';
   const kindLabel = (value: (typeof KINDS)[number]): string => (value === 'dots' ? DOTS_KIND : KIND_LABEL[value]);
 
+  /** 候補・選び方・票の数を変える（取り込みの知らせは、もう今の形を言っていないので下ろす） */
+  const revise = (next: Draft): void => {
+    setDraft(next);
+    setImported((last) => last && { ...last, current: false });
+  };
+
   const chooseKind = (value: (typeof KINDS)[number]): void =>
-    setDraft({ ...draft, multiple: value === 'multiple', dots: value === 'dots' ? dotCount : undefined });
+    revise({ ...draft, multiple: value === 'multiple', dots: value === 'dots' ? dotCount : undefined });
 
   const stepDots = (delta: number): void => {
     const next = Math.min(MAX_DOTS, Math.max(1, dotCount + delta));
+    if (next === dotCount) return;
     setDotCount(next);
-    setDraft({ ...draft, dots: next });
+    revise({ ...draft, dots: next });
   };
 
   const submit = (event: FormEvent): void => {
@@ -170,7 +225,10 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, previousDots, 
       return;
     }
     setTried(true);
-    if (problems.length > 0) return;
+    if (problems.length > 0) {
+      setAskedProblems((n) => n + 1);
+      return;
+    }
     onOpen(openInputOf(draft));
   };
 
@@ -184,7 +242,14 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, previousDots, 
   };
 
   return (
-    <form className="vote-stage vote-open" data-stage="form" aria-labelledby={`${id}-heading`} onSubmit={submit} noValidate>
+    <form
+      className="vote-stage vote-open"
+      data-stage="form"
+      data-sticky={mode === 'own' && draft.options.length > STICKY_OPTIONS ? '' : undefined}
+      aria-labelledby={`${id}-heading`}
+      onSubmit={submit}
+      noValidate
+    >
       <div className="vote-board">
         <div className="vote-head">
           {/* 段階の札・見出し・短い説明を 1 行にまとめる（見出しは区画の名前。大きな見出しにして「問い」の欄と役割が重ならないようにする） */}
@@ -211,6 +276,9 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, previousDots, 
               <div className="vote-qlabel">
                 <label htmlFor={`${id}-question`}>{QUESTION_LABEL}</label>
                 <span>{QUESTION_OPTIONAL}</span>
+                <span id={`${id}-question-hint`} className="vote-qlimit">
+                  {QUESTION_HINT}
+                </span>
               </div>
               <input
                 id={`${id}-question`}
@@ -222,29 +290,35 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, previousDots, 
                 aria-invalid={questionInvalid || undefined}
                 onChange={(e) => setDraft({ ...draft, question: e.target.value })}
               />
-              <p id={`${id}-question-hint`} className="vote-hint">
-                {QUESTION_HINT}
-              </p>
             </div>
 
-            <fieldset className="vote-fieldset vote-tabs">
-              <legend className="ui-visually-hidden">{START_MODE_LEGEND}</legend>
-              {(['template', 'own'] as const).map((value) => (
-                <label key={value} className="vote-tab">
-                  <input
-                    className="vote-native"
-                    type="radio"
-                    name={`${id}-mode`}
-                    checked={mode === value}
-                    onChange={() => {
-                      setMode(value);
-                      setEnterNote(false);
-                    }}
-                  />
-                  <span>{value === 'template' ? MODE_TEMPLATE : MODE_OWN}</span>
-                </label>
-              ))}
-            </fieldset>
+            {/* 一覧を候補にする入口は、切り替えと同じ帯に置く（広い板は切り替えの右・狭い板は切り替えの上。DOM は入口が先） */}
+            <div className="vote-modebar">
+              <ImportSlot offered={offerImport} count={topics.length} confirm={hasHandwritten(draft)} onImport={importList} modes={modesRef} />
+              <fieldset ref={modesRef} className="vote-fieldset vote-tabs">
+                <legend className="ui-visually-hidden">{START_MODE_LEGEND}</legend>
+                {(['template', 'own'] as const).map((value) => (
+                  <label key={value} className="vote-tab">
+                    <input
+                      className="vote-native"
+                      type="radio"
+                      name={`${id}-mode`}
+                      checked={mode === value}
+                      onChange={() => {
+                        setMode(value);
+                        setEnterNote(false);
+                      }}
+                    />
+                    <span>{value === 'template' ? MODE_TEMPLATE : MODE_OWN}</span>
+                  </label>
+                ))}
+              </fieldset>
+            </div>
+
+            {/* 読み上げの領域は先に置いておき、文だけを入れる。目に見える写しは候補の見出しの行に出す（行を足さない） */}
+            <div aria-live="polite" className="vote-import-note ui-visually-hidden">
+              {mode === 'own' && imported?.current === true && <p key={imported.round}>{imported.text}</p>}
+            </div>
 
             {mode === 'template' ? (
               <div className="ui-stack ui-stack--tight">
@@ -277,13 +351,18 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, previousDots, 
             ) : (
               <div role="group" aria-labelledby={`${id}-options-legend`} className="vote-own">
                 <div className="vote-own-head">
-                  <p className="vote-own-title">
+                  <p ref={ownHeadingRef} className="vote-own-title" tabIndex={-1}>
                     <span id={`${id}-options-legend`} className="vote-legend">
                       {OPTIONS_LEGEND}
                     </span>
                     <span className="vote-hint">{optionsHint(maxOptionsOf(draft))}</span>
                   </p>
-                  <button type="button" className="ui-button ui-button--secondary ui-button--sm" disabled={!canAddOption(draft)} onClick={() => setDraft(addOption(draft))}>
+                  {imported !== null && (
+                    <p className="vote-hint vote-import-shown" aria-hidden="true" data-stale={imported.current ? undefined : ''}>
+                      {imported.text}
+                    </p>
+                  )}
+                  <button type="button" className="ui-button ui-button--secondary ui-button--sm" disabled={!canAddOption(draft)} onClick={() => revise(addOption(draft))}>
                     {ADD_OPTION}
                   </button>
                 </div>
@@ -298,14 +377,14 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, previousDots, 
                         aria-invalid={invalidOptions.has(index) || undefined}
                         placeholder={OPTION_PLACEHOLDERS[index] ?? ''}
                         value={option}
-                        onChange={(e) => setDraft(setOption(draft, index, e.target.value))}
+                        onChange={(e) => revise(setOption(draft, index, e.target.value))}
                       />
                       <button
                         type="button"
                         className="ui-button ui-button--quiet"
                         aria-label={removeOptionLabel(index + 1)}
                         disabled={!canRemoveOption(draft)}
-                        onClick={() => setDraft(removeOption(draft, index))}
+                        onClick={() => revise(removeOption(draft, index))}
                       >
                         {REMOVE_OPTION}
                       </button>
@@ -317,7 +396,7 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, previousDots, 
 
             {/* 理由は alert で読み上げる（目でしか分からないと、読み上げでは「始める」が何もしないように聞こえる。#573 のレビュー） */}
             {shown.length > 0 && (
-              <div role="alert">
+              <div role="alert" ref={alertRef}>
                 <ul className="vote-problems" aria-label={PROBLEMS_LABEL}>
                   {shown.map((problem) => (
                     <li key={`${problem.kind}:${'index' in problem ? problem.index : ''}`} className="ui-note ui-note--error">
@@ -362,6 +441,10 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, previousDots, 
                     <span>{kindLabel(value)}</span>
                   </label>
                 ))}
+              </div>
+              {/* 一覧を取り込んだ後に持ち票でなくすと、順を戻せない。変えたその場で言う */}
+              <div aria-live="polite" className={draft.dots === undefined && hasTopicKeys(draft) ? 'vote-import-warn' : 'ui-visually-hidden'}>
+                {draft.dots === undefined && hasTopicKeys(draft) && <p className="vote-hint">{APPLY_ONLY_DOTS}</p>}
               </div>
               {draft.dots !== undefined && (
                 <>

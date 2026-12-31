@@ -1,0 +1,9 @@
+diff --git a/apps/vote-web/src/components/OpenForm.tsx b/apps/vote-web/src/components/OpenForm.tsx
+--- a/apps/vote-web/src/components/OpenForm.tsx
++++ b/apps/vote-web/src/components/OpenForm.tsx
+@@ -210,4 +210,4 @@
+   const importList = (): void => {
+-    const dots = draft.dots ?? DEFAULT_DOTS;
++    const dots = DEFAULT_DOTS;
+     setDraft(importTopics(draft, topics, dots));
+     setDotCount(dots);

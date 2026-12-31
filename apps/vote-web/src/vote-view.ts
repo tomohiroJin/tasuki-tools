@@ -11,6 +11,7 @@ import {
   LIST_SEPARATOR,
   closedTopAnnouncement,
   progressText,
+  skippedText,
   startedByHeading,
   templateHeading,
 } from './copy';
@@ -75,4 +76,9 @@ export function rowState(index: number, selected: readonly number[], yourChoices
 export function castStatus(selected: readonly number[], yourChoices: readonly number[] | null): 'pick' | 'ready' | 'cast' | 'changed' {
   if (yourChoices === null) return selected.length === 0 ? 'pick' : 'ready';
   return sameSet(selected, yourChoices) ? 'cast' : 'changed';
+}
+
+/** 順を一覧に戻した時に入れなかった候補の一言（#423）。全部の名前を並べ、幅に収まらない分は画面が「…」で切る */
+export function skippedNotice(titles: readonly string[]): string {
+  return skippedText(titles.join(LIST_SEPARATOR), titles.length);
 }

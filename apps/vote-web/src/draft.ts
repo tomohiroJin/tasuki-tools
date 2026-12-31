@@ -14,6 +14,14 @@ export interface Draft {
   readonly visibility: Visibility;
   /** 持ち票のときだけ（このとき multiple は false） */
   readonly dots?: number | undefined;
+  /** お題の一覧から取り込んだ時の控え（#423）。鍵は並びでなく題の字で付ける（消す・足すでずれない） */
+  readonly topicKeys?: readonly TopicOption[] | undefined;
+}
+
+/** 一覧の話題のうち、候補にするのに要る分 */
+export interface TopicOption {
+  readonly id: string;
+  readonly title: string;
 }
 
 /** `vote.open` で送る中身（前後の空白を落とした後） */
@@ -23,6 +31,8 @@ export interface OpenInput {
   readonly multiple: boolean;
   readonly visibility: Visibility;
   readonly dots?: number;
+  /** 一覧の話題の番号（手で書いた・書き換えた候補は null）。すべて null ならキーごと無い */
+  readonly optionKeys?: readonly (string | null)[];
 }
 
 /** 最初の下書き。見え方の既定は匿名（設計 §3 の 3） */
@@ -72,16 +82,46 @@ export const maxOptionsOf = (draft: Draft): number => (draft.dots === undefined 
 /** 持ち票のときだけ `dots` のキーを持たせる（ほかの型の `vote.open` は今までと同じ） */
 const dotsOf = (draft: Draft): { dots?: number } => (draft.dots === undefined ? {} : { dots: draft.dots });
 
+/** 候補ごとの話題の番号。控えの題と同じ字（前後の空白は別）の候補だけに付く。1 つも付かなければ空のキー */
+function keysOf(draft: Draft, options: readonly string[]): { optionKeys?: (string | null)[] } {
+  const keys = options.map((option) => draft.topicKeys?.find((topic) => topic.title === option)?.id ?? null);
+  return keys.some((key) => key !== null) ? { optionKeys: keys } : {};
+}
+
 /** 送る形にする（前後の空白を落とす） */
 export function openInputOf(draft: Draft): OpenInput {
+  const options = draft.options.map((option) => option.trim());
   return {
     question: draft.question.trim(),
-    options: draft.options.map((option) => option.trim()),
+    options,
     multiple: draft.multiple,
     visibility: draft.visibility,
     ...dotsOf(draft),
+    ...keysOf(draft, options),
   };
 }
+
+/** 一覧を候補にする（#423）。順は一覧のまま、選び方は持ち票。問いと見え方は変えない */
+export function importTopics(draft: Draft, topics: readonly TopicOption[], dots: number): Draft {
+  return {
+    ...draft,
+    options: topics.map((topic) => topic.title),
+    multiple: false,
+    dots,
+    topicKeys: topics.map(({ id, title }) => ({ id, title })),
+  };
+}
+
+/** 置き換えると消える字があるか（空でなく、取り込んだ字のままでもない候補） */
+export function hasHandwritten(draft: Draft): boolean {
+  return draft.options.some((raw) => {
+    const option = raw.trim();
+    return option !== '' && draft.topicKeys?.some((topic) => topic.title === option) !== true;
+  });
+}
+
+/** 一覧から取り込んだ候補が残っているか（持ち票でないと、順を戻せないことを伝える） */
+export const hasTopicKeys = (draft: Draft): boolean => openInputOf(draft).optionKeys !== undefined;
 
 export const canAddOption = (draft: Draft): boolean => draft.options.length < maxOptionsOf(draft);
 export const canRemoveOption = (draft: Draft): boolean => draft.options.length > MIN_OPTIONS;

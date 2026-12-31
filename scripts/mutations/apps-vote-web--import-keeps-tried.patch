@@ -1,0 +1,21 @@
+# 変異 apps-vote-web--import-keeps-tried
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/topic-import.test.tsx
+#
+# #423 取り込んだ後に足した空の欄へ、押していないのに理由が出る。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-vote-web--import-keeps-tried.patch
+# 復元: git apply -R scripts/mutations/apps-vote-web--import-keeps-tried.patch
+diff --git a/apps/vote-web/src/components/OpenForm.tsx b/apps/vote-web/src/components/OpenForm.tsx
+--- a/apps/vote-web/src/components/OpenForm.tsx
++++ b/apps/vote-web/src/components/OpenForm.tsx
+@@ -183,7 +183,6 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, previousDots,
+     setDotCount(dots);
+     setMode('own');
+     setEnterNote(false);
+-    setTried(false);
+     setImported((last) => ({ text: importedText(topics.length, dots), round: (last?.round ?? 0) + 1, current: true }));
+     // 移り先は見出し（入力の欄にすると、続けて押した Enter で投票が始まる）
+     toOwnHeading.current = true;

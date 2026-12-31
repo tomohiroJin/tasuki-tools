@@ -1,0 +1,21 @@
+# 変異 packages-topic-core--apply-order-clears-when-gone
+#
+# 検出を期待するテスト:
+#   - packages/topic-core/tests/apply-list-order.test.ts
+#
+# #423 戻す話題がすべて消えていても、前の票数を外す。何も戻せないのに一覧が変わる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/packages-topic-core--apply-order-clears-when-gone.patch
+# 復元: git apply -R scripts/mutations/packages-topic-core--apply-order-clears-when-gone.patch
+diff --git a/packages/topic-core/src/topic-list.ts b/packages/topic-core/src/topic-list.ts
+--- a/packages/topic-core/src/topic-list.ts
++++ b/packages/topic-core/src/topic-list.ts
+@@ -160,7 +160,6 @@ export function applyListOrder(
+     if (item === undefined) unmatched.push(at);
+     else head.push(item.votes === votes ? item : { ...item, votes });
+   });
+-  if (head.length === 0) return { state: s, unmatched };
+   const tail = [...rest.values()].map((i) => (i.votes === null ? i : { ...i, votes: null }));
+   const items = [...head, ...tail];
+   const same = items.every((item, at) => item === s.list.items[at]);

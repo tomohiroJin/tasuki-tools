@@ -1,0 +1,8 @@
+diff --git a/apps/vote-web/src/screens/VoteRoom.tsx b/apps/vote-web/src/screens/VoteRoom.tsx
+--- a/apps/vote-web/src/screens/VoteRoom.tsx
++++ b/apps/vote-web/src/screens/VoteRoom.tsx
+@@ -111,3 +111,3 @@
+             apply={{
+-              enabled: canOperate && !sync.sending,
++              enabled: canOperate,
+               reply: sync.applyReply,

@@ -8,6 +8,8 @@
  * - 始める: 送ったときより新しい投票（seq が大きい）が載った
  * - 入れる: 自分の票が送った票（昇順に揃えた形）になった。または、その投票がもう入れられない（開票された・別の投票になった・無くなった）
  * - 開票する: その投票が開票された。または、別の投票になった・無くなった
+ * - 順を一覧に戻す（#423）: その投票の順が戻っている（`applied`）。または、別の投票になった・無くなった。
+ *   2 回目は送る前から戻っているので、送った後に届いた `vote` フレームで下ろす（名簿の変化のフレームで早く下りるのは害が無い）
  *
  * 失敗（error フレーム）と入り直し（`room.joined`）は、ここを通さずに下ろす（`use-vote-sync.ts`）。
  */
@@ -16,12 +18,14 @@ import type { PollView } from '@tasuki/vote-core';
 export type SentCommand =
   | { readonly command: 'open' }
   | { readonly command: 'cast'; readonly seq: number; readonly choices: readonly number[] }
-  | { readonly command: 'close'; readonly seq: number };
+  | { readonly command: 'close'; readonly seq: number }
+  | { readonly command: 'apply'; readonly seq: number };
 
 export type Pending =
   | { readonly command: 'open'; readonly afterSeq: number }
   | { readonly command: 'cast'; readonly seq: number; readonly choices: readonly number[] }
-  | { readonly command: 'close'; readonly seq: number };
+  | { readonly command: 'close'; readonly seq: number }
+  | { readonly command: 'apply'; readonly seq: number };
 
 /** 送った時点の見え方から、返事を見分ける手がかりを作る。 */
 export function pendingFor(sent: SentCommand, current: PollView | null): Pending {
@@ -32,6 +36,8 @@ export function pendingFor(sent: SentCommand, current: PollView | null): Pending
       return { command: 'cast', seq: sent.seq, choices: [...sent.choices].sort((a, b) => a - b) };
     case 'close':
       return { command: 'close', seq: sent.seq };
+    case 'apply':
+      return { command: 'apply', seq: sent.seq };
   }
 }
 
@@ -45,6 +51,8 @@ export function isReplyTo(pending: Pending, poll: PollView | null): boolean {
       return sameChoices(poll.yourChoices, pending.choices);
     case 'close':
       return poll === null || poll.seq !== pending.seq || poll.status === 'closed';
+    case 'apply':
+      return poll === null || poll.seq !== pending.seq || poll.applied === true;
   }
 }
 

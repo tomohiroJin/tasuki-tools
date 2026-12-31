@@ -1,0 +1,8 @@
+diff --git a/apps/vote-web/src/pending-reply.ts b/apps/vote-web/src/pending-reply.ts
+--- a/apps/vote-web/src/pending-reply.ts
++++ b/apps/vote-web/src/pending-reply.ts
+@@ -59,3 +59,3 @@
+     case 'apply':
+-      return poll === null || poll.seq !== pending.seq || poll.applied === true;
++      return true;
+   }

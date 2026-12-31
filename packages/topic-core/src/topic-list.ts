@@ -71,23 +71,24 @@ const nonBlank = (lines: readonly string[]): string[] => lines.map((l) => l.trim
 
 /**
  * 入る行だけを足し、入らなかった行を理由つきで返す。`atIndex` を省けば末尾、範囲の外は端に丸める
- * （消した話題を元の位置へ戻すときに使う）。
+ * （消した話題を元の位置へ戻すときに使う）。`votes` は `titles` と同じ並びで、足せた行にその行の票数を付ける。
  */
 export function addToList(
   s: TopicState,
   titles: readonly string[],
   atIndex?: number,
+  votes?: readonly (number | null)[],
 ): { state: TopicState; rejected: ListRejectedLine[] } {
   let list = s.list;
   let at = Math.min(Math.max(atIndex ?? list.items.length, 0), list.items.length);
   const rejected: ListRejectedLine[] = [];
-  for (const raw of titles) {
+  for (const [line, raw] of titles.entries()) {
     const checked = checkListTitle(list, raw);
     if (checked.isErr()) {
       rejected.push({ title: raw.trim(), reason: checked.error });
       continue;
     }
-    const item: TopicListItem = { id: `t-${list.nextId}`, title: checked.value, votes: null, raised: false };
+    const item: TopicListItem = { id: `t-${list.nextId}`, title: checked.value, votes: votes?.[line] ?? null, raised: false };
     list = { items: [...list.items.slice(0, at), item, ...list.items.slice(at)], nextId: list.nextId + 1 };
     at += 1;
   }
@@ -134,6 +135,37 @@ export function moveInList(s: TopicState, id: string, toIndex: number): TopicSta
   const [item] = items.splice(from, 1);
   items.splice(to, 0, item!);
   return withItems(s, items);
+}
+
+/**
+ * 渡された順と票数に並べ替える（#423）。話題は `id` で結び、無ければ同じ `title` で結ぶ（題は一覧の中で重ならない）。
+ * **`id` で結ぶ分を先に全部決める**（題の一致で横取りしない）。渡されなかった話題は今の順で末尾に残して票数を外す。
+ * 1 つも結べなければ何も変えない（前に付いた票数を消すだけの操作にしない）。
+ * 変わるのは順と票数だけで、変わらなければ同じ参照。`unmatched` は結べなかった分の、`ranked` の中の添字。
+ */
+export function applyListOrder(
+  s: TopicState,
+  ranked: readonly { readonly id: string | null; readonly title: string; readonly votes: number }[],
+): { state: TopicState; unmatched: number[] } {
+  const rest = new Map(s.list.items.map((i) => [i.id, i]));
+  const take = (item: TopicListItem | undefined): TopicListItem | undefined => {
+    if (item !== undefined) rest.delete(item.id);
+    return item;
+  };
+  const byId = ranked.map(({ id }) => (id === null ? undefined : take(rest.get(id))));
+  const matched = ranked.map(({ title }, at) => byId[at] ?? take([...rest.values()].find((i) => i.title === title)));
+  const head: TopicListItem[] = [];
+  const unmatched: number[] = [];
+  matched.forEach((item, at) => {
+    const { votes } = ranked[at]!;
+    if (item === undefined) unmatched.push(at);
+    else head.push(item.votes === votes ? item : { ...item, votes });
+  });
+  if (head.length === 0) return { state: s, unmatched };
+  const tail = [...rest.values()].map((i) => (i.votes === null ? i : { ...i, votes: null }));
+  const items = [...head, ...tail];
+  const same = items.every((item, at) => item === s.list.items[at]);
+  return { state: same ? s : withItems(s, items), unmatched };
 }
 
 /** `ids` の話題をまとめて消す（押した人に見えていた話題だけ。同時に足された話題を、知らせずに消さない）。 */

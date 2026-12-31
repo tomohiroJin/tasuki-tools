@@ -1,0 +1,21 @@
+# 変異 apps-tasuki-sync--vote-join-without-topic
+#
+# 検出を期待するテスト:
+#   - apps/tasuki-sync/test/vote-handlers.test.ts
+#
+# #423 投票へ参加しても、今のお題と一覧を送らない。後から開いた投票に一覧が届かない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-tasuki-sync--vote-join-without-topic.patch
+# 復元: git apply -R scripts/mutations/apps-tasuki-sync--vote-join-without-topic.patch
+diff --git a/apps/tasuki-sync/src/application/vote-handlers.ts b/apps/tasuki-sync/src/application/vote-handlers.ts
+--- a/apps/tasuki-sync/src/application/vote-handlers.ts
++++ b/apps/tasuki-sync/src/application/vote-handlers.ts
+@@ -127,7 +127,6 @@
+       // 操作の空振りへの送り直しには添えない。
+       sendCurrent: (connId, roomCode) => {
+         broadcaster.sendCurrent(connId, roomCode);
+-        topicBroadcaster.sendCurrent(connId, roomCode);
+       },
+       fail,
+       handleCommand: handleVoteCommand,

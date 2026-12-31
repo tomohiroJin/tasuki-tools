@@ -1,0 +1,22 @@
+# 変異 packages-vote-core--option-keys-duplicate
+#
+# 検出を期待するテスト:
+#   - packages/vote-core/tests/apply-order.test.ts
+#
+# #423 同じ鍵を 2 つの候補に付けても受ける。1 つの話題に 2 つの票数が付く。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/packages-vote-core--option-keys-duplicate.patch
+# 復元: git apply -R scripts/mutations/packages-vote-core--option-keys-duplicate.patch
+diff --git a/packages/vote-core/src/vote.ts b/packages/vote-core/src/vote.ts
+--- a/packages/vote-core/src/vote.ts
++++ b/packages/vote-core/src/vote.ts
+@@ -35,7 +35,7 @@
+   if (keys.length !== optionCount) return false;
+   const present = keys.filter((k): k is string => k !== null);
+   if (!present.every((k) => within(k, MAX_OPTION_KEY_LENGTH))) return false;
+-  return new Set(present).size === present.length;
++  return true;
+ }
+ 
+ /**

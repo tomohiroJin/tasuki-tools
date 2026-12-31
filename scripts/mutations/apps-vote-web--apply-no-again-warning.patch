@@ -1,0 +1,22 @@
+# 変異 apps-vote-web--apply-no-again-warning
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/topic-room.test.tsx
+#
+# #423 戻した後に、もう一度押すと今の順が消えることを言わない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-vote-web--apply-no-again-warning.patch
+# 復元: git apply -R scripts/mutations/apps-vote-web--apply-no-again-warning.patch
+diff --git a/apps/vote-web/src/components/ApplyBlock.tsx b/apps/vote-web/src/components/ApplyBlock.tsx
+--- a/apps/vote-web/src/components/ApplyBlock.tsx
++++ b/apps/vote-web/src/components/ApplyBlock.tsx
+@@ -54,7 +54,7 @@ export function ApplyBlock({ poll, apply }: { poll: PollView; apply: ApplyOrder
+             </p>
+             {left && <p className="vote-hint vote-apply-skipped">{skippedNotice(skipped.map((index) => poll.options[index] ?? ''))}</p>}
+           </div>
+-          {ordered && !left && <p className="vote-hint">{APPLY_AGAIN}</p>}
++          
+         </div>
+         {/* 字は CSS が描く（文字ノードにすると、同じ文が画面に 2 つあることになる） */}
+         <div className="vote-apply-sizer" aria-hidden="true">

@@ -1,0 +1,21 @@
+# 変異 apps-vote-web--import-notice-dropped-at-limit
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/topic-import.test.tsx
+#
+# #423 端の [−] を押しただけで、知らせが下りる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-vote-web--import-notice-dropped-at-limit.patch
+# 復元: git apply -R scripts/mutations/apps-vote-web--import-notice-dropped-at-limit.patch
+diff --git a/apps/vote-web/src/components/OpenForm.tsx b/apps/vote-web/src/components/OpenForm.tsx
+--- a/apps/vote-web/src/components/OpenForm.tsx
++++ b/apps/vote-web/src/components/OpenForm.tsx
+@@ -210,7 +210,6 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, previousDots,
+ 
+   const stepDots = (delta: number): void => {
+     const next = Math.min(MAX_DOTS, Math.max(1, dotCount + delta));
+-    if (next === dotCount) return;
+     setDotCount(next);
+     revise({ ...draft, dots: next });
+   };

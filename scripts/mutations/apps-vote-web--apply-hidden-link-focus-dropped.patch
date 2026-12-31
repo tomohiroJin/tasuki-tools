@@ -1,0 +1,22 @@
+# 変異 apps-vote-web--apply-hidden-link-focus-dropped
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/topic-room.test.tsx
+#
+# #423 フォーカスのある行き先が隠れても移さず、body に落ちる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-vote-web--apply-hidden-link-focus-dropped.patch
+# 復元: git apply -R scripts/mutations/apps-vote-web--apply-hidden-link-focus-dropped.patch
+diff --git a/apps/vote-web/src/components/ApplyBlock.tsx b/apps/vote-web/src/components/ApplyBlock.tsx
+--- a/apps/vote-web/src/components/ApplyBlock.tsx
++++ b/apps/vote-web/src/components/ApplyBlock.tsx
+@@ -40,7 +40,7 @@ export function ApplyBlock({ poll, apply }: { poll: PollView; apply: ApplyOrder
+   // ほかの人の操作で、フォーカスのある行き先が隠れる（隠れた要素のフォーカスは body に落ちる）。中にいた時だけ「戻す」へ移す
+   useLayoutEffect(() => {
+     const focused = document.activeElement;
+-    if (focused?.parentElement === rootRef.current && focused?.hasAttribute('data-hidden')) buttonRef.current?.focus({ preventScroll: true });
++    if (focused?.parentElement === rootRef.current && focused?.hasAttribute('data-hidden')) return;
+   }, [applied, ordered]);
+   const link = (href: string, label: string, shown: boolean) => (
+     <a className="ui-button ui-button--quiet" href={href} data-hidden={shown ? undefined : ''}>

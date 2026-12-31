@@ -12,11 +12,12 @@
 diff --git a/packages/vote-core/src/projection.ts b/packages/vote-core/src/projection.ts
 --- a/packages/vote-core/src/projection.ts
 +++ b/packages/vote-core/src/projection.ts
-@@ -89,6 +89,6 @@
+@@ -134,7 +134,7 @@ export function toView(s: VoteState, viewerId: string, seats: readonly SeatInput
      voterCount: voters.length,
      yourChoices: poll.ballots.get(viewerId) ?? null,
    };
 -  if (poll.status === "open") return { you: viewerId, poll: head };
 +  if (poll.status === "open") return { you: viewerId, poll: { ...head, result: resultOf(poll) } };
-   return { you: viewerId, poll: { ...head, result: resultOf(poll) } };
- }
+   const applied = s.appliedSeq === poll.seq;
+   const apply = canApplyPoll(poll) ? { canApply: true, applied, ...(applied ? { skipped: s.skipped } : {}) } : {};
+   return { you: viewerId, poll: { ...head, result: resultOf(poll), ...apply } };

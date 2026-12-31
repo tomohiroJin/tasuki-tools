@@ -17,7 +17,9 @@ import {
   LIST_STAGE_MARK,
   LIST_TOP_BUTTON,
   LIST_UP_BUTTON,
+  LIST_VOTES_PAUSE,
   SET_BUTTON,
+  listVotes,
 } from '../copy';
 import { useSingleLineField } from '../hooks/use-single-line-field';
 import type { EditState } from '../topic-list-view';
@@ -31,6 +33,8 @@ interface Props {
   readonly open: boolean;
   /** この行を直しているときだけ渡す */
   readonly edit: EditState | null;
+  /** 一覧のどれかに票数があり、票数の場所を取る */
+  readonly showVotes: boolean;
   /** 場に出ている（stage）・前に出した（raised） */
   readonly mark: 'stage' | 'raised' | null;
   readonly enabled: boolean;
@@ -51,7 +55,7 @@ export function isComposingEnter(event: KeyboardEvent): boolean {
   return event.nativeEvent.isComposing || event.keyCode === 229;
 }
 
-export function TopicListRow({ item, index, position, count, open, edit, mark, enabled, waiting, onToggle, onRaise, onStartEdit, onDraft, onSave, onCancel, onMove, onRemove }: Props) {
+export function TopicListRow({ item, index, position, count, open, edit, showVotes, mark, enabled, waiting, onToggle, onRaise, onStartEdit, onDraft, onSave, onCancel, onMove, onRemove }: Props) {
   const id = useId();
   const first = position === 0;
   const last = position === count - 1;
@@ -140,10 +144,23 @@ export function TopicListRow({ item, index, position, count, open, edit, mark, e
               {index + 1}
             </span>
             <span className="topic-list-title">{item.title}</span>
+            {/* 票数は行の中の右側（開く印の手前）。どれかに票数があれば全部の行が場所を持ち、数字がそろう */}
+            {showVotes && (
+              <span className="topic-list-votes">
+                {item.votes !== null && (
+                  <>
+                    <span className="ui-visually-hidden">{LIST_VOTES_PAUSE}</span>
+                    {listVotes(item.votes)}
+                  </>
+                )}
+              </span>
+            )}
             {mark !== null && (
-              // 行の縁に載せる（題の幅も行の高さも変えない・index.css）
-              <span className="topic-list-mark" data-mark={mark}>
-                {mark === 'stage' ? LIST_STAGE_MARK : LIST_RAISED_MARK}
+              // 印は行の縁に載せる（題の幅も行の高さも変えない・index.css）
+              <span className="topic-list-badges">
+                <span className="topic-list-mark" data-mark={mark}>
+                  {mark === 'stage' ? LIST_STAGE_MARK : LIST_RAISED_MARK}
+                </span>
               </span>
             )}
             <span className="topic-list-chevron" aria-hidden="true" />

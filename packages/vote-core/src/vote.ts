@@ -7,8 +7,16 @@
  */
 import { err, ok, type Result } from "neverthrow";
 import type { VoteError } from "./errors.js";
-import { MAX_DOT_OPTIONS, MAX_DOTS, MAX_OPTION_LENGTH, MAX_OPTIONS, MAX_QUESTION_LENGTH, MIN_OPTIONS } from "./limits.js";
-import type { SeatInput } from "./projection.js";
+import {
+  MAX_DOT_OPTIONS,
+  MAX_DOTS,
+  MAX_OPTION_KEY_LENGTH,
+  MAX_OPTION_LENGTH,
+  MAX_OPTIONS,
+  MAX_QUESTION_LENGTH,
+  MIN_OPTIONS,
+} from "./limits.js";
+import { canApplyPoll, type SeatInput } from "./projection.js";
 import type { Poll, Visibility, VoteState } from "./types.js";
 
 const fail = <C extends VoteError["code"]>(code: C): Result<never, VoteError<C>> => err({ code });
@@ -20,6 +28,14 @@ function validOptions(options: readonly string[], max: number): boolean {
   if (options.length < MIN_OPTIONS || options.length > max) return false;
   if (!options.every((o) => within(o, MAX_OPTION_LENGTH))) return false;
   return new Set(options).size === options.length;
+}
+
+/** 鍵が候補と同じ数で、`null` 以外は長さに収まり、互いに違うか */
+function validOptionKeys(keys: readonly (string | null)[], optionCount: number): boolean {
+  if (keys.length !== optionCount) return false;
+  const present = keys.filter((k): k is string => k !== null);
+  if (!present.every((k) => within(k, MAX_OPTION_KEY_LENGTH))) return false;
+  return new Set(present).size === present.length;
 }
 
 /**
@@ -35,6 +51,8 @@ export function openPoll(
     openedByName: string;
     /** 持ち票の投票のときだけ */
     dots?: number | undefined;
+    /** 候補と同じ並びの鍵（順番を戻すため）。持ち票でなくても受けて覚える */
+    optionKeys?: readonly (string | null)[] | undefined;
   },
 ): Result<
   VoteState,
@@ -44,6 +62,7 @@ export function openPoll(
     | "VOTE_INVALID_OPTIONS"
     | "VOTE_INVALID_DOTS"
     | "VOTE_INVALID_DOT_OPTIONS"
+    | "VOTE_INVALID_OPTION_KEYS"
   >
 > {
   if (s.poll?.status === "open") return fail("VOTE_ALREADY_OPEN");
@@ -61,6 +80,10 @@ export function openPoll(
   } else if (!validOptions(options, MAX_DOT_OPTIONS)) {
     return fail("VOTE_INVALID_DOT_OPTIONS");
   }
+  const { optionKeys } = input;
+  if (optionKeys !== undefined && !validOptionKeys(optionKeys, options.length)) {
+    return fail("VOTE_INVALID_OPTION_KEYS");
+  }
   const seq = s.lastSeq + 1;
   const poll: Poll = {
     seq,
@@ -68,12 +91,13 @@ export function openPoll(
     options,
     multiple: input.multiple,
     ...(dots === undefined ? {} : { dots }),
+    ...(optionKeys === undefined ? {} : { optionKeys }),
     visibility: input.visibility,
     openedByName: input.openedByName,
     status: "open",
     ballots: new Map(),
   };
-  return ok({ poll, lastSeq: seq });
+  return ok({ ...s, poll, lastSeq: seq });
 }
 
 /**
@@ -144,4 +168,24 @@ export function prune(s: VoteState, knownIds: ReadonlySet<string>): VoteState {
   const kept = [...poll.ballots].filter(([id]) => knownIds.has(id));
   if (kept.length === poll.ballots.size) return s;
   return { ...s, poll: { ...poll, ballots: new Map(kept) } };
+}
+
+/**
+ * 順を戻してよい投票を選ぶ。番号が違う（古い画面の操作）なら null で、呼び出し側は何もしない。
+ */
+export function pollToApply(s: VoteState, seq: number): Result<Poll | null, VoteError<"VOTE_NO_POLL" | "VOTE_CANNOT_APPLY">> {
+  const poll = s.poll;
+  if (poll === null) return fail("VOTE_NO_POLL");
+  if (poll.seq !== seq) return ok(null);
+  return canApplyPoll(poll) ? ok(poll) : fail("VOTE_CANNOT_APPLY");
+}
+
+/**
+ * その番号の投票の順を戻した、と覚える。`skipped` は一覧と結べなかった候補の添字（新しい結果で置き換える）。
+ * 番号が違う・もう同じ結果を覚えているなら同じ参照。戻せる投票かどうかは {@link pollToApply} で先に確かめる
+ */
+export function markApplied(s: VoteState, seq: number, skipped: readonly number[]): VoteState {
+  if (s.poll?.seq !== seq) return s;
+  const known = s.appliedSeq === seq && s.skipped.length === skipped.length && skipped.every((index, i) => s.skipped[i] === index);
+  return known ? s : { ...s, appliedSeq: seq, skipped };
 }

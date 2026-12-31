@@ -1,13 +1,12 @@
 diff --git a/apps/vote-web/src/hooks/use-vote-sync.ts b/apps/vote-web/src/hooks/use-vote-sync.ts
-index 0fa0bfed2..e916ef9e9 100644
 --- a/apps/vote-web/src/hooks/use-vote-sync.ts
 +++ b/apps/vote-web/src/hooks/use-vote-sync.ts
-@@ -103,7 +103,7 @@ export function useVoteSync(roomCode: string): VoteSync {
+@@ -113,7 +113,7 @@
              options: [...input.options],
              multiple: input.multiple,
              visibility: input.visibility,
 -            ...(input.dots === undefined ? {} : { dots: input.dots }),
-+            
++
+             ...(input.optionKeys === undefined ? {} : { optionKeys: [...input.optionKeys] }),
            },
            { command: 'open' },
-         ),

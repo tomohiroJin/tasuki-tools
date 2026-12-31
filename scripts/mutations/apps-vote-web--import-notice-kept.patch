@@ -1,0 +1,21 @@
+# 変異 apps-vote-web--import-notice-kept
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/topic-import.test.tsx
+#
+# #423 候補や票の数を変えても取り込みの知らせが残り、古い件数を言い続ける。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-vote-web--import-notice-kept.patch
+# 復元: git apply -R scripts/mutations/apps-vote-web--import-notice-kept.patch
+diff --git a/apps/vote-web/src/components/OpenForm.tsx b/apps/vote-web/src/components/OpenForm.tsx
+--- a/apps/vote-web/src/components/OpenForm.tsx
++++ b/apps/vote-web/src/components/OpenForm.tsx
+@@ -202,7 +202,6 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, previousDots,
+   /** 候補・選び方・票の数を変える（取り込みの知らせは、もう今の形を言っていないので下ろす） */
+   const revise = (next: Draft): void => {
+     setDraft(next);
+-    setImported((last) => last && { ...last, current: false });
+   };
+ 
+   const chooseKind = (value: (typeof KINDS)[number]): void =>

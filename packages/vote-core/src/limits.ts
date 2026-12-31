@@ -17,3 +17,5 @@ export const MAX_OPTIONS = 10;
 export const MAX_DOTS = 10;
 /** 持ち票の投票の、選択肢の数の上限（話題の一覧を候補にするので多い。#423） */
 export const MAX_DOT_OPTIONS = 30;
+/** 候補の鍵の長さ（1〜32）。鍵は呼び出し側の綴りで、何を指すかは vote-core は知らない（#423） */
+export const MAX_OPTION_KEY_LENGTH = 32;

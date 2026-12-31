@@ -1,0 +1,21 @@
+# 変異 packages-vote-core--skipped-not-projected
+#
+# 検出を期待するテスト:
+#   - packages/vote-core/tests/apply-order.test.ts
+#
+# #423 入れなかった候補を写しに載せない。抜けたのに「この順にしました」だけが出る。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/packages-vote-core--skipped-not-projected.patch
+# 復元: git apply -R scripts/mutations/packages-vote-core--skipped-not-projected.patch
+diff --git a/packages/vote-core/src/projection.ts b/packages/vote-core/src/projection.ts
+--- a/packages/vote-core/src/projection.ts
++++ b/packages/vote-core/src/projection.ts
+@@ -136,6 +136,6 @@ export function toView(s: VoteState, viewerId: string, seats: readonly SeatInput
+   };
+   if (poll.status === "open") return { you: viewerId, poll: head };
+   const applied = s.appliedSeq === poll.seq;
+-  const apply = canApplyPoll(poll) ? { canApply: true, applied, ...(applied ? { skipped: s.skipped } : {}) } : {};
++  const apply = canApplyPoll(poll) ? { canApply: true, applied, ...(applied ? { skipped: [] } : {}) } : {};
+   return { you: viewerId, poll: { ...head, result: resultOf(poll), ...apply } };
+ }

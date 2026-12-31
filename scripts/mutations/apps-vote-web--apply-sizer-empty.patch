@@ -1,0 +1,23 @@
+# 変異 apps-vote-web--apply-sizer-empty
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/topic-room.test.tsx
+#
+# #423 見えない写しが字を描かず大きさを持たない。戻した後に下の並びが動く。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-vote-web--apply-sizer-empty.patch
+# 復元: git apply -R scripts/mutations/apps-vote-web--apply-sizer-empty.patch
+diff --git a/apps/vote-web/src/index.css b/apps/vote-web/src/index.css
+--- a/apps/vote-web/src/index.css
++++ b/apps/vote-web/src/index.css
+@@ -1189,9 +1189,6 @@
+   text-overflow: ellipsis;
+   white-space: nowrap;
+ }
+-.vote-apply-sizer p::before {
+-  content: attr(data-text);
+-}
+ /* 見えない置き場は、読み上げからも Tab の順からも外れる */
+ .vote-apply-sizer,
+ .vote-apply > a[data-hidden] {

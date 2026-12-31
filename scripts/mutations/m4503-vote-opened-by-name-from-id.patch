@@ -12,12 +12,12 @@
 diff --git a/apps/tasuki-sync/src/application/vote-handlers.ts b/apps/tasuki-sync/src/application/vote-handlers.ts
 --- a/apps/tasuki-sync/src/application/vote-handlers.ts
 +++ b/apps/tasuki-sync/src/application/vote-handlers.ts
-@@ -81,7 +81,7 @@
-             multiple: cmd.multiple,
+@@ -92,7 +92,7 @@
              visibility: cmd.visibility,
              dots: cmd.dots,
+             optionKeys: cmd.optionKeys,
 -            openedByName: me.displayName,
 +            openedByName: me.id,
-           })
-         : cmd.command === "vote.cast"
-           ? castVote(state, { seq: cmd.seq, voterId: me.id, choices: cmd.choices })
+           });
+         case "vote.cast":
+           return castVote(state, { seq: cmd.seq, voterId: me.id, choices: cmd.choices });

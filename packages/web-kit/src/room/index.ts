@@ -23,6 +23,7 @@ export {
   type TakeawayPutButtonProps,
 } from './takeaway-put-button.js';
 export { TAKEAWAY_VIEW, choicePathFor, isTakeawayView, takeawayPathFor } from './takeaway-path.js';
+export { isTopicListView, topicListPathFor } from './topic-list-path.js';
 export type { TakeawayPort, TakeawayPutStatus } from './takeaway-view.js';
 export { SITE_FOOTER_TEXT, SiteFooter, type SiteFooterProps } from './site-footer.js';
 export {

@@ -1,0 +1,22 @@
+# 変異 apps-vote-web--import-gone-always
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/topic-import.test.tsx
+#
+# #423 入口に触っていない人にも、減ったと読み上げる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-vote-web--import-gone-always.patch
+# 復元: git apply -R scripts/mutations/apps-vote-web--import-gone-always.patch
+diff --git a/apps/vote-web/src/components/ImportSlot.tsx b/apps/vote-web/src/components/ImportSlot.tsx
+--- a/apps/vote-web/src/components/ImportSlot.tsx
++++ b/apps/vote-web/src/components/ImportSlot.tsx
+@@ -32,7 +32,7 @@ export function ImportSlot({ offered, count, confirm, onImport, modes }: Props)
+   useLayoutEffect(() => {
+     if (seen.current === offered) return;
+     seen.current = offered;
+-    setGone(!offered && (focused || confirming));
++    setGone(!offered);
+     if (focused) modes.current?.querySelector<HTMLInputElement>('input:checked')?.focus({ preventScroll: true });
+   }, [offered, focused, confirming, modes]);
+ 

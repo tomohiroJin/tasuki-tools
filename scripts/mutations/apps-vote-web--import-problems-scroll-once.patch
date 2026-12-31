@@ -1,0 +1,22 @@
+# 変異 apps-vote-web--import-problems-scroll-once
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/topic-import.test.tsx
+#
+# #423 直さずに「始める」をもう一度押しても、理由が画面に入らない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-vote-web--import-problems-scroll-once.patch
+# 復元: git apply -R scripts/mutations/apps-vote-web--import-problems-scroll-once.patch
+diff --git a/apps/vote-web/src/components/OpenForm.tsx b/apps/vote-web/src/components/OpenForm.tsx
+--- a/apps/vote-web/src/components/OpenForm.tsx
++++ b/apps/vote-web/src/components/OpenForm.tsx
+@@ -226,7 +226,7 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, previousDots,
+     }
+     setTried(true);
+     if (problems.length > 0) {
+-      setAskedProblems((n) => n + 1);
++      setAskedProblems(1);
+       return;
+     }
+     onOpen(openInputOf(draft));

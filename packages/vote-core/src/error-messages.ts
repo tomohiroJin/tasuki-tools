@@ -24,6 +24,8 @@ const VOTE_ERROR_MESSAGES: Record<VoteErrorCode, string> = {
   VOTE_INVALID_CHOICES: "選び方が投票の型に合いません",
   VOTE_INVALID_DOTS: `持ち票は 1〜${MAX_DOTS} 票で、「いくつでも選ぶ」では使えません`,
   VOTE_INVALID_DOT_OPTIONS: `持ち票の候補は ${MIN_OPTIONS}〜${MAX_DOT_OPTIONS} 個、それぞれ 1〜${MAX_OPTION_LENGTH} 字で、同じ候補を重ねずに書いてください`,
+  VOTE_INVALID_OPTION_KEYS: "候補とお題の一覧が合いません。画面を開き直して、もう一度始めてください",
+  VOTE_CANNOT_APPLY: "この投票の順は、お題の一覧へ戻せません。一覧を候補にした持ち票の投票を終えてから押してください",
 };
 
 export function voteErrorMessageFor(code: VoteErrorCode): string {

@@ -1,8 +1,7 @@
 diff --git a/apps/topic-web/src/components/TopicListRow.tsx b/apps/topic-web/src/components/TopicListRow.tsx
-index 22a71d46e..c6c788fa5 100644
 --- a/apps/topic-web/src/components/TopicListRow.tsx
 +++ b/apps/topic-web/src/components/TopicListRow.tsx
-@@ -48,7 +48,7 @@ interface Props {
+@@ -52,7 +52,7 @@ interface Props {
  
  /** 変換の確定の Enter か（Safari は確定の Enter で isComposing が偽になり、keyCode が 229 になる） */
  export function isComposingEnter(event: KeyboardEvent): boolean {
@@ -10,4 +9,4 @@ index 22a71d46e..c6c788fa5 100644
 +  return false;
  }
  
- export function TopicListRow({ item, index, position, count, open, edit, mark, enabled, waiting, onToggle, onRaise, onStartEdit, onDraft, onSave, onCancel, onMove, onRemove }: Props) {
+ export function TopicListRow({ item, index, position, count, open, edit, showVotes, mark, enabled, waiting, onToggle, onRaise, onStartEdit, onDraft, onSave, onCancel, onMove, onRemove }: Props) {

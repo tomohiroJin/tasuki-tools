@@ -1,0 +1,22 @@
+# 変異 packages-vote-core--apply-order-drops-unkeyed
+#
+# 検出を期待するテスト:
+#   - packages/vote-core/tests/apply-order.test.ts
+#
+# #423 番号の無い候補を戻す順から落とす。手で書いた候補が最多でも、黙って抜ける。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/packages-vote-core--apply-order-drops-unkeyed.patch
+# 復元: git apply -R scripts/mutations/packages-vote-core--apply-order-drops-unkeyed.patch
+diff --git a/packages/vote-core/src/projection.ts b/packages/vote-core/src/projection.ts
+--- a/packages/vote-core/src/projection.ts
++++ b/packages/vote-core/src/projection.ts
+@@ -74,7 +74,7 @@ export function canApplyPoll(poll: Poll): boolean {
+ export function rankedOptions(poll: Poll): { index: number; key: string | null; title: string; count: number }[] {
+   if (poll.status !== "closed") return [];
+   const tallies = poll.options.map((_, i) => ({ count: countOf(poll, i) }));
+-  return rankedIndexes(tallies).map((index) => ({
++  return rankedIndexes(tallies).filter((i) => (poll.optionKeys?.[i] ?? null) !== null).map((index) => ({
+     index,
+     key: poll.optionKeys?.[index] ?? null,
+     title: poll.options[index]!,

@@ -7,6 +7,7 @@ export {
   MAX_LIST_ADD_LINES,
   MAX_LIST_RAW_TITLE,
   MAX_LIST_ID_LENGTH,
+  MAX_LIST_VOTES,
   LANGUAGES,
   DIFFICULTIES,
   CATEGORIES,
@@ -32,6 +33,7 @@ export {
   removeFromList,
   moveInList,
   clearList,
+  applyListOrder,
   raiseFromList,
   isOnStage,
 } from "./topic-list.js";

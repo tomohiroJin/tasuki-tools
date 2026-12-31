@@ -12,11 +12,11 @@
 diff --git a/apps/vote-web/src/components/OpenForm.tsx b/apps/vote-web/src/components/OpenForm.tsx
 --- a/apps/vote-web/src/components/OpenForm.tsx
 +++ b/apps/vote-web/src/components/OpenForm.tsx
-@@ -117,7 +117,6 @@
+@@ -153,7 +153,6 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, previousDots,
      const onChange = (): void => setSideOpen(!query.matches);
      query.addEventListener('change', onChange);
      // 初回の読みから購読までの間に届いた change は落ちるので、購読の直後に合わせ直す（まだ誰も開閉していない）
 -    onChange();
      return () => query.removeEventListener('change', onChange);
    }, []);
-   const problems = draftProblems(draft);
+   // 一覧を取り込んだ知らせ。字は取り込んだ時のまま（押すたびに `round` を進めて作り直し、もう一度読み上げる）。

@@ -1,0 +1,21 @@
+# 変異 packages-vote-core--applied-keeps-old-skipped
+#
+# 検出を期待するテスト:
+#   - packages/vote-core/tests/apply-order.test.ts
+#
+# #423 もう一度戻しても、前の「入れなかった候補」を残す。一覧に足した後も「入れていません」が消えない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/packages-vote-core--applied-keeps-old-skipped.patch
+# 復元: git apply -R scripts/mutations/packages-vote-core--applied-keeps-old-skipped.patch
+diff --git a/packages/vote-core/src/vote.ts b/packages/vote-core/src/vote.ts
+--- a/packages/vote-core/src/vote.ts
++++ b/packages/vote-core/src/vote.ts
+@@ -186,6 +186,6 @@ export function pollToApply(s: VoteState, seq: number): Result<Poll | null, Vote
+  */
+ export function markApplied(s: VoteState, seq: number, skipped: readonly number[]): VoteState {
+   if (s.poll?.seq !== seq) return s;
+-  const known = s.appliedSeq === seq && s.skipped.length === skipped.length && skipped.every((index, i) => s.skipped[i] === index);
++  const known = s.appliedSeq === seq;
+   return known ? s : { ...s, appliedSeq: seq, skipped };
+ }

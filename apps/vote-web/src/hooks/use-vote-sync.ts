@@ -5,7 +5,8 @@
  * `@tasuki/sync-client` を直接 import せず、ここが返す値と操作だけを使う。
  *
  * - 接続・参加・失敗の扱い・混雑のやり直しは `@tasuki/web-kit/sync` の `useToolRoomSync` が持つ。
- *   ここが持つのは、`vote` フレーム（受け手ごとの見え方）とコマンドだけ。状態は受けた形のまま持つ（加工・補完しない）
+ *   ここが持つのは、`vote` フレーム（受け手ごとの見え方）・お題の一覧（`topic` フレーム。候補にするため・#423）とコマンドだけ。
+ *   状態は受けた形のまま持つ（加工・補完しない）
  * - **送ったコマンドの返事（結果を映した `vote` フレームか失敗）が来るまで `sending` を立てる。** 画面は同じボタンを二重に押させない
  *   （ダイスの「振る」の直しと同じ）。名簿の変化や他の人の操作で届いたフレームでは下ろさない（見分けは `pending-reply.ts`）。
  *   返事が来ないまま切れて入り直したら（`room.joined`）下ろす（固まらない）
@@ -18,6 +19,7 @@ import { useMemo, useRef, useState } from 'react';
 import { takeawayPutCommand, type RoomCall } from '@tasuki/room-core';
 import { buildSyncUrl } from '@tasuki/sync-client';
 import { useToolRoomSync, type ToolRoomView } from '@tasuki/web-kit/sync';
+import type { TopicListItem } from '@tasuki/topic-core';
 import type { PollView, VoteCommand, VoteView } from '@tasuki/vote-core';
 import type { OpenInput } from '../draft';
 import { isReplyTo, pendingFor, type Pending, type SentCommand } from '../pending-reply';
@@ -31,6 +33,8 @@ export function voteSyncUrl(location: { protocol: string; host: string }): strin
 export interface VoteSync extends ToolRoomView<RoomCall> {
   /** 自分に見える投票の状態（最初の `vote` フレームまで null） */
   readonly vote: VoteView | null;
+  /** お題の一覧（古いサーバーや、届く前は空） */
+  readonly topics: readonly TopicListItem[];
   /** 送ってから返事（`vote` フレームか失敗）がまだ届いていない（同じボタンを二重に押させない） */
   readonly sending: boolean;
   /** 投票を始める（前後の空白は呼ぶ側が落としてある） */
@@ -39,16 +43,22 @@ export interface VoteSync extends ToolRoomView<RoomCall> {
   castVote(seq: number, choices: readonly number[]): void;
   /** 開票する。`seq` は見ている投票の番号 */
   closePoll(seq: number): void;
+  /** 開票した順をお題の一覧に戻す（#423） */
+  applyOrder(seq: number): void;
+  /** 自分の「順を戻す」の返事を受けた回数（2 回目も知らせを作り直すため） */
+  readonly applyReply: number;
 }
 
 export function useVoteSync(roomCode: string): VoteSync {
   const [vote, setVote] = useState<VoteView | null>(null);
+  const [topics, setTopics] = useState<readonly TopicListItem[]>([]);
   /** いま見えている投票（送った時点の見え方から返事の手がかりを作る） */
   const pollRef = useRef<PollView | null>(null);
   /** 自分の操作を送ってから、その返事（結果を映したフレームか失敗）をまだ受けていない。手がかりつき */
   const pendingRef = useRef<Pending | null>(null);
   /** 画面が見る「送信中」（二重押しを止める）。返事（vote フレーム・失敗）か入り直し（`room.joined`）で下りる */
   const [sending, setSending] = useState(false);
+  const [applyReply, setApplyReply] = useState(0);
 
   const room = useToolRoomSync({
     roomCode,
@@ -65,9 +75,13 @@ export function useVoteSync(roomCode: string): VoteSync {
           // 失敗の表示も、自分の次の操作が通ったときだけ下ろす（他の人の操作で届いた分では下ろさない）
           if (pendingRef.current !== null && isReplyTo(pendingRef.current, msg.state.poll)) {
             handlers.clearError();
+            if (pendingRef.current.command === 'apply') setApplyReply((n) => n + 1);
             pendingRef.current = null;
             setSending(false);
           }
+          return;
+        case 'topic':
+          setTopics(msg.state.list.items);
           return;
         case 'room.joined':
           // 返事が来ないまま切れて入り直したら、送信中のまま固まらない（切断中に送った操作は届かない）
@@ -104,12 +118,14 @@ export function useVoteSync(roomCode: string): VoteSync {
             multiple: input.multiple,
             visibility: input.visibility,
             ...(input.dots === undefined ? {} : { dots: input.dots }),
+            ...(input.optionKeys === undefined ? {} : { optionKeys: [...input.optionKeys] }),
           },
           { command: 'open' },
         ),
       castVote: (seq: number, choices: readonly number[]) =>
         sendCommand({ command: 'vote.cast', seq, choices: [...choices] }, { command: 'cast', seq, choices }),
       closePoll: (seq: number) => sendCommand({ command: 'vote.close', seq }, { command: 'close', seq }),
+      applyOrder: (seq: number) => sendCommand({ command: 'vote.applyOrder', seq }, { command: 'apply', seq }),
     };
   }, [send]);
 
@@ -117,9 +133,11 @@ export function useVoteSync(roomCode: string): VoteSync {
     () => ({
       ...room,
       vote,
+      topics,
       sending,
+      applyReply,
       ...actions,
     }),
-    [room, vote, sending, actions],
+    [room, vote, topics, sending, applyReply, actions],
   );
 }

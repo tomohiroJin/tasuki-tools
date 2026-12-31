@@ -1,0 +1,22 @@
+# 変異 apps-vote-web--apply-while-disconnected
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/topic-room.test.tsx
+#
+# #423 切断中にも順を戻すコマンドを送る。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-vote-web--apply-while-disconnected.patch
+# 復元: git apply -R scripts/mutations/apps-vote-web--apply-while-disconnected.patch
+diff --git a/apps/vote-web/src/screens/VoteRoom.tsx b/apps/vote-web/src/screens/VoteRoom.tsx
+--- a/apps/vote-web/src/screens/VoteRoom.tsx
++++ b/apps/vote-web/src/screens/VoteRoom.tsx
+@@ -107,7 +107,7 @@ export function VoteRoom({ roomCode }: { roomCode: string }) {
+             takeaway={sync.takeaway}
+             headingRef={headingRef}
+             apply={{
+-              enabled: canOperate && !sync.sending,
++              enabled: !sync.sending,
+               reply: sync.applyReply,
+               topicHref: topicListPathFor(TOOL_DESTINATIONS.topic.href, roomCode),
+               agendaHref: `${TOOL_DESTINATIONS.agenda.href}?room=${encodeURIComponent(roomCode)}`,

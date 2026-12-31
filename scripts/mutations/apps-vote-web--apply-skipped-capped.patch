@@ -1,0 +1,20 @@
+# 変異 apps-vote-web--apply-skipped-capped
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/topic-room.test.tsx
+#
+# #423 入れなかった候補の名前を 3 件で打ち切り、残りが読み上げに届かない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-vote-web--apply-skipped-capped.patch
+# 復元: git apply -R scripts/mutations/apps-vote-web--apply-skipped-capped.patch
+diff --git a/apps/vote-web/src/vote-view.ts b/apps/vote-web/src/vote-view.ts
+--- a/apps/vote-web/src/vote-view.ts
++++ b/apps/vote-web/src/vote-view.ts
+@@ -80,5 +80,5 @@ export function castStatus(selected: readonly number[], yourChoices: readonly nu
+ 
+ /** 順を一覧に戻した時に入れなかった候補の一言（#423）。全部の名前を並べ、幅に収まらない分は画面が「…」で切る */
+ export function skippedNotice(titles: readonly string[]): string {
+-  return skippedText(titles.join(LIST_SEPARATOR), titles.length);
++  return skippedText(titles.slice(0, 3).join(LIST_SEPARATOR), titles.length);
+ }

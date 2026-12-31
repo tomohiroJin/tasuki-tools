@@ -13,6 +13,8 @@ export const VOTE_DOMAIN_ERROR_CODES = [
   "VOTE_INVALID_CHOICES",
   "VOTE_INVALID_DOTS",
   "VOTE_INVALID_DOT_OPTIONS",
+  "VOTE_INVALID_OPTION_KEYS",
+  "VOTE_CANNOT_APPLY",
 ] as const;
 
 export type VoteDomainErrorCode = (typeof VOTE_DOMAIN_ERROR_CODES)[number];

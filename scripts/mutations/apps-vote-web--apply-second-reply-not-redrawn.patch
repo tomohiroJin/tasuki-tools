@@ -1,0 +1,7 @@
+diff --git a/apps/vote-web/src/hooks/use-vote-sync.ts b/apps/vote-web/src/hooks/use-vote-sync.ts
+--- a/apps/vote-web/src/hooks/use-vote-sync.ts
++++ b/apps/vote-web/src/hooks/use-vote-sync.ts
+@@ -77,3 +77,2 @@
+             handlers.clearError();
+-            if (pendingRef.current.command === 'apply') setApplyReply((n) => n + 1);
+             pendingRef.current = null;

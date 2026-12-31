@@ -1,0 +1,22 @@
+# 変異 packages-vote-core--applied-ignores-seq
+#
+# 検出を期待するテスト:
+#   - packages/vote-core/tests/apply-order.test.ts
+#
+# #423 一度戻したら、次の投票も戻した扱いにする。新しい投票の結果が、戻していないのに戻した表示になる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/packages-vote-core--applied-ignores-seq.patch
+# 復元: git apply -R scripts/mutations/packages-vote-core--applied-ignores-seq.patch
+diff --git a/packages/vote-core/src/projection.ts b/packages/vote-core/src/projection.ts
+--- a/packages/vote-core/src/projection.ts
++++ b/packages/vote-core/src/projection.ts
+@@ -135,7 +135,7 @@ export function toView(s: VoteState, viewerId: string, seats: readonly SeatInput
+     yourChoices: poll.ballots.get(viewerId) ?? null,
+   };
+   if (poll.status === "open") return { you: viewerId, poll: head };
+-  const applied = s.appliedSeq === poll.seq;
++  const applied = s.appliedSeq !== null;
+   const apply = canApplyPoll(poll) ? { canApply: true, applied, ...(applied ? { skipped: s.skipped } : {}) } : {};
+   return { you: viewerId, poll: { ...head, result: resultOf(poll), ...apply } };
+ }

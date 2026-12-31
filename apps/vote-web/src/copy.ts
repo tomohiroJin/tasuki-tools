@@ -105,6 +105,30 @@ export const DOT_VOTER_SEPARATOR = '・';
 export const DOTS_BAR_NOTE = '票の多い順に並べています';
 export const DOTS_NO_VOTES = '票は入りませんでした';
 
+// ---- お題の一覧とつなぐ（#423） ----
+export const importButton = (count: number): string => `お題の一覧を候補にする（${count} 件）`;
+export const IMPORT_CONFIRM_TEXT = '書いた候補を消して、お題の一覧を候補にします';
+export const IMPORT_CONFIRM_NO = 'やめる';
+export const IMPORT_CONFIRM_YES = '候補を消して入れる';
+/** 開いている間に一覧が減って、入口が消えた。入口のボタンより高く折り返すと下の並びが動くので、短く保つ */
+export const IMPORT_GONE = 'お題が 2 件未満になりました';
+/** 取り込んだ時の知らせ。持ち票なら、選び方が変わったことも言う（狭い幅では脇の要約が下にある） */
+export const importedText = (count: number, dots?: number): string =>
+  `${count} 件を候補にしました${dots === undefined ? '' : `。選び方は${DOTS_KIND} ${dots} です`}`;
+export const APPLY_ONLY_DOTS = '順を一覧に戻せるのは持ち票の時だけです';
+export const APPLY_BUTTON = 'この順をお題の一覧に戻す';
+export const APPLY_NOTE = 'お題の一覧の今の順は消えて、この順になります';
+export const APPLY_DONE = 'お題の一覧をこの順にしました';
+export const APPLY_TOPIC_LINK = 'お題の一覧を見る';
+/** 一部が一覧に無い時の行き先の字（行き先は同じ。一覧に足してから戻し直せば入る） */
+export const APPLY_ADD_LINK = 'お題の一覧に足す';
+export const APPLY_AGENDA_LINK = '進行タイマーで時間割を作る';
+/** 戻した後も、もう一度押すと今の順（手で並べ替えた分も）が消える */
+export const APPLY_AGAIN = 'もう一度戻すと、今の順は消えます';
+export const APPLY_NONE = '候補が一覧に残っていないので、順は変えていません';
+/** 入れなかった候補。`names` は `LIST_SEPARATOR` でつないだ名前（題は中身なので普通の字）。1 行で切るので、件数を先に書く */
+export const skippedText = (names: string, count: number): string => `一覧に無い ${count} 件: ${names}`;
+
 // ---- ひな形（#765）。名前と候補。「1〜5」は両端の意味を添える ----
 export const TEMPLATE_TITLES = {
   yesNo: 'はい／いいえ',

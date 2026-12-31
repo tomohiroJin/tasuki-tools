@@ -227,7 +227,8 @@ const SUBJECTS: Record<ToolKey, () => Subject> = {
     return { part, seed: (code) => part.states.put(code, INITIAL_DICE_STATE), arm: null };
   },
   vote: () => {
-    const part = assembleVote(makeBase(), timerSide);
+    const base = makeBase();
+    const part = assembleVote(base, timerSide, createTopicResources(base, createAiBudget(base)));
     return { part, seed: (code) => part.states.put(code, INITIAL_VOTE_STATE), arm: null };
   },
   amida: () => {

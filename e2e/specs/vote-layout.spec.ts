@@ -14,7 +14,8 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
 import { expectReadable, expectScreenAcrossWidths, pairKey, resolveColors, scanContrast } from '../support/a11y';
-import { castVote, choiceRadio, doneBadge, fillOwnOptions, joinVoteTool, openForm, openPoll, openSideOptions, openVoteTool, pollRegion, tallyItem } from '../support/vote';
+import { joinTopicTool } from '../support/topic';
+import { castVote, choiceRadio, doneBadge, fillOwnOptions, joinVoteTool, openForm, openPoll, openSideOptions, openVoteTool, pollRegion, tallyItem, templateButton } from '../support/vote';
 
 const NAME_A = 'lay-a';
 const NAME_B = 'lay-b';
@@ -110,7 +111,264 @@ const HEIGHT_WIDTHS = [320, 360, 390, 640, 768, 1024, 1090, 1110, 1120, 1280, 19
 const WIDE = 1024;
 const TWO = ['はい', 'いいえ'] as const;
 
+const importButtonOf = (page: Page) => page.getByRole('button', { name: /^お題の一覧を候補にする/ });
+
+const applyButtonOf = (page: Page) => page.getByRole('button', { name: 'この順をお題の一覧に戻す', exact: true });
+
+/** 「戻す」と「新しく始める」の、ページの中の縦の位置 */
+const applySpots = (page: Page): Promise<number[]> =>
+  page.evaluate(() =>
+    ['.vote-apply > button', '.vote-result .vote-foot button'].map((selector) => Math.round((document.querySelector(selector)!.getBoundingClientRect().top + window.scrollY) * 10) / 10),
+  );
+
+/** お題の一覧に話題を足し、件数が出るまで待つ */
+async function addTopics(topic: Page, titles: readonly string[], total: number): Promise<void> {
+  await topic.getByRole('tab', { name: /^お題の一覧/ }).click();
+  const panel = topic.getByRole('region', { name: 'お題の一覧', exact: true });
+  await panel.getByLabel('足す話題').fill(titles.join('\n'));
+  await panel.getByLabel('足す話題').press('Enter');
+  await expect(panel.locator('.topic-list-title')).toHaveCount(total);
+}
+
 test.describe('投票の板は、段階の間で高さが跳ねない', () => {
+  test('Given お題の一覧が 3 件あるルーム / When ひな形の画面 → 投票中 → 開票 / Then 幅 64rem 以上は高さが同じ', async ({ page, openPeer }) => {
+    test.setTimeout(600_000);
+    const url = await openVoteTool(page, NAME_A);
+    const topic = (await openPeer('layout-topic')).page;
+    await joinTopicTool(topic, url, NAME_B);
+    await addTopics(topic, ['甲の話', '乙の話', '丙の話'], 3);
+    await expect(importButtonOf(page)).toBeVisible();
+    const widths = HEIGHT_WIDTHS.filter((w) => w >= WIDE);
+    const table: Record<string, Record<number, Snap>> = {};
+    const record = async (key: string): Promise<void> => {
+      table[key] = {};
+      for (const width of widths) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.mouse.move(0, 0);
+        table[key]![width] = await settledSnap(page);
+      }
+    };
+    await record('tpl');
+    await templateButton(page, 'はい／いいえ').click();
+    await expect(page.getByRole('button', { name: '入れる', exact: true })).toBeVisible();
+    await record('ballot');
+    await page.getByRole('button', { name: '開票する', exact: true }).click();
+    await expect(page.getByRole('list', { name: '開票の結果' })).toBeVisible();
+    await record('result');
+    const detail = JSON.stringify(table);
+    for (const width of widths) {
+      const heights = ['tpl', 'ballot', 'result'].map((s) => table[s]![width]!.stage);
+      expect(Math.max(...heights) - Math.min(...heights), `一覧 3 件・幅 ${String(width)}: 高さが動く ${detail}`).toBeLessThanOrEqual(1);
+    }
+  });
+
+  for (const width of [320, 390, 640, 1280] as const) {
+    test(`Given 一覧が 1 件 / When ほかの人が 2 件目を足して「候補にする」が現れる（幅 ${String(width)}）/ Then ひな形の札・「始める」・脇は動かない`, async ({ page, openPeer }) => {
+      await page.setViewportSize({ width, height: 800 });
+      const url = await openVoteTool(page, NAME_A);
+      const topic = (await openPeer('layout-topic')).page;
+      await joinTopicTool(topic, url, NAME_B);
+      await addTopics(topic, ['甲の話'], 1);
+      const top = async (selector: string): Promise<number> => (await page.locator(selector).first().boundingBox())!.y;
+      const measure = async (own: boolean): Promise<number[]> => [
+        own ? (await openForm(page).getByRole('button', { name: '始める', exact: true }).boundingBox())!.y : (await templateButton(page, 'はい／いいえ').boundingBox())!.y,
+        await top('.vote-side'),
+      ];
+      const before = await measure(false);
+      await addTopics(topic, ['乙の話'], 2);
+      await expect(importButtonOf(page)).toBeVisible();
+      expect(await measure(false), 'ひな形の札と脇が動いた').toEqual(before);
+
+      // 「自分で書く」でも、1 件 → 2 件で「始める」が動かない
+      const panel = topic.getByRole('region', { name: 'お題の一覧', exact: true });
+      await panel.getByRole('button', { name: /^乙の話/ }).click();
+      await panel.getByRole('button', { name: /消す/ }).first().click();
+      await expect(importButtonOf(page)).toHaveCount(0);
+      await fillOwnOptions(page, ['そば', 'カレー']);
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+      const ownBefore = await measure(true);
+      await addTopics(topic, ['乙の話'], 2);
+      await expect(importButtonOf(page)).toBeVisible();
+      expect(await measure(true), '「始める」と脇が動いた').toEqual(ownBefore);
+    });
+  }
+
+  for (const [width, scale] of [[320, '100%'], [390, '100%'], [640, '100%'], [390, '200%']] as const) {
+    test(`Given 入口にフォーカス / When 一覧が 2 件 → 1 件になり一言が出る（幅 ${String(width)}・文字 ${scale}）/ Then 下の並びは動かない`, async ({ page, openPeer }) => {
+      await page.setViewportSize({ width, height: 800 });
+      const url = await openVoteTool(page, NAME_A);
+      const topic = (await openPeer('layout-topic')).page;
+      await joinTopicTool(topic, url, NAME_B);
+      await page.evaluate((v) => {
+        document.documentElement.style.fontSize = v;
+      }, scale);
+      await addTopics(topic, ['甲の話', '乙の話'], 2);
+      await importButtonOf(page).focus();
+      const measure = async (): Promise<number[]> => [
+        (await page.locator('.vote-tabs').boundingBox())!.y,
+        (await templateButton(page, 'はい／いいえ').boundingBox())!.y,
+        (await page.locator('.vote-side').boundingBox())!.y,
+      ];
+      const before = await measure();
+      const panel = topic.getByRole('region', { name: 'お題の一覧', exact: true });
+      await panel.getByRole('button', { name: /^乙の話/ }).click();
+      await panel.getByRole('button', { name: /消す/ }).first().click();
+      await expect(page.getByText('お題が 2 件未満になりました', { exact: true })).toBeVisible();
+      expect(await measure(), '一言が出て下の並びが動いた').toEqual(before);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    });
+  }
+
+  test('Given 一覧が 2 件 / When 入口と始め方の切り替えが 2 段に積まれる幅で開く / Then 押す面どうしが 4px 以上空く', async ({ page, openPeer }) => {
+    const url = await openVoteTool(page, NAME_A);
+    const topic = (await openPeer('layout-topic')).page;
+    await joinTopicTool(topic, url, NAME_B);
+    await addTopics(topic, ['甲の話', '乙の話'], 2);
+    await expect(importButtonOf(page)).toBeVisible();
+    for (const width of [320, 390, 640]) {
+      await page.setViewportSize({ width, height: 800 });
+      const button = (await importButtonOf(page).boundingBox())!;
+      const tabs = (await page.locator('.vote-tabs').boundingBox())!;
+      expect(tabs.y - (button.y + button.height), `幅 ${String(width)}: 入口と切り替えの間`).toBeGreaterThanOrEqual(4 - 0.5);
+    }
+  });
+
+  test('Given 時間割へのリンクにフォーカス / When ほかの人が戻して 1 つも結べなくなる / Then 「戻す」へ移る（body に落ちない）', async ({ page, openPeer }) => {
+    const url = await openVoteTool(page, NAME_A);
+    const topic = (await openPeer('layout-topic')).page;
+    await joinTopicTool(topic, url, NAME_B);
+    const other = (await openPeer('layout-presser')).page;
+    await joinVoteTool(other, url, 'lay-c');
+    await addTopics(topic, ['甲の話', '乙の話'], 2);
+    await importButtonOf(page).click();
+    await openForm(page).getByRole('button', { name: '始める', exact: true }).click();
+    await page.getByRole('button', { name: '甲の話に 1 票足す', exact: true }).click();
+    await page.getByRole('button', { name: '入れる', exact: true }).click();
+    await expect(doneBadge(page)).toBeVisible();
+    await page.getByRole('button', { name: '開票する', exact: true }).click();
+    await applyButtonOf(page).click();
+    const agenda = page.getByRole('link', { name: '進行タイマーで時間割を作る', exact: true });
+    await agenda.focus();
+    const panel = topic.getByRole('region', { name: 'お題の一覧', exact: true });
+    for (const [i, title] of ['甲の話', '乙の話'].entries()) {
+      await panel.getByRole('button', { name: new RegExp(`^${title}`) }).click();
+      await panel.getByRole('button', { name: /消す/ }).first().click();
+      await expect(panel.locator('.topic-list-title')).toHaveCount(1 - i);
+    }
+    await applyButtonOf(other).click();
+    await expect(page.getByText('順は変えていません', { exact: false })).toBeVisible();
+    await expect(applyButtonOf(page)).toBeFocused();
+  });
+
+  test('Given お題の一覧を候補にした持ち票 / When 入れた後 → 開票 → 戻した後 / Then 64rem 未満も高さの差は 48px まで・「戻す」と「新しく始める」は戻しても動かない', async ({ page, openPeer }) => {
+    test.setTimeout(600_000);
+    const url = await openVoteTool(page, NAME_A);
+    const topic = (await openPeer('layout-topic')).page;
+    await joinTopicTool(topic, url, NAME_B);
+    // 3 件で測る。持ち票は入れる画面の行が開票の行より高く、候補が増えるほど開票の板が低くなる（一覧を使わない持ち票でも同じ）。
+    // ここで見るのは「戻す」のまとまりが板を伸ばさないこと。
+    // 測ったのは短い名前の 3 件だけ。候補 2 件や長い名前では、開票の方が高くなる側にも 48px を超える（実測で最大 88px）。
+    // この試験はそれを保証しない
+    await addTopics(topic, FIVE.slice(0, 3), 3);
+    await importButtonOf(page).click();
+    await openForm(page).getByRole('button', { name: '始める', exact: true }).click();
+    const table: Record<string, Record<number, Snap>> = {};
+    const spots: Record<string, Record<number, number[]>> = {};
+    const record = async (key: string): Promise<void> => {
+      table[key] = {};
+      spots[key] = {};
+      for (const width of HEIGHT_WIDTHS) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.mouse.move(0, 0);
+        table[key]![width] = await settledSnap(page);
+        if (key === 'result' || key === 'applied') spots[key]![width] = await applySpots(page);
+      }
+    };
+    await page.getByRole('button', { name: `${FIVE[0]}に 1 票足す`, exact: true }).click();
+    await page.getByRole('button', { name: '入れる', exact: true }).click();
+    await expect(doneBadge(page)).toBeVisible();
+    await record('voted');
+    await page.getByRole('button', { name: '開票する', exact: true }).click();
+    await expect(page.getByRole('list', { name: '開票の結果' })).toBeVisible();
+    await record('result');
+    await applyButtonOf(page).click();
+    await expect(page.getByText('お題の一覧をこの順にしました', { exact: true })).toBeVisible();
+    await record('applied');
+    const detail = JSON.stringify(Object.fromEntries(Object.entries(table).map(([k, v]) => [k, Object.fromEntries(Object.entries(v).map(([w, x]) => [w, x.stage]))])));
+    for (const width of HEIGHT_WIDTHS) {
+      const heights = ['voted', 'result', 'applied'].map((k) => table[k]![width]!.stage);
+      expect(Math.max(...heights) - Math.min(...heights), `幅 ${String(width)}: 段階の間の高さの差 ${detail}`).toBeLessThanOrEqual(width >= WIDE ? 1 : 48);
+      expect(spots.applied![width], `幅 ${String(width)}: 戻した後に「戻す」「新しく始める」が動いた`).toEqual(spots.result![width]);
+    }
+  });
+
+  for (const scale of ['100%', '200%'] as const) {
+    test(`Given 入れない候補が 2 件（名前は 30 字）の開票・文字 ${scale} / When ほかの人が「戻す」を押す / Then 「戻す」も「新しく始める」も動かず、件数が見える`, async ({ page, openPeer }) => {
+      test.setTimeout(600_000);
+      const url = await openVoteTool(page, NAME_A);
+      const topic = (await openPeer('layout-topic')).page;
+      await joinTopicTool(topic, url, NAME_B);
+      const other = (await openPeer('layout-presser')).page;
+      await joinVoteTool(other, url, 'lay-c');
+      await addTopics(topic, ['甲の話', '乙の話'], 2);
+      await importButtonOf(page).click();
+      for (const [i, name] of ['手で足した長い名前の候補その一を三十字まで書いたもの', '手で足した長い名前の候補その二を三十字まで書いたもの'].entries()) {
+        await openForm(page).getByRole('button', { name: '候補を足す', exact: true }).click();
+        await openForm(page).getByRole('textbox', { name: `候補 ${String(i + 3)}`, exact: true }).fill(name.padEnd(30, 'あ'));
+      }
+      await openForm(page).getByRole('button', { name: '始める', exact: true }).click();
+      await page.getByRole('button', { name: '甲の話に 1 票足す', exact: true }).click();
+      await page.getByRole('button', { name: '入れる', exact: true }).click();
+      await expect(doneBadge(page)).toBeVisible();
+      await page.getByRole('button', { name: '開票する', exact: true }).click();
+      await expect(applyButtonOf(other)).toBeVisible();
+      await page.evaluate((v) => {
+        document.documentElement.style.fontSize = v;
+      }, scale);
+      const widths = [320, 390, 480, 640, 768, 1280, 1920] as const;
+      const measure = async (): Promise<Record<number, number[]>> => {
+        const out: Record<number, number[]> = {};
+        for (const width of widths) {
+          await page.setViewportSize({ width, height: 900 });
+          await settledSnap(page);
+          out[width] = await applySpots(page);
+        }
+        return out;
+      };
+      const before = await measure();
+      await applyButtonOf(other).click();
+      await expect(page.getByText('お題の一覧をこの順にしました', { exact: true })).toBeVisible();
+      expect(await measure(), '「戻す」「新しく始める」が動いた').toEqual(before);
+      for (const width of widths) {
+        await page.setViewportSize({ width, height: 900 });
+        const line = page.locator('.vote-apply-status .vote-apply-skipped');
+        await expect(line).toContainText('一覧に無い 2 件: ');
+        const box = await line.evaluate((el) => ({ height: el.getBoundingClientRect().height, line: parseFloat(getComputedStyle(el).lineHeight), over: document.documentElement.scrollWidth - innerWidth }));
+        expect(box.height, `幅 ${String(width)}: 1 行に収まる`).toBeLessThan(box.line * 1.5);
+        expect(box.over, `幅 ${String(width)}: 横に溢れる`).toBeLessThanOrEqual(0);
+        // 切れても意味が逆にならない（先頭の「一覧に無い」が行の右端より手前に収まる）。文字 100% では件数まで見える
+        const hidden = await line.evaluate((el, until) => {
+          const range = document.createRange();
+          range.setStart(el.firstChild!, 0);
+          range.setEnd(el.firstChild!, until.length);
+          return range.getBoundingClientRect().right - el.getBoundingClientRect().right;
+        }, scale === '100%' ? '一覧に無い 2 件' : '一覧に無い');
+        expect(hidden, `幅 ${String(width)}: 切れて読めない`).toBeLessThanOrEqual(0);
+        if (scale !== '100%') continue;
+        // 名前の頭の 4 字も、「…」の分（1em）を残して見える
+        const room = await line.evaluate((el) => {
+          const text = el.firstChild!;
+          const start = text.textContent!.indexOf(': ') + 2;
+          const range = document.createRange();
+          range.setStart(text, start);
+          range.setEnd(text, start + 4);
+          return el.getBoundingClientRect().right - parseFloat(getComputedStyle(el).fontSize) - range.getBoundingClientRect().right;
+        });
+        expect(room, `幅 ${String(width)}: 名前が 4 字見えない`).toBeGreaterThanOrEqual(0);
+      }
+    });
+  }
+
   test('Given 2 人のルーム / When 候補 2・5・10 を自分で書いて 作る（候補を入れた画面）→ 投票中 → 選んだ → 入れた後 → 開票 と進む / Then 幅 64rem 以上は高さが同じ・最初の行と帯の位置が揃い、64rem 未満は空白を作らず差が 48px 以内', async ({ page, openPeer }) => {
     test.setTimeout(600_000);
     await twoPersonRoom(page, openPeer, 'layout-peer-heights');

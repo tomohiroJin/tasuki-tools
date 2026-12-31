@@ -1,0 +1,22 @@
+# 変異 packages-topic-core--apply-order-title-steals-id
+#
+# 検出を期待するテスト:
+#   - packages/topic-core/tests/apply-list-order.test.ts
+#
+# #423 番号で結ぶ分を先に決めず、順に題でも結ぶ。後の候補の番号の話題を、題の同じ前の候補が取る。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/packages-topic-core--apply-order-title-steals-id.patch
+# 復元: git apply -R scripts/mutations/packages-topic-core--apply-order-title-steals-id.patch
+diff --git a/packages/topic-core/src/topic-list.ts b/packages/topic-core/src/topic-list.ts
+--- a/packages/topic-core/src/topic-list.ts
++++ b/packages/topic-core/src/topic-list.ts
+@@ -151,7 +151,7 @@ export function applyListOrder(
+     if (item !== undefined) rest.delete(item.id);
+     return item;
+   };
+-  const byId = ranked.map(({ id }) => (id === null ? undefined : take(rest.get(id))));
++  const byId = ranked.map(({ id, title }) => (id === null ? undefined : take(rest.get(id))) ?? take([...rest.values()].find((i) => i.title === title)));
+   const matched = ranked.map(({ title }, at) => byId[at] ?? take([...rest.values()].find((i) => i.title === title)));
+   const head: TopicListItem[] = [];
+   const unmatched: number[] = [];

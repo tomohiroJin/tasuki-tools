@@ -1,0 +1,22 @@
+# 変異 apps-topic-web--list-votes-squeezes-title
+#
+# 検出を期待するテスト:
+#   - apps/topic-web/tests/topic-list.test.tsx
+#
+# #423 狭い一覧でも票数を題の段に置き、文字 200% で題が 1 字ずつに折れる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-topic-web--list-votes-squeezes-title.patch
+# 復元: git apply -R scripts/mutations/apps-topic-web--list-votes-squeezes-title.patch
+diff --git a/apps/topic-web/src/index.css b/apps/topic-web/src/index.css
+--- a/apps/topic-web/src/index.css
++++ b/apps/topic-web/src/index.css
+@@ -804,7 +804,7 @@
+     grid-area: 1 / 2;
+   }
+   .topic-list-row > .topic-list-votes {
+-    grid-area: 2 / 2;
++    grid-area: 1 / 2;
+     justify-self: end;
+   }
+   .topic-list-row > .topic-list-chevron {

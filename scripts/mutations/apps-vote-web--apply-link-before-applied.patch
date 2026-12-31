@@ -1,0 +1,12 @@
+diff --git a/apps/vote-web/src/components/ApplyBlock.tsx b/apps/vote-web/src/components/ApplyBlock.tsx
+--- a/apps/vote-web/src/components/ApplyBlock.tsx
++++ b/apps/vote-web/src/components/ApplyBlock.tsx
+@@ -43,7 +43,7 @@ export function ApplyBlock({ poll, apply }: { poll: PollView; apply: ApplyOrder
+     if (focused?.parentElement === rootRef.current && focused?.hasAttribute('data-hidden')) buttonRef.current?.focus({ preventScroll: true });
+   }, [applied, ordered]);
+   const link = (href: string, label: string, shown: boolean) => (
+-    <a className="ui-button ui-button--quiet" href={href} data-hidden={shown ? undefined : ''}>
++    <a className="ui-button ui-button--quiet" href={href} data-hidden={undefined}>
+       {label}
+     </a>
+   );
