@@ -21,7 +21,7 @@ const tokens = {
   dice: { ruby: color, sapphire: color, emerald: color, amethyst: color, amber: color, clear: color },
   fontDisplay: 'Fraunces, serif',
 };
-const settings = { antialias: true, maxPixelRatio: 2, shadows: true, transmission: true, crystal: false, blobShadow: false, labelPx: 256 };
+const settings = { antialias: true, maxPixelRatio: 2, shadows: true, transmission: true, material: 'standard', plate: false, blobShadow: false, labelPx: 256 };
 
 function validDraw(): unknown {
   return {

@@ -1,12 +1,12 @@
-diff --git a/apps/dice-web/src/stage/stage-scene.ts b/apps/dice-web/src/stage/stage-scene.ts
---- a/apps/dice-web/src/stage/stage-scene.ts
-+++ b/apps/dice-web/src/stage/stage-scene.ts
-@@ -168,7 +168,7 @@ function crystalMaterial(color: number, envMap: Texture | null, shine: number): Material {
+diff --git a/apps/dice-web/src/stage/die-looks.ts b/apps/dice-web/src/stage/die-looks.ts
+--- a/apps/dice-web/src/stage/die-looks.ts
++++ b/apps/dice-web/src/stage/die-looks.ts
+@@ -147,7 +147,7 @@
      envMap,
      envMapIntensity: m.envMapIntensity,
      specularIntensity: m.specularIntensity * shine,
 -    side: DoubleSide,
-+    side: FrontSide,
++    side: 0,
    });
  }
-
+ 

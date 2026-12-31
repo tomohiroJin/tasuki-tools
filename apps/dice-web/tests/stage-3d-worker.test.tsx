@@ -12,6 +12,7 @@ import type { StageTray } from '../src/stage/types';
 import { preloadDiceRenderer } from '../src/stage/use-dice-renderer';
 import { fakeContext } from './support/stage-canvas';
 import { hiddenStageTray, stageTray } from './support/stage-states';
+import { LOOKS, type LookName } from './support/looks';
 
 const fake = vi.hoisted(() => ({ renderers: 0, failConstruct: false }));
 
@@ -192,14 +193,14 @@ function makeWorker(): Worker {
   return worker as unknown as Worker;
 }
 
-function element(trays: readonly StageTray[], over: { quality?: 'standard' | 'crystal' | 'lite'; layout?: 'single' | 'pair' | 'quad'; h?: ReturnType<typeof handlers>; createWorker?: () => Worker } = {}) {
+function element(trays: readonly StageTray[], over: { quality?: LookName; layout?: 'single' | 'pair' | 'quad'; h?: ReturnType<typeof handlers>; createWorker?: () => Worker } = {}) {
   const h = over.h ?? handlers();
   return {
     h,
     node: (
       <DiceStage3D
         trays={trays}
-        quality={over.quality ?? 'standard'}
+        quality={LOOKS[over.quality ?? 'standard']}
         layout={over.layout ?? 'single'}
         onContextLost={h.onContextLost}
         onLabelFailed={h.onLabelFailed}
@@ -225,7 +226,7 @@ describe('起こし方', () => {
     expect(log.slice(0, 3)).toEqual(['create', 'transfer', 'post:init']);
     const init = workers[0]!.inits()[0]!;
     expect(init.message.gen).toBe(1);
-    expect(init.message.settings).toEqual(settingsOf('standard'));
+    expect(init.message.settings).toEqual(settingsOf(LOOKS.standard));
     expect(init.message.size).toEqual({ width: 800, height: 600, pixelRatio: window.devicePixelRatio });
     expect((init.message.tokens as { fontDisplay: string }).fontDisplay).toBe("'Fraunces', serif");
     expect(init.transfer).toEqual([init.message.canvas]);
@@ -470,9 +471,9 @@ describe('品質の替えと後片付け', () => {
     expect(workers).toHaveLength(1);
     const inits = workers[0]!.inits().map((p) => ({ gen: p.message.gen, settings: p.message.settings }));
     expect(inits).toEqual([
-      { gen: 1, settings: settingsOf('standard') },
-      { gen: 2, settings: settingsOf('crystal') },
-      { gen: 3, settings: settingsOf('lite') },
+      { gen: 1, settings: settingsOf(LOOKS.standard) },
+      { gen: 2, settings: settingsOf(LOOKS.crystal) },
+      { gen: 3, settings: settingsOf(LOOKS.lite) },
     ]);
     expect(log.filter((entry) => entry === 'transfer')).toHaveLength(3);
     expect(workers[0]!.terminated).toBe(false);

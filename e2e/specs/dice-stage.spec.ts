@@ -52,6 +52,7 @@ import {
   type LayoutBoxes,
   numbersSlotOf,
   numbersValues,
+  liteToggle,
   qualityToggle,
   pressInPlace,
   shootBoard,
@@ -617,29 +618,31 @@ test.describe('3D を出せないときは、数字の盤へ戻って出目が�
 /**
  * @requirements #725 設計 §4.7（軽い表示は端末に覚える）・§6.5（描画器の後片付け）
  */
-test.describe('3D のダイスの見た目は 3 つから選べ、端末に覚える', () => {
-  test('Given 3 つの見た目 / When それぞれを選んで再読み込み / Then 選んだ見た目のまま、3D は出たまま（初めは「ふつう」）', async ({ page }) => {
-    // Given: 初めは「ふつう」。選べるのは「ふつう」「クリスタル」「軽い」の 3 つ
+test.describe('3D のダイスの材質と軽い表示は別々に選べ、端末に覚える', () => {
+  test('Given 材質と軽い表示の組 / When それぞれを選んで再読み込み / Then 選んだ組のまま、3D は出たまま（初めは「ふつう」で軽い表示は切）', async ({ page }) => {
+    // Given: 初めは「ふつう」で軽い表示は切。材質は「ふつう」「クリスタル」
     await createRoomAndOpenDice(page, NAME_A);
     await expectStage3d(page);
     await openPanel(page);
     await expect(qualityToggle(page)).toHaveValue('standard');
-    await expect(qualityToggle(page).locator('option')).toHaveText(['ふつう', 'クリスタル', '軽い']);
+    await expect(qualityToggle(page).locator('option')).toHaveText(['ふつう', 'クリスタル']);
+    await expect(liteToggle(page)).not.toBeChecked();
 
-    // When / Then: 選んで再読み込みしても、選んだ見た目のまま
-    for (const value of ['lite', 'crystal', 'standard']) {
+    // When / Then: 選んで再読み込みしても、選んだ組のまま
+    for (const [value, lite] of [['standard', true], ['crystal', true], ['crystal', false]] as const) {
       await qualityToggle(page).selectOption(value);
-      await expect(qualityToggle(page)).toHaveValue(value);
+      await liteToggle(page).setChecked(lite);
       await page.reload();
       await settleStageFirstPaint(page);
       await openPanel(page);
       await expect(qualityToggle(page)).toBeVisible();
       await expect(qualityToggle(page)).toHaveValue(value);
+      await expect(liteToggle(page)).toBeChecked({ checked: lite });
       await expectStage3d(page);
     }
   });
 
-  test('Given 前の版（軽量版・クリスタル版の 2 つだった頃）で「軽い」を覚えている / When 開く / Then 「軽い」のまま。前の「crystal」は「ふつう」で出る', async ({ page }) => {
+  test('Given 前の版（軽量版・クリスタル版の 2 つだった頃）で「軽い」を覚えている / When 開く / Then 「ふつう」の軽い表示で出る。前の「crystal」は「ふつう」で出る', async ({ page }) => {
     // Given: 版 1 の保存（'lite'）を端末に置いてから開く
     await createRoomAndOpenDice(page, NAME_A);
     await page.evaluate(() => localStorage.setItem('tasuki.dice.stage-quality', JSON.stringify({ version: 1, items: ['lite'] })));
@@ -648,12 +651,14 @@ test.describe('3D のダイスの見た目は 3 つから選べ、端末に覚�
     await page.reload();
     await settleStageFirstPaint(page);
     await openPanel(page);
-    await expect(qualityToggle(page)).toHaveValue('lite');
+    await expect(qualityToggle(page)).toHaveValue('standard');
+    await expect(liteToggle(page)).toBeChecked();
     await page.evaluate(() => localStorage.setItem('tasuki.dice.stage-quality', JSON.stringify({ version: 1, items: ['crystal'] })));
     await page.reload();
     await settleStageFirstPaint(page);
     await openPanel(page);
     await expect(qualityToggle(page)).toHaveValue('standard');
+    await expect(liteToggle(page)).not.toBeChecked();
   });
 
   for (const renderer of ['worker', 'main'] as const) {
@@ -676,13 +681,15 @@ test.describe('3D のダイスの見た目は 3 つから選べ、端末に覚�
     await openPanel(page);
 
     // When: 切り替えのたびに canvas が作り直される。新しい canvas に描画器（three が `data-engine` を付ける）ができるのを待つ
-    // 3 種を 2 巡。手放し損ねは、下の「生きた文脈は 1 つ」が 1 回分から捕まえる。主スレッドでブラウザの警告が出る数（約 16 個）までは回さない（#856）
-    const looks = ['lite', 'crystal', 'standard'] as const;
-    const switches = looks.length * 2;
+    // 材質と軽い表示を交互に 1 つずつ替える（6 回）。手放し損ねは、下の「生きた文脈は 1 つ」が 1 回分から捕まえる。主スレッドでブラウザの警告が出る数（約 16 個）までは回さない（#856）
+    const looks = [['standard', true], ['crystal', true], ['crystal', false], ['standard', false], ['standard', true], ['crystal', true]] as const;
+    const switches = looks.length;
     for (let i = 0; i < switches; i += 1) {
-      const look = looks[i % looks.length] as (typeof looks)[number];
-      await qualityToggle(page).selectOption(look);
-      await expect(qualityToggle(page)).toHaveValue(look);
+      const [material, lite] = looks[i] as (typeof looks)[number];
+      await qualityToggle(page).selectOption(material);
+      await liteToggle(page).setChecked(lite);
+      await expect(stageRoot(page)).toHaveAttribute('data-material', material);
+      await expect(stageRoot(page)).toHaveAttribute('data-lite', String(lite));
       await expect.poll(async () => (await liveWebglContexts(page)).total, { message: `${i + 1} 回目の切り替えで文脈が 1 つ増える`, timeout: 20_000 }).toBe(i + 2);
       await expectPainted(page);
     }
@@ -848,6 +855,8 @@ test.describe('3D の舞台はどの幅でも、横にはみ出さない', () =>
     // 見た目の選択（`select`。#769 から式を組む枠の中）の箱は 44px 以上で、開いた枠の中に収まる（枠は盤の上に重ねて開くので、盤とは重ならない確かめではなく枠の中の確かめにした）
     const panel = await openPanel(page);
     const toggleLabel = qualityToggle(page);
+    // 軽い表示は、行の全体（ラベル）が押せる
+    const liteLabel = panel.locator('label', { has: liteToggle(page) });
     for (const width of [320, 768, 1280, 1920]) {
       await page.setViewportSize({ width, height: 900 });
       // 枠は中でスクロールする。見た目の選択を枠の中で見える所へ寄せてから測る
@@ -855,19 +864,25 @@ test.describe('3D の舞台はどの幅でも、横にはみ出さない', () =>
       await expect
         .poll(
           async () => {
-            const [board, canvas, label, scrollWidth, frame] = await Promise.all([
+            const [board, canvas, label, lite, check, scrollWidth, frame] = await Promise.all([
               stageBoard(page).boundingBox(),
               stageCanvas(page).boundingBox(),
               toggleLabel.boundingBox(),
+              liteLabel.boundingBox(),
+              liteToggle(page).boundingBox(),
               page.evaluate(() => document.documentElement.scrollWidth),
               panel.boundingBox(),
             ]);
-            if (board === null || canvas === null || label === null || frame === null) return 'no-box';
+            if (board === null || canvas === null || label === null || lite === null || check === null || frame === null) return 'no-box';
             if (scrollWidth > width) return `page-overflow ${scrollWidth}>${width}`;
             if (board.x < -0.5 || board.x + board.width > width + 0.5) return `board-out ${board.x} ${board.width}`;
             if (Math.abs(canvas.width - board.width) > 1 || Math.abs(canvas.height - board.height) > 1) return `canvas-size ${canvas.width}x${canvas.height} board ${board.width}x${board.height}`;
             if (board.height <= 100) return `board-small ${board.height}`;
             if (label.height < 44 - 0.05) return `toggle-small ${label.height}`;
+            if (lite.height < 44 - 0.05) return `lite-small ${lite.height}`;
+            // チェックは字と同じ行（部品の `label` の縦積みのままだと、字の上に乗る）
+            if (Math.abs(check.y + check.height / 2 - (lite.y + lite.height / 2)) > 2) return `lite-stacked ${check.y} ${check.height} ${lite.y} ${lite.height}`;
+            if (lite.x < -0.5 || lite.x + lite.width > width + 0.5) return `lite-out ${lite.x} ${lite.width}`;
             if (label.y < frame.y - 0.5 || label.y + label.height > frame.y + frame.height + 0.5) return `toggle-out-of-panel ${label.y} ${label.height} ${frame.y} ${frame.height}`;
             if (label.x < -0.5 || label.x + label.width > width + 0.5) return `toggle-out ${label.x} ${label.width}`;
             return 'ok';
@@ -1478,7 +1493,7 @@ test.describe('広い幅では、開いた直後も空の盤が見え、2 つの
  * @requirements #725 設計 §4.7（見た目の選びは端末ごと。wire に乗せない）・利用者の決め（2026-12-07: GPU の弱い人は軽く、強い人はきれいに）
  */
 test.describe('見た目の選びはその人の端末だけのもので、ほかの人の画面には効かない', () => {
-  test('Given A が「クリスタル」・B が「軽い」 / When A が振る / Then A の舞台はクリスタル・B の舞台は軽いのまま。一方が替えても他方は変わらず、開き直しても各自の選びが残る', async ({
+  test('Given A が「クリスタル」・B が軽い表示 / When A が振る / Then A の舞台はクリスタル・B の舞台は軽いのまま。一方が替えても他方は変わらず、開き直しても各自の選びが残る', async ({
     page,
     openPeer,
     consoleWatcher,
@@ -1493,9 +1508,9 @@ test.describe('見た目の選びはその人の端末だけのもので、ほ�
     await openPanel(page);
     await openPanel(peer.page);
     await qualityToggle(page).selectOption('crystal');
-    await qualityToggle(peer.page).selectOption('lite');
-    await expect(stageRoot(page)).toHaveAttribute('data-quality', 'crystal');
-    await expect(stageRoot(peer.page)).toHaveAttribute('data-quality', 'lite');
+    await liteToggle(peer.page).check();
+    await expect(stageRoot(page)).toHaveAttribute('data-material', 'crystal');
+    await expect(stageRoot(peer.page)).toHaveAttribute('data-lite', 'true');
 
     // When: A が振る（B の画面にも A の盤が出る）。枠は閉じてから
     await closeSheets(page);
@@ -1508,17 +1523,18 @@ test.describe('見た目の選びはその人の端末だけのもので、ほ�
     // Then: 振った後も、A はクリスタル・B は軽い（A が振ったことは B の見た目を変えない）
     await openPanel(page);
     await openPanel(peer.page);
-    await expect(stageRoot(page)).toHaveAttribute('data-quality', 'crystal');
+    await expect(stageRoot(page)).toHaveAttribute('data-material', 'crystal');
     await expect(qualityToggle(page)).toHaveValue('crystal');
-    await expect(stageRoot(peer.page)).toHaveAttribute('data-quality', 'lite');
-    await expect(qualityToggle(peer.page)).toHaveValue('lite');
+    await expect(stageRoot(peer.page)).toHaveAttribute('data-lite', 'true');
+    await expect(liteToggle(peer.page)).toBeChecked();
+    await expect(stageRoot(page)).toHaveAttribute('data-lite', 'false');
 
-    // When: B が「ふつう」に替える
-    await qualityToggle(peer.page).selectOption('standard');
-    await expect(stageRoot(peer.page)).toHaveAttribute('data-quality', 'standard');
+    // When: B が軽い表示をやめる
+    await liteToggle(peer.page).uncheck();
+    await expect(stageRoot(peer.page)).toHaveAttribute('data-lite', 'false');
 
     // Then: A は変わらない
-    await expect(stageRoot(page)).toHaveAttribute('data-quality', 'crystal');
+    await expect(stageRoot(page)).toHaveAttribute('data-material', 'crystal');
     await expect(qualityToggle(page)).toHaveValue('crystal');
 
     // When: 両方を開き直す
@@ -1531,9 +1547,10 @@ test.describe('見た目の選びはその人の端末だけのもので、ほ�
 
     // Then: それぞれの選びが残る
     await expect(qualityToggle(page)).toHaveValue('crystal');
-    await expect(stageRoot(page)).toHaveAttribute('data-quality', 'crystal');
+    await expect(stageRoot(page)).toHaveAttribute('data-material', 'crystal');
     await expect(qualityToggle(peer.page)).toHaveValue('standard');
-    await expect(stageRoot(peer.page)).toHaveAttribute('data-quality', 'standard');
+    await expect(liteToggle(peer.page)).not.toBeChecked();
+    await expect(stageRoot(peer.page)).toHaveAttribute('data-material', 'standard');
     for (const watcher of [consoleWatcher, peer.console]) {
       expect(watcher.messages.filter((line) => /content security policy|\bcsp\b/i.test(line)), 'CSP の違反').toEqual([]);
       expect(watcher.errors, 'コンソールのエラー').toEqual([]);
@@ -1546,7 +1563,7 @@ test.describe('見た目の選びはその人の端末だけのもので、ほ�
     await expectStage3d(page);
     await openPanel(page);
     await qualityToggle(page).selectOption('crystal');
-    await expect(stageRoot(page)).toHaveAttribute('data-quality', 'crystal');
+    await expect(stageRoot(page)).toHaveAttribute('data-material', 'crystal');
     await closeSheets(page);
     const empty = await shootBoard(page);
     await roll(page, '2D6');

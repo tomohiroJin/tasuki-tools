@@ -1,0 +1,12 @@
+diff --git a/apps/dice-web/src/storage/stage-quality.ts b/apps/dice-web/src/storage/stage-quality.ts
+--- a/apps/dice-web/src/storage/stage-quality.ts
++++ b/apps/dice-web/src/storage/stage-quality.ts
+@@ -31,7 +31,7 @@
+   },
+   2: (raw) => {
+     if (!isRecord(raw) || !Array.isArray(raw.items)) return null;
+-    return { version: 3, items: raw.items[0] === 'lite' ? ['standard', LITE_MARK] : (raw.items as unknown[]).slice(0, 1) };
++    return { version: 3, items: (raw.items as unknown[]).slice(0, 1) };
+   },
+ };
+ 

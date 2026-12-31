@@ -98,14 +98,14 @@ export interface AtlasRequest {
 }
 
 /** 組み立てに要る格子（数字を貼らない組み立ては空）。鍵は主スレッドと Worker で同じ `atlasKeyOf` */
-export function atlasRequestsOf(build: Pick<DieBuild, 'physical' | 'colors' | 'labels'>, settings: { readonly labelPx: number; readonly crystal: boolean }, colorOf: (color: DiceColor) => TokenColor): readonly AtlasRequest[] {
+export function atlasRequestsOf(build: Pick<DieBuild, 'physical' | 'colors' | 'labels'>, settings: { readonly labelPx: number; readonly plate: boolean }, colorOf: (color: DiceColor) => TokenColor): readonly AtlasRequest[] {
   if (build.labels.kind !== 'labels') return [];
   const requests: AtlasRequest[] = [];
   build.physical.forEach((die, i) => {
     const texts = (build.labels as { readonly perDie: readonly (readonly FaceText[])[] }).perDie[i];
     if (texts === undefined) return;
     const color = colorOf(build.colors[i] as DiceColor);
-    requests.push({ key: atlasKeyOf({ kind: die.kind, texts, color, cellPx: settings.labelPx, plate: settings.crystal }), kind: die.kind, texts, color });
+    requests.push({ key: atlasKeyOf({ kind: die.kind, texts, color, cellPx: settings.labelPx, plate: settings.plate }), kind: die.kind, texts, color });
   });
   return requests;
 }

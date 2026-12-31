@@ -65,7 +65,7 @@ const send = (data: unknown): void => {
 
 describe('stage-worker.ts（入口）', () => {
   it('Given init と draw を受けた / When 描く / Then drawn は rAF を待たずに返り、presented は rAF を 2 回待った後に返る', () => {
-    send({ type: 'init', gen: 1, canvas: new FakeOffscreenCanvas(), settings: settingsOf('standard'), tokens, size: { width: 300, height: 200, pixelRatio: 1 } });
+    send({ type: 'init', gen: 1, canvas: new FakeOffscreenCanvas(), settings: settingsOf({ material: 'standard', lite: false }), tokens, size: { width: 300, height: 200, pixelRatio: 1 } });
     expect(fake.created, '描画器を作った').toBe(1);
     expect(posted.map((m) => m.type)).toEqual(['ready']);
 

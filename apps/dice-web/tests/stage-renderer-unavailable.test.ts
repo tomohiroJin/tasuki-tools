@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { settingsOf } from '../src/stage/quality-settings';
 import { stageTokensFrom } from '../src/stage/stage-colors';
 import { createDiceRenderer } from '../src/stage/dice-renderer';
+import { LOOKS } from './support/looks';
 
 const VALUES: Record<string, string> = {
   '--felt-800': '#10382a',
@@ -28,7 +29,7 @@ describe('createDiceRenderer', () => {
     vi.spyOn(canvas, 'getContext').mockReturnValue(null);
     const tokens = stageTokensFrom((name) => VALUES[name] ?? '');
     expect(tokens).not.toBeNull();
-    expect(createDiceRenderer(canvas, settingsOf('crystal'), tokens!, vi.fn())).toBeNull();
+    expect(createDiceRenderer(canvas, settingsOf(LOOKS.crystal), tokens!, vi.fn())).toBeNull();
   });
 
   it('Given getContext が投げる canvas / When 描画器を作る / Then null', () => {
@@ -37,6 +38,6 @@ describe('createDiceRenderer', () => {
       throw new Error('文脈を作れない');
     });
     const tokens = stageTokensFrom((name) => VALUES[name] ?? '');
-    expect(createDiceRenderer(canvas, settingsOf('lite'), tokens!, vi.fn())).toBeNull();
+    expect(createDiceRenderer(canvas, settingsOf(LOOKS.lite), tokens!, vi.fn())).toBeNull();
   });
 });

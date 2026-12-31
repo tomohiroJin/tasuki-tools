@@ -13,13 +13,14 @@
  */
 import { PMREMGenerator, WebGLRenderer, type BufferGeometry, type WebGLCubeRenderTarget } from 'three';
 import type { SlotRect } from './camera-fit';
+import { lookOf } from './die-looks';
 import { pixelRatioFor, type RenderSettings } from './quality-settings';
 import { createResourceBag } from './resource-bag';
 import { addFaceUv } from './face-uv';
 import { roundedGeometry, type ShapeKind } from './shapes';
 import { DIE } from './stage-params';
 import type { StageTokens } from './stage-colors';
-import { applyLook, buildCrystalEnvironmentScene, buildEnvironmentScene, createBlobGeometry, createTrayScene, type TrayDraw, type TrayScene } from './stage-scene';
+import { applyLook, createBlobGeometry, createTrayScene, type TrayDraw, type TrayScene } from './stage-scene';
 
 export interface RendererHandle {
   /** 描画の大きさ（CSS の px）と端末の画素比 */
@@ -32,11 +33,11 @@ export interface RendererHandle {
 
 /** 環境の映り込みの地図（箱と明るい面だけの場面を変換する。外のファイルを読まない） */
 export function createEnvironmentMap(renderer: WebGLRenderer, settings: RenderSettings): WebGLCubeRenderTarget {
-  // クリスタルは試作の「映り込みの素」（ぼかさず、鋭い光の板をそのまま映す）。ふつう・軽いは前のまま
-  const environment = settings.crystal ? buildCrystalEnvironmentScene() : buildEnvironmentScene();
+  const { build, blur } = lookOf(settings).environment;
+  const environment = build();
   const pmrem = new PMREMGenerator(renderer);
   try {
-    return pmrem.fromScene(environment.scene, settings.crystal ? 0 : 0.04);
+    return pmrem.fromScene(environment.scene, blur);
   } finally {
     pmrem.dispose();
     environment.dispose();
