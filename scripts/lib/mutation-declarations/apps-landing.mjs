@@ -1808,4 +1808,25 @@ export const PKG_MUTATIONS = [
     tests: ["tests/hub/creator-rejoin.test.tsx"],
     note: "打った合言葉が落ち、古い組で弾かれ続ける。",
   },
+  {
+    label: "混雑の送り直しの形を、送る時点で決める",
+    patch: "apps-landing--retry-form-decided-late.patch",
+    pkg: "apps/landing",
+    tests: ["tests/hub/creator-rejoin.test.tsx"],
+    note: "待つ間の繋ぎ直しで、打った合言葉の送り直しが古い組にすり替わる。",
+  },
+  {
+    label: "入り直しの送り直しで、組が消えていたら名乗りとして送る",
+    patch: "apps-landing--rejoin-retry-without-identity.patch",
+    pkg: "apps/landing",
+    tests: ["tests/hub/creator-rejoin.test.tsx"],
+    note: "別のタブで抜けた人が、新しい人として名簿に戻る。",
+  },
+  {
+    label: "入れた後も、待っている送り直しを捨てない",
+    patch: "apps-landing--retry-kept-after-joined.patch",
+    pkg: "apps/landing",
+    tests: ["tests/hub/creator-rejoin.test.tsx"],
+    note: "在席しているのにもう 1 通送り、形の誤りの表示が出る。",
+  },
 ];

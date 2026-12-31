@@ -1,7 +1,7 @@
 diff --git a/apps/landing/src/hub/use-hub-sync.ts b/apps/landing/src/hub/use-hub-sync.ts
 --- a/apps/landing/src/hub/use-hub-sync.ts
 +++ b/apps/landing/src/hub/use-hub-sync.ts
-@@ -512,7 +512,6 @@
+@@ -520,7 +520,6 @@
        },
        onOpen: () => {
          // 溜めた送信が流れる前に数える（`SyncConnection` は onOpen の後に流す）。{@link openCountRef}

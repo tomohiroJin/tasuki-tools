@@ -412,6 +412,7 @@ export function useHubSync(): HubSync {
           setGone(false);
           setError(null);
           setNeedsPassphrase(false);
+          cancelRetry();
           resetRetry();
           // 作成したときは URL に `?room=` が無いので、履歴を汚さず差し替える。
           // **画面の側も同時に進める**（URL を書き換えても状態は追随しない）。
@@ -478,12 +479,19 @@ export function useHubSync(): HubSync {
             const target = codeRef.current;
             // 前の予約は `rateLimited` が捨ててから積む（消さずに上書きすると、消えた側は取り消せない
             // まま生き残る。最終レビュー I1）。使い切ったら送らない。
+            // 送り直しの形は、弾かれた時点で決める（待つ間に繋ぎ直しの入り直しが走ると、最後に送ったものが替わる）。
+            const resumed = resumeAskedRef.current;
             rateLimited(() => {
               // **コードが無い（作成が弾かれた）ときは送り直す先が無い。** 回数だけは数える
               // （載せ替えの前と同じ）。コードは null から決まるだけで戻らないので、このとき
               // 取り消される予約は無い。
               if (target === null) return;
-              if (resumeAskedRef.current && resumeIfPossible()) return;
+              if (resumed) {
+                // 組が消えていたら送らない（別のタブで抜けた人を、新しい人として入れ直さない）。
+                resumeIfPossible();
+                return;
+              }
+              resumeAskedRef.current = false;
               askedCodeRef.current = target;
               send(retryCommand(target, last));
             });

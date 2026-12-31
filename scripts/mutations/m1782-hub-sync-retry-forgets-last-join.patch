@@ -16,9 +16,9 @@
 diff --git a/apps/landing/src/hub/use-hub-sync.ts b/apps/landing/src/hub/use-hub-sync.ts
 --- a/apps/landing/src/hub/use-hub-sync.ts
 +++ b/apps/landing/src/hub/use-hub-sync.ts
-@@ -485,7 +485,7 @@
-               if (target === null) return;
-               if (resumeAskedRef.current && resumeIfPossible()) return;
+@@ -493,7 +493,7 @@
+               }
+               resumeAskedRef.current = false;
                askedCodeRef.current = target;
 -              send(retryCommand(target, last));
 +              send(retryCommand(target, null));

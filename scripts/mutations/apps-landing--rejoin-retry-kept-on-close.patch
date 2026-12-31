@@ -1,7 +1,7 @@
 diff --git a/apps/landing/src/hub/use-hub-sync.ts b/apps/landing/src/hub/use-hub-sync.ts
 --- a/apps/landing/src/hub/use-hub-sync.ts
 +++ b/apps/landing/src/hub/use-hub-sync.ts
-@@ -518,7 +518,6 @@
+@@ -526,7 +526,6 @@
        onConnectionChange: (state) => {
          // 待っている入り直しを畳む。切断中に発火すると溜まり、繋ぎ直しの分と合わせて 2 通流れる。
          // 名乗って送ったものは畳まない（繋ぎ直しでは送り直さないので、畳むと失われる）。

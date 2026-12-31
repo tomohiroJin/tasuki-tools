@@ -1,0 +1,11 @@
+diff --git a/apps/landing/src/hub/use-hub-sync.ts b/apps/landing/src/hub/use-hub-sync.ts
+--- a/apps/landing/src/hub/use-hub-sync.ts
++++ b/apps/landing/src/hub/use-hub-sync.ts
+@@ -412,7 +412,6 @@
+           setGone(false);
+           setError(null);
+           setNeedsPassphrase(false);
+-          cancelRetry();
+           resetRetry();
+           // 作成したときは URL に `?room=` が無いので、履歴を汚さず差し替える。
+           // **画面の側も同時に進める**（URL を書き換えても状態は追随しない）。

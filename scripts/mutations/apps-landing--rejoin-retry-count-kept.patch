@@ -1,7 +1,7 @@
 diff --git a/apps/landing/src/hub/use-hub-sync.ts b/apps/landing/src/hub/use-hub-sync.ts
 --- a/apps/landing/src/hub/use-hub-sync.ts
 +++ b/apps/landing/src/hub/use-hub-sync.ts
-@@ -531,7 +531,7 @@
+@@ -539,7 +539,7 @@
          settleCall();
          settlePassphrase();
          // 切断中に名簿が変わっているので、入り直して新しい名簿を受け取る。

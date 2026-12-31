@@ -1,0 +1,13 @@
+diff --git a/apps/landing/src/hub/use-hub-sync.ts b/apps/landing/src/hub/use-hub-sync.ts
+--- a/apps/landing/src/hub/use-hub-sync.ts
++++ b/apps/landing/src/hub/use-hub-sync.ts
+@@ -488,8 +488,7 @@
+               if (target === null) return;
+               if (resumed) {
+                 // 組が消えていたら送らない（別のタブで抜けた人を、新しい人として入れ直さない）。
+-                resumeIfPossible();
+-                return;
++                if (resumeIfPossible()) return;
+               }
+               resumeAskedRef.current = false;
+               askedCodeRef.current = target;
