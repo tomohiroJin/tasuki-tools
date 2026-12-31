@@ -189,6 +189,17 @@
 .builder-added-load,
 .builder-added-reason {
   flex-basis: 100%;
+  /* 入れ替わっても、下の打っている欄が上下に動かない高さ */
+  box-sizing: border-box;
+  min-block-size: var(--tap-target);
+}
+.builder-added-reason {
+  display: grid;
+  place-content: center;
+  text-align: center;
+  /* 2 行になっても、ボタンの高さに収まる字と行の高さ */
+  font-size: var(--font-size-sm);
+  line-height: 1.35;
 }
 /* 足した・消した直後は押下を受け付けない（二度押しの 2 回目が、ずれて来た操作に当たらない） */
 .builder[data-guard] * {
