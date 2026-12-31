@@ -1,0 +1,12 @@
+diff --git a/apps/vote-web/src/components/ResultPanel.tsx b/apps/vote-web/src/components/ResultPanel.tsx
+--- a/apps/vote-web/src/components/ResultPanel.tsx
++++ b/apps/vote-web/src/components/ResultPanel.tsx
+@@ -62,7 +62,7 @@ export function ResultPanel({ poll, you, takeaway, onNew, headingRef }: Props) {
+   const order = dotted ? rankedIndexes(result.tallies) : poll.options.map((_, i) => i);
+   const ranks = ranksOf(result.tallies);
+   // 1 票も無いと全部が 1 番目になる。順位は出さず、候補の記号に戻す
+-  const ranked = dotted && result.tallies.some((t) => t.count > 0);
++  const ranked = dotted;
+   const most = Math.max(1, ...result.tallies.map((t) => t.count));
+ 
+   return (

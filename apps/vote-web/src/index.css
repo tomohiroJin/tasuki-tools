@@ -12,6 +12,8 @@
    - 幅 64rem 未満（板の下に脇を積む）: 板の高さは**中身なり**。人工の下限で空白を作らない。
      代わりに、3 段階で中身の量が揃うように組む（作る段階の脇は要約の 1 行にたたむ・開票の行は票数と割合を同じ行に収める・
      下の操作の帯の高さと候補の見出しの行を 3 段階で同じにする）
+   - **持ち票（#423）はこの点だけ違う**: 板の高さは投票中（選ぶ・入れる・入れ直す）の間は動かないが、投票中 → 開票では変わってよい。
+     開票で票の多い順に並びが替わるので、行ごとの位置をそろえる意味が無い。行は両方の段階とも中身なりに詰める
    ============================================================ */
 
 @import '@tasuki/ui';
@@ -1048,6 +1050,11 @@
   font-weight: 700;
   font-size: var(--font-size-base);
 }
+/* 持ち票の見出しは長く、狭い板では 2 行になる。語の途中で折らない */
+.vote-legend[data-dots] {
+  text-wrap: balance;
+  word-break: auto-phrase;
+}
 /* 2 つから 1 つを選ぶ切り替え（選んだ側は金の下線と字の色。ラジオは見えなくしても矢印キーで選べる） */
 .vote-seg {
   display: grid;
@@ -1131,4 +1138,258 @@
 }
 .vote-export-manual {
   inline-size: 100%;
+}
+
+/* ── 持ち票（#423） ───────────────────────────────────────── */
+/* 3 つ目の選び方は 2 段目に全幅で置く（上の 2 つの札の幅と折り返しを変えない） */
+.vote-seg--kind {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.vote-seg--kind > .vote-choice:last-child {
+  grid-column: 1 / -1;
+  border-inline-start: 0;
+  border-block-start: 1px solid var(--line-strong);
+}
+.vote-dots-setting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+.vote-dots-count {
+  min-inline-size: 2ch;
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+  text-align: center;
+}
+/* [−] [+]。部品のボタンの最小幅（6rem）を押せる大きさまで詰める。続けて押すので、スマホの 2 度打ちの拡大を止める */
+.vote-step-btn {
+  min-width: var(--tap-target);
+  padding-inline: var(--space-2);
+  font-size: var(--font-size-lg);
+  touch-action: manipulation;
+}
+.vote-side .vote-dots-setting .ui-button {
+  inline-size: auto;
+}
+
+/* 持ち票の行。狭い板は 2 段（上に候補名、下に丸の印と [−] 数 [+]）。高さは普通の行（--vote-row）のままで、固有の下限は持たない */
+.vote-row[data-dots] {
+  grid-template-columns: auto minmax(0, 1fr);
+  cursor: default;
+}
+/* 投票中は帯が無いので、下の余白を取らずに上下を同じにし、中身を中央に置く */
+.vote-row[data-dots]:not([data-result]) {
+  row-gap: var(--space-2);
+  align-content: center;
+  padding-block: var(--space-2);
+}
+/* 開票の行は中身なり（普通の行の下限も取らない） */
+.vote-row[data-dots][data-result] {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  min-block-size: 0;
+}
+/* 行そのものは押せない。ホバーの輪は出さない */
+.vote-row[data-dots][data-on='false']:not([data-result]):hover {
+  box-shadow: var(--shadow-card);
+}
+.vote-row[data-dots][data-on='true']:not([data-result]):hover {
+  box-shadow: 0 0 0 3px var(--gold-bright), var(--shadow-lift-near);
+}
+.vote-rows .vote-row[data-dots] .vote-num {
+  grid-template-columns: auto;
+}
+.vote-step {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+/* [−]・数・[+] は隣り合う一組（右端に寄る） */
+.vote-step-set {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+/* 象牙の札の上の [−] は枠だけの控えめな形（主は金の [+] と「入れる」） */
+.vote-row .vote-step-btn--minus {
+  border: 2px solid var(--coal-soft);
+  background: transparent;
+  box-shadow: none;
+}
+/* 押せない [−] [+] は地を透明・線を薄い破線にして沈ませる（色だけでなく線の形でも分かる。記号は coal-soft で 3:1 以上） */
+.vote-row .vote-step-btn[aria-disabled='true'] {
+  border: 1px dashed var(--coal-soft);
+  background: transparent;
+  box-shadow: none;
+  color: var(--coal-soft);
+  filter: none;
+}
+/* 象牙の札の上は、金の輪が見分けにくい */
+.vote-step-set > .vote-step-btn:focus-visible {
+  outline: 3px dashed var(--coal);
+  outline-offset: var(--space-1);
+}
+.vote-step-count {
+  white-space: nowrap;
+}
+/* 数の幅は 2 桁ぶん固定（押しても [−] [+] が動かない） */
+.vote-step-n {
+  display: inline-block;
+  min-inline-size: 2.2ch;
+  text-align: end;
+  font-family: var(--font-display);
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+}
+/* 丸の印の場所も固定（印が増えても、横に並ぶ候補名の折り返しが変わらない） */
+.vote-pips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-1);
+  inline-size: 3.5rem;
+}
+.vote-pips > i {
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-radius: 50%;
+  background: var(--gold-deep);
+  /* 強制カラーでも印が消えないように */
+  forced-color-adjust: none;
+}
+/* 広い板の 1 列（候補 6 個まで）は、投票中は候補名と一組を横に並べ、開票は札を候補名と同じ段に並べて行を低くする */
+@container (width >= 30rem) {
+  .vote-rows:not([data-many='true']) > .vote-row[data-dots]:not([data-result]) {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    padding-block: var(--space-1);
+  }
+  .vote-rows:not([data-many='true']) .vote-step {
+    grid-column: auto;
+    flex-wrap: nowrap;
+  }
+  .vote-rows:not([data-many='true']) > .vote-row[data-dots][data-result] > .vote-rowtext {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--space-2);
+  }
+  .vote-rows:not([data-many='true']) > .vote-row[data-dots][data-result] > .vote-rowtext > .vote-tally-names {
+    flex-basis: 100%;
+  }
+}
+
+/* 帯の案内は 2 行（残りと一言）。投票中と開票で同じ行数を取る */
+.vote-left,
+.vote-left-hint {
+  display: block;
+}
+.vote-left {
+  color: var(--ivory);
+  font-weight: 700;
+}
+.vote-foot[data-dots] .vote-foot-note {
+  min-block-size: 2.8em;
+}
+@container (width < 30rem) {
+  .vote-foot[data-dots] {
+    min-block-size: calc(3.25rem + var(--space-3) * 2 + 1px + 2.8 * var(--font-size-base));
+  }
+}
+@container (width < 20rem) {
+  .vote-foot[data-dots] {
+    min-block-size: calc(3.25rem + var(--space-3) * 2 + 1px + 4.2 * var(--font-size-base));
+  }
+  .vote-foot[data-dots] .vote-foot-note {
+    min-block-size: 4.2em;
+  }
+}
+
+/* 持ち票は、帯を画面の下端に留める（板が画面に収まるときは、置き場も見た目も変わらない）。grid の行の中では留まらないので、板の中身を縦の flex にする */
+.vote-stage[data-sticky] .vote-board-body {
+  display: flex;
+  flex-direction: column;
+}
+.vote-stage[data-sticky] .vote-pick {
+  flex: 1 0 auto;
+}
+.vote-stage[data-sticky] .vote-foot {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 1;
+  /* 画面の下端に付いたときに、ボタンが端に触れない余白。板の下の余白を同じだけ減らすので、板の高さは変わらない */
+  padding-block-end: var(--space-2);
+  background: var(--felt-900);
+  /* 左右と上の行を覆う（下へは伸ばさない。板の内側の縁の線に重なる） */
+  box-shadow: calc(-1 * var(--space-1)) calc(-1 * var(--space-1)) 0 var(--felt-900), var(--space-1) calc(-1 * var(--space-1)) 0 var(--felt-900);
+}
+.vote-stage[data-sticky] .vote-board {
+  padding-block-end: calc(var(--space-4) - var(--space-2));
+}
+@media (width >= 40rem) {
+  .vote-stage[data-sticky] .vote-board {
+    padding-block-end: calc(var(--space-5) - var(--space-2));
+  }
+}
+/* 足した下の余白の分、帯の高さの下限も上げる（入れた後の小さな札で、帯が縮まないように）。
+   詳細度は上の `.vote-foot[data-dots]` と同じにして（`:where`）、下の詰める規則に負けるようにする */
+:where(.vote-stage[data-sticky]) .vote-foot[data-dots] {
+  min-block-size: calc(3.25rem + var(--space-3) + var(--space-2) + 1px);
+}
+@container (width < 30rem) {
+  :where(.vote-stage[data-sticky]) .vote-foot[data-dots] {
+    min-block-size: calc(3.25rem + var(--space-3) * 2 + var(--space-2) + 1px + 2.8 * var(--font-size-base));
+  }
+}
+@container (width < 20rem) {
+  :where(.vote-stage[data-sticky]) .vote-foot[data-dots] {
+    min-block-size: calc(3.25rem + var(--space-3) * 2 + var(--space-2) + 1px + 4.2 * var(--font-size-base));
+  }
+}
+/* 候補が多いと、留めた帯が長い間画面を占めるので、狭い板では字と間を詰めて低くする（字は 14px 以上・ボタンは 44px） */
+@container (width < 30rem) {
+  .vote-stage[data-sticky][data-long] .vote-foot {
+    gap: var(--space-1);
+    min-block-size: calc(var(--tap-target) + var(--space-2) * 2 + var(--space-1) + 1px + 2.8 * var(--font-size-sm));
+    padding-block: var(--space-2);
+  }
+  .vote-stage[data-sticky][data-long] .vote-foot .vote-foot-note {
+    min-block-size: 2.8em;
+    font-size: var(--font-size-sm);
+  }
+  .vote-stage[data-sticky][data-long] .vote-foot > .ui-button {
+    min-height: var(--tap-target);
+  }
+  /* 「入れました」の札もボタンと同じ高さ（入れた後に帯の高さが変わらない） */
+  .vote-stage[data-sticky][data-long] .vote-done {
+    box-sizing: border-box;
+    min-block-size: var(--tap-target);
+  }
+}
+/* 文字を大きくして板が極端に狭いとき（幅 320 で 200% など）は留めない。留めた帯が画面の大半を覆い、行が読めない */
+@container (width < 14rem) {
+  .vote-stage[data-sticky] .vote-foot {
+    position: static;
+  }
+}
+/* キーボードで移った先の行が、帯の裏に隠れないようにする */
+html:has(.vote-stage[data-sticky]) {
+  scroll-padding-block-end: 12rem;
+}
+/* 背の低い画面（400% に拡大した画面・文字を大きくした横向きのスマホ）でも留めない。帯と行 1 つが一緒に入らない */
+@media (height < 24rem) {
+  .vote-stage[data-sticky] .vote-foot {
+    position: static;
+  }
+  html:has(.vote-stage[data-sticky]) {
+    scroll-padding-block-end: auto;
+  }
 }

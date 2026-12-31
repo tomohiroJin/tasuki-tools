@@ -17,7 +17,7 @@ import { openRouletteTool } from '../support/roulette';
 import { createRoom as createTimerRoom } from '../support/timer';
 import { openTopicTool } from '../support/topic';
 import { openTrackTool } from '../support/track';
-import { openVoteTool } from '../support/vote';
+import { openPoll, openVoteTool } from '../support/vote';
 import { createHubRoom } from '../support/dice-hub';
 
 /** 撮る状態 1 つ。`state` は画像のファイル名に使う（英小文字とハイフン）。 */
@@ -69,5 +69,15 @@ export const OPENERS: Readonly<Record<string, readonly ShotState[]>> = {
   track: [{ state: 'room', open: (page) => discard(openTrackTool(page, NAME)) }],
   dice: [{ state: 'room', open: (page) => discard(createRoomAndOpenDice(page, NAME)) }],
   amida: [{ state: 'room', open: (page) => discard(openAmidaTool(page, NAME)) }],
-  vote: [{ state: 'room', open: (page) => discard(openVoteTool(page, NAME)) }],
+  vote: [
+    { state: 'room', open: (page) => discard(openVoteTool(page, NAME)) },
+    {
+      state: 'dots',
+      open: async (page) => {
+        await openVoteTool(page, NAME);
+        await openPoll(page, { question: 'どれから話しますか', options: ['手順の見直し', 'レビュー待ち', '受け入れ'], kind: '持ち票' });
+        await page.getByRole('button', { name: '手順の見直しに 1 票足す', exact: true }).click();
+      },
+    },
+  ],
 };

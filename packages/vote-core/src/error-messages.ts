@@ -1,4 +1,4 @@
-import { MAX_OPTION_LENGTH, MAX_OPTIONS, MAX_QUESTION_LENGTH, MIN_OPTIONS } from "./limits.js";
+import { MAX_DOT_OPTIONS, MAX_DOTS, MAX_OPTION_LENGTH, MAX_OPTIONS, MAX_QUESTION_LENGTH, MIN_OPTIONS } from "./limits.js";
 import type { VoteErrorCode } from "./schemas.js";
 
 /**
@@ -22,6 +22,8 @@ const VOTE_ERROR_MESSAGES: Record<VoteErrorCode, string> = {
   VOTE_INVALID_QUESTION: `問いは ${MAX_QUESTION_LENGTH} 字までです`,
   VOTE_INVALID_OPTIONS: `候補は ${MIN_OPTIONS}〜${MAX_OPTIONS} 個、それぞれ 1〜${MAX_OPTION_LENGTH} 字で、同じ候補を重ねずに書いてください`,
   VOTE_INVALID_CHOICES: "選び方が投票の型に合いません",
+  VOTE_INVALID_DOTS: `持ち票は 1〜${MAX_DOTS} 票で、「いくつでも選ぶ」では使えません`,
+  VOTE_INVALID_DOT_OPTIONS: `持ち票の候補は ${MIN_OPTIONS}〜${MAX_DOT_OPTIONS} 個、それぞれ 1〜${MAX_OPTION_LENGTH} 字で、同じ候補を重ねずに書いてください`,
 };
 
 export function voteErrorMessageFor(code: VoteErrorCode): string {

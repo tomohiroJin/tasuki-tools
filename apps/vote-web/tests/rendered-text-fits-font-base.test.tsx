@@ -4,7 +4,7 @@ import { saveResumeIdentity } from '@tasuki/sync-client';
 import type { PollView } from '@tasuki/vote-core';
 import { outsideBase } from '@tasuki/test-css/font-base';
 import { App } from '../src/App';
-import { MODE_OWN, NEW_POLL_BUTTON, OPEN_BUTTON, QUESTION_LABEL } from '../src/copy';
+import { DOTS_EMPTY_RECAST, DOTS_FULL, MODE_OWN, NEW_POLL_BUTTON, OPEN_BUTTON, QUESTION_LABEL, addDotLabel, removeDotLabel } from '../src/copy';
 import { JOINED, RESUME, ROSTER_FRAME, ScriptedWebSocket, closedPoll, latestSocket, namedClosedPoll, openPoll, voteFrame } from './support/vote-states';
 
 vi.mock('../src/router', async (importOriginal) => ({
@@ -67,6 +67,19 @@ describe('描いた投票の画面の文字は書体の常用の層に収まる'
     ['投票中（問い無し・書いた候補）', openPoll({ question: '', options: ['そば', 'カレー'] })],
     ['開票後（問い無し・1〜5）', closedPoll({ question: '', options: ['1', '2', '3', '4', '5'], yourChoices: [4], result: { ballots: 2, tallies: [{ count: 0 }, { count: 0 }, { count: 0 }, { count: 1 }, { count: 1 }] } })],
     ['開票後（0 票）', closedPoll({ result: { ballots: 0, tallies: [{ count: 0 }, { count: 0 }, { count: 0 }] } })],
+    ['持ち票の投票中（未投票）', openPoll({ dots: 3 })],
+    ['持ち票の投票中（入れた後）', openPoll({ dots: 3, yourChoices: [0, 0, 2] })],
+    ['持ち票の開票後（匿名）', closedPoll({ dots: 3, yourChoices: [0, 0, 1], result: { ballots: 2, tallies: [{ count: 3 }, { count: 2 }, { count: 0 }] } })],
+    [
+      '持ち票の開票後（記名・自分は入れていない）',
+      closedPoll({
+        dots: 3,
+        visibility: 'named',
+        yourChoices: null,
+        result: { ballots: 1, tallies: [{ count: 2, names: ['ゆう'], voters: [{ name: 'ゆう', count: 2 }] }, { count: 0, names: [], voters: [] }, { count: 0, names: [], voters: [] }] },
+      }),
+    ],
+    ['持ち票の開票後（0 票）', closedPoll({ dots: 3, yourChoices: null, result: { ballots: 0, tallies: [{ count: 0 }, { count: 0 }, { count: 0 }] } })],
   ])('Given %s / When 画面を描く / Then 外れる字は無く、描けている', (_label, poll) => {
     enter(poll);
     expect(outsideBase([renderedText()])).toEqual([]);
@@ -78,6 +91,20 @@ describe('描いた投票の画面の文字は書体の常用の層に収まる'
     fireEvent.click(screen.getByRole('radio', { name: MODE_OWN }));
     fireEvent.change(screen.getByLabelText(QUESTION_LABEL), { target: { value: '長い問い'.repeat(40) } });
     fireEvent.click(screen.getByRole('button', { name: OPEN_BUTTON }));
+    expect(outsideBase([renderedText()])).toEqual([]);
+  });
+
+  it('Given 持ち票の投票中 / When 使い切って [+] を押す・入れた後に全部戻す / Then その一言も外れる字が無い', () => {
+    enter(openPoll({ dots: 1, yourChoices: null }));
+    fireEvent.click(screen.getByRole('button', { name: addDotLabel('そば') }));
+    fireEvent.click(screen.getByRole('button', { name: addDotLabel('カレー') }));
+    expect(renderedText()).toContain(DOTS_FULL);
+    expect(outsideBase([renderedText()])).toEqual([]);
+    act(() => {
+      latestSocket().deliver(voteFrame(openPoll({ dots: 1, yourChoices: [0] })));
+    });
+    fireEvent.click(screen.getByRole('button', { name: removeDotLabel('そば') }));
+    expect(renderedText()).toContain(DOTS_EMPTY_RECAST);
     expect(outsideBase([renderedText()])).toEqual([]);
   });
 

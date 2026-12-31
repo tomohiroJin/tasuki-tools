@@ -1,0 +1,22 @@
+# 変異 packages-vote-core--dots-markdown-not-ranked
+#
+# 検出を期待するテスト:
+#   - packages/vote-core/tests/markdown.test.ts
+#
+# #423 持ち票の結果の Markdown を、票の多い順に並べない。持ち帰った結果が優先順にならない
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/packages-vote-core--dots-markdown-not-ranked.patch
+# 復元: git apply -R scripts/mutations/packages-vote-core--dots-markdown-not-ranked.patch
+diff --git a/packages/vote-core/src/markdown.ts b/packages/vote-core/src/markdown.ts
+--- a/packages/vote-core/src/markdown.ts
++++ b/packages/vote-core/src/markdown.ts
+@@ -41,7 +41,7 @@
+   const named = poll.visibility === "named";
+   const top = Math.max(...tallies.map((t) => t.count));
+   // 持ち票の結果は優先順として使うので、票の多い順に並べる
+-  const order = poll.dots === undefined ? poll.options.map((_, i) => i) : rankedIndexes(tallies);
++  const order = poll.dots === undefined ? poll.options.map((_, i) => i) : poll.options.map((_, i) => i);
+   const rows = order.map((i) => {
+     const option = poll.options[i] ?? "";
+     const count = tallies[i]?.count ?? 0;

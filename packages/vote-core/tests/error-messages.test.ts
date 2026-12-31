@@ -36,6 +36,8 @@ describe("投票のエラーの文言", () => {
     expect(voteErrorMessageFor("VOTE_INVALID_QUESTION")).not.toContain("1〜");
     expect(voteErrorMessageFor("VOTE_INVALID_OPTIONS")).toContain("2〜10");
     expect(voteErrorMessageFor("VOTE_INVALID_OPTIONS")).toContain("40");
+    expect(voteErrorMessageFor("VOTE_INVALID_DOTS")).toContain("1〜10");
+    expect(voteErrorMessageFor("VOTE_INVALID_DOT_OPTIONS")).toContain("2〜30");
   });
 
   it("文言は書体の常用の層（base）に収まる", () => {

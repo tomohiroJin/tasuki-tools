@@ -1,0 +1,11 @@
+diff --git a/apps/vote-web/src/index.css b/apps/vote-web/src/index.css
+--- a/apps/vote-web/src/index.css
++++ b/apps/vote-web/src/index.css
+@@ -1183,7 +1183,6 @@
+ .vote-row[data-dots]:not([data-result]) {
+   row-gap: var(--space-2);
+   align-content: center;
+-  padding-block: var(--space-2);
+ }
+ /* 開票の行は中身なり（普通の行の下限も取らない） */
+ .vote-row[data-dots][data-result] {

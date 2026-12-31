@@ -1,0 +1,15 @@
+diff --git a/apps/vote-web/src/index.css b/apps/vote-web/src/index.css
+--- a/apps/vote-web/src/index.css
++++ b/apps/vote-web/src/index.css
+@@ -1374,11 +1374,6 @@
+   }
+ }
+ /* 文字を大きくして板が極端に狭いとき（幅 320 で 200% など）は留めない。留めた帯が画面の大半を覆い、行が読めない */
+-@container (width < 14rem) {
+-  .vote-stage[data-sticky] .vote-foot {
+-    position: static;
+-  }
+-}
+ /* キーボードで移った先の行が、帯の裏に隠れないようにする */
+ html:has(.vote-stage[data-sticky]) {
+   scroll-padding-block-end: 12rem;
