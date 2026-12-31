@@ -500,11 +500,11 @@ export const PKG_MUTATIONS = [
     note: "#940。組の人数の差が 2 人以上になる",
   },
   {
-    label: "全員 1 組も分けたことにする",
-    patch: "packages-roulette-core--group-single-group-allowed.patch",
+    label: "1 組にしかならない指定を 2 組にしない",
+    patch: "packages-roulette-core--group-at-least-two-dropped.patch",
     pkg: "packages/roulette-core",
     tests: ["tests/grouping.test.ts"],
-    note: "#940。3 人をペアに分けると 3 人の 1 組が出る",
+    note: "#940。4 人を 3 人組にする指定が 1 組になり、全員が 1 つの組で出る",
   },
   {
     label: "直前の組を渡さずに分ける",

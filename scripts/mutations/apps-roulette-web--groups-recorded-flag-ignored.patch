@@ -1,0 +1,13 @@
+diff --git a/apps/roulette-web/src/components/ResultCopy.tsx b/apps/roulette-web/src/components/ResultCopy.tsx
+index f4c0d4127..978120d64 100644
+--- a/apps/roulette-web/src/components/ResultCopy.tsx
++++ b/apps/roulette-web/src/components/ResultCopy.tsx
+@@ -23,7 +23,7 @@ export function ResultCopy({ result, roomCode, recordable, takeaway, stamp: kept
+   const markdown = resultMarkdown(result, stamp.wallMs, stamp.tzOffsetMin);
+   // 残してよい結果が出たら、この端末に記録を残す（#671）。中身は「結果をコピー」と同じ文字列。残すのは 1 度だけ
+   // （順番に回すは、一巡が開き終わったときの 1 件だけ。途中の列は残さない）
+-  const saveFailed = useSaveRecord(recordOf(result, markdown, stamp.wallMs, stamp.recordId), recordable && !stamp.isRecorded(), stamp.markRecorded);
++  const saveFailed = useSaveRecord(recordOf(result, markdown, stamp.wallMs, stamp.recordId), recordable, stamp.markRecorded);
+   const { copy, state, manualOpen } = useManualCopy(markdown);
+ 
+   return (

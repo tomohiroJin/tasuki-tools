@@ -1,10 +1,10 @@
 diff --git a/packages/roulette-core/src/grouping.ts b/packages/roulette-core/src/grouping.ts
-index 447f3761e..c5635f205 100644
+index 1930d9796..e9a0c74d6 100644
 --- a/packages/roulette-core/src/grouping.ts
 +++ b/packages/roulette-core/src/grouping.ts
-@@ -24,7 +24,7 @@ export function groupSizesOf(n: number, { by, value }: Grouping): number[] | nul
-   const k = by === "count" ? value : Math.ceil(n / value - 0.5);
-   if (k < 2 || Math.floor(n / k) < 2) return null;
+@@ -25,7 +25,7 @@ export function groupSizesOf(n: number, { by, value }: Grouping): number[] | nul
+   const k = by === "count" ? value : Math.max(2, Math.ceil(n / value - 0.5));
+   if (Math.floor(n / k) < 2) return null;
    const base = Math.floor(n / k);
 -  return Array.from({ length: k }, (_, i) => base + (i < n % k ? 1 : 0));
 +  return Array.from({ length: k }, (_, i) => base + (i === 0 ? n % k : 0));

@@ -1,13 +1,12 @@
 diff --git a/apps/roulette-web/src/recent-view.ts b/apps/roulette-web/src/recent-view.ts
-index 778d04a31..a1de20e31 100644
+index e6897fbdd..a8c1732be 100644
 --- a/apps/roulette-web/src/recent-view.ts
 +++ b/apps/roulette-web/src/recent-view.ts
-@@ -61,7 +61,7 @@ export function startedSpinSeq(view: RouletteView | null, handledSeq: number | n
- export function startedGroupSeq(view: RouletteView, handledSeq: number | null): number | null {
+@@ -62,7 +62,6 @@ export function startedSpinSeq(view: RouletteView | null, handledSeq: number | n
+ export function startedGroupSeq(view: RouletteView, handledSeq: number | null | undefined): number | null {
    const result = view.grouping?.result ?? null;
    if (result === null || result.seq === handledSeq) return null;
--  return result.elapsedMs < result.durationMs ? result.seq : null;
-+  return result.seq;
+-  if (handledSeq === undefined && result.elapsedMs >= result.durationMs) return null;
+   return result.seq;
  }
  
- /** 札の脇に出す、決め方と選ぶ人数（1 回で決めるときだけ人数を添える） */

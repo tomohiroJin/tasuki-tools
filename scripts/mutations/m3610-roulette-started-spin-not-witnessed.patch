@@ -1,9 +1,9 @@
 diff --git a/apps/roulette-web/src/hooks/use-recent.ts b/apps/roulette-web/src/hooks/use-recent.ts
-index 01ffde8e3..7eb9a7420 100644
+index 12f1ff7ea..b46775ff4 100644
 --- a/apps/roulette-web/src/hooks/use-recent.ts
 +++ b/apps/roulette-web/src/hooks/use-recent.ts
 @@ -92,7 +92,7 @@ export function useRememberSpin(view: RouletteView | null, remember: UseRecent['
-     handledGroup.current = view.grouping?.result?.seq ?? handledGroup.current;
+     if (view.grouping !== undefined) handledGroup.current = view.grouping.result?.seq ?? handledGroup.current ?? null;
      if (seq === null && groupSeq === null) return;
      setStarted((prev) => ({
 -      spins: seq === null ? prev.spins : new Set(prev.spins).add(seq),

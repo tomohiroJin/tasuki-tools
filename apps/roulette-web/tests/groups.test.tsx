@@ -302,6 +302,12 @@ describe('組に分ける: 切れている間の回', () => {
     expect(records().map((r) => r.seq)).toEqual([2]);
   });
 
+  it('まだ分けていない状態を見た端末は、切れている間の最初の回も残す', () => {
+    enterRoom(groupsState());
+    deliver(groupsState({ result: result(1, 1200) }));
+    expect(records().map((r) => r.seq)).toEqual([1]);
+  });
+
   it('初めて見た状態が終わった組なら、決め方を切り替えた後でも残さない', () => {
     enterRoom({ ...IDLE_ROULETTE, pickCount: 1, mode: 'once', order: null });
     deliver(groupsState({ result: result(3, 1200) }));

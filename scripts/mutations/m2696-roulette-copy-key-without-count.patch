@@ -1,13 +1,13 @@
 diff --git a/apps/roulette-web/src/screens/RouletteRoom.tsx b/apps/roulette-web/src/screens/RouletteRoom.tsx
-index fd6a46e93..b0a9640ed 100644
+index 3c30768d4..9bb90d5c9 100644
 --- a/apps/roulette-web/src/screens/RouletteRoom.tsx
 +++ b/apps/roulette-web/src/screens/RouletteRoom.tsx
-@@ -266,7 +266,7 @@ export function RouletteRoom({ roomCode }: { roomCode: string }) {
+@@ -269,7 +269,7 @@ export function RouletteRoom({ roomCode }: { roomCode: string }) {
            <div className="ui-workspace-side roulette-side">
              {result !== null && (
                <ResultCopy
 -                key={`${result.mode}-${result.seq}-${result.names.length}`}
 +                key={`${result.mode}-${result.seq}`}
+                 stamp={stampOf(`${result.mode}-${result.seq}-${result.names.length}`)}
                  result={result}
                  roomCode={roomCode}
-                 takeaway={sync.takeaway}

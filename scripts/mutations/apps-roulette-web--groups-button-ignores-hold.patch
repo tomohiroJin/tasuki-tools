@@ -1,5 +1,5 @@
 diff --git a/apps/roulette-web/src/groups-view.ts b/apps/roulette-web/src/groups-view.ts
-index fde405188..e486f22ee 100644
+index f9ba333b2..0c89e20fa 100644
 --- a/apps/roulette-web/src/groups-view.ts
 +++ b/apps/roulette-web/src/groups-view.ts
 @@ -44,7 +44,7 @@ export function groupsStageOf(input: {
@@ -8,6 +8,6 @@ index fde405188..e486f22ee 100644
    const tooMany = poolCount > MAX_WHEEL;
 -  const button = { label: result === null ? GROUPS_BUTTON : GROUPS_AGAIN_BUTTON, disabled: !operable || holding || tooFew || tooMany };
 +  const button = { label: result === null ? GROUPS_BUTTON : GROUPS_AGAIN_BUTTON, disabled: !operable || tooFew || tooMany };
-   if (result === null) {
-     const caption = tooMany ? GROUPS_TOO_MANY_TEXT : tooFew ? groupsTooFewText(minPeopleFor(grouping)) : GROUPS_IDLE;
-     return { button, caption, captionHidden: '', result };
+   // 分けられない理由。結果が出た後も添える（ボタンが押せない理由が分からなくならない）
+   const reason = tooMany ? GROUPS_TOO_MANY_TEXT : tooFew ? groupsTooFewText(minPeopleFor(grouping)) : null;
+   if (result === null) return { button, caption: reason ?? GROUPS_IDLE, captionHidden: '', result };
