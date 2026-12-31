@@ -4753,4 +4753,25 @@ export const PKG_MUTATIONS = [
     tests: ["tests/stage-solid-material.test.ts"],
     note: "#913。木目の大きな縞が消え、色を塗っただけに見える。",
   },
+  {
+    label: "金属の地を、無色のほかは全部同じ赤から作る",
+    patch: "apps-dice-web--metal-ground-one-colour.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/stage-solid-material.test.ts"],
+    note: "#913。金属のダイスの色を見分けられなくなる。",
+  },
+  {
+    label: "石の地を、無色のほかは全部同じ赤から作る",
+    patch: "apps-dice-web--stone-ground-one-colour.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/stage-solid-material.test.ts"],
+    note: "#913。石のダイスの色を見分けられなくなる。",
+  },
+  {
+    label: "木の地を、無色のほかは全部同じ赤から作る",
+    patch: "apps-dice-web--wood-ground-one-colour.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/stage-solid-material.test.ts"],
+    note: "#913。木のダイスの色を見分けられなくなる。",
+  },
 ];

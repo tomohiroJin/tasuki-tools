@@ -165,7 +165,12 @@ describe('木の材質', () => {
   });
 });
 
-describe('模様を描く材質の軽い表示', () => {
+describe('模様を描く材質の 6 色', () => {
+  it.each(['metal', 'stone', 'wood'] as const)('Given %s の 6 色 / When 通常の表示の地の色を見る / Then どれも別の色', (material) => {
+    const full = settingsOf({ material, lite: false });
+    expect(new Set(DICE_COLORS.map((name) => (compiled(bodies(name, full)[0]).uniforms['uGround']?.value as Color).getHex())).size).toBe(DICE_COLORS.length);
+  });
+
   it.each(['metal', 'stone', 'wood'] as const)('Given %s の 6 色 / When 軽い表示の色を見る / Then どれも別の色', (material) => {
     const plain = settingsOf({ material, lite: true });
     expect(new Set(DICE_COLORS.map((name) => (bodies(name, plain)[0] as MeshStandardMaterial).color.getHex())).size).toBe(DICE_COLORS.length);
