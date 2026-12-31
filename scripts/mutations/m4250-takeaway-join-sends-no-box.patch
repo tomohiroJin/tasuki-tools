@@ -1,11 +1,12 @@
 diff --git a/apps/tasuki-sync/src/application/hub-handlers.ts b/apps/tasuki-sync/src/application/hub-handlers.ts
+index d06bba613..445ebf1a8 100644
 --- a/apps/tasuki-sync/src/application/hub-handlers.ts
 +++ b/apps/tasuki-sync/src/application/hub-handlers.ts
-@@ -266,7 +266,6 @@
+@@ -272,7 +272,6 @@ export function makeHubHandlers(deps: HubHandlerDeps): HubHandlers {
        afterJoin: () => {
          // いまのお題を本人へ 1 通（E4）。**名簿の保管のあとに呼ぶ**（ルームの在否を名簿で見るため）。
          topicBroadcaster.sendCurrent(connId, cmd.code);
 -        deps.takeaway.sendCurrent(connId, cmd.code);
+         deps.roomNote.sendCurrent(connId, cmd.code);
        },
      });
-   }

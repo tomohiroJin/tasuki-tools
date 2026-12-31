@@ -58,3 +58,14 @@
 .ui-room-note-error:empty {
   display: none;
 }
+
+/* 320px の詰めた見出し。書くボタンを、戻る・「仲間を招く」と同じ行に収める（段を増やさない）。 */
+@media (width < 40rem) {
+  .ui-room-header.ui-room-header--compact:has(.ui-room-note-start) {
+    gap: var(--space-1);
+  }
+
+  .ui-room-header--compact .ui-room-note-start {
+    padding-inline: var(--space-1);
+  }
+}

@@ -30,14 +30,3 @@
 .app-room-header-compact {
   margin-block-end: var(--space-3);
 }
-
-/* 320px の詰めた見出し（#941）。「いまどこ」の書くボタンを、戻る・「仲間を招く」と同じ行に収める（段を増やさない）。 */
-@media (width < 22.5rem) {
-  .app-room-header .ui-room-header--compact {
-    gap: var(--space-1);
-  }
-
-  .app-room-header .ui-room-note-start {
-    padding-inline: var(--space-1);
-  }
-}
