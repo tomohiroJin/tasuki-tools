@@ -78,7 +78,7 @@ function createSession(createWorker: StageWorkerFactory, read: () => SessionRead
     makeBitmap: async (request) => {
       const faces = read().faces;
       if (faces === null) throw new Error('数字の格子の持ち主が無い');
-      return atlasBitmapOf(faces.canvasFor(request.kind, request.texts, request.color).canvas);
+      return atlasBitmapOf(faces.canvasFor(request.kind, request.texts, request.color, request.ink).canvas);
     },
     post: (message, transfer) => send(message, transfer as readonly Transferable[]),
     onFailure: () => fall('failed'),

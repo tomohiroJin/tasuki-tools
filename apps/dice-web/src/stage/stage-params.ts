@@ -240,6 +240,19 @@ export const GEM = {
   lite: { shade: 0.4, roughness: 0.12, flatEnv: 0.35, edgeEnv: 1.1 },
 } as const;
 
+/** 金属（#913）。模様の式は `solid-material.ts` */
+export const METAL = {
+  roughness: 0.3,
+  /** 無色のダイスは銀にする（ダイスの色のままだと、くすんだ緑みが出る） */
+  silver: 0xc4c8ce,
+  /** 大きなむらの暗い側の明るさ（1 が地の色。シェーダーへ小数で書くので、整数にしない） */
+  bandDark: 0.42,
+  /** 平らな面の映り込み。暗い字を載せる色（緑・黄・銀）は明るく、象牙の字を載せる色は暗くして、字を読めるようにする */
+  flatEnv: { ruby: 0.19, sapphire: 0.19, amethyst: 0.13, emerald: 0.3, amber: 0.3, clear: 0.3 },
+  /** 稜と角の映り込み */
+  edgeEnv: 0.95,
+} as const;
+
 /**
  * 選ぶ計算を、メインスレッドの上で何フレームにも分けて進める。1 回の試行は 20 個で 100〜270ms（Node の実測。遅い端末ではもっと長い）かかり、
  * 1 フレームで続けて回すと長いタスクになって画面が止まる。

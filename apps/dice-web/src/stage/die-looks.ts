@@ -28,6 +28,7 @@ import { gemMaterial } from './gem-material';
 import type { RenderSettings } from './quality-settings';
 import { createResourceBag } from './resource-bag';
 import type { ShapeKind } from './shapes';
+import { metalMaterial } from './solid-material';
 import { CRYSTAL, RENDER } from './stage-params';
 import type { DiceMaterial } from './types';
 
@@ -61,6 +62,8 @@ export interface BodyInput {
   /** ダイスの色の名前と、その値 */
   readonly name: DiceColor;
   readonly color: number;
+  /** 模様をずらす種（盤の中の何個目か。1 から） */
+  readonly seed: number;
   readonly map: Texture | null;
   readonly envMap: Texture | null;
 }
@@ -206,6 +209,13 @@ const LOOKS: Readonly<Record<DiceMaterial, DieLook>> = {
     tone: null,
     lights: WHITE_LIGHTS,
     body: (input) => [gemMaterial(input, false), gemMaterial(input, true)],
+  },
+  // 光と環境は「ふつう」と同じ（むらと磨き筋は材質の式が描く）
+  metal: {
+    environment: { build: buildEnvironmentScene, blur: 0.04, onBoard: false },
+    tone: null,
+    lights: WHITE_LIGHTS,
+    body: (input) => [metalMaterial(input, false), metalMaterial(input, true)],
   },
 };
 

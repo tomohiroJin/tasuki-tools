@@ -1,16 +1,17 @@
 /**
  * 見た目（材質 × 軽い表示）ごとの描画の設定（#725 3D の Task 4・#913 で「軽い」を材質と分けた）。
  */
+import { DICE_COLORS } from '@tasuki/dice-core';
 import { describe, expect, it } from 'vitest';
-import { pixelRatioFor, settingsOf } from '../src/stage/quality-settings';
+import { pixelRatioFor, plateInkOf, settingsOf } from '../src/stage/quality-settings';
 import { DICE_MATERIALS } from '../src/stage/types';
 
 const FULL = { antialias: true, maxPixelRatio: 2, shadows: true, transmission: true, blobShadow: false, labelPx: 256 };
 const LITE = { antialias: false, maxPixelRatio: 1, shadows: false, transmission: false, blobShadow: true, labelPx: 128 };
 
 describe('settingsOf', () => {
-  it('Given 材質の一覧 / When 見る / Then ふつう・クリスタル・宝石', () => {
-    expect([...DICE_MATERIALS]).toEqual(['standard', 'crystal', 'gem']);
+  it('Given 材質の一覧 / When 見る / Then ふつう・クリスタル・宝石・金属', () => {
+    expect([...DICE_MATERIALS]).toEqual(['standard', 'crystal', 'gem', 'metal']);
   });
 
   it('Given ふつう / When settingsOf / Then アンチエイリアスあり・画素比 2 まで・影と透過あり・数字は面に貼る', () => {
@@ -25,6 +26,10 @@ describe('settingsOf', () => {
     expect(settingsOf({ material: 'gem', lite: false })).toEqual({ ...FULL, material: 'gem', plate: true });
   });
 
+  it('Given 金属 / When settingsOf / Then ふつうと同じ描画の質で、数字は札に描く', () => {
+    expect(settingsOf({ material: 'metal', lite: false })).toEqual({ ...FULL, material: 'metal', plate: true });
+  });
+
   it('Given ふつう＋軽い表示 / When settingsOf / Then アンチエイリアスなし・画素比 1・影の地図なし・透過なし・暗い丸・テクスチャ 128（前の「軽い」と同じ）', () => {
     expect(settingsOf({ material: 'standard', lite: true })).toEqual({ ...LITE, material: 'standard', plate: false });
   });
@@ -37,6 +42,20 @@ describe('settingsOf', () => {
   it.each(DICE_MATERIALS)('Given 材質 %s / When 同じ見た目で 2 回引く / Then 同じ参照（描画器を作り直さない）', (material) => {
     expect(settingsOf({ material, lite: true })).toBe(settingsOf({ material, lite: true }));
     expect(settingsOf({ material, lite: false })).toBe(settingsOf({ material, lite: false }));
+  });
+});
+
+describe('plateInkOf（札の字の濃淡）', () => {
+  it('Given 透ける材質 / When 札の字を決める / Then どの色も象牙の字', () => {
+    for (const material of ['crystal', 'gem'] as const) expect(DICE_COLORS.map((color) => plateInkOf(material, color, 'd6'))).toEqual(DICE_COLORS.map(() => 'light'));
+  });
+
+  it('Given 金属 / When 札の字を決める / Then 明るい緑・黄・無色（銀）は暗い字、赤・青・紫は象牙の字', () => {
+    expect(DICE_COLORS.filter((color) => plateInkOf('metal', color, 'd6') === 'dark')).toEqual(['emerald', 'amber', 'clear']);
+  });
+
+  it('Given 金属の D4 / When 札の字を決める / Then どの色も象牙の字（出目を読む側面は暗く沈む）', () => {
+    expect(DICE_COLORS.filter((color) => plateInkOf('metal', color, 'd4') === 'dark')).toEqual([]);
   });
 });
 

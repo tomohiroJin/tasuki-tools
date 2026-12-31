@@ -13,7 +13,8 @@
  */
 import type { DiceColor } from '@tasuki/dice-core';
 import type { SlotRect } from './camera-fit';
-import { atlasKeyOf } from './face-atlas';
+import { atlasKeyOf, type PlateInk } from './face-atlas';
+import { plateInkOf, type RenderSettings } from './quality-settings';
 import type { FaceText } from './face-labels';
 import type { ShapeKind } from './shapes';
 import type { TokenColor } from './stage-colors';
@@ -95,17 +96,20 @@ export interface AtlasRequest {
   readonly kind: ShapeKind;
   readonly texts: readonly FaceText[];
   readonly color: TokenColor;
+  readonly ink: PlateInk;
 }
 
 /** 組み立てに要る格子（数字を貼らない組み立ては空）。鍵は主スレッドと Worker で同じ `atlasKeyOf` */
-export function atlasRequestsOf(build: Pick<DieBuild, 'physical' | 'colors' | 'labels'>, settings: { readonly labelPx: number; readonly plate: boolean }, colorOf: (color: DiceColor) => TokenColor): readonly AtlasRequest[] {
+export function atlasRequestsOf(build: Pick<DieBuild, 'physical' | 'colors' | 'labels'>, settings: Pick<RenderSettings, 'labelPx' | 'plate' | 'material'>, colorOf: (color: DiceColor) => TokenColor): readonly AtlasRequest[] {
   if (build.labels.kind !== 'labels') return [];
   const requests: AtlasRequest[] = [];
   build.physical.forEach((die, i) => {
     const texts = (build.labels as { readonly perDie: readonly (readonly FaceText[])[] }).perDie[i];
     if (texts === undefined) return;
-    const color = colorOf(build.colors[i] as DiceColor);
-    requests.push({ key: atlasKeyOf({ kind: die.kind, texts, color, cellPx: settings.labelPx, plate: settings.plate }), kind: die.kind, texts, color });
+    const name = build.colors[i] as DiceColor;
+    const color = colorOf(name);
+    const ink = plateInkOf(settings.material, name, die.kind);
+    requests.push({ key: atlasKeyOf({ kind: die.kind, texts, color, cellPx: settings.labelPx, plate: settings.plate, ink }), kind: die.kind, texts, color, ink });
   });
   return requests;
 }

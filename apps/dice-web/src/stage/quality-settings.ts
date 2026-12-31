@@ -1,7 +1,7 @@
 /**
  * 見た目（材質 × 軽い表示）ごとの描画の設定（#725 3D の Task 4・#913 で「軽い」を材質と分けた）。純粋判断。
  *
- * - 材質（`material`）: ふつう（既定）・クリスタル・宝石。見え方は `die-looks.ts` の表が持つ。ここは材質の名前と、字を札に描くかだけを決める。
+ * - 材質（`material`）: ふつう（既定）・クリスタル・宝石・金属。見え方は `die-looks.ts` の表が持つ。ここは材質の名前と、字を札に描くかだけを決める。
  *   クリスタルの透過の描画と、宝石の中の光を追う計算は重い
  * - 軽い表示（`lite`・設計 §4.7）: どの材質とも組める。透過の描画なし・影の地図なし・ダイスの下に暗い丸・アンチエイリアスなし・画素比 1
  * アンチエイリアスは文脈を作るときの設定なので、見た目を変えたら描画器を作り直す（`DiceStage3D`）。
@@ -9,6 +9,9 @@
  * **見た目の選びはその人の端末だけのもの**（`storage/stage-quality.ts` が端末に覚える）。wire・サーバーには乗せず、ほかの人の画面には効かない
  * （A が振って B が見るとき、B の画面は B が選んだ見た目で描く。GPU の弱い人は軽く、強い人はきれいに）。
  */
+import type { DiceColor } from '@tasuki/dice-core';
+import type { PlateInk } from './face-atlas';
+import type { ShapeKind } from './shapes';
 import type { DiceMaterial, StageQuality } from './types';
 
 export interface RenderSettings {
@@ -42,7 +45,20 @@ const SETTINGS: Readonly<Record<DiceMaterial, ReturnType<typeof settingsPair>>> 
   standard: settingsPair('standard', false),
   crystal: settingsPair('crystal', true),
   gem: settingsPair('gem', true),
+  metal: settingsPair('metal', true),
 };
+
+/** 札に暗い字で描く色（地が明るく、象牙の字が埋もれる組）。載っていない組は象牙の字 */
+const DARK_INK: Readonly<Partial<Record<DiceMaterial, readonly DiceColor[]>>> = {
+  metal: ['emerald', 'amber', 'clear'],
+};
+
+/** 札の字の濃淡（縁は字と反対）。主スレッドの 2D と Worker の格子の鍵が、同じこの関数で決める */
+export function plateInkOf(material: DiceMaterial, color: DiceColor, kind: ShapeKind): PlateInk {
+  // 金属の D4 は、出目を読む側面に光が当たらず暗く沈む（上を向く面が無い）。どの色も象牙の字にする
+  if (material === 'metal' && kind === 'd4') return 'light';
+  return DARK_INK[material]?.includes(color) === true ? 'dark' : 'light';
+}
 
 export function settingsOf({ material, lite }: StageQuality): RenderSettings {
   return lite ? SETTINGS[material].lite : SETTINGS[material].full;

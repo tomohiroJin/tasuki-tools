@@ -60,13 +60,18 @@ const OUTLINE_RATIO = 0.08;
 /** 札（透きとおったダイス用）の濃い縁の太さ: 字の大きさに対する割合（試作の字 88px に縁 14px ≒ 16%） */
 const PLATE_OUTLINE_RATIO = 0.16;
 
-/** 格子 1 枚を決める値（形・字・色・マスの大きさ・札かどうか） */
+/** 札の字の濃淡。`light` は象牙の字に暗い縁、`dark` はその逆 */
+export type PlateInk = 'light' | 'dark';
+
+/** 格子 1 枚を決める値（形・字・色・マスの大きさ・札かどうか・札の字の濃淡） */
 export interface AtlasKeyInput {
   readonly kind: ShapeKind;
   readonly texts: readonly FaceText[];
   readonly color: TokenColor;
   readonly cellPx: number;
   readonly plate: boolean;
+  /** 省けば象牙の字。面に貼る字（札でない）には効かない */
+  readonly ink?: PlateInk | undefined;
 }
 
 /**
@@ -75,7 +80,7 @@ export interface AtlasKeyInput {
  */
 export function atlasKeyOf(input: AtlasKeyInput): string {
   const texts = input.texts.map((t) => `${t.text}${t.underline ? '_' : ''}`).join(',');
-  return `${input.kind}|${input.color.css}|${texts}|${input.cellPx}|${input.plate ? 'plate' : 'face'}`;
+  return `${input.kind}|${input.color.css}|${texts}|${input.cellPx}|${input.plate ? (input.ink === 'dark' ? 'plate-dark' : 'plate') : 'face'}`;
 }
 
 /** 格子の大きさ（px）。マス 1 つは `cellPx` 四方 */

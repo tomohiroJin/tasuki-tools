@@ -52,14 +52,17 @@ describe('格子の鍵（atlasKeyOf）', () => {
     expect(atlasKeyOf({ ...base, texts: [{ text: '3', underline: true }] })).not.toBe(key);
     expect(atlasKeyOf({ ...base, color: { css: '#00aa00', value: 0x00aa00 } })).not.toBe(key);
     expect(atlasKeyOf({ ...base, cellPx: 128 })).not.toBe(key);
-    expect(atlasKeyOf({ ...base, plate: true })).not.toBe(key);
+    const plate = atlasKeyOf({ ...base, plate: true });
+    expect(plate).not.toBe(key);
+    expect(atlasKeyOf({ ...base, plate: true, ink: 'dark' }), '字の濃淡').not.toBe(plate);
+    expect(atlasKeyOf({ ...base, plate: true, ink: 'light' }), '省けば象牙').toBe(plate);
   });
 });
 
 // ---- 送り方 ----
 
 const RED: TokenColor = { css: '#aa0000', value: 0xaa0000 };
-const SETTINGS = { labelPx: 256, plate: false } as const;
+const SETTINGS = { labelPx: 256, plate: false, material: 'standard' } as const;
 
 function dieBuild(texts: string): DieBuild {
   return {
@@ -487,18 +490,25 @@ describe('主スレッドで描く道の data-painted（createMainPaint）', () 
 
 describe('atlasRequestsOf', () => {
   it('Given 数字を貼る組み立て / When 要る格子を引く / Then ダイスごとの形・字・色・マスの大きさ・札かどうかの鍵を返す', () => {
-    const requests = atlasRequestsOf(dieBuild('3'), { labelPx: 128, plate: true }, () => RED);
+    const requests = atlasRequestsOf(dieBuild('3'), { labelPx: 128, plate: true, material: 'crystal' }, () => RED);
     expect(requests).toEqual([
       {
         key: atlasKeyOf({ kind: 'd6', texts: [{ text: '3', underline: false }], color: RED, cellPx: 128, plate: true }),
         kind: 'd6',
         texts: [{ text: '3', underline: false }],
         color: RED,
+        ink: 'light',
       },
     ]);
   });
 
   it('Given 数字の無い組み立て / When 引く / Then 空', () => {
     expect(atlasRequestsOf(noneBuild, SETTINGS, () => RED)).toEqual([]);
+  });
+
+  it('Given 金属の銀（無色） / When 引く / Then 暗い字の格子を頼む（鍵にも入る）', () => {
+    const [request] = atlasRequestsOf({ ...dieBuild('3'), colors: ['clear'] }, { labelPx: 256, plate: true, material: 'metal' }, () => RED);
+    expect(request?.ink).toBe('dark');
+    expect(request?.key).toBe(atlasKeyOf({ kind: 'd6', texts: [{ text: '3', underline: false }], color: RED, cellPx: 256, plate: true, ink: 'dark' }));
   });
 });

@@ -8,7 +8,7 @@
  */
 import { useEffect, useState } from 'react';
 import { CanvasTexture, SRGBColorSpace, type Texture } from 'three';
-import { atlasKeyOf, atlasSize, drawAtlas, type AtlasContext } from './face-atlas';
+import { atlasKeyOf, atlasSize, drawAtlas, type AtlasContext, type PlateInk } from './face-atlas';
 import type { FaceText } from './face-labels';
 import type { ShapeKind } from './shapes';
 import { cssOfColor, facePaintFor, type StageTokens, type TokenColor } from './stage-colors';
@@ -65,9 +65,9 @@ export function useDisplayFont(fontDisplay: string | null, waitMs: number = FONT
 /** 数字の格子のテクスチャの持ち主 */
 export interface FaceTextureStore {
   /** 形・字・色の格子のテクスチャ（同じものは同じ参照。描くのは最初の 1 度だけ） */
-  atlasFor(kind: ShapeKind, texts: readonly FaceText[], color: TokenColor): Texture;
+  atlasFor(kind: ShapeKind, texts: readonly FaceText[], color: TokenColor, ink?: PlateInk): Texture;
   /** 格子の 2D の canvas（鍵は `atlasKeyOf`。同じものは同じ canvas で、描くのは最初の 1 度だけ）。Worker へ送る画像の元（`createImageBitmap`） */
-  canvasFor(kind: ShapeKind, texts: readonly FaceText[], color: TokenColor): { readonly key: string; readonly canvas: HTMLCanvasElement };
+  canvasFor(kind: ShapeKind, texts: readonly FaceText[], color: TokenColor, ink?: PlateInk): { readonly key: string; readonly canvas: HTMLCanvasElement };
   /** 持っているテクスチャを全部解く。2 度目は何もしない */
   dispose(): void;
 }
@@ -79,7 +79,7 @@ export interface FaceTextureDeps {
   readonly fontFamily: string;
   /** マス 1 つの大きさ（px。ふだん 256・軽い表示 128） */
   readonly cellPx: number;
-  /** 数字を縁取りの札として描く（クリスタル・宝石。地も下地も塗らず透明。字は象牙）。省けば、地をダイスの色で塗る */
+  /** 数字を縁取りの札として描く（「ふつう」のほかの材質。地も下地も塗らず透明。字の濃淡は引くときに受ける）。省けば、地をダイスの色で塗る */
   readonly plate?: boolean;
 }
 
@@ -88,8 +88,8 @@ export function createFaceTextureStore(deps: FaceTextureDeps): FaceTextureStore 
   const canvases = new Map<string, HTMLCanvasElement>();
   let disposed = false;
 
-  function canvasFor(kind: ShapeKind, texts: readonly FaceText[], color: TokenColor): { readonly key: string; readonly canvas: HTMLCanvasElement } {
-    const key = atlasKeyOf({ kind, texts, color, cellPx: deps.cellPx, plate: deps.plate === true });
+  function canvasFor(kind: ShapeKind, texts: readonly FaceText[], color: TokenColor, ink: PlateInk = 'light'): { readonly key: string; readonly canvas: HTMLCanvasElement } {
+    const key = atlasKeyOf({ kind, texts, color, cellPx: deps.cellPx, plate: deps.plate === true, ink });
     const found = canvases.get(key);
     if (found !== undefined) return { key, canvas: found };
     const { width, height } = atlasSize(kind, deps.cellPx);
@@ -97,9 +97,11 @@ export function createFaceTextureStore(deps: FaceTextureDeps): FaceTextureStore 
       const ctx = canvas.getContext('2d');
       if (ctx === null) throw new Error('2D の描画面を作れない');
       // 地はダイスの色を、数字が読めるコントラストまで濃くする（または淡くする）。字・縁もそれに合わせて選ぶ
-      // 札（クリスタル・宝石）は地を持たない。字は常に象牙・縁は暗い色（`--coal`）で、下の色に依らず読ませる
+      // 札は地を持たない。字と縁は象牙と暗い色（`--coal`）の組で、どちらを字にするかは材質と色で決まる（`plateInkOf`）
       const plate = deps.plate === true;
-      const paint = plate ? { face: color.value, ink: deps.tokens.ink.value, outline: deps.tokens.outline.value } : facePaintFor(color.value, deps.tokens.ink.value, deps.tokens.outline.value);
+      const { ink: ivory, outline: coal } = deps.tokens;
+      const [letter, rim] = ink === 'dark' ? [coal, ivory] : [ivory, coal];
+      const paint = plate ? { face: color.value, ink: letter.value, outline: rim.value } : facePaintFor(color.value, deps.tokens.ink.value, deps.tokens.outline.value);
       drawAtlas(ctx as unknown as AtlasContext, kind, texts, deps.cellPx, {
         background: cssOfColor(paint.face),
         ink: cssOfColor(paint.ink),
@@ -113,8 +115,8 @@ export function createFaceTextureStore(deps: FaceTextureDeps): FaceTextureStore 
 
   return {
     canvasFor,
-    atlasFor(kind, texts, color): Texture {
-      const { key, canvas } = canvasFor(kind, texts, color);
+    atlasFor(kind, texts, color, ink): Texture {
+      const { key, canvas } = canvasFor(kind, texts, color, ink);
       const found = textures.get(key);
       if (found !== undefined) return found;
       const texture = new CanvasTexture(canvas);

@@ -1,12 +1,12 @@
 diff --git a/apps/dice-web/src/stage/die-looks.ts b/apps/dice-web/src/stage/die-looks.ts
 --- a/apps/dice-web/src/stage/die-looks.ts
 +++ b/apps/dice-web/src/stage/die-looks.ts
-@@ -205,7 +205,7 @@
+@@ -208,7 +208,7 @@
      environment: { build: buildEnvironmentScene, blur: 0.04, onBoard: false },
      tone: null,
      lights: WHITE_LIGHTS,
 -    body: (input) => [gemMaterial(input, false), gemMaterial(input, true)],
 +    body: (input) => [gemMaterial(input, true), gemMaterial(input, false)],
    },
- };
- 
+   // 光と環境は「ふつう」と同じ（むらと磨き筋は材質の式が描く）
+   metal: {

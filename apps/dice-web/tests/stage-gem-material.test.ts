@@ -62,7 +62,7 @@ describe('宝石の材質', () => {
   });
 
   it('Given 材質の表の宝石 / When ダイス 1 個の材質を作る / Then 並びは [平らな面, 稜]（逆だと数字の載る面に強く映り込む）', () => {
-    const [flat, edge] = lookOf(FULL).body({ settings: FULL, kind: 'd6', ...RUBY, map: null, envMap: null }) as [MeshPhysicalMaterial, MeshPhysicalMaterial];
+    const [flat, edge] = lookOf(FULL).body({ settings: FULL, kind: 'd6', ...RUBY, seed: 1, map: null, envMap: null }) as [MeshPhysicalMaterial, MeshPhysicalMaterial];
     expect(flat.envMapIntensity).toBe(GEM.flatEnv);
     expect(edge.envMapIntensity).toBe(GEM.edgeEnv);
   });

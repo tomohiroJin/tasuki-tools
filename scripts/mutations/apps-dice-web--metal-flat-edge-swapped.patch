@@ -1,0 +1,12 @@
+diff --git a/apps/dice-web/src/stage/die-looks.ts b/apps/dice-web/src/stage/die-looks.ts
+--- a/apps/dice-web/src/stage/die-looks.ts
++++ b/apps/dice-web/src/stage/die-looks.ts
+@@ -215,7 +215,7 @@
+     environment: { build: buildEnvironmentScene, blur: 0.04, onBoard: false },
+     tone: null,
+     lights: WHITE_LIGHTS,
+-    body: (input) => [metalMaterial(input, false), metalMaterial(input, true)],
++    body: (input) => [metalMaterial(input, true), metalMaterial(input, false)],
+   },
+ };
+ 

@@ -89,6 +89,15 @@ const diceMeshes = (scene: ReturnType<typeof createTrayScene>): Mesh[] => {
 };
 
 describe('createTrayScene', () => {
+  it('Given 金属の銀の D6 と D4 / When 数字つきで足す / Then D6 は暗い字・D4 は象牙の字の格子を引く', () => {
+    const atlasFor = vi.fn(() => new Texture());
+    const metal = [{ sides: 6, color: 'clear', value: 3 }, { sides: 4, color: 'clear', value: 3 }] as const;
+    const face = [{ text: '3', underline: false }];
+    const scene = createTrayScene(assets(), settingsOf(LOOKS.metal), tokens, boardFor(2));
+    scene.addDice({ physical: physicalDiceOf(metal), colors: ['clear', 'clear'], labels: { kind: 'labels', perDie: [face, face] }, atlasFor });
+    expect((atlasFor.mock.calls as unknown as unknown[][]).map((call) => [call[0], call[3]])).toEqual([['d6', 'dark'], ['d4', 'light']]);
+  });
+
   it('Given 値が null の札（labels none） / When ダイスを足す / Then 格子を引かず、どの材質にもテクスチャが無い', () => {
     const atlasFor = vi.fn(() => new Texture());
     const scene = createTrayScene(assets(), settingsOf(LOOKS.standard), tokens, boardFor(2));
@@ -134,7 +143,7 @@ describe('createTrayScene', () => {
     expect(scene.hasDice).toBe(true);
   });
 
-  it.each(['standard', 'crystal', 'lite', 'crystalLite', 'gem', 'gemLite'] as const)(
+  it.each(['standard', 'crystal', 'lite', 'crystalLite', 'gem', 'gemLite', 'metal', 'metalLite'] as const)(
     'Given 数字なしで足した場面（%s） / When 数字つきで足し直す / Then ダイスは増えず数字が貼られ、前の材質は解かれる',
     (quality) => {
       // Given
@@ -159,7 +168,7 @@ describe('createTrayScene', () => {
     },
   );
 
-  it.each(['standard', 'crystal', 'lite', 'crystalLite', 'gem', 'gemLite'] as const)(
+  it.each(['standard', 'crystal', 'lite', 'crystalLite', 'gem', 'gemLite', 'metal', 'metalLite'] as const)(
     'Given 数字なしで足した 2 個（%s） / When 数字つきで足し直して姿を当てる / Then 新しいダイスと影が、それぞれの位置と向きになる',
     (quality) => {
       // Given
