@@ -1,9 +1,9 @@
 diff --git a/apps/tasuki-sync/src/application/memo-handlers.ts b/apps/tasuki-sync/src/application/memo-handlers.ts
-index 40cefc01f..d49984f7a 100644
+index 21b755207..b3a734103 100644
 --- a/apps/tasuki-sync/src/application/memo-handlers.ts
 +++ b/apps/tasuki-sync/src/application/memo-handlers.ts
-@@ -87,7 +87,6 @@ export function makeMemoHandlers(deps: MemoHandlerDeps): MemoHandlers {
-       ack(result.error.code);
+@@ -88,7 +88,6 @@ export function makeMemoHandlers(deps: MemoHandlerDeps): MemoHandlers {
+       reject(result.error.code);
        return;
      }
 -    addLimiter.consume(limitKey, now);

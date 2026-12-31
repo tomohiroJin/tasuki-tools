@@ -2562,4 +2562,11 @@ export const PKG_MUTATIONS = [
     tests: ["test/memo-handlers.test.ts"],
     note: "#956。1 人が続けて足し放題になり、一覧の全部を配り続ける",
   },
+  {
+    label: "メモの頻度の枠の鍵を接続ごとにする",
+    patch: "apps-tasuki-sync--memo-rate-key-per-connection.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/memo-handlers.test.ts"],
+    note: "#956。タブを開き直すたびに枠が戻り、歯止めにならない",
+  },
 ];

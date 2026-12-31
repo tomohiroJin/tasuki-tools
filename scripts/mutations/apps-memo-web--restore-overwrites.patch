@@ -1,13 +1,13 @@
 diff --git a/apps/memo-web/src/screens/MemoRoom.tsx b/apps/memo-web/src/screens/MemoRoom.tsx
-index ff623778c..cf61937a8 100644
+index 3d93d9ab5..4fa1b5192 100644
 --- a/apps/memo-web/src/screens/MemoRoom.tsx
 +++ b/apps/memo-web/src/screens/MemoRoom.tsx
-@@ -85,7 +85,7 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
-           </p>
-         )}
-         <MemoList items={items} />
--        <UnsentList items={failed} blocked={writing} onRestore={restore} onDiscard={sync.discard} />
-+        <UnsentList items={failed} blocked={false} onRestore={restore} onDiscard={sync.discard} />
-         {problem !== null && (
-           <p className="ui-note ui-note--error" role="alert">
-             {problem}
+@@ -104,7 +104,7 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
+           {sync.call !== null && <RoomCallNotice call={sync.call} roomCode={roomCode} onDismiss={sync.dismissCall} />}
+           <UnsentList
+             items={shown(sync.unsent)}
+-            blocked={writing}
++            blocked={false}
+             onRestore={restore}
+             onDiscard={sync.discard}
+             onNoNext={() => keywordRef.current?.focus()}
