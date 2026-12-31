@@ -239,7 +239,8 @@ timer の `?view=history`（端末の完成記録を見る画面）は `?room=` 
 - **問い合わせ（`?`）の付いた URL は、5 つの経路でも全部 noindex。** 参加用 URL（`/?room=CODE`）を載せないためで、`room` だけを名指ししない
 - **正本は応答の見出し `X-Robots-Tag`（`deploy/caddy/tasuki.conf`）の 1 か所。** 既定が noindex で、元の URI が上の 5 つにちょうど一致するときだけ外す。玄関の `index.html` は 5 つの経路と `/?room=` が同じファイルなので、`meta robots` は置かない
 - **`robots.txt` は取りに行くことを許す。** `Disallow` で塞ぐと検索エンジンが noindex を読めず、よそに貼られたルームの URL が URL だけで載りうる。これで robots.txt を守る取得役（X の Twitterbot など）も紹介を取れるようになる（紹介が出ると約束する相手は Slack のまま）
-- 説明の 4 ページは、題（`document.title`）に加えて `meta description` もページごとに差し替える
+- 説明の 4 ページは、題（`document.title`）に加えて `meta description` もページごとに差し替える。差し替えは JavaScript で行うので、JavaScript を実行しない取得役には 5 ページが同じ題・説明に見える
+- 玄関の「同期サーバーに接続できません」の告知は、検索結果の抜粋から外す（`data-nosnippet`）。WebSocket につながない検索エンジンは、いつもこの告知を描くと見込むため
 - 使い方の型のページ・sitemap・アクセス解析は作らない
 
 ### 訪問が増えたときの備え（2026-12-31 時点）

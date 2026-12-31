@@ -20,9 +20,9 @@ const INDEXABLE = ['/', '/about/', '/guide/', '/privacy/', '/contact/'];
 
 /** 出してはいけない URL。 */
 const UNINDEXED = [
-  // 問い合わせの付いた URL は、経路が合っていても全部（参加用 URL を載せない）
+  // 問い合わせの付いた URL は、経路が合っていても全部（参加用 URL を載せない）。
+  // 中身の無い `/?` は、Playwright が送る前に `/` へ直すので、ここでは試せない
   '/?room=ABC123',
-  '/?',
   '/?utm_source=x',
   '/about/?room=ABC123',
   '/guide/?back=%2F%3Froom%3DABC123',

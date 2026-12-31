@@ -1814,4 +1814,12 @@ export const PKG_MUTATIONS = [
     tests: ["tests/site/site-description.test.tsx"],
     note: "#943。検索の結果で、4 ページとも玄関の紹介の一行になる。",
   },
+
+  {
+    label: "玄関のつながらない告知を、検索結果の抜粋に選ばせる",
+    patch: "apps-landing--offline-notice-in-snippet.patch",
+    pkg: "apps/landing",
+    tests: ["tests/App.test.tsx"],
+    note: "#943 のレビュー。検索結果の玄関の紹介が「同期サーバーに接続できません」になりうる。",
+  },
 ];
