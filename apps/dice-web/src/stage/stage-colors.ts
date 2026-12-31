@@ -68,7 +68,7 @@ export function cssOfColor(rgb: number): string {
 }
 
 /** 2 色の sRGB の線形補間（`t` は 0〜1。0 は `from`・1 は `to`） */
-function mixColor(from: number, to: number, t: number): number {
+export function mixColor(from: number, to: number, t: number): number {
   const [a, b] = [channels(from), channels(to)];
   return (((Math.round(a[0] + (b[0] - a[0]) * t) & 0xff) << 16) | ((Math.round(a[1] + (b[1] - a[1]) * t) & 0xff) << 8) | (Math.round(a[2] + (b[2] - a[2]) * t) & 0xff)) >>> 0;
 }

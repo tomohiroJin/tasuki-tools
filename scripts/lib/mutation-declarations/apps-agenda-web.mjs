@@ -2143,4 +2143,18 @@ export const PKG_MUTATIONS = [
     tests: ["tests/topic-list-import.test.tsx"],
     note: "#423。狭い幅で、何の話の行か読めない。",
   },
+  {
+    label: "シンキングハットのふりかえりの「どう直すか」を 3 分にする",
+    patch: "apps-agenda-web--sample-six-hats-solve-short.patch",
+    pkg: "apps/agenda-web",
+    tests: ["tests/saved-scenarios.test.ts"],
+    note: "#939。手法の配分（2・3・3・5・3 分）と違う長さが下書きに入る。",
+  },
+  {
+    label: "仕様レビュー会のひとりで読む区切りを、押すまで待つ形にする",
+    patch: "apps-agenda-web--sample-spec-review-reading-waits.patch",
+    pkg: "apps/agenda-web",
+    tests: ["tests/saved-scenarios.test.ts"],
+    note: "#939。全員が黙って読んでいる間に、誰かが次へを押さないと進まない。",
+  },
 ];

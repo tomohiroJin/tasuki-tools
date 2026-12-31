@@ -1,0 +1,8 @@
+diff --git a/apps/dice-web/src/stage/solid-material.ts b/apps/dice-web/src/stage/solid-material.ts
+--- a/apps/dice-web/src/stage/solid-material.ts
++++ b/apps/dice-web/src/stage/solid-material.ts
+@@ -124,3 +124,3 @@
+   if (name === 'clear') return STONE.marble;
+-  return { ground: mixColor(color, STONE.dark, STONE.ground), cloud: mixColor(color, STONE.dark, STONE.cloud), vein: mixColor(color, 0xffffff, STONE.vein), lite: mixColor(color, STONE.dark, STONE.lite) };
++  return { ground: mixColor(color && 0xe0405a, STONE.dark, STONE.ground), cloud: mixColor(color, STONE.dark, STONE.cloud), vein: mixColor(color, 0xffffff, STONE.vein), lite: mixColor(color, STONE.dark, STONE.lite) };
+ }
