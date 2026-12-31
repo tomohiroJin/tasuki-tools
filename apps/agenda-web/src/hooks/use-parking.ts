@@ -9,8 +9,9 @@
  * （フォーカスのある欄を読み取り専用にすると、モバイルのブラウザがキーボードを閉じるおそれがある）。待ちが終わるのは次のどれか。
  *
  * - 自分の 1 件（送った字と同じ字の、送る前に無かった id）が盤に現れた → 欄を空にする
- * - 置く命令に返りうる失敗が届いた → 字を残し、理由を欄のそばに出す。ほかの失敗では終えない
- * - 切断した → 待ったまま、入り直した後の**最初の盤**で決める（あれば空に、無ければ字を残す）
+ * - 置く命令に返りうる失敗が届いた → 字を残し、理由を欄のそばに出す。ほかの失敗では終えない。
+ *   `PARKING_*` のほかはどの命令にも返りうるので、送ったことは忘れない（打ち切りと同じ扱い）
+ * - 切断した → 待ったまま、入り直した後の**最初の盤**で決める（あれば空に、無ければ字を残して置けなかったと知らせる）
  * - `PARKING_REPLY_TIMEOUT_MS` のあいだ何も来ない（切れている間は数えない） → 字を残し、確かめられないと知らせる。
  *   送ったことは忘れない（打ち切り）。後から自分の 1 件が届いたら、欄が送ったままなら空にする
  *
@@ -19,7 +20,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { checkParkingText, agendaErrorMessageFor, type ParkedItem } from '@tasuki/agenda-core';
 import { useMediaQuery } from '@tasuki/web-kit/room';
-import { PARKING_PLACED_ANNOUNCE, PARKING_UNCONFIRMED, parkingAddedAnnounce, SUMMARY_SEPARATOR } from '../copy';
+import { PARKING_NOT_PLACED, PARKING_PLACED_ANNOUNCE, PARKING_UNCONFIRMED, parkingAddedAnnounce, SUMMARY_SEPARATOR } from '../copy';
 import type { AgendaReply } from './use-agenda-sync';
 import { useAnnouncer } from './use-announcer';
 
@@ -102,11 +103,12 @@ export function useParking({
     setWaiting(false);
   };
 
-  const expire = (): void => {
+  /** 待ちは解くが、送ったことは覚えておく（後から届いたら受け取る） */
+  const expire = (why: string): void => {
     if (pendingRef.current === null) return;
     pendingRef.current = { ...pendingRef.current, expired: true };
     setWaiting(false);
-    setReason(PARKING_UNCONFIRMED);
+    setReason(why);
   };
 
   const onReplyRef = useRef<(reply: AgendaReply) => void>(() => undefined);
@@ -115,8 +117,12 @@ export function useParking({
     if (reply.type === 'error') {
       // 切れた後の失敗は入り直しのもの。結果は最初の盤で決まる
       if (pending === null || pending.cut || !REFUSALS.has(reply.code)) return;
-      settle();
-      setReason(reply.message);
+      if (reply.code.startsWith('PARKING_')) {
+        settle();
+        setReason(reply.message);
+      } else {
+        expire(reply.message);
+      }
       return;
     }
     if (pending === null) return;
@@ -130,6 +136,7 @@ export function useParking({
       announceRef.current(PARKING_PLACED_ANNOUNCE);
     } else if (pending.cut) {
       settle();
+      setReason(PARKING_NOT_PLACED);
     }
   };
   useEffect(() => watchReplies((reply) => onReplyRef.current(reply)), [watchReplies]);
@@ -141,7 +148,7 @@ export function useParking({
 
   useEffect(() => {
     if (!waiting || !canOperate) return;
-    const timer = setTimeout(expire, PARKING_REPLY_TIMEOUT_MS);
+    const timer = setTimeout(() => expire(PARKING_UNCONFIRMED), PARKING_REPLY_TIMEOUT_MS);
     return () => clearTimeout(timer);
   }, [waiting, canOperate]);
 

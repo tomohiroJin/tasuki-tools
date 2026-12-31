@@ -40,6 +40,14 @@ describe('広い幅の段組みの行（#942）', () => {
   });
 });
 
+describe('置き場の理由の領域（#942）', () => {
+  it('Given 理由が空 / When 規則を見る / Then 領域は消さず（読み上げが起きるように）、流れから外して隙間だけを消す', () => {
+    const css = read('parking.css');
+    expect(ruleBody(css, '.parking-reason:empty')).toContain('position: absolute;');
+    expect(css).not.toMatch(/\.parking-reason[^{]*\{[^}]*(display: none|visibility: hidden)/);
+  });
+});
+
 describe('終了の一覧の「ここに戻る」と確認（#771）', () => {
   const css = read('run.css');
 

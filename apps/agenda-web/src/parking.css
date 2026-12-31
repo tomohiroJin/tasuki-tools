@@ -56,8 +56,9 @@
 .parking-empty {
   margin: 0;
 }
+/* 空の理由は流れから外して隙間（親の gap）を作らない。`display: none` にすると、文が入っても読み上げない支援技術がある */
 .parking-reason:empty {
-  display: none;
+  position: absolute;
 }
 .parking-items {
   display: grid;

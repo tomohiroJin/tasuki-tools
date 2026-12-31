@@ -314,6 +314,8 @@ export const PARKING_REMOVE_NO = 'やめる';
 export const PARKING_COPY_BUTTON = '一覧をコピー';
 export const PARKING_COPY_MANUAL_FIELD = '手動コピー用の Markdown';
 export const PARKING_PLACED_ANNOUNCE = '置きました';
+/** 切れている間に送って、入り直した盤に無かった時の理由 */
+export const PARKING_NOT_PLACED = '置けませんでした。もう一度置いてください';
 /** 返事が来ないまま待ちを打ち切った時の理由 */
 export const PARKING_UNCONFIRMED = '置けたか確かめられません。一覧を見てください';
 export const parkingAddedAnnounce = (text: string): string => `${PARKING_HEADING}に足されました。${text}`;

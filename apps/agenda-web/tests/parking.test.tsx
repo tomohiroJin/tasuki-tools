@@ -225,6 +225,33 @@ describe('置く', () => {
     expect(panel().querySelector('.parking-reason')!.textContent).toBe('');
   });
 
+  it.each(['INVALID_COMMAND', 'RATE_LIMITED', 'INTERNAL_ERROR', 'NOT_IN_ROOM'])(
+    'Given %s で待ちを解いた / When 自分の 1 件が後から届く / Then 欄を空にして理由を消し、置いたと知らせる',
+    (code) => {
+      joinedRoom(running());
+      openPanel();
+      type('a');
+      pressEnter();
+      deliver({ type: 'error', code, message: 'x' });
+      expect(reason()).toBe('x');
+      deliver(state(running(), items('a')));
+      expect(field().value).toBe('');
+      expect(reason()).toBe('');
+      expect(document.querySelector('.parking-live')!.textContent).toBe('置きました');
+    },
+  );
+
+  it('Given PARKING_FULL で断られた / When 後で同じ字の 1 件が届く / Then ほかの人の追加として読み、欄は残す', () => {
+    joinedRoom(running());
+    openPanel();
+    type('a');
+    pressEnter();
+    deliver({ type: 'error', code: 'PARKING_FULL', message: 'x' });
+    deliver(state(running(), items('a')));
+    expect(field().value).toBe('a');
+    expect(document.querySelector('.parking-live')!.textContent).toBe('あとで話すに足されました。a');
+  });
+
   it('Given 送った / When 関係の無い失敗の後に届く / Then 待ちは解けず、届いた時に空になる', () => {
     joinedRoom(running());
     openPanel();
@@ -346,6 +373,7 @@ describe('切断をまたぐ', () => {
     deliver(state(running()));
     expect(field().value).toBe('a');
     expect(waiting()).toBe(false);
+    expect(reason()).toBe('置けませんでした。もう一度置いてください');
     pressEnter();
     expect(latestSocket().sentJson().filter((m) => m.command === 'agenda.parking.add')).toHaveLength(1);
   });
