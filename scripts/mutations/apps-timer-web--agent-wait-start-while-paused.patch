@@ -1,0 +1,13 @@
+diff --git a/apps/timer-web/src/ui/Session.tsx b/apps/timer-web/src/ui/Session.tsx
+index 8337a22ef..0504c9608 100644
+--- a/apps/timer-web/src/ui/Session.tsx
++++ b/apps/timer-web/src/ui/Session.tsx
+@@ -418,7 +418,7 @@ export function Session({
+               type="button"
+               className="ui-button ui-button--secondary"
+               onClick={onStartAgentWait}
+-              disabled={!running || isPaused}
++              disabled={false}
+               aria-describedby={!running || isPaused ? "agent-wait-unavailable" : undefined}
+             >
+               {AGENT_WAIT_TEXT.startButton}

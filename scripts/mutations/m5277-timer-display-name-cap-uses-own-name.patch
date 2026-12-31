@@ -1,4 +1,5 @@
 diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/display.css
+index 83b3db4f2..89ccfba35 100644
 --- a/apps/timer-web/src/styles/display.css
 +++ b/apps/timer-web/src/styles/display.css
 @@ -587,17 +587,17 @@
@@ -30,9 +31,10 @@ diff --git a/apps/timer-web/src/styles/display.css b/apps/timer-web/src/styles/d
       * 相手の名前の長さでは決めない（レビュー 11: 2 枚に同じ上限を 1 つ当てると、短い名前が長い名前の上限で縮み、「山田」と全角 40 字で 0.34 倍になった）。
       * 境目では、どちらの並びでも小さい方の札の字になり、前後で同じ字になる */
 diff --git a/apps/timer-web/src/ui/Display.tsx b/apps/timer-web/src/ui/Display.tsx
+index 92bbd93eb..2f07b5a03 100644
 --- a/apps/timer-web/src/ui/Display.tsx
 +++ b/apps/timer-web/src/ui/Display.tsx
-@@ -177,7 +177,7 @@
+@@ -182,7 +182,7 @@ function DisplayBody({ room, clockOffset }: { room: Room; clockOffset: number })
        </DisplayTop>
        {/* 札を並べる所（器）。大きさはすべてこの器の幅・高さから連続に決める（`display.css`。縦横比の境目で数字が跳ばない） */}
        <div className="timer-display-stage">
@@ -40,4 +42,4 @@ diff --git a/apps/timer-web/src/ui/Display.tsx b/apps/timer-web/src/ui/Display.t
 +        <div className="timer-display-table" style={{ "--twm": Math.max(nameExtent(g.driver).total, nameExtent(g.next).total), "--lwm": Math.max(nameExtent(g.driver).longest, nameExtent(g.next).longest) } as React.CSSProperties}>
            <section
              className="timer-display-body timer-display-card"
-             aria-label={overtime ? DISPLAY_TEXT.overtime : DISPLAY_TEXT.remaining}
+             aria-label={heading}

@@ -2331,4 +2331,32 @@ export const PKG_MUTATIONS = [
     tests: ["test/ui/name-fit.test.ts"],
     note: RESERVED_5277_5282 + " " + "#768のレビュー 13 の検討。0.55em に数えて、9 字の名前の末尾が「…」で切れた。",
   },
+  {
+    label: "長い待ちの読み上げが 2 倍の時間まで出ない",
+    patch: "apps-timer-web--agent-wait-long-late.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/Session.agent-wait.test.tsx"],
+    note: "#938。待ちが長いことに、画面を見ていない人が気づけない。",
+  },
+  {
+    label: "一時停止中でも「エージェント待ち」を押せる",
+    patch: "apps-timer-web--agent-wait-start-while-paused.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/Session.agent-wait.test.tsx"],
+    note: "#938。押すと断りの知らせが出るだけになる。",
+  },
+  {
+    label: "ミニ表示と映す画面が、待ちを「停止中」と出す",
+    patch: "apps-timer-web--agent-wait-shown-as-stopped.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/agent-wait-views.test.tsx"],
+    note: "#938。横目で見ている人に、待っていることが分からない。",
+  },
+  {
+    label: "端末に保存した記録を読むと、待ちの回数と合計が消える",
+    patch: "apps-timer-web--agent-wait-stored-dropped.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/agent-wait-views.test.tsx"],
+    note: "#938。履歴からコピーした Markdown に待ちの行が無い。",
+  },
 ];

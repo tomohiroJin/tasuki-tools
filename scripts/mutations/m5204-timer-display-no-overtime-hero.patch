@@ -1,12 +1,13 @@
 diff --git a/apps/timer-web/src/ui/Display.tsx b/apps/timer-web/src/ui/Display.tsx
+index 92bbd93eb..e98303b2a 100644
 --- a/apps/timer-web/src/ui/Display.tsx
 +++ b/apps/timer-web/src/ui/Display.tsx
-@@ -162,7 +162,7 @@
-   const now = useNowTick(room.clock.running, room.clock.anchorServerTime, RUNNING_TICK_MS);
+@@ -165,7 +165,7 @@ function DisplayBody({ room, clockOffset }: { room: Room; clockOffset: number })
+   const now = useNowTick(room.clock.running || waitSince !== null, waitSince ?? room.clock.anchorServerTime, RUNNING_TICK_MS);
    const g = glanceOf(room, now, clockOffset);
-   // 交代待ちでは、残りの 00:00 を出さず、過ぎた時間（+1:24）を主役にする
--  const bigText = g.overtimeText ?? g.remainingText;
-+  const bigText = g.remainingText;
+   // 交代待ちとエージェント待ちでは、残りの代わりに、過ぎた時間（+1:24）・待ちの経過を主役にする
+-  const bigText = g.overtimeText ?? g.agentWaitText ?? g.remainingText;
++  const bigText = g.agentWaitText ?? g.remainingText;
    const overtime = g.overtimeText !== null;
-   return (
-     // 上の行と器を 1 つのまとまり（`.timer-display-group`）にし、縦長で余る高さはまとまりの上下へ空ける（題字が札から離れない。#768 のレビュー 7）
+   const agentWait = g.agentWaitText !== null;
+   const heading = overtime ? DISPLAY_TEXT.overtime : agentWait ? DISPLAY_TEXT.agentWait : DISPLAY_TEXT.remaining;

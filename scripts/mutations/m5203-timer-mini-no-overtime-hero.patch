@@ -1,12 +1,13 @@
 diff --git a/apps/timer-web/src/ui/components/MiniView.tsx b/apps/timer-web/src/ui/components/MiniView.tsx
+index f976b4136..fa6eb0c80 100644
 --- a/apps/timer-web/src/ui/components/MiniView.tsx
 +++ b/apps/timer-web/src/ui/components/MiniView.tsx
-@@ -85,7 +85,7 @@
-   const isPaused = room.session.isPaused;
-   const onBreak = g.state === "break";
-   // 交代待ちでは、残りの 00:00 を出さず、過ぎた時間（+1:24）を主役にする
--  const bigText = g.overtimeText ?? g.remainingText;
-+  const bigText = g.remainingText;
+@@ -92,7 +92,7 @@ function MiniBody({ container, room, clockOffset, onSkip, onPause, onResume, onE
+   const waitSince = agentWaitSince(room);
+   const sinceText = g.overtimeText ?? g.agentWaitText;
+   const sinceHeading = g.overtimeText !== null ? DISPLAY_TEXT.overtime : DISPLAY_TEXT.agentWait;
+-  const bigText = sinceText ?? g.remainingText;
++  const bigText = g.agentWaitText ?? g.remainingText;
  
    useEffect(() => {
-     if (!running) return;
+     if (!running && waitSince === null) return;

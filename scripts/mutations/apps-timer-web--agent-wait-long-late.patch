@@ -1,0 +1,13 @@
+diff --git a/apps/timer-web/src/ui/Session.tsx b/apps/timer-web/src/ui/Session.tsx
+index 8337a22ef..da32db243 100644
+--- a/apps/timer-web/src/ui/Session.tsx
++++ b/apps/timer-web/src/ui/Session.tsx
+@@ -210,7 +210,7 @@ export function Session({
+     driverName: currentDriverName,
+     onBreak,
+     agentWaiting: waiting,
+-    agentWaitLong: waitElapsed !== null && waitElapsed >= AGENT_WAIT_LONG_MS,
++    agentWaitLong: waitElapsed !== null && waitElapsed >= AGENT_WAIT_LONG_MS * 2,
+   });
+ 
+ 
