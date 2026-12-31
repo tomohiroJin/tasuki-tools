@@ -191,7 +191,7 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, previousDots, 
   useLayoutEffect(() => {
     if (!toNewOption.current) return;
     toNewOption.current = false;
-    addedAt.current = Date.now();
+    addedAt.current = performance.now();
     const field = optionsRef.current?.querySelector<HTMLInputElement>('li:last-child input');
     const before = window.scrollY;
     field?.focus({ preventScroll: true });
@@ -415,7 +415,8 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, previousDots, 
                         value={option}
                         onChange={(e) => revise(setOption(draft, index, e.target.value))}
                         onKeyDown={(e) => {
-                          if (e.key === 'Enter' && Date.now() - addedAt.current < GUARD_MS) e.preventDefault();
+                          // 押し続けの繰り返しは、時間が過ぎても送らない
+                          if (e.key === 'Enter' && (e.repeat || performance.now() - addedAt.current < GUARD_MS)) e.preventDefault();
                         }}
                       />
                       <button

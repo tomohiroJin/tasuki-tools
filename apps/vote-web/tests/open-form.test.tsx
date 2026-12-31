@@ -222,12 +222,15 @@ describe('始める形（自分で書く）', () => {
   });
 
   it('Given 「候補を足す」の直後 / When 足した欄で Enter（二度押しの 2 回目） / Then 送らない。少し後の Enter と「始める」を直に押すのは今までどおり', () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date', 'performance'] });
     try {
       const { onOpen } = renderForm();
       own();
       type(optionLabel(1), 'そば');
       type(optionLabel(2), 'カレー');
+      // 足していない間の Enter は止めない。押し続けの繰り返しは、いつでも止める
+      expect(fireEvent.keyDown(screen.getByLabelText(optionLabel(2)), { key: 'Enter' })).toBe(true);
+      expect(fireEvent.keyDown(screen.getByLabelText(optionLabel(2)), { key: 'Enter', repeat: true })).toBe(false);
       fireEvent.click(screen.getByRole('button', { name: ADD_OPTION }));
       // jsdom は欄の Enter からの送信を起こさないので、既定の動きを止めたかを見る
       const enter = (): boolean => fireEvent.keyDown(screen.getByLabelText(optionLabel(3)), { key: 'Enter' });
