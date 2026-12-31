@@ -181,7 +181,8 @@ export const CRYSTAL = {
     ior: 1.6,
     dispersion: 1.6,
     roughness: 0.015,
-    attenuationDistance: 3.0,
+    /** 色が乗る厚み。小さいほど濃い（#913 で 3 から濃くした。淡いと赤と青を見分けにくい） */
+    attenuationDistance: 0.9,
     clearcoat: 1,
     clearcoatRoughness: 0.01,
     iridescence: 0.25,
@@ -189,6 +190,8 @@ export const CRYSTAL = {
     envMapIntensity: 1.5,
     specularIntensity: 1,
   },
+  /** 軽い表示の材質（透過の描画の代わりの半透明） */
+  lite: { opacity: 0.72, roughness: 0.08, envMapIntensity: 1.2 },
   /** 平らな面の鏡面反射とクリアコートの強さ（稜と角は 1）。面が鏡のようにならず、稜と角のきらめきが目立つ */
   flatShine: 0.22,
   /** 数字の札を、ダイスの形より外へふくらませる割合 */

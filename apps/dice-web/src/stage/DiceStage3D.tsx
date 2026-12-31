@@ -142,11 +142,11 @@ export default function DiceStage3D({ trays, quality, layout, onContextLost, onL
   }, []);
 
   return (
-    <div className="dice-stage3d" ref={rootRef} data-layout={layout} data-quality={quality} data-renderer={mode} data-painted="false">
+    <div className="dice-stage3d" ref={rootRef} data-layout={layout} data-material={quality.material} data-lite={quality.lite} data-renderer={mode} data-painted="false">
       {/* 盤が 1 つも無いあいだは、CSS が空の盤（床と縁）を描き、まだ振られていない旨を飾りの字で出す（読み上げは下の数字の盤が同じ文を持つので二重にしない） */}
       <div className={trays.length === 0 ? 'dice-stage3d-board dice-stage3d-board--empty' : 'dice-stage3d-board'} ref={boardRef}>
         {/* 品質が変わるとアンチエイリアスの設定が変わるので、canvas ごと作り直す（文脈の設定は作った後に変えられない） */}
-        <canvas key={`${quality}-${canvasEpoch}`} ref={attachCanvas} className="dice-stage3d-canvas" aria-hidden="true" />
+        <canvas key={`${quality.material}-${quality.lite}-${canvasEpoch}`} ref={attachCanvas} className="dice-stage3d-canvas" aria-hidden="true" />
         {trays.length === 0 && (
           <p className="dice-stage3d-empty" aria-hidden="true">
             {STAGE_EMPTY}
@@ -163,7 +163,7 @@ export default function DiceStage3D({ trays, quality, layout, onContextLost, onL
       </div>
       {/* 読み上げと代替の文。数字・「？」・待ちの表示は NumbersStage の判定のまま（3D は別の文を作らない） */}
       <div className="ui-visually-hidden">
-        <NumbersStage trays={trays} quality={quality} layout={layout} />
+        <NumbersStage trays={trays} layout={layout} />
       </div>
     </div>
   );

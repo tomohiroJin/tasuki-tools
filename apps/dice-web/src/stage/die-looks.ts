@@ -2,8 +2,9 @@
  * ダイスの材質ごとの見え方の表（#913）。three の部品を組むだけで、WebGL の文脈も DOM も作らない。
  *
  * 材質ごとに違うもの（ダイスの材質・光・環境の映り込み・トーン補正）を `LOOKS` の 1 行に集める。
- * 材質を足すとき、**見え方**はここの `LOOKS` に 1 行を足す（描画器・場面の組み立ては触らない）。ほかに要るのは、材質の名前と描画の設定
- * （`quality-settings.ts` の `DICE_MATERIALS`・`settingsOf`）、選びの一覧（`types.ts` の `STAGE_QUALITIES`）と表示名（`copy-stage.ts`）。
+ * 材質を足すとき、**見え方**はここの `LOOKS` に 1 行を足す（描画器・場面の組み立ては触らない）。ほかに要るのは、材質の名前
+ * （`types.ts` の `DICE_MATERIALS`）・描画の設定（`quality-settings.ts` の `SETTINGS`）・表示名（`copy-stage.ts`）。どれも足し忘れは型検査が止める。
+ * どの材質も、軽い表示（`settings.transmission` が偽）では透過の描画を使わない。
  * 字を面に貼るか札に描くか（`plate`）だけは、three を読まない側（格子の鍵・主スレッドの 2D）も使うので `quality-settings.ts` が持つ。
  */
 import {
@@ -22,9 +23,10 @@ import {
   type Texture,
   type ToneMapping,
 } from 'three';
-import type { DiceMaterial, RenderSettings } from './quality-settings';
+import type { RenderSettings } from './quality-settings';
 import { createResourceBag } from './resource-bag';
 import { CRYSTAL, RENDER } from './stage-params';
+import type { DiceMaterial } from './types';
 
 /** 環境の映り込みの素（`PMREMGenerator` へ渡す場面と、その解き方） */
 export interface EnvironmentScene {
@@ -127,10 +129,14 @@ export function buildCrystalEnvironmentScene(): EnvironmentScene {
 
 /**
  * クリスタルの材質（試作の移植）。透過の描画で、ダイスの色は厚みで乗る色（`attenuationColor`）。裏の面も描く（`DoubleSide`）。
- * `shine` は平らな面の鏡面反射・クリアコートの強さ（稜と角は 1。試作の「平らな面だけ弱める」マップと同じ効き）
+ * `shine` は平らな面の鏡面反射・クリアコートの強さ（稜と角は 1。試作の「平らな面だけ弱める」マップと同じ効き）。
+ * 軽い表示では透過の描画をやめ、ダイスの色の半透明で代える
  */
-function crystalMaterial(color: number, envMap: Texture | null, shine: number): Material {
+function crystalMaterial(settings: RenderSettings, color: number, envMap: Texture | null, shine: number): Material {
   const m = CRYSTAL.material;
+  if (!settings.transmission) {
+    return new MeshStandardMaterial({ color, envMap, envMapIntensity: CRYSTAL.lite.envMapIntensity * shine, roughness: CRYSTAL.lite.roughness, metalness: 0, transparent: true, opacity: CRYSTAL.lite.opacity });
+  }
   return new MeshPhysicalMaterial({
     color: 0xffffff,
     metalness: 0,
@@ -184,7 +190,7 @@ const LOOKS: Readonly<Record<DiceMaterial, DieLook>> = {
     tone: { mapping: ACESFilmicToneMapping, exposure: CRYSTAL.toneMappingExposure },
     lights: { ambient: null, key: CRYSTAL.light.key, points: [CRYSTAL.light.warm, CRYSTAL.light.cool] },
     // 平らな面だけ映り込みを弱める
-    body: ({ color, envMap }) => [crystalMaterial(color, envMap, CRYSTAL.flatShine), crystalMaterial(color, envMap, 1)],
+    body: ({ settings, color, envMap }) => [crystalMaterial(settings, color, envMap, CRYSTAL.flatShine), crystalMaterial(settings, color, envMap, 1)],
   },
 };
 

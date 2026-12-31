@@ -1,12 +1,12 @@
 diff --git a/apps/dice-web/src/stage/quality-settings.ts b/apps/dice-web/src/stage/quality-settings.ts
 --- a/apps/dice-web/src/stage/quality-settings.ts
 +++ b/apps/dice-web/src/stage/quality-settings.ts
-@@ -35,7 +35,7 @@
- }
+@@ -40,7 +40,7 @@
+ /** 先に全部を作っておく（同じ見た目には同じ参照を返す。参照が変わると描画器を作り直す） */
+ const SETTINGS: Readonly<Record<DiceMaterial, ReturnType<typeof settingsPair>>> = {
+   standard: settingsPair('standard', false),
+-  crystal: settingsPair('crystal', true),
++  crystal: settingsPair('standard', false),
+ };
  
- const STANDARD: RenderSettings = { antialias: true, maxPixelRatio: 2, shadows: true, transmission: true, material: 'standard', plate: false, blobShadow: false, labelPx: 256 };
--const CRYSTAL: RenderSettings = { ...STANDARD, material: 'crystal', plate: true };
-+const CRYSTAL: RenderSettings = { ...STANDARD, material: 'standard', plate: false };
- const LITE: RenderSettings = { antialias: false, maxPixelRatio: 1, shadows: false, transmission: false, material: 'standard', plate: false, blobShadow: true, labelPx: 128 };
- 
- export function settingsOf(quality: StageQuality): RenderSettings {
+ export function settingsOf({ material, lite }: StageQuality): RenderSettings {

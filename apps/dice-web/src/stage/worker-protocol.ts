@@ -9,7 +9,7 @@
  */
 import { DICE_COLORS } from '@tasuki/dice-core';
 import * as v from 'valibot';
-import { DICE_MATERIALS } from './quality-settings';
+import { DICE_MATERIALS } from './types';
 
 const Count = v.pipe(v.number(), v.finite());
 const Gen = Count;

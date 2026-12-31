@@ -1,0 +1,12 @@
+diff --git a/apps/dice-web/src/stage/QualityToggle.tsx b/apps/dice-web/src/stage/QualityToggle.tsx
+--- a/apps/dice-web/src/stage/QualityToggle.tsx
++++ b/apps/dice-web/src/stage/QualityToggle.tsx
+@@ -27,7 +27,7 @@
+         className="ui-select"
+         value={quality.material}
+         onChange={(event) => {
+-          if (isMaterial(event.target.value)) onChange({ ...quality, material: event.target.value });
++          if (isMaterial(event.target.value)) onChange({ lite: false, material: event.target.value });
+         }}
+       >
+         {DICE_MATERIALS.map((value) => (

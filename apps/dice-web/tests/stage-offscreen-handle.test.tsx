@@ -63,7 +63,7 @@ function mount() {
         workers.push(worker);
         return worker as unknown as Worker;
       },
-      surface: { canvas: document.createElement('canvas'), settings: settingsOf('standard') },
+      surface: { canvas: document.createElement('canvas'), settings: settingsOf({ material: 'standard', lite: false }) },
       tokens,
       size: { width: 100, height: 100 },
       handleRef,

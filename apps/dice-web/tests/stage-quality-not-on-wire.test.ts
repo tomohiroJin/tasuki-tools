@@ -25,7 +25,7 @@ function sourcesUnder(rel: string, only?: RegExp): string[] {
 }
 
 /** 見た目の項目・名前（ふつう・クリスタル・軽いの選びと、その保存の名前） */
-const QUALITY_NAMES = /stage-?quality|StageQuality|STAGE_QUALITIES|\bquality\b|\bcrystal\b|'lite'/i;
+const QUALITY_NAMES = /stage-?quality|StageQuality|DICE_MATERIALS|\bquality\b|\bcrystal\b|'lite'/i;
 
 describe('見た目の選びは wire に乗らない', () => {
   const targets = [
