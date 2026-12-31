@@ -26,11 +26,11 @@
  * 切断中に押された操作は入り直しより先に届いて `NOT_IN_ROOM` になるので、画面は
  * `canOperate`（`roulette-view.ts`）で押させない。
  */
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { takeawayPutCommand, type RoomCall, type RosterRoom } from '@tasuki/room-core';
 import { buildSyncUrl } from '@tasuki/sync-client';
 import { useToolRoomSync, type ToolRoomView } from '@tasuki/web-kit/sync';
-import type { RouletteCommand, RouletteMode, RouletteView } from '@tasuki/roulette-core';
+import type { Grouping, RouletteCommand, RouletteMode, RouletteView } from '@tasuki/roulette-core';
 import type { TopicState } from '@tasuki/topic-core';
 import { parseRouletteRoomCall, parseRouletteTakeawayReceipt, parseRouletteWebMessage } from '../server-message';
 
@@ -44,6 +44,8 @@ export interface RouletteSync extends ToolRoomView<RoomCall> {
   readonly roulette: RouletteView | null;
   /** 回転の時刻の基準（`performance.now()`）。`seq` が変わったときだけ更新する */
   readonly receivedAt: number;
+  /** 組に分ける（#940）の結果を受け取った時刻。結果の `seq` が変わったときだけ更新する */
+  readonly groupsAt: number;
   /** 名簿（在室の判定に使う。最初の `roster` フレームまで null） */
   readonly roster: RosterRoom | null;
   /** いまのお題（お題の添え書きに使う。最初の `topic` フレームまで null） */
@@ -60,15 +62,19 @@ export interface RouletteSync extends ToolRoomView<RoomCall> {
   setMode(mode: RouletteMode): void;
   /** 順番に回す回を最初からやり直す */
   resetOrder(): void;
+  /** 組の分け方を変える（#940） */
+  setGrouping(grouping: Grouping): void;
   /** 押して止める（#401）。押した瞬間に指し針が指していた席と、席の中の位置を送る */
   stopPress(seq: number, index: number, settle: number): void;
 }
 
 export function useRouletteSync(roomCode: string): RouletteSync {
   // ビューと受け取った時刻は**組で持つ**（別々に更新すると、新しい回転なのに古い時刻を読む窓ができる）。
-  const [rouletteSlot, setRouletteSlot] = useState<{ view: RouletteView; receivedAt: number } | null>(null);
+  const [rouletteSlot, setRouletteSlot] = useState<{ view: RouletteView; receivedAt: number; groupsAt: number } | null>(null);
   const [roster, setRoster] = useState<RosterRoom | null>(null);
   const [topic, setTopic] = useState<TopicState | null>(null);
+  // 最後に届いた状態が、組の結果の札を出しているか（#940）
+  const groupsShown = useRef(false);
 
   const room = useToolRoomSync({
     roomCode,
@@ -82,17 +88,26 @@ export function useRouletteSync(roomCode: string): RouletteSync {
           // 状態が変わったら、前の操作の失敗の表示は下ろす（残すと、別の人が直した後にも
           // 「2 人から回せます」が次に押すまで出続ける）。
           const view = msg.state;
+          groupsShown.current = view.grouping?.result != null;
           const now = performance.now();
-          setRouletteSlot((prev) =>
+          setRouletteSlot((prev) => {
+            // 組の結果（#940）も、同じ回（`seq`）なら基準と経過を取り直さない
+            const before = prev?.view.grouping?.result;
+            const after = view.grouping?.result;
+            const same = prev !== null && before != null && after != null && before.seq === after.seq;
+            const next: RouletteView = same
+              ? { ...view, grouping: { ...view.grouping!, result: { ...after, elapsedMs: before.elapsedMs } } }
+              : view;
+            const groupsAt = same ? prev.groupsAt : now;
             // **同じ回転（`seq` が同じ）なら基準を取り直さない。** 取り直すと円盤が回し直しになる。
             // 基準は `receivedAt` と `elapsedMs` の**組**で、片方だけ新しくすると経過を二重に数える
             // （回転中の外す・戻すや再接続で同じ seq が届くたびに、止まる時刻が前へずれる）。
             // 回転以外（外した人・ゲスト）は新しいフレームのものを採る。
             // 押して止める（#401）は同じ回転のうちに止まった位置が届くので、回転の中身は新しいものを採り、経過だけ古い基準のものを保つ
-            prev !== null && prev.view.spin !== null && view.spin !== null && prev.view.spin.seq === view.spin.seq
-              ? { view: { ...view, spin: { ...view.spin, elapsedMs: prev.view.spin.elapsedMs } }, receivedAt: prev.receivedAt }
-              : { view, receivedAt: now },
-          );
+            return prev !== null && prev.view.spin !== null && next.spin !== null && prev.view.spin.seq === next.spin.seq
+              ? { view: { ...next, spin: { ...next.spin, elapsedMs: prev.view.spin.elapsedMs } }, receivedAt: prev.receivedAt, groupsAt }
+              : { view: next, receivedAt: now, groupsAt };
+          });
           handlers.clearError();
           return;
         }
@@ -106,6 +121,8 @@ export function useRouletteSync(roomCode: string): RouletteSync {
           handlers.joined(msg);
           return;
         case 'error':
+          // ほぼ同時に押した 2 人目の拒否（#940）。欲しかった組はもう出ているので、待つようにとは言わない
+          if (msg.code === 'ROULETTE_SPINNING' && groupsShown.current) return;
           handlers.failed(msg.code, msg.message);
           return;
         default:
@@ -126,6 +143,7 @@ export function useRouletteSync(roomCode: string): RouletteSync {
       setPickCount: (count: number) => sendCommand({ command: 'roulette.pick.set', count }),
       setMode: (mode: RouletteMode) => sendCommand({ command: 'roulette.mode.set', mode }),
       resetOrder: () => sendCommand({ command: 'roulette.order.reset' }),
+      setGrouping: (g: Grouping) => sendCommand({ command: 'roulette.group.set', by: g.by, value: g.value }),
       stopPress: (seq: number, index: number, settle: number) => sendCommand({ command: 'roulette.stop', seq, index, settle }),
     };
   }, [send]);
@@ -135,6 +153,7 @@ export function useRouletteSync(roomCode: string): RouletteSync {
       ...room,
       roulette: rouletteSlot?.view ?? null,
       receivedAt: rouletteSlot?.receivedAt ?? 0,
+      groupsAt: rouletteSlot?.groupsAt ?? 0,
       roster,
       topic,
       ...actions,

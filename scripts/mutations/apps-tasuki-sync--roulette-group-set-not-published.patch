@@ -1,0 +1,12 @@
+diff --git a/apps/tasuki-sync/src/application/roulette-handlers.ts b/apps/tasuki-sync/src/application/roulette-handlers.ts
+index c05393e02..244855064 100644
+--- a/apps/tasuki-sync/src/application/roulette-handlers.ts
++++ b/apps/tasuki-sync/src/application/roulette-handlers.ts
+@@ -250,7 +250,6 @@ export function makeRouletteHandlers(deps: RouletteHandlerDeps): RouletteHandler
+           fail(connId, next.error.code);
+           return;
+         }
+-        commit(room.code, stored, next.value);
+         return;
+       }
+       case "roulette.mode.set": {

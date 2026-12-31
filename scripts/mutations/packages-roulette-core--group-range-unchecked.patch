@@ -1,0 +1,13 @@
+diff --git a/packages/roulette-core/src/roulette.ts b/packages/roulette-core/src/roulette.ts
+index ab3431611..c5596b856 100644
+--- a/packages/roulette-core/src/roulette.ts
++++ b/packages/roulette-core/src/roulette.ts
+@@ -224,7 +224,7 @@ function startGrouping(state: RouletteState, input: SpinInput): Result<RouletteS
+ export function setGrouping(state: RouletteState, grouping: Grouping): Result<RouletteState, RouletteError<"INVALID_GROUPING">> {
+   const { by, value } = grouping;
+   const [min, max] = by === "size" ? [GROUP_SIZE_MIN, GROUP_SIZE_MAX] : [GROUP_COUNT_MIN, GROUP_COUNT_MAX];
+-  if (!Number.isInteger(value) || value < min || value > max) return err({ code: "INVALID_GROUPING" });
++  if (!Number.isInteger(value) || value < min) return err({ code: "INVALID_GROUPING" });
+   if (state.grouping.by === by && state.grouping.value === value) return ok(state);
+   return ok({ ...state, grouping: { by, value } });
+ }

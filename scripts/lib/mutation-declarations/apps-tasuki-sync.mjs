@@ -2478,4 +2478,11 @@ export const PKG_MUTATIONS = [
     tests: ["test/vote-handlers.test.ts"],
     note: "#423。番号の替わった話題と手で書いた候補が結べない。",
   },
+  {
+    label: "組の分け方を保管も配信もしない",
+    patch: "apps-tasuki-sync--roulette-group-set-not-published.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/roulette-handlers.test.ts"],
+    note: "#940。分け方を押しても誰の画面も変わらない",
+  },
 ];
