@@ -381,7 +381,8 @@ describe('切断をまたぐ', () => {
   it('Given 入り直しが混雑で 1 度断られる / When その後の盤に自分の 1 件がある / Then 欄を空にする', () => {
     sentThenReconnected();
     deliver({ type: 'error', code: 'RATE_LIMITED', message: 'x' });
-    expect(waiting()).toBe(true);
+    // 切れている間は「置く」がどちらでも押せないので、待ちを解いていないことは理由の文が出ないことで見る
+    expect(reason()).toBe('');
     deliver(rejoined);
     deliver(state(running(), items('a')));
     expect(field().value).toBe('');
