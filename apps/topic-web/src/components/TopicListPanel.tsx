@@ -96,7 +96,12 @@ interface Notice {
   readonly undo?: Undo;
   /** 自分の「全部消す」で消えた話題（この中の直しかけが消えても、「元に戻す」を残す） */
   readonly cleared?: ReadonlySet<string>;
+  /** この知らせが出ている所へ、後から理由が出た（理由がある間は面の末尾に置く） */
+  readonly below?: boolean;
 }
+
+/** 「元に戻す」の帯が出ていれば、面の末尾へ移す印を付ける。後から出る知らせには印が無いので、下端に留まる */
+const moveBelow = (shown: Notice | null): Notice | null => (shown?.undo === undefined ? shown : { ...shown, below: true });
 
 /**
  * 自分の操作が届いた一覧に映ったら伝える知らせ。`waits` は待つ写しの数で、その間に映らなければ待つのをやめる
@@ -154,8 +159,14 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
   const addRef = useRef<HTMLTextAreaElement>(null);
   /** 次の描画の後にフォーカスを置く要素のセレクタ */
   const focusRef = useRef<string | null>(null);
-  /** 返事を待っている足し方（足せた件数を知らせるため。`undone` は「元に戻す」、`beside` は理由の行も出る） */
-  const sentRef = useRef({ count: 0, undone: false, beside: false });
+  /** 返事を待っている足し方（足せた件数を知らせるため。`undone` は「元に戻す」） */
+  const sentRef = useRef({ count: 0, undone: false });
+  /** 欄のそばに理由や「もう一覧にあります」が出ている（返事が届いた時に読む） */
+  const besideRef = useRef(false);
+  const beside = add.rejected.length > 0 || add.listed > 0;
+  useLayoutEffect(() => {
+    besideRef.current = beside;
+  });
   const id = useId();
   const count = list.items.length;
   // 描く直前（DOM を変える前）のフォーカス。この区画の中にあったときだけ覚える
@@ -241,13 +252,16 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
 
   useEffect(() => {
     if (addReply === null) return;
-    const { count: sent, undone, beside } = sentRef.current;
+    const { count: sent, undone } = sentRef.current;
+    const refused = addReply.refused.length > 0;
     const added = sent - addReply.refused.length;
     setAdd((s) => settleAdd(s, addReply.refused, addReply.list));
+    if (refused) setNotice(moveBelow);
     // 「元に戻す」の帯は上書きしない（足した後に続けて消すと、2 つの返事が重なる）
     const told: Notice = { text: undone ? LIST_UNDONE_STATUS : `${added}${LIST_ADDED_SUFFIX}` };
     if (added === 0) return;
-    if (beside || addReply.refused.length > 0) setAddedBeside(told.text);
+    // 戻した知らせは後から出る帯。足した件数は、理由が出ていれば同じ所に出す
+    if (refused || (!undone && besideRef.current)) setAddedBeside(told.text);
     else setNotice((current) => (current?.undo === undefined ? told : current));
   }, [addReply]);
 
@@ -290,6 +304,13 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
     run();
   };
 
+  /** 一覧の操作を送る。欄のそばの件数は古くなるので下ろす（欄に残した行の理由は、直す手がかりなので残す） */
+  const operating = (expected: Expected | null, run: () => void): void => {
+    setAddedBeside(null);
+    setAdd((s) => (s.listed === 0 ? s : { ...s, listed: 0 }));
+    sending(expected, run);
+  };
+
   const submit = (): void => {
     if (!enabled) return;
     const next = submitAdd(add, list);
@@ -298,10 +319,11 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
     setAdd(next.state);
     // 足そうとしたら、前の知らせは下ろす（送る行が無くても）。「元に戻す」の帯は、戻せなくなるので残す
     setAddedBeside(null);
-    setNotice((shown) => (shown?.undo === undefined ? null : shown));
+    const reasons = next.state.rejected.length > 0 || next.state.listed > 0;
+    setNotice((shown) => (shown?.undo === undefined ? null : reasons ? moveBelow(shown) : shown));
     const titles = next.send;
     if (titles === null) return;
-    sentRef.current = { count: titles.length, undone: false, beside: next.state.rejected.length > 0 || next.state.listed > 0 };
+    sentRef.current = { count: titles.length, undone: false };
     sending(null, () => onAdd(titles));
   };
 
@@ -316,12 +338,11 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
     if (!canUndo) return;
     focusNear(atIndex);
     setGuard(true);
-    sentRef.current = { count: titles.length, undone: true, beside: false };
-    setAddedBeside(null);
-    setAdd((s) => ({ ...s, sent: titles, rejected: [], listed: 0 }));
+    sentRef.current = { count: titles.length, undone: true };
+    setAdd((s) => ({ ...s, sent: titles }));
     // 足しただけ・消しただけ・並べ替えただけなら、票数はそのまま。前の投票の票数を今の票数に混ぜない
     const revoted = list.items.some((i) => i.votes !== (kept.has(i.id) ? kept.get(i.id) : null));
-    sending(null, () => onAdd(titles, atIndex, revoted ? undefined : votes));
+    operating(null, () => onAdd(titles, atIndex, revoted ? undefined : votes));
   };
 
   const cancelEdit = (target: string): void => {
@@ -338,7 +359,7 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
     }
     setEdit(edit.id, next.state);
     const title = next.send;
-    if (title !== null) sending(null, () => onEdit(edit.id, title, edit.from));
+    if (title !== null) operating(null, () => onEdit(edit.id, title, edit.from));
   };
 
   const remove = (target: string): void => {
@@ -351,12 +372,10 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
     // （先に移すと、畳んだ分だけ行が上がって、拡大した画面では外へ出る）
     focusRef.current = next === null ? '.topic-list-add textarea' : `[data-row="${next}"]`;
     const removed: Notice = { quoted: `「${title}」`, text: LIST_REMOVED_SUFFIX, undo: { titles: [title], votes: [list.items[atIndex]?.votes ?? null], kept: votesById(list.items.filter((i) => i.id !== target)), atIndex } };
-    sending({ done: (l) => !l.items.some((i) => i.id === target), notice: removed }, () => onRemove(target));
+    operating({ done: (l) => !l.items.some((i) => i.id === target), notice: removed }, () => onRemove(target));
   };
 
   const busy = add.sent !== null || add.text.trim() === '';
-  /** 欄のそばに理由や「もう一覧にあります」が出ている（下端に留めた帯は重なるので、面の末尾に置く） */
-  const beside = add.rejected.length > 0 || add.listed > 0;
   const quiet = count === 0 && add.rejected.length === 0 && add.listed === 0;
 
   return (
@@ -403,30 +422,30 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
       {/* 件数と、足せなかった理由の場所。空の間は場所を取らない（読み上げの領域は先に置いておく） */}
       <div className={quiet ? 'ui-visually-hidden' : 'topic-list-meta'}>
         <div className="topic-list-notes">
-        {/* 件数は後から入る。理由と同じ status に入れると、理由まで読み直される */}
-        <div className="topic-list-added" role="status">
-          {addedBeside !== null && beside && <p className="ui-note topic-list-text">{addedBeside}</p>}
-        </div>
-        <div className="topic-list-status" role="status">
-          {add.rejected.length > 0 && (
-            <>
-              <p className="ui-note ui-note--error topic-list-text">{LIST_REJECTED_HEADING}</p>
-              {add.rejected.slice(0, MAX_REJECTED_SHOWN).map((line, i) => (
-                // 全文は欄に残っているので、理由を主にして題は 1 行で切る
-                <p key={i} className="ui-note topic-list-rejected">
-                  <span>{topicListRejectMessageFor(line.reason)}</span>
-                  <span className="topic-list-rejected-title">{line.title}</span>
-                </p>
-              ))}
-              {add.rejected.length > MAX_REJECTED_SHOWN && (
-                <p className="ui-note topic-list-text">
-                  {`${LIST_MORE_PREFIX}${add.rejected.length - MAX_REJECTED_SHOWN}${LIST_MORE_SUFFIX}`}
-                </p>
-              )}
-            </>
-          )}
-          {add.listed > 0 && <p className="ui-note topic-list-text">{`${add.listed}${LIST_LISTED_SUFFIX}`}</p>}
-        </div>
+          {/* 件数は後から入る。理由と同じ status に入れると、理由まで読み直される */}
+          <div className="topic-list-added" role="status">
+            {addedBeside !== null && beside && <p className="ui-note topic-list-text">{addedBeside}</p>}
+          </div>
+          <div className="topic-list-status" role="status">
+            {add.rejected.length > 0 && (
+              <>
+                <p className="ui-note ui-note--error topic-list-text">{LIST_REJECTED_HEADING}</p>
+                {add.rejected.slice(0, MAX_REJECTED_SHOWN).map((line, i) => (
+                  // 全文は欄に残っているので、理由を主にして題は 1 行で切る
+                  <p key={i} className="ui-note topic-list-rejected">
+                    <span>{topicListRejectMessageFor(line.reason)}</span>
+                    <span className="topic-list-rejected-title">{line.title}</span>
+                  </p>
+                ))}
+                {add.rejected.length > MAX_REJECTED_SHOWN && (
+                  <p className="ui-note topic-list-text">
+                    {`${LIST_MORE_PREFIX}${add.rejected.length - MAX_REJECTED_SHOWN}${LIST_MORE_SUFFIX}`}
+                  </p>
+                )}
+              </>
+            )}
+            {add.listed > 0 && <p className="ui-note topic-list-text">{`${add.listed}${LIST_LISTED_SUFFIX}`}</p>}
+          </div>
         </div>
         {count > 0 && <p className="ui-note topic-list-text topic-list-count">{`${count} / ${MAX_LIST_ITEMS}`}</p>}
       </div>
@@ -448,7 +467,7 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
                 waiting={waiting}
                 onToggle={() => setOpenId((current) => (current === item.id ? null : item.id))}
                 onRaise={() =>
-                  sending({ done: (_, t) => t?.title === item.title && t.body === '', notice: { text: LIST_RAISED_STATUS }, waits: 1 }, () =>
+                  operating({ done: (_, t) => t?.title === item.title && t.body === '', notice: { text: LIST_RAISED_STATUS }, waits: 1 }, () =>
                     onRaise(item.id),
                   )
                 }
@@ -464,7 +483,7 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
                   const toIndex = toward === 'top' ? 0 : from + (toward === 'up' ? -1 : 1);
                   if (toIndex < 0 || toIndex >= count || toIndex === from) return;
                   const left = (moving?.left ?? 0) + 1; // 別の行を動かした返事も、先に届く
-                  sending({ done: (l) => l.items[toIndex]?.id === item.id, notice: { text: LIST_MOVED_STATUS }, waits: left }, () =>
+                  operating({ done: (l) => l.items[toIndex]?.id === item.id, notice: { text: LIST_MOVED_STATUS }, waits: left }, () =>
                     onMove(item.id, toIndex),
                   );
                   setMoving({ id: item.id, toIndex, left });
@@ -501,7 +520,7 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
                   cleared: new Set(ids),
                 };
                 // 空かどうかでなく、消した話題が残っていないかを見る（直後にほかの人が足しても映ったと分かる）
-                sending({ done: (l) => !l.items.some((i) => cleared.cleared?.has(i.id)), notice: cleared }, () => onClear(ids));
+                operating({ done: (l) => !l.items.some((i) => cleared.cleared?.has(i.id)), notice: cleared }, () => onClear(ids));
                 addRef.current?.focus();
               }}
             />
@@ -515,7 +534,7 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
         className={barUsed ? 'topic-list-bar' : 'topic-list-bar ui-visually-hidden'}
         data-shown={notice === null ? undefined : ''}
         data-guard={guard ? '' : undefined}
-        data-inline={beside ? '' : undefined}
+        data-inline={beside && notice?.below === true ? '' : undefined}
         // 二度押しの 2 回目で、行へ移したフォーカスが外れないように
         onMouseDown={(e) => {
           if (guard) e.preventDefault();

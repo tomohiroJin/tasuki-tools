@@ -582,6 +582,14 @@ describe('知らせの件数と、足せなかった行', () => {
   });
 
   const bottomBar = (): HTMLElement => panel().querySelector<HTMLElement>('.topic-list-bar')!;
+  const besideTexts = (): string => panel().querySelector('.topic-list-meta')?.textContent ?? '';
+  /** a を消して、「元に戻す」の帯を出す */
+  const removeA = (): void => {
+    openRow('a');
+    fireEvent.click(act_('a', copy.LIST_REMOVE_BUTTON));
+    topic(stateItems(item('t-2', 'b')));
+  };
+  const long = 'x'.repeat(41);
 
   it('Given 下端の帯に「足しました」 / When 入らない行だけを足す / Then 帯は下ろす（理由の上に重ねない）', () => {
     enterWith();
@@ -590,33 +598,92 @@ describe('知らせの件数と、足せなかった行', () => {
     topic(stateOf('a'));
     receipt();
     expect(status()).toBe(`1${copy.LIST_ADDED_SUFFIX}`);
-    type(addField(), 'x'.repeat(41));
+    type(addField(), long);
     enter(addField());
     expect(status()).toBe('');
+  });
+
+  it('Given 「元に戻す」の帯が先 / When 後から理由が出る / Then 帯は末尾へ移り、理由が消えたら下端へ戻る', () => {
+    enterWith(stateOf('a', 'b'));
+    removeA();
+    expect(bottomBar()).not.toHaveAttribute('data-inline');
+    type(addField(), long);
+    enter(addField());
     expect(bottomBar()).toHaveAttribute('data-inline');
     type(addField(), '');
     expect(bottomBar()).not.toHaveAttribute('data-inline');
   });
 
-  it('Given 「元に戻す」の帯 / When 入らない行だけを足す / Then 帯は残して下端に留めず、押せば戻る', () => {
+  it('Given 足した返事の前に消した / When サーバーが断って理由が出る / Then 先に出た帯は末尾へ移る', () => {
     enterWith(stateOf('a', 'b'));
-    openRow('a');
-    fireEvent.click(act_('a', copy.LIST_REMOVE_BUTTON));
-    topic(stateItems(item('t-2', 'b')));
-    expect(bottomBar()).not.toHaveAttribute('data-inline');
-    type(addField(), 'x'.repeat(41));
+    type(addField(), 'c');
     enter(addField());
+    removeA();
+    receipt([{ title: 'c', reason: 'full' }]);
     expect(bottomBar()).toHaveAttribute('data-inline');
-    fireEvent.click(within(bottomBar()).getByRole('button', { name: copy.LIST_UNDO_BUTTON }));
-    expect(listSends().at(-1)).toMatchObject({ command: 'topic.list.add', titles: ['a'] });
   });
 
-  it('Given サーバーが一部を断った / When 理由が出る / Then 帯は下端に留めない', () => {
-    enterWith();
-    type(addField(), 'a');
+  it.each([
+    ['長い行の理由', long],
+    ['もう一覧にある', 'b'],
+  ])('Given %sが残っている / When 消す / Then 後から出た帯は下端に留める', (_what, line) => {
+    enterWith(stateOf('a', 'b'));
+    type(addField(), line);
     enter(addField());
-    receipt([{ title: 'a', reason: 'full' }]);
-    expect(bottomBar()).toHaveAttribute('data-inline');
+    removeA();
+    expect(within(bottomBar()).getByRole('button', { name: copy.LIST_UNDO_BUTTON })).toBeInTheDocument();
+    expect(bottomBar()).not.toHaveAttribute('data-inline');
+  });
+
+  it.each([
+    ['消す', () => { openRow('a'); fireEvent.click(act_('a', copy.LIST_REMOVE_BUTTON)); }],
+    ['動かす', () => { openRow('b'); fireEvent.click(act_('b', copy.LIST_UP_BUTTON)); }],
+    ['場に出す', () => { openRow('a'); fireEvent.click(act_('a', copy.SET_BUTTON)); }],
+    ['保存', () => {
+      openRow('a');
+      fireEvent.click(act_('a', copy.LIST_EDIT_BUTTON));
+      type(within(panel()).getByLabelText(copy.LIST_EDIT_LABEL), 'z');
+      fireEvent.click(within(panel()).getByRole('button', { name: copy.LIST_SAVE_BUTTON }));
+    }],
+    ['全部消す', () => {
+      fireEvent.click(within(panel()).getByRole('button', { name: copy.LIST_CLEAR_BUTTON }));
+      fireEvent.click(within(panel()).getByRole('button', { name: copy.LIST_CLEAR_BUTTON }));
+    }],
+  ])('Given 件数と理由が出ている / When %s / Then 件数は下ろし、欄に残した行の理由は残す', (_what, operate) => {
+    enterWith(stateOf('a'));
+    type(addField(), `${long}\na\nb`);
+    enter(addField());
+    topic(stateOf('a', 'b'));
+    receipt();
+    expect(besideTexts()).toContain(`1${copy.LIST_ADDED_SUFFIX}`);
+    expect(besideTexts()).toContain(`1${copy.LIST_LISTED_SUFFIX}`);
+    operate();
+    expect(besideTexts()).not.toContain(`1${copy.LIST_ADDED_SUFFIX}`);
+    expect(besideTexts()).not.toContain(`1${copy.LIST_LISTED_SUFFIX}`);
+    expect(besideTexts()).toContain(copy.LIST_REJECTED_HEADING);
+  });
+
+  it('Given 理由が残っている / When 消して「元に戻す」 / Then 理由は残り、戻ったことは下端の帯で伝える', () => {
+    enterWith(stateOf('a', 'b'));
+    type(addField(), long);
+    enter(addField());
+    removeA();
+    fireEvent.click(within(bottomBar()).getByRole('button', { name: copy.LIST_UNDO_BUTTON }));
+    topic(stateOf('a', 'b'));
+    receipt();
+    expect(besideTexts()).toContain(copy.LIST_REJECTED_HEADING);
+    expect(status()).toBe(copy.LIST_UNDONE_STATUS);
+    expect(bottomBar()).not.toHaveAttribute('data-inline');
+  });
+
+  it('Given 返事の前に欄を空にした / When 返事が届く / Then 足せた件数は下端の帯に出す', () => {
+    enterWith();
+    type(addField(), `${long}\nb`);
+    enter(addField());
+    type(addField(), '');
+    topic(stateOf('b'));
+    receipt();
+    expect(status()).toBe(`1${copy.LIST_ADDED_SUFFIX}`);
   });
 
   it('Given 件数と理由 / When 件数が後から入る / Then 件数は別の status で伝え、理由の status は読み直させない', () => {

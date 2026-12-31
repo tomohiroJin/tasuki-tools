@@ -855,7 +855,8 @@
   pointer-events: none;
 }
 
-/* 欄のそばに理由が出ている間は、下端に留めない（理由の上に重なる） */
+/* 帯が出ている所へ後から理由が出た時は、下端に留めない（理由の上に重なる）。
+   後から出た帯は、戻せることを優先して下端に留める */
 .topic-list-bar[data-inline]:not(.ui-visually-hidden) {
   position: static;
 }
