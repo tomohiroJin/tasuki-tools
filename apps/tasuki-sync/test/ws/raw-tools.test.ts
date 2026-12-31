@@ -84,7 +84,7 @@ describe("生テキストを受けるツールの表（raw-tools）", () => {
         expect("broadcast" in adapter.to[id]).toBe(RAW_BROADCAST[id]);
       }
       // 期待値はリテラルで固定する（旗の表から導くと恒真になる）
-      expect(RAW_BROADCAST).toEqual({ hub: true, topic: true, roulette: true, agenda: true, checkin: false, track: true, dice: false, vote: false, amida: false });
+      expect(RAW_BROADCAST).toEqual({ hub: true, topic: true, roulette: true, agenda: true, checkin: false, track: true, dice: false, vote: false, amida: false, memo: true });
     } finally {
       await adapter.close();
     }

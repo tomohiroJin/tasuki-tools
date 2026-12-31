@@ -15,6 +15,7 @@ import { LiveTrackClient } from "./track-client";
 import { LiveDiceClient } from "./dice-client";
 import { LiveVoteClient } from "./vote-client";
 import { LiveAmidaClient } from "./amida-client";
+import { LiveMemoClient } from "./memo-client";
 
 /** 起動中の同期サーバーと、そこへ繋いだクライアント群。 */
 export class LiveSyncServer {
@@ -29,6 +30,7 @@ export class LiveSyncServer {
   private readonly diceClients: LiveDiceClient[] = [];
   private readonly voteClients: LiveVoteClient[] = [];
   private readonly amidaClients: LiveAmidaClient[] = [];
+  private readonly memoClients: LiveMemoClient[] = [];
 
   constructor(private readonly server: SyncServer) {}
 
@@ -230,6 +232,17 @@ export class LiveSyncServer {
     return client;
   }
 
+  /** **メモとして**（`?tool=memo`）新しい WebSocket 接続を開く（#956）。 */
+  async connectMemo(
+    label = `memo-${this.memoClients.length + 1}`,
+    headers: Record<string, string> = {},
+  ): Promise<LiveMemoClient> {
+    const ws = await openSocket(label, `ws://127.0.0.1:${this.port}/ws?tool=memo`, headers);
+    const client = new LiveMemoClient(label, ws);
+    this.memoClients.push(client);
+    return client;
+  }
+
   /**
    * 全クライアントを閉じ、サーバーを停止する（afterEach から呼ぶ）。
    *
@@ -249,6 +262,7 @@ export class LiveSyncServer {
       ...this.diceClients,
       ...this.voteClients,
       ...this.amidaClients,
+      ...this.memoClients,
     ];
     this.clients.length = 0;
     this.pokerClients.length = 0;
@@ -261,6 +275,7 @@ export class LiveSyncServer {
     this.diceClients.length = 0;
     this.voteClients.length = 0;
     this.amidaClients.length = 0;
+    this.memoClients.length = 0;
     const failures: unknown[] = [];
     try {
       const results = await Promise.allSettled(all.map((client) => client.close()));

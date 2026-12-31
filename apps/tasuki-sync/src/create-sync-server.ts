@@ -77,6 +77,7 @@ import { assembleTrack, type TrackPart } from "./assembly/track.js";
 import { assembleDice, type DicePart } from "./assembly/dice.js";
 import { assembleVote, type VotePart } from "./assembly/vote.js";
 import { assembleAmida, type AmidaPart } from "./assembly/amida.js";
+import { assembleMemo, type MemoPart } from "./assembly/memo.js";
 import { late, type AssemblyBase, type TimerSide } from "./assembly/context.js";
 import { assembleHub } from "./assembly/hub.js";
 import { assemblePoker, type PokerPart } from "./assembly/poker.js";
@@ -132,6 +133,7 @@ interface ToolParts {
   readonly dice: DicePart;
   readonly vote: VotePart;
   readonly amida: AmidaPart;
+  readonly memo: MemoPart;
   readonly poker: PokerPart;
 }
 export type ToolPartsCoverTools = AssertNever<Exclude<Exclude<KnownToolId, "timer">, keyof ToolParts>>;
@@ -300,8 +302,9 @@ export function createSyncServer(config: SyncConfig): SyncServer {
   const dice = assembleDice(base, timerSide);
   const vote = assembleVote(base, timerSide, topicResources);
   const amida = assembleAmida(base, timerSide);
+  const memo = assembleMemo(base, timerSide);
   const poker = assemblePoker(base, timerSide, topicResources.broadcaster);
-  const parts: ToolParts = { topic, roulette, agenda, checkin, track, dice, vote, amida, poker };
+  const parts: ToolParts = { topic, roulette, agenda, checkin, track, dice, vote, amida, memo, poker };
   toolParts.set(parts);
 
   // 後始末を契機ごとに並べ直すと片方だけが更新されて必ずずれるため、順序は

@@ -25,6 +25,7 @@ import { trackErrorMessageFor } from "@tasuki/track-core";
 import { diceErrorMessageFor } from "@tasuki/dice-core";
 import { voteErrorMessageFor } from "@tasuki/vote-core";
 import { amidaErrorMessageFor } from "@tasuki/amida-core";
+import { memoErrorMessageFor } from "@tasuki/memo-core";
 import { rouletteErrorMessageFor } from "@tasuki/roulette-core";
 import { errorMessageFor } from "@tasuki/timer-core";
 import {
@@ -54,6 +55,7 @@ const CORE_MESSAGE_FOR = {
   dice: diceErrorMessageFor,
   vote: voteErrorMessageFor,
   amida: amidaErrorMessageFor,
+  memo: memoErrorMessageFor,
 };
 
 describe("core の写しが正本と一致する", () => {

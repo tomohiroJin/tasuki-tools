@@ -558,6 +558,9 @@ importers:
       '@tasuki/dice-core':
         specifier: workspace:*
         version: link:../../packages/dice-core
+      '@tasuki/memo-core':
+        specifier: workspace:*
+        version: link:../../packages/memo-core
       '@tasuki/poker-core':
         specifier: workspace:*
         version: link:../../packages/poker-core

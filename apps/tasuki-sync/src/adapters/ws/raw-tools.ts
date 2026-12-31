@@ -45,6 +45,7 @@ import type { AgendaOwnFrame, AgendaServerMsg } from "../../ports/agenda-server-
 import type { AmidaOwnFrame, AmidaServerMsg } from "../../ports/amida-server-msg.js";
 import type { CheckinOwnFrame, CheckinServerMsg } from "../../ports/checkin-server-msg.js";
 import type { DiceOwnFrame, DiceServerMsg } from "../../ports/dice-server-msg.js";
+import type { MemoOwnFrame, MemoServerMsg } from "../../ports/memo-server-msg.js";
 import type { RouletteOwnFrame, RouletteServerMsg } from "../../ports/roulette-server-msg.js";
 import type { TopicOwnFrame, TopicServerMsg } from "../../ports/topic-server-msg.js";
 import type { TrackOwnFrame, TrackServerMsg } from "../../ports/track-server-msg.js";
@@ -89,6 +90,7 @@ export interface RawToolFrames {
   dice: { own: DiceOwnFrame; out: DiceServerMsg };
   vote: { own: VoteOwnFrame; out: VoteServerMsg };
   amida: { own: AmidaOwnFrame; out: AmidaServerMsg };
+  memo: { own: MemoOwnFrame; out: MemoServerMsg };
 }
 
 /** 一覧から導いた鍵のすべてに、表の行があること（型だけの断言）。 */
@@ -115,6 +117,7 @@ export const RAW_BROADCAST = {
   dice: false,
   vote: false,
   amida: false,
+  memo: true,
 } as const satisfies Record<RawToolId, boolean>;
 
 /** 生テキストを渡すメッセージ層。**パース前の文字列を渡す。** 境界の検証はメッセージ層に置き、接続層は経路とサイズだけを見る。 */
