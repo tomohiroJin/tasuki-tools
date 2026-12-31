@@ -18,6 +18,37 @@ async function openParking(page: Page): Promise<void> {
   await expect(field(page)).toBeVisible();
 }
 
+/** 「次へ」の上端の、ページの先頭からの位置（px）。欄に打つとページが送られるので、画面の中の位置では比べない */
+const nextTop = (page: Page): Promise<number> =>
+  page.getByRole('button', { name: '次へ', exact: true }).evaluate((el) => Math.round(el.getBoundingClientRect().top + window.scrollY));
+
+/**
+ * @requirements #942
+ */
+test.describe('進行タイマーの「あとで話す」が増えても操作は動かない', () => {
+  for (const viewport of [
+    { width: 1280, height: 800 },
+    { width: 1024, height: 768 },
+  ]) {
+    test(`Given ${viewport.width}×${viewport.height} の進行中 / When 10 件置く / Then 「次へ」は 0 件の時と同じ位置`, async ({ page, consoleWatcher }) => {
+      await page.setViewportSize(viewport);
+      await openAgendaTool(page, NAME_A);
+      await loadSampleAndStart(page);
+      await openParking(page);
+      const before = await nextTop(page);
+
+      for (let i = 1; i <= 10; i += 1) {
+        await field(page).fill(`話すこと ${i}`);
+        await field(page).press('Enter');
+        await expect(toggle(page, i)).toBeVisible();
+      }
+
+      expect(await nextTop(page)).toBe(before);
+      expect(consoleWatcher.errors).toEqual([]);
+    });
+  }
+});
+
 /**
  * @requirements #942
  */

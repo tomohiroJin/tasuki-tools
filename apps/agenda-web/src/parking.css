@@ -6,6 +6,10 @@
   align-content: start;
   min-width: 0;
 }
+/* 進行中の脇では進行表のすぐ下に来る。脇の段は間を持たないので、段組みの間（`.run`）と同じだけ空ける */
+.run-aside > .parking {
+  margin-block-start: var(--space-4);
+}
 .parking-heading {
   margin: 0;
   font-size: var(--font-size-md);

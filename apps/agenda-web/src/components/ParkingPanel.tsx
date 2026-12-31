@@ -71,6 +71,8 @@ export function ParkingPanel({ items, state, canOperate, exportable, takeaway, o
             autoComplete="off"
             enterKeyHint="send"
             value={state.text}
+            // 返事を待つ間は読み取り専用（`disabled` はフォーカスを失う）
+            readOnly={state.waiting}
             onChange={(event) => state.setText(event.target.value)}
             onKeyDown={(event) => {
               // 変換の確定の Enter では送らない（Safari は isComposing が偽で keyCode が 229）

@@ -28,6 +28,18 @@ describe('進行表の枠の高さの上限', () => {
   });
 });
 
+describe('広い幅の段組みの行（#942）', () => {
+  const css = read('run.css');
+
+  it('Given 脇が伸びる / When 規則を見る / Then 余りは操作の行の下の 1fr が取り、盤の行は広がらない（「次へ」が下がらない）', () => {
+    expect(css).toMatch(/grid-template-areas:\s*'bar bar'\s*'dial aside'\s*'controls aside';\s*grid-template-rows: auto auto 1fr;/);
+  });
+
+  it('Given 終了の画面 / When 規則を見る / Then 行は 2 つのまま', () => {
+    expect(css).toMatch(/grid-template-areas:\s*'bar bar'\s*'dial aside';\s*grid-template-rows: auto auto;/);
+  });
+});
+
 describe('終了の一覧の「ここに戻る」と確認（#771）', () => {
   const css = read('run.css');
 

@@ -158,7 +158,7 @@ function PhaseView({
     if (sync.error !== null) startedAtRef.current = null;
   }, [sync.error]);
   // 置き場の打ちかけの字と開閉はここで持つ（開始・終了で画面が入れ替わっても消えない・#942）
-  const parkingState = useParking({ items: view.parking, canOperate: sync.joined, failures: sync.failures, onPark: sync.park });
+  const parkingState = useParking({ items: view.parking, canOperate: sync.joined, watchReplies: sync.watchReplies, onPark: sync.park });
   const parking = (
     <ParkingPanel
       items={view.parking}
