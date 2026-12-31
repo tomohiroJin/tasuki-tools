@@ -12,7 +12,7 @@
  * 3. `room.created` / `room.joined` を受けたら、復帰の組と既定の表示名を端末へ保存する。
  *    `room.created` ではルーム名も覚える（#633。次に作るときの候補）
  * 4. 読み込み時、URL の `?room=` に対応する組があれば**名乗らずに復帰する**（R16）
- * 5. 再接続したら、保存済みの組で入り直す
+ * 5. 再接続したら、いま映しているルームへ保存済みの組で入り直す（作った人も同じ）
  * 6. 合言葉を求められたら、画面に入力を促す
  * 7. 入室が混雑で弾かれたら、`joinRetryDelayMs` の間隔で自動的に試み直す
  * 8. 道具の入口から送り返された人（URL の `?from=`）が入れたら、選択画面へ進まず元の道具へ戻す（#638）
@@ -183,6 +183,11 @@ export function useHubSync(): HubSync {
    * **作成前の値（`null`）を見続ける**。接続を張り直さずに現在値を知るために置く。
    */
   const codeRef = useRef<string | null>(initialCode);
+  /**
+   * 最後に入室か生死の照会を送ったルーム。`ROOM_NOT_FOUND` はコードを持たないので、どのルームの不在かをこれで見分ける
+   * （作る前に尋ねた古いルームの不在で、作ったばかりのルームの組を消さない・#290）。
+   */
+  const askedCodeRef = useRef<string | null>(null);
   const [joined, setJoined] = useState(false);
   /**
    * 復帰の返事待ち。
@@ -309,16 +314,19 @@ export function useHubSync(): HubSync {
   /**
    * 保存済みの組で入り直す（再接続・読み込み時の復帰）。
    *
-   * **見るのは URL 由来の {@link initialCode} である。** 作成で得たコードを見ると、
-   * 作った直後に「復帰」が走って `room.join` を送ってしまう（作成の応答で既に入っている）。
+   * **見るのは、いま映しているルーム（{@link codeRef}）である。** URL 由来のコードを見ると、ルームを作った人は
+   * 繋ぎ直しても入り直さず、古い名簿と通らない操作が残る。ref で読むので、作成でコードが進んでも接続は張り直らず、
+   * 作った直後に「復帰」が走ることもない（呼ぶのは読み込み時と繋ぎ直しだけ）。
    */
   const resumeIfPossible = useCallback(() => {
-    if (initialCode === null) return false;
-    const saved = loadResumeIdentity(initialCode);
+    const target = codeRef.current;
+    if (target === null) return false;
+    const saved = loadResumeIdentity(target);
     if (saved === null) return false;
-    send(resumeCommand(initialCode, saved));
+    askedCodeRef.current = target;
+    send(resumeCommand(target, saved));
     return true;
-  }, [initialCode, send]);
+  }, [send]);
 
   /**
    * ルームの生死だけを尋ねる（#274）。**復帰の組を持たない人にだけ送る。**
@@ -327,10 +335,12 @@ export function useHubSync(): HubSync {
    * （レート制限は IP 単位で、同じ NAT の利用者が枠を共有する）。
    */
   const checkIfNeeded = useCallback(() => {
-    if (initialCode === null) return;
-    if (loadResumeIdentity(initialCode) !== null) return;
-    send(checkCommand(initialCode));
-  }, [initialCode, send]);
+    const target = codeRef.current;
+    if (target === null) return;
+    if (loadResumeIdentity(target) !== null) return;
+    askedCodeRef.current = target;
+    send(checkCommand(target));
+  }, [send]);
 
   useEffect(() => {
     const conn = new SyncConnection({
@@ -380,7 +390,8 @@ export function useHubSync(): HubSync {
           // 道具から送り返された人は、通ったら元の道具へ戻す（#638）。**選択画面へ進めない**
           // （一瞬映ると、戻る先を持つ人に別の画面を見せる）。復帰の組は置いてあるので、道具が復帰できる。
           // 作成（`room.created`）は戻る理由を持たない。
-          const returnPath = msg.type === 'room.joined' ? returnPathFor(initialHref, msg.code) : null;
+          // 既に入っている人の入り直しでも戻さない（送り返された URL で新しいルームを作った人が、繋ぎ直しで道具へ飛ばされる）。
+          const returnPath = msg.type === 'room.joined' && !joinedRef.current ? returnPathFor(initialHref, msg.code) : null;
           if (returnPath !== null) {
             // 退出の道と同じく、先に閉じてから戻る（道具の復帰の接続と、このハブの接続が重ならないように）。
             cancelRetry();
@@ -437,7 +448,7 @@ export function useHubSync(): HubSync {
         // 次の一手の決め方は `hub-frames.ts` の `planHubError`。ここは実行だけを受け持つ。
         const intent = planHubError(msg, planForJoinError(msg.code, msg.message, msg.message), {
           currentCode: codeRef.current,
-          initialCode,
+          askedCode: askedCodeRef.current,
         });
         switch (intent.kind) {
           case 'leave':
@@ -465,6 +476,7 @@ export function useHubSync(): HubSync {
               // （載せ替えの前と同じ）。コードは null から決まるだけで戻らないので、このとき
               // 取り消される予約は無い。
               if (target === null) return;
+              askedCodeRef.current = target;
               send(retryCommand(target, last));
             });
             return;
@@ -567,6 +579,7 @@ export function useHubSync(): HubSync {
       lastJoinRef.current = last;
       setError(null);
       resetRetry();
+      askedCodeRef.current = code;
       send(joinCommand(code, last));
     },
     [code, send, cancelRetry, resetRetry],

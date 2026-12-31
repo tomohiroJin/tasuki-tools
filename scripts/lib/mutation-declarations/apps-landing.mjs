@@ -1759,4 +1759,25 @@ export const PKG_MUTATIONS = [
     tests: ["tests/site/privacy.test.tsx"],
     note: "#919。端末に残るだけと読み、人に見せたくない名前を付けて振ってしまう。",
   },
+  {
+    label: "繋ぎ直しの入り直しが、URL にあったルームだけを見る",
+    patch: "apps-landing--creator-rejoin-url-code-only.patch",
+    pkg: "apps/landing",
+    tests: ["tests/hub/creator-rejoin.test.tsx"],
+    note: "ルームを作った本人の玄関が、繋ぎ直しても入り直さず、古い名簿と通らない操作が残る。",
+  },
+  {
+    label: "入り直しで尋ねたルームを控えない",
+    patch: "apps-landing--creator-rejoin-asked-code-unset.patch",
+    pkg: "apps/landing",
+    tests: ["tests/hub/creator-rejoin.test.tsx"],
+    note: "切れている間に消えたルームの組が残り、毎回入り直そうとする。",
+  },
+  {
+    label: "既に入っている人の入り直しでも、元の道具へ戻す",
+    patch: "apps-landing--creator-rejoin-returns-to-tool.patch",
+    pkg: "apps/landing",
+    tests: ["tests/hub/creator-rejoin.test.tsx"],
+    note: "道具から送り返された URL で新しいルームを作った人が、繋ぎ直しで道具へ飛ばされる。",
+  },
 ];

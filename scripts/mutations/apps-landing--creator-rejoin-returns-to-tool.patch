@@ -1,0 +1,12 @@
+diff --git a/apps/landing/src/hub/use-hub-sync.ts b/apps/landing/src/hub/use-hub-sync.ts
+--- a/apps/landing/src/hub/use-hub-sync.ts
++++ b/apps/landing/src/hub/use-hub-sync.ts
+@@ -391,7 +391,7 @@
+           // （一瞬映ると、戻る先を持つ人に別の画面を見せる）。復帰の組は置いてあるので、道具が復帰できる。
+           // 作成（`room.created`）は戻る理由を持たない。
+           // 既に入っている人の入り直しでも戻さない（送り返された URL で新しいルームを作った人が、繋ぎ直しで道具へ飛ばされる）。
+-          const returnPath = msg.type === 'room.joined' && !joinedRef.current ? returnPathFor(initialHref, msg.code) : null;
++          const returnPath = msg.type === 'room.joined' ? returnPathFor(initialHref, msg.code) : null;
+           if (returnPath !== null) {
+             // 退出の道と同じく、先に閉じてから戻る（道具の復帰の接続と、このハブの接続が重ならないように）。
+             cancelRetry();
