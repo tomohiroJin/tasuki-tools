@@ -7,6 +7,7 @@
  * - タグ無し — ほかの人の操作で自分の入力欄が変わらないこと・変換の確定の Enter で送らないこと・途中を読んでいる位置・狭い画面の組み方。
  */
 import { expect, test } from '../fixtures/test';
+import type { Page } from '@playwright/test';
 import { addButton, addMemo, bodyField, joinMemoTool, keywordField, memoRegion, memoRows, openMemoTool } from '../support/memo';
 
 const NAME_A = 'e2e-memo-a';
@@ -73,6 +74,59 @@ test.describe('入力欄は、ほかの人の操作で変わらない', () => {
     await field.press('Enter');
     await expect(memoRows(page)).toHaveCount(1);
   });
+});
+
+/** 入力欄の文書の中での位置（ページが送れる高さでも比べられるように、スクロール量を足す） */
+async function composerBox(page: Page): Promise<{ x: number; y: number; width: number; height: number }> {
+  return page.getByRole('form', { name: 'メモを足す' }).evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return { x: r.x, y: r.y + window.scrollY, width: r.width, height: r.height };
+  });
+}
+
+test.describe('知らせが出ても、一覧と入力欄は保たれる', () => {
+  for (const viewport of [
+    { width: 320, height: 568 },
+    { width: 390, height: 640 },
+  ]) {
+    test(`Given ${viewport.width}×${viewport.height} / When 呼びかけ・断られた 1 件・送る前の理由が出る / Then 面は入力欄に重ならず、一覧は面の半分以上、入力欄は動かない`, async ({
+      page,
+      openPeer,
+    }) => {
+      await page.setViewportSize(viewport);
+      const url = await openMemoTool(page, NAME_A);
+      const caller = await openPeer(`memo-call-${viewport.width}`);
+      await caller.page.goto(url);
+      await caller.page.getByLabel('あなたの名前').fill(NAME_B);
+      await caller.page.getByRole('button', { name: '参加する' }).click();
+      await expect(caller.page.getByRole('list', { name: 'ツール' })).toBeVisible();
+      await addMemo(page, 'K0', 'B0');
+      await expect(memoRows(page)).toHaveCount(1);
+      const before = await composerBox(page);
+
+      // 断られた 1 件: 頻度の枠（続けて 10 件・1 秒に 1 件戻る）を使い切るまで足す
+      const restore = page.getByRole('button', { name: '欄に戻す' });
+      for (let i = 1; i <= 40 && (await restore.count()) === 0; i += 1) await addMemo(page, `K${i}`, `B${i}`);
+      await expect(restore.first()).toBeVisible();
+      await caller.page.getByLabel('呼ぶ道具').selectOption({ label: 'Planning Poker' });
+      await caller.page.getByRole('button', { name: '呼んで移る' }).click();
+      await expect(page.locator('.ui-call')).toBeVisible();
+      await bodyField(page).press('Enter');
+      await expect(page.getByRole('alert').filter({ hasText: 'キーワードか内容' })).toHaveCount(1);
+
+      const after = await composerBox(page);
+      expect(after).toEqual(before);
+      const stage = await page.locator('.memo-stage').evaluate((el) => ({
+        height: el.getBoundingClientRect().height,
+        bottoms: [...el.children].map((child) => child.getBoundingClientRect().bottom + window.scrollY),
+        list: el.querySelector('.memo-scroll')!.getBoundingClientRect().height,
+      }));
+      expect(stage.bottoms).toHaveLength(2);
+      for (const bottom of stage.bottoms) expect(bottom).toBeLessThanOrEqual(after.y + 0.5);
+      // 端数の丸めを 1px まで許す
+      expect(stage.list).toBeGreaterThanOrEqual(stage.height / 2 - 1);
+    });
+  }
 });
 
 test.describe('一覧の位置と狭い画面', () => {
