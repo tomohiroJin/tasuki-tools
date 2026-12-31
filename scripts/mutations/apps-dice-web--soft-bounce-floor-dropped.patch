@@ -1,0 +1,8 @@
+diff --git a/apps/dice-web/src/stage/roll-feel.ts b/apps/dice-web/src/stage/roll-feel.ts
+--- a/apps/dice-web/src/stage/roll-feel.ts
++++ b/apps/dice-web/src/stage/roll-feel.ts
+@@ -18,3 +18,3 @@
+   // 「弱」は元から跳ねが小さい。さらに下げると、ダイスどうしが寄りかかって傾いたまま止まり、選び直しが増える
+-  const bounce = power === 'soft' ? Math.max(1, weight.bounce) : weight.bounce;
++  const bounce = weight.bounce;
+   return {

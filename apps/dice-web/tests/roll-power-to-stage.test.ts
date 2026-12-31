@@ -63,6 +63,7 @@ describe('強さが転がりの計算まで届く', () => {
       dice,
       durationMs: 2200,
       power,
+      material: 'standard',
       random: seeded(7),
       measureMs: (run) => {
         while (recorded === null) recorded = run();

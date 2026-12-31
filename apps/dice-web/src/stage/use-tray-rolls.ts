@@ -25,7 +25,7 @@ import { physicalDiceOf, type PhysicalDie } from './simulate';
 import { COMPUTE } from './stage-params';
 import type { DieBuild, TrayDraw } from './stage-scene';
 import { EMPTY_TRAY_CACHE, cacheGet, cachePut, type TrayCache } from './tray-cache';
-import type { StageDie, StageTray } from './types';
+import type { DiceMaterial, StageDie, StageTray } from './types';
 
 /** 1 盤ぶんの描く内容（型の置き場は描画器も読む `stage-scene.ts`。ここからも引ける） */
 export type { TrayDraw };
@@ -56,6 +56,8 @@ export interface TrayEngineDeps {
 
 export interface TrayEngine {
   setCallbacks(callbacks: TrayEngineCallbacks): void;
+  /** 選んでいる材質（転がりの重さの感じ）。**次に選び始める盤から効く**。選びかけ・選び終えた盤は変えない */
+  setMaterial(material: DiceMaterial): void;
   /** 受けた札（経過は受けた時点のもの）。新しい鍵は選び始め、外れた鍵の選びかけは捨てる */
   setTrays(trays: readonly StageTray[]): void;
   /** 描きたい（区画の大きさが変わった・描画器を作り直した・`slot` が変わった・書体が決まった）。裏のタブなら戻ったときに */
@@ -73,6 +75,8 @@ interface Choosing {
   readonly physical: readonly PhysicalDie[];
   /** 選び始めた時点の札のダイス（色と形の元。字は、選び終えた時点の札の値で決める） */
   readonly dice: readonly StageDie[];
+  /** 選び始めた時点の材質（選ぶ途中で変えられても、1 つの振りの中で混ぜない） */
+  readonly material: DiceMaterial;
   readonly progress: ChoiceProgress;
 }
 
@@ -83,6 +87,7 @@ interface Meta {
 
 export function createTrayEngine(deps: TrayEngineDeps, initial: TrayEngineCallbacks): TrayEngine {
   let callbacks = initial;
+  let material: DiceMaterial = 'standard';
   let cache: TrayCache = EMPTY_TRAY_CACHE;
   const choosing = new Map<string, Choosing>();
   const metas = new Map<string, Meta>();
@@ -142,7 +147,7 @@ export function createTrayEngine(deps: TrayEngineDeps, initial: TrayEngineCallba
 
   function begin(tray: StageTray): void {
     const physical = physicalDiceOf(tray.dice);
-    const started: Choosing = { physical, dice: tray.dice, progress: START_CHOICE };
+    const started: Choosing = { physical, dice: tray.dice, material, progress: START_CHOICE };
     if (physical.length === 0 || placeOnArrival(tray.elapsedMs, tray.durationMs)) {
       finish(tray.key, started, { kind: 'placed', ...placedPose(physical, deps.random) });
     } else {
@@ -168,6 +173,7 @@ export function createTrayEngine(deps: TrayEngineDeps, initial: TrayEngineCallba
       dice: started.physical,
       durationMs: tray.durationMs,
       power: tray.power,
+      material: started.material,
       random: deps.random,
       // 1 フレームの予算（`COMPUTE.frameBudgetMs`）の内で、試行を少しずつ進める（終わらなければ次のフレームで続ける）
       measureMs: (run) => {
@@ -259,6 +265,9 @@ export function createTrayEngine(deps: TrayEngineDeps, initial: TrayEngineCallba
       callbacks = next;
       if (atlasChanged) engine.requestFrame();
     },
+    setMaterial(next): void {
+      material = next;
+    },
     setTrays(trays): void {
       if (failed) return;
       latest = { trays, atMs: deps.now() };
@@ -321,6 +330,7 @@ function browserDeps(): TrayEngineDeps {
 }
 
 export interface UseTrayRollsOptions extends TrayEngineCallbacks {
+  readonly material: DiceMaterial;
   readonly trays: readonly StageTray[];
 }
 
@@ -329,11 +339,15 @@ export interface UseTrayRollsOptions extends TrayEngineCallbacks {
  * 描く内容は `draw` に渡す（描画器が決めた区画へ描く）。
  */
 export function useTrayRolls(options: UseTrayRollsOptions): { readonly requestFrame: (resized?: boolean) => void; readonly composeNow: () => readonly TrayDraw[] } {
-  const { trays, draw, atlasFor, onLabelFailed, onFailure, onDrew, onRequested } = options;
+  const { trays, material, draw, atlasFor, onLabelFailed, onFailure, onDrew, onRequested } = options;
   const [engine] = useState(() => createTrayEngine(browserDeps(), { draw, atlasFor, onLabelFailed, onFailure, onDrew, onRequested }));
   useLayoutEffect(() => {
     engine.setCallbacks({ draw, atlasFor, onLabelFailed, onFailure, onDrew, onRequested });
   }, [engine, draw, atlasFor, onLabelFailed, onFailure, onDrew, onRequested]);
+  // 盤より先に渡す（材質と新しい振りが同時に届いたとき、その振りから新しい材質で選ぶ）
+  useLayoutEffect(() => {
+    engine.setMaterial(material);
+  }, [engine, material]);
   useLayoutEffect(() => {
     engine.setTrays(trays);
   }, [engine, trays]);

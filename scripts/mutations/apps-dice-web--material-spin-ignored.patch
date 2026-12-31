@@ -1,0 +1,8 @@
+diff --git a/apps/dice-web/src/stage/roll-feel.ts b/apps/dice-web/src/stage/roll-feel.ts
+--- a/apps/dice-web/src/stage/roll-feel.ts
++++ b/apps/dice-web/src/stage/roll-feel.ts
+@@ -21,3 +21,3 @@
+     speedScale: strength.speedScale * weight.speed,
+-    spinScale: strength.spinScale * weight.spin,
++    spinScale: strength.spinScale,
+     height: strength.height,
