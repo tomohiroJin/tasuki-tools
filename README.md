@@ -246,7 +246,9 @@ TypeScript / React 19 + Vite / Bun / WebSocket / Valibot / neverthrow / Vitest /
 使っているソフトウェアと書体のライセンスは
 [`apps/landing/public/third-party-licenses.txt`](apps/landing/public/third-party-licenses.txt) にまとめ、サイトの「Tasuki について」からも読めます。
 
-個人で運営しているため、外からの Pull Request の受け入れの手順は用意していません。要望や不具合は GitHub Issues へお寄せください。
+## 貢献のしかた
+
+要望や不具合は GitHub Issues へお寄せください。Pull Request の受け方と、AI を使った Issue・Pull Request の扱いは [`CONTRIBUTING.md`](CONTRIBUTING.md) にあります。
 
 ## ステータス
 
