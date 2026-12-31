@@ -1,0 +1,60 @@
+/* ============================================================
+   Tasuki UI — ルームの「いまどこ」の一行メモ（#941）
+   本文の行（`.ui-room-note`：見出しの語＋本文＋「直す」）と、直している欄（`.ui-room-note--editing`：入力・操作・一言）。
+   - 320px 幅では横にあふれない（`min-width: 0`・`overflow-wrap: anywhere`・操作は折り返す）。
+   - 動きは持たない。空の一言（失敗の欄）は場所を取らない。
+   ============================================================ */
+
+.ui-room-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  min-width: 0;
+  width: 100%;
+}
+
+.ui-room-note-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  flex: 1 1 12rem;
+  min-width: 0;
+  margin: 0;
+}
+
+.ui-room-note-label {
+  color: var(--ivory-faint);
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+}
+
+.ui-room-note-value {
+  min-width: 0;
+  color: var(--ivory);
+  overflow-wrap: anywhere;
+}
+
+.ui-room-note-input {
+  flex: 1 1 14rem;
+  width: auto;
+}
+
+.ui-room-note-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.ui-room-note-hint,
+.ui-room-note-changed,
+.ui-room-note-error {
+  flex-basis: 100%;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.ui-room-note-error:empty {
+  display: none;
+}

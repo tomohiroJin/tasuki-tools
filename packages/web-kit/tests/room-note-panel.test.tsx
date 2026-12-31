@@ -1,0 +1,151 @@
+/**
+ * 「いまどこ」の一行メモ（#941）の画面の部品。**オラクルは文字列を手で書く**。
+ */
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { useRoomNotePanel } from '../src/room/index.js';
+import type { RoomNotePort } from '../src/room/index.js';
+
+afterEach(cleanup);
+
+function port(over: Partial<RoomNotePort> = {}): RoomNotePort {
+  return { note: '', remoteChange: null, status: 'idle', save: vi.fn(), clearStatus: vi.fn(), ...over };
+}
+
+function Harness({ value }: { value: RoomNotePort }) {
+  const view = useRoomNotePanel(value, { maxLength: 80 });
+  return (
+    <>
+      <div data-testid="starter">{view.starter}</div>
+      <div data-testid="body">{view.body}</div>
+      {view.announcer}
+    </>
+  );
+}
+
+const announcer = () => document.querySelector('[aria-live="polite"].ui-visually-hidden');
+
+function renderWith(value: RoomNotePort) {
+  const utils = render(<Harness value={value} />);
+  return { ...utils, update: (next: RoomNotePort) => utils.rerender(<Harness value={next} />) };
+}
+
+const start = () => screen.getByRole('button', { name: 'いまどこを書く' });
+const input = () => screen.getByRole('textbox', { name: 'いまどこ' }) as HTMLInputElement;
+
+describe('表示', () => {
+  it('Given まだ分からない / When 描く / Then 何も出さない（古いサーバー）', () => {
+    renderWith(port({ note: null }));
+    expect(screen.getByTestId('starter').textContent).toBe('');
+    expect(screen.getByTestId('body').textContent).toBe('');
+  });
+
+  it('Given 空 / When 描く / Then 書き始めるボタンだけで、本文は場所を取らない', () => {
+    renderWith(port());
+    expect(start()).toBeTruthy();
+    expect(screen.getByTestId('body').childElementCount).toBe(0);
+  });
+
+  it('Given メモがある / When 描く / Then 本文と直すボタンが出て、書き始めるボタンは無い', () => {
+    renderWith(port({ note: 'テストを書いている' }));
+    expect(screen.getByTestId('body').textContent).toContain('テストを書いている');
+    expect(screen.getByRole('button', { name: 'いまどこを直す' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'いまどこを書く' })).toBeNull();
+  });
+});
+
+describe('読み上げ', () => {
+  it('Given 最初の表示 / When 描く / Then 読み上げの欄は空（置いてある）', () => {
+    renderWith(port({ note: 'a' }));
+    expect(announcer()?.textContent).toBe('');
+  });
+
+  it('Given ほかの人の変更 / When 届く / Then 中身を読み上げる。消されたら消されたと伝える', () => {
+    const r = renderWith(port({ note: 'a' }));
+    r.update(port({ note: 'b', remoteChange: { seq: 1, note: 'b' } }));
+    expect(announcer()?.textContent).toBe('いまどこ: b');
+    r.update(port({ note: '', remoteChange: { seq: 2, note: '' } }));
+    expect(announcer()?.textContent).toBe('いまどこのメモが消されました');
+  });
+
+  it('Given 本文の行 / When 描く / Then 見える本文は読み上げの欄の中に無い（自分の変更を二重に読まない）', () => {
+    renderWith(port({ note: 'a' }));
+    expect(screen.getByTestId('body').querySelector('[aria-live]')).toBeNull();
+  });
+});
+
+describe('直す', () => {
+  it('Given 書き始める / When 打って Enter / Then 保存を 1 回呼び、欄には上限がある', () => {
+    const save = vi.fn();
+    renderWith(port({ save }));
+    fireEvent.click(start());
+    expect(document.activeElement).toBe(input());
+    expect(input().maxLength).toBe(80);
+    fireEvent.change(input(), { target: { value: '次は文言' } });
+    fireEvent.keyDown(input(), { key: 'Enter' });
+    expect(save).toHaveBeenCalledExactlyOnceWith('次は文言');
+  });
+
+  it('Given 日本語入力の確定の Enter / When 押す / Then 保存しない', () => {
+    const save = vi.fn();
+    renderWith(port({ save }));
+    fireEvent.click(start());
+    fireEvent.keyDown(input(), { key: 'Enter', isComposing: true });
+    fireEvent.keyDown(input(), { key: 'Enter', keyCode: 229 });
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it('Given 返事を待っている / When 描く / Then 保存は押せない', () => {
+    const save = vi.fn();
+    const r = renderWith(port({ save }));
+    fireEvent.click(start());
+    r.update(port({ save, status: 'saving' }));
+    expect((screen.getByRole('button', { name: '保存中' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.keyDown(input(), { key: 'Enter' });
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it('Given 保存できた / When stored になる / Then 閉じて、フォーカスは開いたボタンへ戻る', () => {
+    const r = renderWith(port());
+    fireEvent.click(start());
+    r.update(port({ note: 'x', status: 'stored' }));
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'いまどこを直す' }));
+  });
+
+  it.each([
+    ['failed', '保存できませんでした。もう一度押してください。'],
+    ['too-soon', '少し待ってから保存してください。'],
+    ['too-long', '80 字までです。短くしてください。'],
+    ['control', '改行などの文字は使えません。'],
+  ] as const)('Given 結果 %s / When 描く / Then 書きかけを残して「%s」', (status, message) => {
+    const r = renderWith(port());
+    fireEvent.click(start());
+    fireEvent.change(input(), { target: { value: '書きかけ' } });
+    r.update(port({ status }));
+    expect(input().value).toBe('書きかけ');
+    expect(screen.getByText(message)).toBeTruthy();
+  });
+
+  it('Given 直している最中 / When ほかの人が変える / Then 書きかけを残して、変わったことと中身を知らせる', () => {
+    const r = renderWith(port({ note: 'a' }));
+    fireEvent.click(screen.getByRole('button', { name: 'いまどこを直す' }));
+    fireEvent.change(input(), { target: { value: '私の下書き' } });
+    r.update(port({ note: 'ほかの人の文', remoteChange: { seq: 1, note: 'ほかの人の文' } }));
+    expect(input().value).toBe('私の下書き');
+    expect(screen.getByText('ほかの人が直しました: ほかの人の文')).toBeTruthy();
+    expect(announcer()?.textContent).toBe('いまどこ: ほかの人の文');
+  });
+
+  it('Given 直している最中 / When Esc か「やめる」 / Then 保存せず閉じる', () => {
+    const save = vi.fn();
+    renderWith(port({ note: 'a', save }));
+    fireEvent.click(screen.getByRole('button', { name: 'いまどこを直す' }));
+    fireEvent.keyDown(input(), { key: 'Escape' });
+    expect(screen.queryByRole('textbox')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'いまどこを直す' }));
+    fireEvent.click(screen.getByRole('button', { name: 'やめる' }));
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(save).not.toHaveBeenCalled();
+  });
+});
