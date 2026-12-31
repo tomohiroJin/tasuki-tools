@@ -179,8 +179,8 @@
 .memo-field--body {
   flex: 1 1 10rem;
 }
-/* 部品の `textarea.ui-input`（大きさ変更あり）に勝つ詳細度にする */
-textarea.ui-input.memo-body {
+/* 部品の複数行の欄の規則（大きさ変更あり・0,1,1）に勝つ詳細度にする */
+.ui-input.memo-body {
   resize: none;
 }
 .memo-add {

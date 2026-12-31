@@ -52,7 +52,7 @@ describe('知らせの受け皿の大きさ', () => {
 
 describe('入力欄の見た目の約束', () => {
   it('Given 内容の欄 / When 規則を読む / Then 部品の resize に勝つ詳細度で、大きさ変更のつまみを消す', () => {
-    // 部品層の `textarea.ui-input`（0,1,1）に勝つには、要素とクラス 2 つが要る
-    expect(foundBody(rulesOf(code, 'textarea.ui-input.memo-body'), 'textarea.ui-input.memo-body')).toMatch(/resize:\s*none;/);
+    // 部品層の複数行の欄の規則（0,1,1）に勝つには、クラス 2 つが要る
+    expect(foundBody(rulesOf(code, '.ui-input.memo-body'), '.ui-input.memo-body')).toMatch(/resize:\s*none;/);
   });
 });
