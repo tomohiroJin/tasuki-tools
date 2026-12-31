@@ -219,13 +219,56 @@ test.describe('投票の板は、段階の間で高さが跳ねない', () => {
     });
   }
 
+  test('Given 一覧が 2 件 / When 入口と始め方の切り替えが 2 段に積まれる幅で開く / Then 押す面どうしが 4px 以上空く', async ({ page, openPeer }) => {
+    const url = await openVoteTool(page, NAME_A);
+    const topic = (await openPeer('layout-topic')).page;
+    await joinTopicTool(topic, url, NAME_B);
+    await addTopics(topic, ['甲の話', '乙の話'], 2);
+    await expect(importButtonOf(page)).toBeVisible();
+    for (const width of [320, 390, 640]) {
+      await page.setViewportSize({ width, height: 800 });
+      const button = (await importButtonOf(page).boundingBox())!;
+      const tabs = (await page.locator('.vote-tabs').boundingBox())!;
+      expect(tabs.y - (button.y + button.height), `幅 ${String(width)}: 入口と切り替えの間`).toBeGreaterThanOrEqual(4 - 0.5);
+    }
+  });
+
+  test('Given 時間割へのリンクにフォーカス / When ほかの人が戻して 1 つも結べなくなる / Then 「戻す」へ移る（body に落ちない）', async ({ page, openPeer }) => {
+    const url = await openVoteTool(page, NAME_A);
+    const topic = (await openPeer('layout-topic')).page;
+    await joinTopicTool(topic, url, NAME_B);
+    const other = (await openPeer('layout-presser')).page;
+    await joinVoteTool(other, url, 'lay-c');
+    await addTopics(topic, ['甲の話', '乙の話'], 2);
+    await importButtonOf(page).click();
+    await openForm(page).getByRole('button', { name: '始める', exact: true }).click();
+    await page.getByRole('button', { name: '甲の話に 1 票足す', exact: true }).click();
+    await page.getByRole('button', { name: '入れる', exact: true }).click();
+    await expect(doneBadge(page)).toBeVisible();
+    await page.getByRole('button', { name: '開票する', exact: true }).click();
+    await applyButtonOf(page).click();
+    const agenda = page.getByRole('link', { name: '進行タイマーで時間割を作る', exact: true });
+    await agenda.focus();
+    const panel = topic.getByRole('region', { name: 'お題の一覧', exact: true });
+    for (const [i, title] of ['甲の話', '乙の話'].entries()) {
+      await panel.getByRole('button', { name: new RegExp(`^${title}`) }).click();
+      await panel.getByRole('button', { name: /消す/ }).first().click();
+      await expect(panel.locator('.topic-list-title')).toHaveCount(1 - i);
+    }
+    await applyButtonOf(other).click();
+    await expect(page.getByText('順は変えていません', { exact: false })).toBeVisible();
+    await expect(applyButtonOf(page)).toBeFocused();
+  });
+
   test('Given お題の一覧を候補にした持ち票 / When 入れた後 → 開票 → 戻した後 / Then 64rem 未満も高さの差は 48px まで・「戻す」と「新しく始める」は戻しても動かない', async ({ page, openPeer }) => {
     test.setTimeout(600_000);
     const url = await openVoteTool(page, NAME_A);
     const topic = (await openPeer('layout-topic')).page;
     await joinTopicTool(topic, url, NAME_B);
     // 3 件で測る。持ち票は入れる画面の行が開票の行より高く、候補が増えるほど開票の板が低くなる（一覧を使わない持ち票でも同じ）。
-    // ここで見るのは「戻す」のまとまりが板を伸ばさないこと
+    // ここで見るのは「戻す」のまとまりが板を伸ばさないこと。
+    // 測ったのは短い名前の 3 件だけ。候補 2 件や長い名前では、開票の方が高くなる側にも 48px を超える（実測で最大 88px）。
+    // この試験はそれを保証しない
     await addTopics(topic, FIVE.slice(0, 3), 3);
     await importButtonOf(page).click();
     await openForm(page).getByRole('button', { name: '始める', exact: true }).click();
@@ -282,7 +325,7 @@ test.describe('投票の板は、段階の間で高さが跳ねない', () => {
       await page.evaluate((v) => {
         document.documentElement.style.fontSize = v;
       }, scale);
-      const widths = [320, 390, 640, 768, 1280, 1920] as const;
+      const widths = [320, 390, 480, 640, 768, 1280, 1920] as const;
       const measure = async (): Promise<Record<number, number[]>> => {
         const out: Record<number, number[]> = {};
         for (const width of widths) {
@@ -299,7 +342,7 @@ test.describe('投票の板は、段階の間で高さが跳ねない', () => {
       for (const width of widths) {
         await page.setViewportSize({ width, height: 900 });
         const line = page.locator('.vote-apply-status .vote-apply-skipped');
-        await expect(line).toContainText('2 件は入れていません: ');
+        await expect(line).toContainText('抜けた 2 件: ');
         const box = await line.evaluate((el) => ({ height: el.getBoundingClientRect().height, line: parseFloat(getComputedStyle(el).lineHeight), over: document.documentElement.scrollWidth - innerWidth }));
         expect(box.height, `幅 ${String(width)}: 1 行に収まる`).toBeLessThan(box.line * 1.5);
         expect(box.over, `幅 ${String(width)}: 横に溢れる`).toBeLessThanOrEqual(0);
@@ -311,6 +354,17 @@ test.describe('投票の板は、段階の間で高さが跳ねない', () => {
           return range.getBoundingClientRect().right - el.getBoundingClientRect().right;
         });
         expect(hidden, `幅 ${String(width)}: 件数が切れて見えない`).toBeLessThanOrEqual(0);
+        if (scale !== '100%') continue;
+        // 名前の頭の 4 字も、「…」の分（1em）を残して見える
+        const room = await line.evaluate((el) => {
+          const text = el.firstChild!;
+          const start = text.textContent!.indexOf(': ') + 2;
+          const range = document.createRange();
+          range.setStart(text, start);
+          range.setEnd(text, start + 4);
+          return el.getBoundingClientRect().right - parseFloat(getComputedStyle(el).fontSize) - range.getBoundingClientRect().right;
+        });
+        expect(room, `幅 ${String(width)}: 名前が 4 字見えない`).toBeGreaterThanOrEqual(0);
       }
     });
   }

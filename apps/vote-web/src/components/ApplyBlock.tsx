@@ -6,6 +6,7 @@
  * - 入れなかった候補は、件数を先に書いた折り返さない 1 行にする（はみ出しは「…」。字は読み上げに全部届く）。
  *   その時は「もう一度戻すと…」の代わりに出す（段を増やさない）。1 つも結べなければ「この順にしました」と言わない
  */
+import { useLayoutEffect, useRef } from 'react';
 import type { PollView } from '@tasuki/vote-core';
 import {
   APPLY_AGAIN,
@@ -34,6 +35,13 @@ export function ApplyBlock({ poll, apply }: { poll: PollView; apply: ApplyOrder 
   const none = applied && skipped.length === poll.options.length;
   const ordered = applied && !none;
   const left = ordered && skipped.length > 0;
+  const rootRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  // ほかの人の操作で、フォーカスのある行き先が隠れる（隠れた要素のフォーカスは body に落ちる）。中にいた時だけ「戻す」へ移す
+  useLayoutEffect(() => {
+    const focused = document.activeElement;
+    if (focused?.parentElement === rootRef.current && focused?.hasAttribute('data-hidden')) buttonRef.current?.focus({ preventScroll: true });
+  }, [applied, ordered]);
   const link = (href: string, label: string, shown: boolean) => (
     <a className="ui-button ui-button--quiet" href={href} data-hidden={shown ? undefined : ''}>
       {label}
@@ -41,9 +49,9 @@ export function ApplyBlock({ poll, apply }: { poll: PollView; apply: ApplyOrder 
   );
 
   return (
-    <div className="vote-apply">
+    <div ref={rootRef} className="vote-apply">
       {/* 送れない間も `disabled` にしない（フォーカスを保つ） */}
-      <button type="button" className="ui-button ui-button--secondary" aria-disabled={!apply.enabled} onClick={() => apply.enabled && apply.run()}>
+      <button ref={buttonRef} type="button" className="ui-button ui-button--secondary" aria-disabled={!apply.enabled} onClick={() => apply.enabled && apply.run()}>
         {APPLY_BUTTON}
       </button>
       <div className="vote-apply-text">

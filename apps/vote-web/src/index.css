@@ -1182,7 +1182,7 @@
 }
 /* 入れなかった候補。折り返さない 1 行で、幅を押し広げない（`inline-size: 0` にして、余りを取る） */
 .vote-apply-skipped {
-  flex: 1 1 10em;
+  flex: 1 1 14em;
   inline-size: 0;
   min-inline-size: 0;
   overflow: hidden;

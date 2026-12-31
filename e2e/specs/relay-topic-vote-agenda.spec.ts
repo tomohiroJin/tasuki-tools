@@ -112,7 +112,7 @@ test.describe('お題の一覧を投票で並べ替えて、時間割にする',
     await page.getByRole('button', { name: 'この順をお題の一覧に戻す', exact: true }).click();
 
     await expect(page.getByText('お題の一覧をこの順にしました', { exact: true })).toBeVisible();
-    await expect(page.getByText(`1 件は入れていません: ${added}`, { exact: true })).toBeVisible();
+    await expect(page.getByText(`抜けた 1 件: ${added}`, { exact: true })).toBeVisible();
     await expect(page.getByRole('link', { name: '進行タイマーで時間割を作る', exact: true })).toBeVisible();
     expect(consoleWatcher.errors).toEqual([]);
   });
