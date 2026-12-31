@@ -243,8 +243,14 @@ test.describe('自分の操作の返事と接続の状態は、状態の行に�
       await expectComposerStill(page, before);
       await expectStageKept(page);
 
-      await page.getByRole('button', { name: '見る' }).click();
+      // 受け皿を下へ送って、1 件目が見えていない状態にしてから押す（送る処理が無いと赤になる）
       const first = page.locator('.memo-unsent li').first();
+      await page.locator('.memo-tray').evaluate((el) => {
+        el.scrollTop = el.scrollHeight;
+      });
+      expect(await overflowOf(first.locator('.memo-text'), '.memo-tray')).toBeGreaterThan(0.5);
+
+      await page.getByRole('button', { name: '見る' }).click();
       await expect(first).toBeFocused();
       expect(await overflowOf(first.locator('.memo-text'), '.memo-tray')).toBeLessThanOrEqual(0.5);
     });

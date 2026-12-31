@@ -20,12 +20,14 @@ interface Props {
   readonly ref: Ref<HTMLDivElement>;
   readonly problem: Problem | null;
   readonly connection: string | null;
+  /** 切れている間に「足す」を押した回数（同じ文でも、押すたびに読み上げる） */
+  readonly presses: number;
   /** 足せていない（理由の付いた）件数 */
   readonly failed: number;
   readonly onSee: () => void;
 }
 
-export function StatusLine({ ref, problem, connection, failed, onSee }: Props) {
+export function StatusLine({ ref, problem, connection, presses, failed, onSee }: Props) {
   const count = problem === null && connection === null && failed > 0;
   const alert = problem?.alert === true ? problem : null;
   const note = problem === null ? (connection ?? (count ? unsentCount(failed) : '')) : problem.alert ? '' : problem.text;
@@ -36,7 +38,7 @@ export function StatusLine({ ref, problem, connection, failed, onSee }: Props) {
         {alert !== null && <span key={alert.n}>{alert.text}</span>}
       </p>
       <p className={problem === null ? 'ui-note' : 'ui-note ui-note--error'} role="status">
-        {note !== '' && <span key={problem?.n}>{note}</span>}
+        {note !== '' && <span key={problem?.n ?? `press-${presses}`}>{note}</span>}
       </p>
       {count && (
         <button type="button" className="ui-button ui-button--quiet ui-button--sm memo-see" onClick={onSee}>

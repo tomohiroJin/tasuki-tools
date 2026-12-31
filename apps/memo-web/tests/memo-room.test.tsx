@@ -461,6 +461,90 @@ describe('状態の行', () => {
   });
 });
 
+/** 状態の行の読み上げの領域の中身（要素そのものを比べる） */
+const spoken = (role: 'alert' | 'status') => status().querySelector(`[role="${role}"]`)!.firstElementChild;
+
+describe('状態の行の読み直し', () => {
+  it('Given 切れている / When 「足す」を 2 回押す / Then status の子の要素が毎回入れ替わる', () => {
+    enter();
+    type(body(), '書きかけ');
+    drop();
+    const atDrop = spoken('status');
+    enterKey(body());
+    const first = spoken('status');
+    fireEvent.click(screen.getByRole('button', { name: ADD_BUTTON }));
+    const second = spoken('status');
+    expect(first).not.toBe(atDrop);
+    expect(second).not.toBe(first);
+    expect(second).toHaveTextContent(connectionNoticeLine('reconnecting'));
+  });
+
+  it('Given 件数が出ている / When 件数が変わる / Then 要素は差し替えず、文だけが変わる', () => {
+    enter();
+    add('一', '');
+    add('二', '');
+    refuseKept(1, 'MEMO_FULL');
+    const first = spoken('status');
+    refuseKept(2, 'MEMO_FULL');
+    expect(spoken('status')).toBe(first);
+    expect(first).toHaveTextContent(unsentCount(2));
+  });
+
+  it('Given 同じ送る前の理由 / When 2 回続けて出る / Then alert の要素が入れ替わる', () => {
+    enter();
+    add('', '');
+    const first = spoken('alert');
+    enterKey(body());
+    expect(spoken('alert')).not.toBe(first);
+    expect(spoken('alert')).toHaveTextContent(memoErrorMessageFor('MEMO_EMPTY'));
+  });
+
+  it('Given 同じ理由で断られて欄へ戻る / When 送り直してまた断られる / Then status の要素が入れ替わる', () => {
+    enter();
+    add('認可', '');
+    deliver(ack(1, 'RATE_LIMITED'));
+    const first = spoken('status');
+    enterKey(body());
+    deliver(ack(2, 'RATE_LIMITED'));
+    expect(spoken('status')).not.toBe(first);
+    expect(spoken('status')).toHaveTextContent(memoErrorMessageFor('RATE_LIMITED'));
+  });
+});
+
+describe('断られた返事の扱い', () => {
+  it('Given 欄へ戻した 1 件 / When 3 秒たつ / Then 控えは残っておらず、受け皿は空のまま', () => {
+    vi.useFakeTimers();
+    enter();
+    add('認可', '確かめる');
+    deliver(ack(1, 'RATE_LIMITED'));
+    act(() => vi.advanceTimersByTime(3000));
+    expect(tray()).toBeEmptyDOMElement();
+  });
+
+  it('Given 欄が空で返事待ちが 2 件 / When 断られた返事が 2 通まとめて届く / Then 欄に 1 件目、控えに 2 件目', () => {
+    enter();
+    add('一', '');
+    add('二', '');
+    act(() => {
+      latestSocket().deliver(ack(1, 'RATE_LIMITED'));
+      latestSocket().deliver(ack(2, 'RATE_LIMITED'));
+    });
+    expect(keyword()).toHaveValue('一');
+    expect(tray().querySelector('.memo-unsent .memo-text')).toHaveTextContent('二');
+  });
+
+  it('Given 切れて繋ぎ直した / When 入り直しが混雑で断られる / Then 待っていることを出す（入り直し中の文ではない）', () => {
+    vi.useFakeTimers();
+    enter();
+    drop();
+    act(() => vi.advanceTimersByTime(60_000));
+    act(() => latestSocket().open());
+    deliver({ type: 'error', code: 'JOIN_RATE_LIMITED', message: 'x' });
+    expect(status()).toHaveTextContent('参加を待っています…');
+    expect(status()).not.toHaveTextContent(REJOINING);
+  });
+});
+
 describe('ほかの人の操作で入力欄を変えない', () => {
   it('Given 書きかけ・選択範囲・フォーカス / When ほかの人が 10 件足す / Then 同じ要素のまま、値・選択範囲・フォーカスが変わらない', () => {
     enter();

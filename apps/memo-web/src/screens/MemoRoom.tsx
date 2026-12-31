@@ -34,6 +34,8 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
   const draftRef = useRef(draft);
   const [problem, setProblem] = useState<Problem | null>(null);
   const problemCount = useRef(0);
+  /** 切れている間に「足す」を押した回数（状態の行が接続の文を読み直す合図） */
+  const [presses, setPresses] = useState(0);
   /** 自分の操作の結果が出た回数（状態の行を窓の中へ送る合図） */
   const [results, setResults] = useState(0);
   const statusRef = useRef<HTMLDivElement>(null);
@@ -94,6 +96,7 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
     // 切れている間は送らない（字は欄に残る）。前の理由を下ろして、状態の行に接続の状態を出す
     if (!sync.joined) {
       setProblem(null);
+      setPresses((n) => n + 1);
       reveal();
       return false;
     }
@@ -159,7 +162,7 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
         </div>
       </div>
       <Composer
-        status={<StatusLine ref={statusRef} problem={problem} connection={sync.connectionLine} failed={failed.length} onSee={see} />}
+        status={<StatusLine ref={statusRef} problem={problem} connection={sync.connectionLine} presses={presses} failed={failed.length} onSee={see} />}
         draft={draft}
         onChange={change}
         onSubmit={submit}
