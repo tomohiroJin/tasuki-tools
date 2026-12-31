@@ -1,0 +1,144 @@
+/* ============================================================
+   Tasuki メモ（#956）
+   共通の世界観「夜のカードテーブル」は @tasuki/ui が持つ。ここにはメモ固有のものだけを置く。
+   **Tailwind と併用しない**（#297）。**生の色を書かない**（語彙のトークンを使う）。字の大きさは 5 段のトークン。
+   縦の間は親の `gap` が持ち、子は縦の外側の余白を持たない（ADR 0035）。
+
+   画面の組み方（設計 §5）: 上から見出し・一覧の面・入力欄。**入力欄は画面の下端に置き、送るのは一覧だけ**。
+   固定（`position: fixed`・`sticky`）は使わない。根を画面の高さの縦の列にし、一覧の面が余りを取る。
+   面は大きさを中身から決めない（`contain: size`）ので、件数や残った 1 件が増えても面の中で収まり、入力欄は動かない。
+   **画面が足りないとき（低い画面・狭い幅で字が 200%）は、固定をやめて流す**: 面の下限（`--memo-stage-min`）と
+   見出し・入力欄の合計が画面を超えると、根がその分だけ高くなり、ページ全体が送れる。入力欄が一覧を覆うことは無い。
+   ============================================================ */
+
+@import '@tasuki/ui';
+
+/* 根は画面の高さ以上の縦の列（フッターのある根の規則は @tasuki/ui の reset）。一覧の面が余りを取れるよう、高さを決める */
+#root {
+  block-size: 100dvh;
+}
+
+.memo-page {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-block: var(--space-4) var(--space-3);
+  min-inline-size: 0;
+}
+
+/* 一覧の面。大きさは中身でなく、列の余りが決める（下限だけを持つ）。下限は一覧が 2 件ほど読める高さ */
+.memo-stage {
+  --memo-stage-min: 10rem;
+  contain: size;
+  flex: 1 1 0;
+  min-block-size: var(--memo-stage-min);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* 一覧（ここだけが送れる）。縮めるのはここで、告知と残った 1 件の分を空ける */
+.memo-scroll {
+  flex: 1 1 0;
+  min-block-size: 0;
+  overflow-y: auto;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--felt-950);
+}
+
+.memo-empty {
+  margin: 0;
+}
+
+.memo-list,
+.memo-unsent ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+
+/* 1 件: 時刻 | 中身 | 書いた人。狭い幅・大きい字では書いた人が次の行へ回る */
+.memo-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-3);
+  row-gap: var(--space-1);
+}
+.memo-time,
+.memo-by {
+  font-size: var(--font-size-sm);
+  color: var(--ivory-dim);
+}
+.memo-text {
+  margin: 0;
+  flex: 1 1 12rem;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.memo-by {
+  margin-inline-start: auto;
+  overflow-wrap: anywhere;
+}
+
+/* 残った 1 件。面の半分まで取り、超えたら中で送る */
+.memo-unsent {
+  flex: 0 1 auto;
+  min-block-size: 0;
+  max-block-size: 50%;
+  overflow-y: auto;
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--gold-edge);
+  border-radius: var(--radius-md);
+}
+.memo-unsent li {
+  display: grid;
+  gap: var(--space-2);
+}
+.memo-unsent .memo-text {
+  flex: none;
+}
+.memo-unsent-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* 入力欄。キーワード・内容・足すを縦に積み、広い幅はキーワードと内容を横に並べる */
+.memo-composer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+.memo-field {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+.memo-body {
+  resize: none;
+}
+.memo-add {
+  justify-self: end;
+}
+.memo-notice {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--ivory-dim);
+}
+@media (width >= 40rem) {
+  .memo-composer {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto;
+    align-items: end;
+  }
+  .memo-notice {
+    grid-column: 1 / -1;
+  }
+}
