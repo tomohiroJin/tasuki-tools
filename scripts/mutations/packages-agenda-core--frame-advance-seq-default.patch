@@ -1,12 +1,13 @@
 diff --git a/packages/agenda-core/src/schemas.ts b/packages/agenda-core/src/schemas.ts
+index e0c6c19dd..3d0eb54bb 100644
 --- a/packages/agenda-core/src/schemas.ts
 +++ b/packages/agenda-core/src/schemas.ts
-@@ -134,7 +134,7 @@
+@@ -129,7 +129,7 @@ const AgendaViewSchema = v.object({
    // 取り消せる進みが無い・古いサーバー（項目が無い）は null として読む（#771。`rounds` と同じ読み方）
    undo: v.optional(v.nullable(v.object({ toId: v.nullable(v.string()), seq: v.number(), remainingMs: v.number() })), null),
    // 古いサーバー（項目が無い）は 0 として読む（#771）
 -  advanceSeq: v.optional(v.number(), 0),
 +  advanceSeq: v.optional(v.number(), 1),
+   // 古いサーバー（項目が無い）は置き場が空として読む（#942）
+   parking: v.optional(v.array(v.object({ id: v.string(), text: v.string() })), []),
  });
- 
- export const AgendaFrameSchema = v.object({
