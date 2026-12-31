@@ -29,9 +29,9 @@
   max-inline-size: 60rem;
 }
 
-/* 一覧の面。大きさは中身でなく、列の余りが決める（下限だけを持つ）。下限は一覧が 2 件ほど読める高さ */
+/* 一覧の面。大きさは中身でなく、列の余りが決める（下限だけを持つ）。下限は、知らせの受け皿が半分を取っても一覧が 2 件ほど読める高さ */
 .memo-stage {
-  --memo-stage-min: 10rem;
+  --memo-stage-min: 14rem;
   contain: size;
   flex: 1 1 0;
   min-block-size: var(--memo-stage-min);
