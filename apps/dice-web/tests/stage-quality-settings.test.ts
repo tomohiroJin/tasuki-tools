@@ -74,7 +74,7 @@ describe('plateInkOf（札の字の濃淡）', () => {
     expect(DICE_COLORS.filter((color) => plateInkOf('wood', color, kind) === 'dark')).toEqual(['clear']);
   });
 
-  it.each(['d4', 'd6'] as const)('Given 骨の %s / When 札の字を決める / Then どの色も縁なしの暗い字（地がどれも明るい）', (kind) => {
+  it.each(['d4', 'd6'] as const)('Given 骨の %s / When 札の字を決める / Then どの色も縁なしの暗い字（出目を読む面がどれも明るい）', (kind) => {
     expect(DICE_COLORS.filter((color) => plateInkOf('bone', color, kind) === 'bare')).toEqual([...DICE_COLORS]);
   });
 
