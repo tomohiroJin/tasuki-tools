@@ -18,4 +18,5 @@ export const LOCATIONS: Readonly<Record<ToolId, { readonly app: string; readonly
   track: { app: 'track-web', deploy: 'track' },
   vote: { app: 'vote-web', deploy: 'vote' },
   amida: { app: 'amida-web', deploy: 'amida' },
+  memo: { app: 'memo-web', deploy: 'memo' },
 };

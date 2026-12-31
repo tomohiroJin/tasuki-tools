@@ -28,6 +28,7 @@ export const TOOL_DESTINATIONS = {
   track: { name: 'Uchiwake', href: '/track/' },
   vote: { name: 'Quick Vote', href: '/vote/' },
   amida: { name: 'Amida', href: '/amida/' },
+  memo: { name: 'Memo', href: '/memo/' },
   // 玄関の札には載せない道具（#725）。名前と公開パスは `apps/landing/src/tools.ts` の `OFF_HAND_TOOLS` にも写しがある。
   dice: { name: 'Dice', href: '/dice/' },
 } as const satisfies Readonly<Record<string, ToolDestination>>;

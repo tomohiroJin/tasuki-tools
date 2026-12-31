@@ -12,7 +12,7 @@ const EXPECTED: Record<string, readonly string[]> = {
   start: ['roulette', 'checkin'],
   decide: ['poker', 'vote', 'amida', 'dice'], // vote は #573・amida は #735
   run: ['timer', 'topic', 'agenda'],
-  record: ['track'],
+  record: ['track', 'memo'], // memo は #956
 };
 
 describe('ZONES（#739）', () => {

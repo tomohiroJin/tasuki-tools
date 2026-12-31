@@ -269,6 +269,7 @@ TypeScript / React 19 + Vite / Bun / WebSocket / Valibot / neverthrow / Vitest /
 | Dice（ダイス） | `/dice/` | 本番公開中 |
 | Quick Vote（投票） | `/vote/` | 本番公開中 |
 | Amida（あみだくじ） | `/amida/` | 本番公開中 |
+| Memo（メモ） | `/memo/` | 未公開 |
 
 公開の履歴は次のとおりです（GitHub Releases は使っていません。大きめの配布には注釈付きタグを打ち、変更点の要約をタグの本文に書いています。配布の詳しい記録は各 Issue と [`deploy/RELEASES.md`](deploy/RELEASES.md) にあります）。
 

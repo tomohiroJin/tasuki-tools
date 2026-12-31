@@ -19,11 +19,11 @@ const list = (body) => `export const TOOL_IDS = [${body}] as const;`;
 const source = (...lines) => lines.join("\n");
 
 describe("readToolIds: 本物の tool-id.ts", () => {
-  test("いまの 10 個の綴りと並びを読む", () => {
+  test("いまの 11 個の綴りと並びを読む", () => {
     // Given / When: 監査の宣言はすべてここから導くので、一覧が壊れても監査どうしは食い違わない。綴りを字で固定する
     const ids = readToolIds(REPO_ROOT);
     // Then: 道具を足したらここへ 1 つ足す
-    assert.deepEqual(ids, ["timer", "poker", "topic", "roulette", "agenda", "checkin", "track", "dice", "vote", "amida"]);
+    assert.deepEqual(ids, ["timer", "poker", "topic", "roulette", "agenda", "checkin", "track", "dice", "vote", "amida", "memo"]);
   });
 });
 

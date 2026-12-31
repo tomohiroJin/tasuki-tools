@@ -34,7 +34,7 @@ web アプリが共有する React の部品（#360 の波 2・設計正本 §5.
 
 使っているのは各アプリの同期フック。
 
-- `useToolRoomSync`: agenda・amida・checkin・dice・roulette・topic・track・vote の 8 道具
+- `useToolRoomSync`: agenda・amida・checkin・dice・roulette・topic・track・vote・memo の 9 道具
 - `useJoinRetry`（上に加えて）: 玄関（`apps/landing`）・タイマー（`apps/timer-web`）。どちらも知らせの文言は渡さない
   （`null`）。玄関はサーバーの文を見せ、タイマーは `rateLimited` が返す「予約したか」でバナーを出し分ける
 - ポーカー（`apps/poker-web`）は使っていない。入り直しの待ちがエラーの変化で畳まれる形で、寄せると振る舞いが変わるため

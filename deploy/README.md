@@ -22,6 +22,7 @@ Tasuki の各アプリは「自分の systemd ユニット + 固有ポート + C
 | `dice` | （無し・静的） | — | `/var/www/tasuki-dice` | `/dice/` | 公開中 |
 | `vote` | （無し・静的） | — | `/var/www/tasuki-vote` | `/vote/` | 公開中 |
 | `amida` | （無し・静的） | — | `/var/www/tasuki-amida` | `/amida/` | 公開中 |
+| `memo` | （無し・静的） | — | `/var/www/tasuki-memo` | `/memo/` | 未公開（#956。配る順は [`memo/NOTES.md`](memo/NOTES.md)） |
 
 > **配った回ごとの記録（新しい回から遡る。日付・タグ・配った順とその理由・確かめた結果）は [`RELEASES.md`](RELEASES.md) にある。**
 > ほかの文書が「`deploy/README.md` の冒頭の注記」「配った回の注記」と呼ぶのは、この記録のこと（#723 で分けた）。
@@ -35,7 +36,7 @@ Tasuki の各アプリは「自分の systemd ユニット + 固有ポート + C
 
 公開中かどうかはアプリごとに上の表の「状態」が正本である（timer / poker / landing は 2026-08-28・#66、
 `topic` は 2026-09-27・#91、`roulette` は 2026-10-14・#94 に初回公開）。同期サーバーはすべてのアプリで共用の 1 本（`tasuki-sync`）で、
-`topic`・`roulette`・`agenda`・`checkin`・`track`・`dice`・`vote`・`amida` は `poker` / `landing` と同じ静的アプリである。
+`topic`・`roulette`・`agenda`・`checkin`・`track`・`dice`・`vote`・`amida`・`memo` は `poker` / `landing` と同じ静的アプリである。
 デプロイはアプリ単位（`./deploy/deploy.sh <app>`）で、指定したアプリだけが転送される。
 
 `timer` 以外（表で「サービス」が無いもの）は **sync サーバーを持たない静的サイト**で、Caddy が直接配信する。`app.env` に

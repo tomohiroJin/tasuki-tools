@@ -117,6 +117,7 @@ export const ALLOWED = {
   "packages/vote-core": ["@tasuki/test-css"], // devDependency（tests/ だけが読む）
   // あみだくじの文脈（#735）。製品コードは **@tasuki/* に依存しない**（他の文脈にも依存しない。試験だけが @tasuki/test-css を読む・決まり 5）。
   "packages/amida-core": ["@tasuki/test-css"], // devDependency（tests/ だけが読む）
+  "packages/memo-core": ["@tasuki/test-css"], // devDependency（tests/ だけが読む）
   // 同期クライアントの接続部分（#95 S5a・D18）。**@tasuki/* に依存しない** ——
   // ツールの語彙を持たないことが、4 つの web アプリから使える条件である。
   "packages/sync-client": [],
@@ -292,6 +293,19 @@ export const ALLOWED = {
     "@tasuki/ui",
     "@tasuki/web-kit",
   ],
+  // メモ（#956）。amida-web と同じ形（自分の core だけを使い、他のツールの core を知らない）。
+  "apps/memo-web": [
+    "@tasuki/dev-hub-redirect",
+    "@tasuki/invite-ui",
+    "@tasuki/memo-core",
+    "@tasuki/protocol",
+    "@tasuki/room-core",
+    "@tasuki/sync-client",
+    "@tasuki/test-css",
+    "@tasuki/topic-core",
+    "@tasuki/ui",
+    "@tasuki/web-kit",
+  ],
   // #95 S2 で apps/timer-sync と apps/poker-sync がここへ統合された。
   // poker-core が加わったのはそのため（統合前は poker-sync 側の依存）。
   // 進行タイマー（#429）の合成ルートが agenda-core を呼ぶ。チェックイン（#406）のハンドラと配信が checkin-core を呼ぶ。
@@ -303,6 +317,7 @@ export const ALLOWED = {
     "@tasuki/amida-core",
     "@tasuki/checkin-core",
     "@tasuki/dice-core",
+    "@tasuki/memo-core",
     "@tasuki/poker-core",
     "@tasuki/protocol",
     "@tasuki/rate-limit",
@@ -313,7 +328,7 @@ export const ALLOWED = {
     "@tasuki/track-core",
     "@tasuki/vote-core",
   ],
-  e2e: ["@tasuki/agenda-web", "@tasuki/amida-web", "@tasuki/checkin-web", "@tasuki/dice-web", "@tasuki/landing", "@tasuki/poker-web", "@tasuki/roulette-web", "@tasuki/timer-web", "@tasuki/topic-web", "@tasuki/track-web", "@tasuki/vote-web"],
+  e2e: ["@tasuki/agenda-web", "@tasuki/amida-web", "@tasuki/checkin-web", "@tasuki/dice-web", "@tasuki/landing", "@tasuki/memo-web", "@tasuki/poker-web", "@tasuki/roulette-web", "@tasuki/timer-web", "@tasuki/topic-web", "@tasuki/track-web", "@tasuki/vote-web"],
 };
 
 /**

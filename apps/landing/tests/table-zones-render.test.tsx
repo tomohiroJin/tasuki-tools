@@ -35,7 +35,7 @@ describe('区画（#739）', () => {
 
     const lists = ['始める', '決める', '進める', '記録する'].map((name) => screen.getByRole('list', { name }));
     const sizes = lists.map((list) => list.querySelectorAll(':scope > li').length);
-    expect(sizes).toEqual([2, 3, 3, 1]); // 決めるは poker・vote（#573）・amida（#735）
+    expect(sizes).toEqual([2, 3, 3, 2]); // 決めるは poker・vote（#573）・amida（#735）。記録するは track・memo（#956）
     let seen = 0;
     lists.forEach((list, z) => {
       [...list.querySelectorAll<HTMLElement>(':scope > li')].forEach((li, i) => {
