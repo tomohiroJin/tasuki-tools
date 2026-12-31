@@ -12,11 +12,11 @@ diff --git a/apps/vote-web/src/components/ApplyBlock.tsx b/apps/vote-web/src/com
 --- a/apps/vote-web/src/components/ApplyBlock.tsx
 +++ b/apps/vote-web/src/components/ApplyBlock.tsx
 @@ -52,7 +52,7 @@ export function ApplyBlock({ poll, apply }: { poll: PollView; apply: ApplyOrder
-               <p key={apply.reply} className="vote-hint" data-done={applied ? '' : undefined}>
-                 {none ? APPLY_NONE : applied ? APPLY_DONE : APPLY_NOTE}
-               </p>
--              {ordered && skipped.length > 0 && <p className="vote-hint vote-apply-skipped">{skippedNotice(skipped.map((index) => poll.options[index] ?? ''))}</p>}
-+              {ordered && skipped.length > poll.options.length && <p className="vote-hint vote-apply-skipped">{skippedNotice(skipped.map((index) => poll.options[index] ?? ''))}</p>}
-             </div>
-             {ordered && <p className="vote-hint">{APPLY_AGAIN}</p>}
+             <p key={apply.reply} className="vote-hint" data-done={applied ? '' : undefined}>
+               {none ? APPLY_NONE : applied ? APPLY_DONE : APPLY_NOTE}
+             </p>
+-            {left && <p className="vote-hint vote-apply-skipped">{skippedNotice(skipped.map((index) => poll.options[index] ?? ''))}</p>}
++            {left && skipped.length > poll.options.length && <p className="vote-hint vote-apply-skipped">{skippedNotice(skipped.map((index) => poll.options[index] ?? ''))}</p>}
            </div>
+           {ordered && !left && <p className="vote-hint">{APPLY_AGAIN}</p>}
+         </div>

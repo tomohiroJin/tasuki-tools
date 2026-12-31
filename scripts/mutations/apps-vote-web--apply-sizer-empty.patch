@@ -11,13 +11,13 @@
 diff --git a/apps/vote-web/src/index.css b/apps/vote-web/src/index.css
 --- a/apps/vote-web/src/index.css
 +++ b/apps/vote-web/src/index.css
-@@ -1193,9 +1193,6 @@
-   gap: var(--space-1);
-   min-inline-size: 0;
+@@ -1189,9 +1189,6 @@
+   text-overflow: ellipsis;
+   white-space: nowrap;
  }
--.vote-apply-sizer > p::before {
+-.vote-apply-sizer p::before {
 -  content: attr(data-text);
 -}
  /* 見えない置き場は、読み上げからも Tab の順からも外れる */
  .vote-apply-sizer,
- .vote-apply-slot > a[data-hidden] {
+ .vote-apply > a[data-hidden] {

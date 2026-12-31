@@ -11,12 +11,14 @@
 diff --git a/apps/vote-web/src/components/ApplyBlock.tsx b/apps/vote-web/src/components/ApplyBlock.tsx
 --- a/apps/vote-web/src/components/ApplyBlock.tsx
 +++ b/apps/vote-web/src/components/ApplyBlock.tsx
-@@ -57,7 +57,7 @@ export function ApplyBlock({ poll, apply }: { poll: PollView; apply: ApplyOrder
+@@ -61,10 +61,6 @@ export function ApplyBlock({ poll, apply }: { poll: PollView; apply: ApplyOrder
+           <div>
+             <p className="vote-hint" data-text={APPLY_NOTE} />
            </div>
-           {/* 字は CSS が描く（文字ノードにすると、同じ文が画面に 2 つあることになる） */}
-           <div className="vote-apply-sizer" aria-hidden="true">
--            {[APPLY_DONE, APPLY_AGAIN].map((text, i) => (
-+            {[APPLY_DONE].map((text, i) => (
-               <p key={i} className="vote-hint" data-text={text} />
-             ))}
+-          <div>
+-            <p className="vote-hint" data-text={APPLY_DONE} />
+-            <p className="vote-hint" data-text={APPLY_AGAIN} />
+-          </div>
+           <div>
+             <p className="vote-hint" data-text={APPLY_NONE} />
            </div>

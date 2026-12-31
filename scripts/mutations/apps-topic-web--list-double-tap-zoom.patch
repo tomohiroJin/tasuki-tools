@@ -1,11 +1,11 @@
 diff --git a/apps/topic-web/src/index.css b/apps/topic-web/src/index.css
 --- a/apps/topic-web/src/index.css
 +++ b/apps/topic-web/src/index.css
-@@ -769,7 +769,6 @@
+@@ -784,7 +784,6 @@
  .topic-list-actions .ui-button {
    min-width: var(--tap-target);
    padding-inline: var(--space-3);
 -  touch-action: manipulation;
  }
  
- /* 1 段目は「場に出す」「直す」と右端の「消す」、2 段目が移動。移動の 3 つは「消す」の左端より手前で終わる
+ /* 字の大きさに比べて狭い一覧は、票数を題の下の段へ回す（横に並べると題が 1 字ずつに折れ、文字 200% では幅が無くなる） */

@@ -11,7 +11,7 @@
 diff --git a/apps/vote-web/src/index.css b/apps/vote-web/src/index.css
 --- a/apps/vote-web/src/index.css
 +++ b/apps/vote-web/src/index.css
-@@ -915,7 +915,7 @@
+@@ -920,7 +920,7 @@
  @container (width < 20rem) {
    .vote-row,
    .vote-option-row {
@@ -19,4 +19,4 @@ diff --git a/apps/vote-web/src/index.css b/apps/vote-web/src/index.css
 +    min-block-size: 4.25rem;
    }
  }
- /* いちばん狭い板は、字数の目安が次の行へ落ちて板が伸びる（投票中との高さの差が 48px を超える）。
+ .vote-problems {

@@ -12,11 +12,11 @@ diff --git a/apps/vote-web/src/components/ApplyBlock.tsx b/apps/vote-web/src/com
 --- a/apps/vote-web/src/components/ApplyBlock.tsx
 +++ b/apps/vote-web/src/components/ApplyBlock.tsx
 @@ -50,7 +50,7 @@ export function ApplyBlock({ poll, apply }: { poll: PollView; apply: ApplyOrder
-           <div className="vote-apply-result">
-             <div role="status" className="vote-apply-status">
-               <p key={apply.reply} className="vote-hint" data-done={applied ? '' : undefined}>
--                {none ? APPLY_NONE : applied ? APPLY_DONE : APPLY_NOTE}
-+                {applied ? APPLY_DONE : APPLY_NOTE}
-               </p>
-               {ordered && skipped.length > 0 && <p className="vote-hint vote-apply-skipped">{skippedNotice(skipped.map((index) => poll.options[index] ?? ''))}</p>}
-             </div>
+         <div className="vote-apply-result">
+           <div role="status" className="vote-apply-status">
+             <p key={apply.reply} className="vote-hint" data-done={applied ? '' : undefined}>
+-              {none ? APPLY_NONE : applied ? APPLY_DONE : APPLY_NOTE}
++              {applied ? APPLY_DONE : APPLY_NOTE}
+             </p>
+             {left && <p className="vote-hint vote-apply-skipped">{skippedNotice(skipped.map((index) => poll.options[index] ?? ''))}</p>}
+           </div>

@@ -1,8 +1,11 @@
 diff --git a/apps/vote-web/src/index.css b/apps/vote-web/src/index.css
 --- a/apps/vote-web/src/index.css
 +++ b/apps/vote-web/src/index.css
-@@ -1129,3 +1129,2 @@
+@@ -1193,7 +1193,6 @@
+   content: attr(data-text);
+ }
+ /* 見えない置き場は、読み上げからも Tab の順からも外れる */
 -.vote-apply-sizer,
- .vote-apply-slot > a[data-hidden] {
+ .vote-apply > a[data-hidden] {
    visibility: hidden;
  }

@@ -12,11 +12,11 @@ diff --git a/apps/vote-web/src/components/ApplyBlock.tsx b/apps/vote-web/src/com
 --- a/apps/vote-web/src/components/ApplyBlock.tsx
 +++ b/apps/vote-web/src/components/ApplyBlock.tsx
 @@ -54,7 +54,7 @@ export function ApplyBlock({ poll, apply }: { poll: PollView; apply: ApplyOrder
-               </p>
-               {ordered && skipped.length > 0 && <p className="vote-hint vote-apply-skipped">{skippedNotice(skipped.map((index) => poll.options[index] ?? ''))}</p>}
-             </div>
--            {ordered && <p className="vote-hint">{APPLY_AGAIN}</p>}
-+            
+             </p>
+             {left && <p className="vote-hint vote-apply-skipped">{skippedNotice(skipped.map((index) => poll.options[index] ?? ''))}</p>}
            </div>
-           {/* 字は CSS が描く（文字ノードにすると、同じ文が画面に 2 つあることになる） */}
-           <div className="vote-apply-sizer" aria-hidden="true">
+-          {ordered && !left && <p className="vote-hint">{APPLY_AGAIN}</p>}
++          
+         </div>
+         {/* 字は CSS が描く（文字ノードにすると、同じ文が画面に 2 つあることになる） */}
+         <div className="vote-apply-sizer" aria-hidden="true">

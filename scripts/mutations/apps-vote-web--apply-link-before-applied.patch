@@ -1,9 +1,9 @@
 diff --git a/apps/vote-web/src/components/ApplyBlock.tsx b/apps/vote-web/src/components/ApplyBlock.tsx
 --- a/apps/vote-web/src/components/ApplyBlock.tsx
 +++ b/apps/vote-web/src/components/ApplyBlock.tsx
-@@ -33,7 +33,7 @@ export function ApplyBlock({ poll, apply }: { poll: PollView; apply: ApplyOrder
-   const none = applied && skipped.length === poll.options.length;
+@@ -35,7 +35,7 @@ export function ApplyBlock({ poll, apply }: { poll: PollView; apply: ApplyOrder
    const ordered = applied && !none;
+   const left = ordered && skipped.length > 0;
    const link = (href: string, label: string, shown: boolean) => (
 -    <a className="ui-button ui-button--quiet" href={href} data-hidden={shown ? undefined : ''}>
 +    <a className="ui-button ui-button--quiet" href={href} data-hidden={undefined}>

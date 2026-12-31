@@ -839,13 +839,6 @@ export const PKG_MUTATIONS = [
     note: "#423。並んでいない一覧で時間割を作る。",
   },
   {
-    label: "入れなかった候補の名前を 4 件出す",
-    patch: "apps-vote-web--apply-skipped-names-four.patch",
-    pkg: "apps/vote-web",
-    tests: ["tests/topic-room.test.tsx"],
-    note: "#423。長い名前が場所を超える。",
-  },
-  {
     label: "戻す前に取る場所が、短い文の大きさになる",
     patch: "apps-vote-web--apply-sizer-shortest.patch",
     pkg: "apps/vote-web",
@@ -949,5 +942,26 @@ export const PKG_MUTATIONS = [
     pkg: "apps/vote-web",
     tests: ["tests/topic-room.test.tsx"],
     note: "#423。届かない操作を送り、NOT_IN_ROOM が出る。",
+  },
+  {
+    label: "入れなかった候補の名前を 3 件で打ち切る",
+    patch: "apps-vote-web--apply-skipped-capped.patch",
+    pkg: "apps/vote-web",
+    tests: ["tests/topic-room.test.tsx"],
+    note: "#423。切るのは画面の幅で、字は読み上げに全部届ける。",
+  },
+  {
+    label: "入れなかった候補の行が折り返す",
+    patch: "apps-vote-web--apply-skipped-wraps.patch",
+    pkg: "apps/vote-web",
+    tests: ["tests/topic-room.test.tsx"],
+    note: "#423。ほかの人の「戻す」で「新しく始める」が下へ動く。",
+  },
+  {
+    label: "行き先が「戻す」の行に並ばない",
+    patch: "apps-vote-web--apply-links-below-text.patch",
+    pkg: "apps/vote-web",
+    tests: ["tests/topic-room.test.tsx"],
+    note: "#423。広い板の高さが伸びる。",
   },
 ];
