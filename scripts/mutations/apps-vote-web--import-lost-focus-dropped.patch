@@ -16,6 +16,6 @@ diff --git a/apps/vote-web/src/components/ImportSlot.tsx b/apps/vote-web/src/com
      seen.current = offered;
      setGone(!offered && (focused || confirming));
 -    if (focused) modes.current?.querySelector<HTMLInputElement>('input:checked')?.focus({ preventScroll: true });
-   });
+   }, [offered, focused, confirming, modes]);
  
    return (

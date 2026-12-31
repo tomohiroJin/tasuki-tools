@@ -34,7 +34,7 @@ export function ImportSlot({ offered, count, confirm, onImport, modes }: Props) 
     seen.current = offered;
     setGone(!offered && (focused || confirming));
     if (focused) modes.current?.querySelector<HTMLInputElement>('input:checked')?.focus({ preventScroll: true });
-  });
+  }, [offered, focused, confirming, modes]);
 
   return (
     <div ref={slotRef} className="vote-import">
