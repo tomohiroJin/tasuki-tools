@@ -3,7 +3,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { memoErrorMessageFor } from '@tasuki/memo-core';
-import { acked, failPending, sending, without, type Unsent } from '../src/unsent';
+import { acked, failPending, markSlow, sending, shown, without, type Unsent } from '../src/unsent';
 
 const two = sending(sending([], 1, 'a', 'x'), 2, 'b', 'y');
 
@@ -13,7 +13,7 @@ describe('送った 1 件の状態', () => {
   });
 
   it('Given 送った 2 件 / When 2 件目が断られた / Then その 1 件に理由が付き、字は残る', () => {
-    expect(acked(two, 2, 'MEMO_FULL')[1]).toEqual({ seq: 2, keyword: 'b', body: 'y', failure: memoErrorMessageFor('MEMO_FULL') });
+    expect(acked(two, 2, 'MEMO_FULL')[1]).toEqual({ seq: 2, keyword: 'b', body: 'y', failure: memoErrorMessageFor('MEMO_FULL'), slow: false });
   });
 
   it('Given 切断で理由の付いた 1 件 / When 後から足せた返事が届く / Then 消える', () => {
@@ -28,6 +28,19 @@ describe('送った 1 件の状態', () => {
   it('Given 送信中が無い一覧 / When 切れた / Then 同じ参照を返す', () => {
     const list = failPending(two, '切断');
     expect(failPending(list, '切断')).toBe(list);
+  });
+
+  it('Given 返事待ちの 2 件 / When 1 件目だけが遅れた / Then 見せるのはその 1 件で、返事が来たら消える', () => {
+    expect(shown(two)).toEqual([]);
+    const slow = markSlow(two, 1);
+    expect(shown(slow).map((u) => u.seq)).toEqual([1]);
+    expect(shown(acked(slow, 1, 'added'))).toEqual([]);
+  });
+
+  it('Given 理由の付いた 1 件や、もう無い番号 / When 遅れの印を付ける / Then 同じ参照を返す', () => {
+    const failed = acked(two, 1, 'RATE_LIMITED');
+    expect(markSlow(failed, 1)).toBe(failed);
+    expect(markSlow(two, 9)).toBe(two);
   });
 
   it('Given 2 件 / When 片付ける / Then その番号だけが消える', () => {

@@ -26,4 +26,6 @@ export function item(n: number, over: Partial<MemoItem> = {}): MemoItem {
 }
 
 export const memoFrame = (items: readonly MemoItem[]) => ({ type: 'memo', state: { items } });
-export const ack = (seq: number, outcome: string) => ({ type: 'memo.ack', seq, outcome });
+/** 足せた返事だけが、足した 1 件の id を持つ */
+export const ack = (seq: number, outcome: string, id = 'm-1') =>
+  outcome === 'added' ? { type: 'memo.ack', seq, outcome, id } : { type: 'memo.ack', seq, outcome };

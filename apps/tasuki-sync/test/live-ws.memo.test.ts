@@ -59,14 +59,14 @@ describe("メモの接続（実 WebSocket）", () => {
     await aya.take(isMemo(1), "1 件目（aya）");
     await ken.take(isMemo(1), "1 件目（ken）");
     const ack = await aya.take((m) => m.type === "memo.ack", "返事");
-    expect(v.parse(MemoAckFrameSchema, ack)).toEqual({ type: "memo.ack", seq: 1, outcome: "added" });
+    expect(v.parse(MemoAckFrameSchema, ack)).toEqual({ type: "memo.ack", seq: 1, outcome: "added", id: "m-1" });
 
     ken.send({ command: "memo.add", seq: 1, keyword: "", body: "2 件目" });
     const toAya = await aya.take(isMemo(2), "2 件目（aya）");
     // ken への届き順は「一覧 → 返事」。ken の 1 件目の後に届く最初の返事は ken 自身の分
     const toKen = await ken.take(isMemo(2), "2 件目（ken）");
     const kenAck = await ken.take((m) => m.type === "memo.ack", "返事");
-    expect(kenAck).toEqual({ type: "memo.ack", seq: 1, outcome: "added" });
+    expect(kenAck).toEqual({ type: "memo.ack", seq: 1, outcome: "added", id: "m-2" });
     const frame = v.parse(MemoFrameSchema, toAya);
     expect(frame).toEqual(v.parse(MemoFrameSchema, toKen));
     expect(frame.state.items.map((i) => [i.keyword, i.body, i.by])).toEqual([

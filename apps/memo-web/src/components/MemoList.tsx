@@ -7,6 +7,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { MemoItem } from '@tasuki/memo-core';
 import { formatDateTime } from '@tasuki/web-kit/pure';
+import { ClampedName } from '@tasuki/web-kit/room';
 import { EMPTY_LIST, LIST_LABEL, SEPARATOR } from '../copy';
 import { isAtEnd } from '../view';
 
@@ -35,7 +36,7 @@ export function MemoList({ items }: { items: readonly MemoItem[] }) {
   }, []);
 
   return (
-    // 一覧はキーボードでも送れるようにする（中に操作が無いので、領域そのものがフォーカスを受ける）
+    // 一覧はキーボードでも送れるようにする（中の操作は省略した名前だけなので、領域そのものもフォーカスを受ける）
     <div
       ref={ref}
       className="memo-scroll"
@@ -58,7 +59,7 @@ export function MemoList({ items }: { items: readonly MemoItem[] }) {
                 {item.keyword !== '' && item.body !== '' && ` ${SEPARATOR} `}
                 {item.body}
               </p>
-              <span className="memo-by">{item.by}</span>
+              <ClampedName label={item.by} className="memo-by" />
             </li>
           ))}
         </ol>

@@ -8,6 +8,7 @@ describe('メモの接続が受け取るフレーム', () => {
   it('Given 一覧・返事・参加の応答・名簿 / When 読む / Then 中身を返す', () => {
     expect(parse(memoFrame([item(1)]))).toEqual(memoFrame([item(1)]));
     expect(parse(ack(3, 'MEMO_EMPTY'))).toEqual(ack(3, 'MEMO_EMPTY'));
+    expect(parse(ack(4, 'added', 'm-9'))).toEqual(ack(4, 'added', 'm-9'));
     expect(parse(JOINED)).toMatchObject({ type: 'room.joined' });
     expect(parse(ROSTER_FRAME)).toMatchObject({ type: 'roster' });
   });

@@ -31,8 +31,12 @@ export const MemoCommandSchema = v.variant("command", [
 ]);
 export type MemoCommand = v.InferOutput<typeof MemoCommandSchema>;
 
+/** 足せなかった理由のコード */
+const REJECTED_OUTCOMES = [...MEMO_DOMAIN_ERROR_CODES, "RATE_LIMITED", "NOT_IN_ROOM"] as const;
+export type MemoRejectedOutcome = (typeof REJECTED_OUTCOMES)[number];
+
 /** 返事の中身: 足せた（`added`）か、断った理由のコード */
-export const MEMO_ACK_OUTCOMES = ["added", ...MEMO_DOMAIN_ERROR_CODES, "RATE_LIMITED", "NOT_IN_ROOM"] as const;
+export const MEMO_ACK_OUTCOMES = ["added", ...REJECTED_OUTCOMES] as const;
 export type MemoAckOutcome = (typeof MEMO_ACK_OUTCOMES)[number];
 
 // 受けるフレームは**非 strict**（サーバーが項目を足しても古い web がフレームごと捨てない）。
@@ -40,11 +44,15 @@ const itemSchema = v.object({ id: v.string(), keyword: v.string(), body: v.strin
 
 export const MemoFrameSchema = v.object({ type: v.literal("memo"), state: v.object({ items: v.array(itemSchema) }) });
 
-export const MemoAckFrameSchema = v.object({
-  type: v.literal("memo.ack"),
-  seq: v.number(),
-  outcome: v.picklist(MEMO_ACK_OUTCOMES),
-});
+/**
+ * 足すコマンドへの返事。**足せた返事だけが、足した 1 件の `id` を持つ**（画面は、自分が足した分を `id` で見分ける。
+ * 表示名はルームの中で重なりうる）。
+ */
+export const MemoAckFrameSchema = v.variant("outcome", [
+  v.object({ type: v.literal("memo.ack"), seq: v.number(), outcome: v.literal("added"), id: v.string() }),
+  v.object({ type: v.literal("memo.ack"), seq: v.number(), outcome: v.picklist(REJECTED_OUTCOMES) }),
+]);
+export type MemoAckFrame = v.InferOutput<typeof MemoAckFrameSchema>;
 
 /** ドメインのコード ＋ 接続層の共通のコード */
 export const MEMO_ERROR_CODES = [

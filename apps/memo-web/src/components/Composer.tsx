@@ -1,7 +1,8 @@
 /**
  * メモを足す欄（#956・設計 §5）。
  *
- * Enter の決まり: キーワードの欄では内容の欄へ移り、内容の欄では足してキーワードの欄へ戻る。変換中の Enter は何もしない。
+ * Enter の決まり: キーワードの欄では内容の欄へ移り、内容の欄では足してキーワードの欄へ戻る。変換中の Enter と、
+ * 押し続けた繰り返しの Enter は何もしない。
  * 改行は入れない（1 件は 1 行）。内容を `textarea` にするのは、貼り付けた改行を残して空白に直せるようにするため
  * （`input` は改行を詰めて落とす）。`maxLength` は持たない（黙って切ると字を失う。長すぎる分は理由を出して残す）。
  */
@@ -32,11 +33,11 @@ export function Composer({ draft, onChange, onSubmit, canSend, keywordRef, bodyR
     if (onSubmit()) keywordRef.current?.focus();
   };
 
-  /** Enter を受ける。変換の確定の Enter は何もしない（既定の動きは、どちらでも止める） */
+  /** Enter を受ける。変換の確定と、押し続けの繰り返しは何もしない（既定の動きは、どの場合も止める） */
   const onEnter = (event: KeyboardEvent, run: () => void): void => {
     if (event.key !== 'Enter') return;
     event.preventDefault();
-    if (!isComposingEnter(event)) run();
+    if (!isComposingEnter(event) && !event.repeat) run();
   };
 
   return (
@@ -78,7 +79,8 @@ export function Composer({ draft, onChange, onSubmit, canSend, keywordRef, bodyR
         {ADD_BUTTON}
       </button>
       <p className="memo-notice">
-        <span>{NOTICE_EPHEMERAL}</span> <span>{NOTICE_SECRET}</span>
+        <span>{NOTICE_EPHEMERAL}</span>
+        <span>{NOTICE_SECRET}</span>
       </p>
     </form>
   );

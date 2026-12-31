@@ -52,10 +52,17 @@ describe("受けるフレーム", () => {
   });
 
   it("Given 返事の種類 / When 検める / Then added・断った理由のコードはすべて通り、知らない種類は拒む", () => {
-    for (const outcome of ["added", ...MEMO_DOMAIN_ERROR_CODES, "RATE_LIMITED", "NOT_IN_ROOM"]) {
+    expect(ok(MemoAckFrameSchema, { type: "memo.ack", seq: 3, outcome: "added", id: "m-1" })).toBe(true);
+    for (const outcome of [...MEMO_DOMAIN_ERROR_CODES, "RATE_LIMITED", "NOT_IN_ROOM"]) {
       expect(ok(MemoAckFrameSchema, { type: "memo.ack", seq: 3, outcome })).toBe(true);
     }
     expect(MEMO_ACK_OUTCOMES).toHaveLength(MEMO_DOMAIN_ERROR_CODES.length + 3);
     expect(ok(MemoAckFrameSchema, { type: "memo.ack", seq: 3, outcome: "???" })).toBe(false);
+  });
+
+  it("Given 足せた返事と断った返事 / When 読む / Then 足した 1 件の id は足せた返事だけが持つ", () => {
+    expect(ok(MemoAckFrameSchema, { type: "memo.ack", seq: 3, outcome: "added" })).toBe(false);
+    const rejected = v.parse(MemoAckFrameSchema, { type: "memo.ack", seq: 3, outcome: "MEMO_FULL", id: "m-1" });
+    expect(rejected).toEqual({ type: "memo.ack", seq: 3, outcome: "MEMO_FULL" });
   });
 });

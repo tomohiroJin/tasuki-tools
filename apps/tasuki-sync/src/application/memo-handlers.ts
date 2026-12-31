@@ -7,7 +7,8 @@
  *
  * - 書いた人は名簿から接続 ID で引く（wire から受けない）。**足した時点の表示名の写し**を持つ
  * - 時刻はサーバーの**壁時計**（`deps.clock`）。端末の時計は使わない
- * - **足すコマンドには、どの結果でも、送り主にだけ `memo.ack { seq, outcome }` を 1 つ返す**（断った理由も同じ形。
+ * - **足すコマンドには、どの結果でも、送り主にだけ `memo.ack { seq, outcome }` を 1 つ返す**（足せた返事は、足した 1 件の
+ *   `id` も持つ。断った理由も同じ形。
  *   画面は届いた中身から返事を推論しない・`docs/guides/architecture.md` の #784）。足せたときは、一覧を配ったあとに返す
  * - 連打の歯止めは、ルームと参加者ごとのトークンバケツ（設計 §2 の 12）。容量 {@link MEMO_ADD_CAPACITY}・補充
  *   {@link MEMO_ADD_REFILL_INTERVAL_MS} に 1 件。話しながら次々に足す使い方（2 秒に 1 件が続く）は、補充の半分の速さなので
@@ -21,9 +22,9 @@ import {
   INITIAL_MEMO_STATE,
   memoErrorMessageFor,
   MemoCommandSchema,
-  type MemoAckOutcome,
   type MemoCommand,
   type MemoErrorCode,
+  type MemoRejectedOutcome,
   type MemoState,
 } from "@tasuki/memo-core";
 import type { MemoServerMsg } from "../ports/memo-server-msg.js";
@@ -60,13 +61,13 @@ export function makeMemoHandlers(deps: MemoHandlerDeps): MemoHandlers {
   }
 
   function handleMemoCommand(connId: string, cmd: MemoCommand): void {
-    const ack = (outcome: MemoAckOutcome): void => send(connId, { type: "memo.ack", seq: cmd.seq, outcome });
+    const reject = (outcome: MemoRejectedOutcome): void => send(connId, { type: "memo.ack", seq: cmd.seq, outcome });
 
     // この接続が**メモとして**在席しているルームだけ（他のツールの接続は操作できない）。
     const room = findRoomByToolConnection(deps.store, connId, TOOL_MEMO);
     const me = room === undefined ? undefined : findParticipantByConnId(room, connId);
     if (room === undefined || me === undefined) {
-      ack("NOT_IN_ROOM");
+      reject("NOT_IN_ROOM");
       return;
     }
 
@@ -74,7 +75,7 @@ export function makeMemoHandlers(deps: MemoHandlerDeps): MemoHandlers {
     const limitKey = `${room.code}:${me.id}`;
     const now = monotonicClock.now();
     if (addLimiter.shouldReject(limitKey, now)) {
-      ack("RATE_LIMITED");
+      reject("RATE_LIMITED");
       return;
     }
     const result = addMemo(memos.get(room.code) ?? INITIAL_MEMO_STATE, {
@@ -84,14 +85,15 @@ export function makeMemoHandlers(deps: MemoHandlerDeps): MemoHandlers {
       by: me.displayName,
     });
     if (result.isErr()) {
-      ack(result.error.code);
+      reject(result.error.code);
       return;
     }
     addLimiter.consume(limitKey, now);
     // 保管してから配る。**保管と配信は必ず対にする。**
     memos.put(room.code, result.value);
     broadcaster.publish(room.code);
-    ack("added");
+    // 足した 1 件は末尾にある（`addMemo` は末尾に足す）
+    send(connId, { type: "memo.ack", seq: cmd.seq, outcome: "added", id: result.value.items.at(-1)!.id });
   }
 
   return {

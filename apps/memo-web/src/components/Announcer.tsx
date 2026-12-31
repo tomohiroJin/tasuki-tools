@@ -2,14 +2,15 @@
  * ほかの人が足したことの読み上げ（#956・設計 §2 の 14）。
  *
  * 最初の一覧は読まない。続けて届いた分は {@link ANNOUNCE_DELAY_MS} まとめて、件数で読む。自分の分は読まない。
+ * 自分の分は**読み上げを出す時に**除く（一覧は返事より先に届くので、届いた時点では自分の id をまだ知らない）。
  */
 import { useEffect, useRef, useState } from 'react';
 import type { MemoItem } from '@tasuki/memo-core';
-import { addedByOthers, announcementFor } from '../view';
+import { addedSince, announcementFor, byOthers } from '../view';
 
 export const ANNOUNCE_DELAY_MS = 1_500;
 
-export function Announcer({ items, myName }: { items: readonly MemoItem[] | null; myName: string | null }) {
+export function Announcer({ items, ownIds }: { items: readonly MemoItem[] | null; ownIds: ReadonlySet<string> }) {
   const seen = useRef<ReadonlySet<string> | null>(null);
   const buffer = useRef<MemoItem[]>([]);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -20,16 +21,16 @@ export function Announcer({ items, myName }: { items: readonly MemoItem[] | null
     const before = seen.current;
     seen.current = new Set(items.map((item) => item.id));
     if (before === null) return;
-    const fresh = addedByOthers(before, items, myName);
+    const fresh = addedSince(before, items);
     if (fresh.length === 0) return;
     buffer.current.push(...fresh);
     timer.current ??= setTimeout(() => {
-      const text = announcementFor(buffer.current);
+      const text = announcementFor(byOthers(buffer.current, ownIds));
       buffer.current = [];
       timer.current = null;
-      setMessage(({ n }) => ({ n: n + 1, text }));
+      if (text !== '') setMessage(({ n }) => ({ n: n + 1, text }));
     }, ANNOUNCE_DELAY_MS);
-  }, [items, myName]);
+  }, [items, ownIds]);
 
   useEffect(
     () => () => {

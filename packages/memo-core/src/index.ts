@@ -22,6 +22,6 @@ export {
   MAX_RAW_KEYWORD_LENGTH,
   MAX_RAW_BODY_LENGTH,
 } from "./schemas.js";
-export type { MemoCommand, MemoAckOutcome, MemoErrorCode } from "./schemas.js";
+export type { MemoCommand, MemoAckFrame, MemoAckOutcome, MemoRejectedOutcome, MemoErrorCode } from "./schemas.js";
 
 export { memoErrorMessageFor } from "./error-messages.js";

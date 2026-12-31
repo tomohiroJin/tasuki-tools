@@ -21,15 +21,17 @@ export const COMPOSER_LABEL = 'メモを足す';
 export const KEYWORD_LABEL = 'キーワード';
 export const BODY_LABEL = '内容';
 export const ADD_BUTTON = '足す';
-/** 入力欄のそばに常に出す 2 つの文（設計 §5） */
-export const NOTICE_EPHEMERAL = 'このメモはルームが消えると消えます';
-export const NOTICE_SECRET = 'パスワードやトークンを書かないでください';
+/** 入力欄のそばに常に出す 2 つの文（設計 §5）。文ごとに「。」で終える */
+export const NOTICE_EPHEMERAL = 'このメモはルームが消えると消えます。';
+export const NOTICE_SECRET = 'パスワードやトークンを書かないでください。';
 
 /** 足せなかった・返事の来なかった 1 件の欄の名前と操作 */
 export const UNSENT_LABEL = '足せていないメモ';
 export const RESTORE_BUTTON = '欄に戻す';
 export const DISCARD_BUTTON = '消す';
 export const RESTORE_BLOCKED = '欄に書きかけがあるので、欄を空にすると戻せます';
+/** 返事が遅い 1 件に添える */
+export const SENDING = '送っています';
 export const UNCONFIRMED = '返事が来る前に接続が切れたので、足せたか分かりません。一覧を見てから戻してください';
 
 /** ほかの人が足した知らせ（画面の読み上げ） */

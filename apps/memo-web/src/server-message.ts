@@ -8,12 +8,12 @@
 import { parseBoundaryMessage } from '@tasuki/protocol';
 import { HubServerMsgSchema, RoomCallFrameSchema, type HubServerMsg, type RoomCall } from '@tasuki/room-core';
 import { TopicFrameSchema } from '@tasuki/topic-core';
-import { MemoAckFrameSchema, MemoFrameSchema, type MemoAckOutcome, type MemoItem } from '@tasuki/memo-core';
+import { MemoAckFrameSchema, MemoFrameSchema, type MemoAckFrame, type MemoItem } from '@tasuki/memo-core';
 
 export type MemoWebMessage =
   | { type: 'topic' }
   | { type: 'memo'; state: { items: readonly MemoItem[] } }
-  | { type: 'memo.ack'; seq: number; outcome: MemoAckOutcome }
+  | MemoAckFrame
   | HubServerMsg;
 
 /** 契約に合うフレームだけを返す。合わなければ `null`（捨てる判断は同期フックが持つ）。 */

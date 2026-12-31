@@ -120,6 +120,18 @@ describe("メモの追加", () => {
     expect(types).toEqual(["memo", "memo.ack"]);
   });
 
+  it("Given 2 人 / When 順に足す / Then 足せた返事は、足した 1 件の id を送り主に返す", async () => {
+    const h = await twoPeople();
+    await h.add("c1", 1, "a");
+    await h.add("c2", 1, "b");
+    const ids = h.sent.flatMap((s) => (s.msg.type === "memo.ack" && s.msg.outcome === "added" ? [[s.connId, s.msg.id]] : []));
+    expect(ids).toEqual([
+      ["c1", "m-1"],
+      ["c2", "m-2"],
+    ]);
+    expect(h.lastItems("c1")?.map((i) => i.id)).toEqual(["m-1", "m-2"]);
+  });
+
   it("Given 参加していない接続 / When 足す / Then NOT_IN_ROOM の返事を返し、何も置かない", async () => {
     const h = setup();
     await h.add("stranger", 3, "k");
@@ -174,6 +186,27 @@ describe("足すコマンドの歯止め（ルームと参加者ごと）", () =
 
     await h.add("c2", 1, "k");
     expect(h.acks("c2")).toEqual([{ seq: 1, outcome: "added" }]);
+  });
+
+  it("Given 枠を使い切った人 / When 同じ人の 2 本目の接続から足す / Then 同じ枠なので RATE_LIMITED", async () => {
+    const h = await twoPeople();
+    const joined = h.sent;
+    await h.handle("c3", { command: "room.join", code: ROOM, displayName: "みお" });
+    const me = joined.map((s) => s.msg).find((m) => m.type === "room.joined");
+    if (me?.type !== "room.joined") throw new Error("room.joined が届いていない");
+    await burst(h, "c3", MEMO_ADD_CAPACITY);
+    await h.handle("c4", {
+      command: "room.join",
+      code: ROOM,
+      displayName: "みお",
+      participantId: me.participantId,
+      resumeToken: me.resumeToken,
+    });
+    h.sent.length = 0;
+
+    await h.add("c4", 100, "k");
+    expect(h.acks("c4")).toEqual([{ seq: 100, outcome: "RATE_LIMITED" }]);
+    expect(h.memos.get(ROOM)?.items).toHaveLength(MEMO_ADD_CAPACITY);
   });
 
   it("Given 2 秒に 1 件が続く使い方 / When 100 件足す / Then 一度も当たらない", async () => {

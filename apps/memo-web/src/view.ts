@@ -4,9 +4,14 @@
 import type { MemoItem } from '@tasuki/memo-core';
 import { ADDED_ONE, addedMany } from './copy';
 
-/** 前に見た id に無く、自分以外が足した分。書いた人は名前の写しで比べる（表示名はルームの中で重ならない） */
-export function addedByOthers(seen: ReadonlySet<string>, items: readonly MemoItem[], myName: string | null): MemoItem[] {
-  return items.filter((item) => !seen.has(item.id) && item.by !== myName);
+/** 前に見た id に無い分 */
+export function addedSince(seen: ReadonlySet<string>, items: readonly MemoItem[]): MemoItem[] {
+  return items.filter((item) => !seen.has(item.id));
+}
+
+/** 自分が足した id を除いた分。表示名では見分けない（同じ名前の人がいる） */
+export function byOthers(items: readonly MemoItem[], ownIds: ReadonlySet<string>): MemoItem[] {
+  return items.filter((item) => !ownIds.has(item.id));
 }
 
 /** まとまりの知らせの文。1 件なら中身、2 件以上は件数 */

@@ -37,3 +37,22 @@ describe('入力欄の位置を動かさない組み方', () => {
     expect(foundBody(rulesOf(code, '.memo-scroll'), '.memo-scroll')).toMatch(/overflow-y:\s*auto;/);
   });
 });
+
+describe('知らせの受け皿の大きさ', () => {
+  const rule = (selector: string) => foundBody(rulesOf(code, selector), selector);
+
+  it('Given 一覧と受け皿 / When 規則を読む / Then 一覧は面の半分以上、受け皿は半分までで中で送り、空なら出さない', () => {
+    expect(rule('.memo-scroll')).toMatch(/min-block-size:\s*50%;/);
+    expect(rule('.memo-tray')).toMatch(/max-block-size:\s*50%;/);
+    expect(rule('.memo-tray')).toMatch(/min-block-size:\s*0;/);
+    expect(rule('.memo-tray')).toMatch(/overflow-y:\s*auto;/);
+    expect(rule('.memo-tray:empty')).toMatch(/display:\s*none;/);
+  });
+});
+
+describe('入力欄の見た目の約束', () => {
+  it('Given 内容の欄 / When 規則を読む / Then 部品の resize に勝つ詳細度で、大きさ変更のつまみを消す', () => {
+    // 部品層の `textarea.ui-input`（0,1,1）に勝つには、要素とクラス 2 つが要る
+    expect(foundBody(rulesOf(code, 'textarea.ui-input.memo-body'), 'textarea.ui-input.memo-body')).toMatch(/resize:\s*none;/);
+  });
+});
