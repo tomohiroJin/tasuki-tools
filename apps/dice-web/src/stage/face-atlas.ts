@@ -45,8 +45,8 @@ export interface AtlasStyle {
   /** `font` の書体の並び（`--font-display` を実行時に読んだもの、または読み込めなかったときの代わり） */
   readonly fontFamily: string;
   /**
-   * 札（透きとおったダイス用）。格子の地は塗らず（透明のまま。ダイスのガラスが見える）、下地の円も塗らない。
-   * 字は `ink` で、周りに `outline`（字と反対の色）の濃い縁を付ける（試作と同じ。字と縁のコントラストで読ませる。`background` は使わない）。
+   * 札（「ふつう」のほかの材質）。格子の地は塗らず（透明のまま。ダイスの地が見える）、下地の円も塗らない。
+   * 字は `ink` で、周りに `outline`（字と反対の色）の濃い縁を付ける（字と縁のコントラストで読ませる）。`outline` が `null` なら縁は無い。`background` は使わない。
    */
   readonly plate?: boolean;
 }
@@ -57,7 +57,7 @@ const FONT_WEIGHT = 600;
 const TEXT_RATIO = 0.62;
 /** 縁の太さ: 字の大きさに対する割合 */
 const OUTLINE_RATIO = 0.08;
-/** 札（透きとおったダイス用）の濃い縁の太さ: 字の大きさに対する割合（試作の字 88px に縁 14px ≒ 16%） */
+/** 札の濃い縁の太さ: 字の大きさに対する割合（試作の字 88px に縁 14px ≒ 16%） */
 const PLATE_OUTLINE_RATIO = 0.16;
 
 /** 札の字の濃淡。`light` は象牙の字に暗い縁、`dark` はその逆、`bare` は縁の無い暗い字 */

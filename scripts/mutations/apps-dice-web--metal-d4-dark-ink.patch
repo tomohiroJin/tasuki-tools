@@ -4,4 +4,4 @@ diff --git a/apps/dice-web/src/stage/quality-settings.ts b/apps/dice-web/src/sta
 @@ -63,3 +63,2 @@
    // 金属の D4 は、出目を読む側面に光が当たらず暗く沈む（上を向く面が無い）。どの色も象牙の字にする
 -  if (material === 'metal' && kind === 'd4') return 'light';
-   // 骨は地がどの色も明るく、縁が無くても読める。刻んだ字に見せる
+   // 骨は、出目を読む面がどの色も明るく、縁が無くても読める。刻んだ字に見せる

@@ -23,7 +23,7 @@ export interface RenderSettings {
   readonly transmission: boolean;
   /** ダイスの材質 */
   readonly material: DiceMaterial;
-  /** 面の数字を、面に貼らず、縁取りの字だけの札に描くか（地の透ける材質・模様のある材質） */
+  /** 面の数字を、面に貼らず、字だけの札に描くか（地の透ける材質・模様のある材質） */
   readonly plate: boolean;
   /** 影の地図の代わりに、ダイスの下へ暗い丸を置く */
   readonly blobShadow: boolean;
@@ -51,18 +51,18 @@ const SETTINGS: Readonly<Record<DiceMaterial, ReturnType<typeof settingsPair>>> 
   bone: settingsPair('bone', true),
 };
 
-/** 札に暗い字で描く色（地が明るく、象牙の字が埋もれる組）。載っていない組は象牙の字 */
+/** 札に、象牙の縁の暗い字で描く色（地が明るく、象牙の字が埋もれる組）。骨は縁が無いので、ここでなく `plateInkOf` が決める */
 const DARK_INK: Readonly<Partial<Record<DiceMaterial, readonly DiceColor[]>>> = {
   metal: ['emerald', 'amber', 'clear'],
   stone: ['clear'],
   wood: ['clear'],
 };
 
-/** 札の字の濃淡（縁は字と反対）。主スレッドの 2D と Worker の格子の鍵が、同じこの関数で決める */
+/** 札の字の濃淡と縁の有無（`PlateInk`）。表にも分岐にも無い組は、象牙の字に暗い縁。主スレッドの 2D と Worker の格子の鍵が、同じこの関数で決める */
 export function plateInkOf(material: DiceMaterial, color: DiceColor, kind: ShapeKind): PlateInk {
   // 金属の D4 は、出目を読む側面に光が当たらず暗く沈む（上を向く面が無い）。どの色も象牙の字にする
   if (material === 'metal' && kind === 'd4') return 'light';
-  // 骨は地がどの色も明るく、縁が無くても読める。刻んだ字に見せる
+  // 骨は、出目を読む面がどの色も明るく、縁が無くても読める。刻んだ字に見せる
   if (material === 'bone') return 'bare';
   return DARK_INK[material]?.includes(color) === true ? 'dark' : 'light';
 }
