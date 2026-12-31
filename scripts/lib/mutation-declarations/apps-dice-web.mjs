@@ -4655,4 +4655,11 @@ export const PKG_MUTATIONS = [
     tests: ["tests/stage-solid-material.test.ts"],
     note: "#913。D6 の 2 つの面だけ磨き筋が消える。",
   },
+  {
+    label: "金属の磨き筋を、画素より細かくても消さない",
+    patch: "apps-dice-web--metal-brush-finer-than-pixel.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/stage-solid-material.test.ts"],
+    note: "#913。小さく描いたとき、筋が画素ごとの粒になって転がる間にちらつく。",
+  },
 ];

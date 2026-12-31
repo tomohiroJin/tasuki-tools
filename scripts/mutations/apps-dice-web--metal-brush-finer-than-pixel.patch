@@ -1,0 +1,12 @@
+diff --git a/apps/dice-web/src/stage/solid-material.ts b/apps/dice-web/src/stage/solid-material.ts
+--- a/apps/dice-web/src/stage/solid-material.ts
++++ b/apps/dice-web/src/stage/solid-material.ts
+@@ -37,7 +37,7 @@
+ float brushed(vec3 p, float slow, float fine) {
+   const vec3 axis = vec3(${METAL.brushAxis.map((x) => x.toFixed(3)).join(', ')});
+   float along = dot(p, axis);
+-  return mix(vn(p * slow + axis * along * (fine - slow)), .5, smoothstep(.8, 1.6, fwidth(along) * fine));
++  return mix(vn(p * slow + axis * along * (fine - slow)), .5, 0.);
+ }
+ `;
+ 

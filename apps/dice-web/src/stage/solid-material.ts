@@ -29,11 +29,15 @@ float vn(vec3 p) {
 }
 `;
 
-/** 磨き筋の素。`brushAxis` の向きにだけ細かく（`fine` 倍）、ほかの向きにはゆっくり（`slow` 倍）変わる乱れ */
+/**
+ * 磨き筋の素。`brushAxis` の向きにだけ細かく（`fine` 倍）、ほかの向きにはゆっくり（`slow` 倍）変わる乱れ。
+ * 画素より細かい筋は、画素ごとの粒になって転がる間にちらつく。1 画素に入る乱れのマスが増えるほど、平均の 0.5 へ寄せて消す
+ */
 const METAL_BRUSH = /* glsl */ `
 float brushed(vec3 p, float slow, float fine) {
   const vec3 axis = vec3(${METAL.brushAxis.map((x) => x.toFixed(3)).join(', ')});
-  return vn(p * slow + axis * dot(p, axis) * (fine - slow));
+  float along = dot(p, axis);
+  return mix(vn(p * slow + axis * along * (fine - slow)), .5, smoothstep(.8, 1.6, fwidth(along) * fine));
 }
 `;
 
@@ -42,11 +46,11 @@ const METAL_COLOR = /* glsl */ `
 {
   vec3 p = vSolid + uSeed;
   float band = smoothstep(.2, .8, vn(vec3(p.x * 1.1 + p.y * .9, p.z * 1.3, p.y) * 1.25));
-  float brush = brushed(p, 5., 120.) * .6 + brushed(p, 9., 260.) * .4;
-  diffuseColor.rgb = uGround * mix(${METAL.bandDark}, 1.08, band) * (.72 + .56 * brush);
+  float brush = brushed(p, 3., 38.) * .6 + brushed(p, 5., 80.) * .4;
+  diffuseColor.rgb = uGround * mix(${METAL.bandDark}, 1.08, band) * (.62 + .76 * brush);
 }`;
 const METAL_ROUGH = /* glsl */ `
-roughnessFactor += .10 * (brushed(vSolid + uSeed, 4., 110.) - .5);`;
+roughnessFactor += .10 * (brushed(vSolid + uSeed, 3., 38.) - .5);`;
 
 /** 金属の地の色。無色は銀、ほかはダイスの色 */
 const metalGround = (name: DiceColor, color: number): Color => new Color(name === 'clear' ? METAL.silver : color);

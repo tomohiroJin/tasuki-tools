@@ -32,6 +32,7 @@ describe('金属の材質', () => {
     expect(shader.fragmentShader).toContain('float vn(vec3 p)');
     expect(shader.fragmentShader).toContain('diffuseColor.rgb = uGround');
     expect(shader.fragmentShader).toContain('roughnessFactor +=');
+    expect(shader.fragmentShader, '画素より細かい筋は消す（転がる間のちらつき）').toContain('smoothstep(.8, 1.6, fwidth(along) * fine)');
   });
 
   it.each(DICE_COLORS)('Given %s / When 材質を作る / Then 金属で、稜は平らな面より強く映り込む（並びは [平らな面, 稜]）', (name) => {

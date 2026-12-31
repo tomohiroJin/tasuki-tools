@@ -1,7 +1,7 @@
 diff --git a/apps/dice-web/src/stage/solid-material.ts b/apps/dice-web/src/stage/solid-material.ts
 --- a/apps/dice-web/src/stage/solid-material.ts
 +++ b/apps/dice-web/src/stage/solid-material.ts
-@@ -55,7 +55,7 @@
+@@ -59,7 +59,7 @@
  export function metalMaterial({ settings, name, color, seed, envMap }: SolidInput, edge: boolean): Material {
    const ground = metalGround(name, color);
    const envMapIntensity = edge ? METAL.edgeEnv : METAL.flatEnv[name];

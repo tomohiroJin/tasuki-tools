@@ -1,7 +1,7 @@
 diff --git a/apps/dice-web/src/stage/solid-material.ts b/apps/dice-web/src/stage/solid-material.ts
 --- a/apps/dice-web/src/stage/solid-material.ts
 +++ b/apps/dice-web/src/stage/solid-material.ts
-@@ -64,7 +64,7 @@
+@@ -68,7 +68,7 @@
        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSolid = position;');
      shader.fragmentShader = shader.fragmentShader
        .replace('#include <common>', `#include <common>${NOISE}${METAL_BRUSH}`)
