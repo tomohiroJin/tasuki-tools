@@ -38,6 +38,16 @@ describe('入力欄の位置を動かさない組み方', () => {
   });
 });
 
+describe('状態の行の大きさ', () => {
+  const rule = (selector: string) => foundBody(rulesOf(code, selector), selector);
+
+  it('Given 状態の行 / When 規則を読む / Then 中身が無くても 1 行分を取り（出入りで欄を動かさない）、「見る」は折らない', () => {
+    expect(rule('.memo-status')).toMatch(/min-block-size:\s*1lh;/);
+    expect(rule('.ui-button.memo-see')).toMatch(/block-size:\s*1lh;/);
+    expect(rule('.ui-button.memo-see')).toMatch(/white-space:\s*nowrap;/);
+  });
+});
+
 describe('知らせの受け皿の大きさ', () => {
   const rule = (selector: string) => foundBody(rulesOf(code, selector), selector);
 

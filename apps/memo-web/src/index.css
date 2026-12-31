@@ -4,7 +4,9 @@
    **Tailwind と併用しない**（#297）。**生の色を書かない**（語彙のトークンを使う）。字の大きさは 5 段のトークン。
    縦の間は親の `gap` が持ち、子は縦の外側の余白を持たない（ADR 0035）。
 
-   画面の組み方（設計 §5）: 上から見出し・面・入力欄。面の中は一覧と受け皿（知らせと残った 1 件）の 2 つ。**入力欄は画面の下端に置き、送るのは一覧だけ**。
+   画面の組み方（設計 §5）: 上から見出し・面・入力欄。面の中は一覧と受け皿（知らせと残った 1 件）の 2 つ。
+   入力欄の一番上は状態の行で、中身が無くても 1 行分を取る。字が大きく文が折れるときは入力欄が上へ伸びて面が縮み、
+   面が下限の画面だけ、その分ページが伸びる。**入力欄は画面の下端に置き、送るのは一覧だけ**。
    固定（`position: fixed`・`sticky`）は使わない。根を画面の高さの縦の列にし、一覧の面が余りを取る。
    面は大きさを中身から決めない（`contain: size`）ので、件数や知らせが増えても面の中で収まり、入力欄は動かない。
    **画面が足りないとき（低い画面・狭い幅で字が 200%）は、固定をやめて流す**: 面の下限（`--memo-stage-min`）と
@@ -135,7 +137,6 @@
   display: none;
 }
 /* 受け皿の中では張り付かせない（張り付くと、送った先の知らせを覆う） */
-.memo-tray > .ui-banner,
 .memo-tray > .ui-call {
   position: static;
 }
@@ -167,6 +168,33 @@
   flex-wrap: wrap;
   align-items: flex-start;
   gap: var(--space-2);
+}
+/* 状態の行。高さは 1 行分を常に持つ（出入りで欄を動かさない）。文が折れるときだけ伸びる */
+.memo-status {
+  flex: 1 1 100%;
+  display: flex;
+  align-items: center;
+  min-block-size: 1lh;
+  min-inline-size: 0;
+  font-size: var(--font-size-sm);
+}
+.memo-status > p {
+  min-inline-size: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+/* 「見る」は行の高さに収め、押せる高さは部品の当たりの拡張（`::before`）を広げて 44px にする */
+.ui-button.memo-see {
+  flex: none;
+  white-space: nowrap;
+  block-size: 1lh;
+  min-height: 0;
+  padding-block: 0;
+  margin-inline-start: var(--space-2);
+  border-block-width: 0;
+}
+.ui-button.memo-see::before {
+  inset-block: calc((100% - 2.75rem) / 2);
 }
 .memo-field {
   display: grid;

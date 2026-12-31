@@ -25,6 +25,11 @@ export const ADD_BUTTON = '足す';
 export const NOTICE_EPHEMERAL = 'このメモはルームが消えると消えます。';
 export const NOTICE_SECRET = 'パスワードやトークンを書かないでください。';
 
+/** 状態の行（入力欄の上の 1 行） */
+export const REJOINING = '参加し直しています…';
+export const unsentCount = (count: number): string => `${count} 件を足せていません`;
+export const SEE_BUTTON = '見る';
+
 /** 足せなかった・返事の来なかった 1 件の欄の名前と操作 */
 export const UNSENT_LABEL = '足せていないメモ';
 export const RESTORE_BUTTON = '欄に戻す';

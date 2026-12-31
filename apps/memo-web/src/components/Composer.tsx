@@ -6,7 +6,7 @@
  * 改行は入れない（1 件は 1 行）。内容を `textarea` にするのは、貼り付けた改行を残して空白に直せるようにするため
  * （`input` は改行を詰めて落とす）。`maxLength` は持たない（黙って切ると字を失う。長すぎる分は理由を出して残す）。
  */
-import { useId, type KeyboardEvent, type RefObject } from 'react';
+import { useId, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { isComposingEnter } from '@tasuki/web-kit/room';
 import { ADD_BUTTON, BODY_LABEL, COMPOSER_LABEL, KEYWORD_LABEL, NOTICE_EPHEMERAL, NOTICE_SECRET } from '../copy';
 
@@ -16,6 +16,8 @@ export interface Draft {
 }
 
 interface Props {
+  /** 欄の一番上に置く状態の行 */
+  readonly status: ReactNode;
   readonly draft: Draft;
   readonly onChange: (draft: Draft) => void;
   /** 足す。足したら true（キーワードの欄へ戻す） */
@@ -25,7 +27,7 @@ interface Props {
   readonly bodyRef: RefObject<HTMLTextAreaElement | null>;
 }
 
-export function Composer({ draft, onChange, onSubmit, canSend, keywordRef, bodyRef }: Props) {
+export function Composer({ status, draft, onChange, onSubmit, canSend, keywordRef, bodyRef }: Props) {
   const keywordId = useId();
   const bodyId = useId();
 
@@ -49,6 +51,7 @@ export function Composer({ draft, onChange, onSubmit, canSend, keywordRef, bodyR
         submit();
       }}
     >
+      {status}
       <div className="memo-field memo-field--keyword">
         <label htmlFor={keywordId}>{KEYWORD_LABEL}</label>
         <input
