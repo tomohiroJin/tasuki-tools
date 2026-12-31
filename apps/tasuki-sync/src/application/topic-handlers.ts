@@ -25,7 +25,13 @@
  * 利用者の入力である（`docs/adr/0012`・E14）。このファイルはログを書かない。
  */
 import {
+  addToList,
+  clearList,
   clearTopic,
+  editInList,
+  moveInList,
+  raiseFromList,
+  removeFromList,
   setManualTopic,
   topicErrorMessageFor,
   TopicCommandSchema,
@@ -91,6 +97,22 @@ export function makeTopicHandlers(deps: TopicHandlerDeps): TopicHandlers {
     broadcaster.publish(roomCode);
   }
 
+  /** 進行中の生成を止めてから、次の状態を保管して配る（いまのお題を置き換える操作は、すべてここを通す）。 */
+  function replaceTopic(roomCode: string, next: (s: TopicState) => TopicState): void {
+    // 先に止める（E11）。止めずに掲げると、あとから届いた生成の結果が
+    // 利用者の掲げたお題を上書きしうる（生成側は自分の生成かどうかだけを見る）。
+    generator.cancel(roomCode);
+    commit(roomCode, next(currentState(roomCode)));
+  }
+
+  /** 一覧の操作。変わらなければ配らず、送り主にいまの状態を返す（消えた話題への操作など・#448）。 */
+  function commitList(connId: string, roomCode: string, next: (s: TopicState) => TopicState): void {
+    const current = currentState(roomCode);
+    const state = next(current);
+    if (state === current) broadcaster.sendCurrent(connId, roomCode);
+    else commit(roomCode, state);
+  }
+
   /**
    * AI を合言葉で解錠する（在室者なら誰でも）。合言葉はサーバーの env（`AI_UNLOCK_KEY`）にだけあり、
    * お題の状態には解錠済みかどうかだけを載せる。手順:
@@ -134,15 +156,49 @@ export function makeTopicHandlers(deps: TopicHandlerDeps): TopicHandlers {
 
     switch (cmd.command) {
       case "topic.set":
-        // 進行中の生成を先に止める（E11）。止めずに掲げると、あとから届いた生成の結果が
-        // 利用者の掲げたお題を上書きしうる（生成側は自分の生成かどうかだけを見る）。
-        generator.cancel(roomCode);
-        commit(roomCode, setManualTopic(currentState(roomCode), { title: cmd.title, body: cmd.body }));
+        replaceTopic(roomCode, (s) => setManualTopic(s, { title: cmd.title, body: cmd.body }));
         return;
       case "topic.clear":
-        generator.cancel(roomCode);
-        commit(roomCode, clearTopic(currentState(roomCode)));
+        replaceTopic(roomCode, clearTopic);
         return;
+      case "topic.list.add": {
+        const current = currentState(roomCode);
+        const { state, rejected } = addToList(current, cmd.titles, cmd.atIndex);
+        if (state !== current) commit(roomCode, state);
+        // 全部入っても返す（画面が欄を空にする合図）。配信の後に送る。
+        send(connId, { type: "topic.list.receipt", op: "add", rejected });
+        return;
+      }
+      case "topic.list.edit": {
+        const current = currentState(roomCode);
+        // 消えた話題は、直せたとも拒んだとも言わない（いまの状態を見せれば、画面が消えたと分かる）
+        if (!current.list.items.some((i) => i.id === cmd.id)) {
+          broadcaster.sendCurrent(connId, roomCode);
+          return;
+        }
+        const edited = editInList(current, cmd.id, cmd.title, cmd.from);
+        if (edited.isOk()) commitList(connId, roomCode, () => edited.value);
+        // 配信の後に返す（画面は受け取りで欄を閉じる）。理由の文は画面が引く
+        const reason = edited.isOk() ? null : edited.error;
+        send(connId, { type: "topic.list.receipt", op: "edit", id: cmd.id, reason });
+        return;
+      }
+      case "topic.list.remove":
+        commitList(connId, roomCode, (s) => removeFromList(s, cmd.id));
+        return;
+      case "topic.list.move":
+        commitList(connId, roomCode, (s) => moveInList(s, cmd.id, cmd.toIndex));
+        return;
+      case "topic.list.clear":
+        commitList(connId, roomCode, (s) => clearList(s, cmd.ids));
+        return;
+      case "topic.list.raise": {
+        const current = currentState(roomCode);
+        // お題が替わらないとき（消えた話題・もう場に出ている話題）は、進行中の生成を止めない
+        if (raiseFromList(current, cmd.id).topic === current.topic) commitList(connId, roomCode, (s) => raiseFromList(s, cmd.id));
+        else replaceTopic(roomCode, (s) => raiseFromList(s, cmd.id));
+        return;
+      }
       case "topic.generate": {
         // 状態が無いルームでは生成器が何もしないので、先に既定の状態を置く。
         currentState(roomCode);

@@ -10,7 +10,7 @@ import {
   toSingleLine,
 } from '../src/topic-view';
 
-const IDLE = { topic: null, generating: false, degraded: false, aiUnlocked: false };
+const IDLE = { topic: null, generating: false, degraded: false, aiUnlocked: false, list: { items: [], nextId: 1 } };
 
 /**
  * 切断中・入り直しの途中の操作は、確立時に入り直しより先に流れて `NOT_IN_ROOM` で拒まれる

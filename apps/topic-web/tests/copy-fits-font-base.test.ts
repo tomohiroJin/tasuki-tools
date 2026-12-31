@@ -8,7 +8,7 @@
  * 文言は、Task 5 の `tests/rendered-text-fits-font-base.test.tsx`（描いた画面の文字を当てる）が拾う。
  */
 import { describe, expect, it } from 'vitest';
-import { TOPIC_ERROR_CODES, topicErrorMessageFor } from '@tasuki/topic-core';
+import { TOPIC_ERROR_CODES, topicErrorMessageFor, topicListRejectMessageFor } from '@tasuki/topic-core';
 import * as copy from '../src/copy';
 import { baseFaces, outsideBase } from '@tasuki/test-css/font-base';
 
@@ -17,7 +17,8 @@ function allTexts(): string[] {
   const fromCopy = Object.values(copy).flatMap((value) =>
     typeof value === 'string' ? [value] : Object.values(value as Record<string, string>),
   );
-  return [...fromCopy, ...TOPIC_ERROR_CODES.map(topicErrorMessageFor)];
+  const listReasons = ['blank', 'too-long', 'control', 'duplicate', 'full', 'changed'] as const;
+  return [...fromCopy, ...TOPIC_ERROR_CODES.map(topicErrorMessageFor), ...listReasons.map(topicListRejectMessageFor)];
 }
 
 /**

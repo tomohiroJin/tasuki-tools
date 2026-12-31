@@ -1,0 +1,11 @@
+diff --git a/apps/topic-web/src/hooks/use-keep-in-place.ts b/apps/topic-web/src/hooks/use-keep-in-place.ts
+index 12088e084..cb870a2dc 100644
+--- a/apps/topic-web/src/hooks/use-keep-in-place.ts
++++ b/apps/topic-web/src/hooks/use-keep-in-place.ts
+@@ -29,6 +29,5 @@ export function useKeepInPlace(watched: readonly unknown[], anchor: () => HTMLEl
+     seenRef.current = watched;
+     if (element === null || before === null || !element.isConnected) return;
+     const moved = element.getBoundingClientRect().top - before;
+-    if (moved !== 0) window.scrollBy(0, moved);
+   });
+ }

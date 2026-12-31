@@ -1,0 +1,13 @@
+diff --git a/apps/topic-web/src/topic-list-view.ts b/apps/topic-web/src/topic-list-view.ts
+index b5cc47891..77e873f5a 100644
+--- a/apps/topic-web/src/topic-list-view.ts
++++ b/apps/topic-web/src/topic-list-view.ts
+@@ -120,7 +120,7 @@ export function submitEdit(list: TopicList, state: EditState): { state: EditStat
+   const title = checked.value;
+   const current = list.items.find((i) => i.id === state.id)?.title;
+   if (title === state.from || title === current) return { state: null, send: null };
+-  return { state: { ...state, error: null, sent: title }, send: title };
++  return { state: null, send: title };
+ }
+ 
+ /**

@@ -850,3 +850,43 @@ describe("お題の ai.unlock は、正しい合言葉で解錠する", () => {
     expect(topic.received.map((m) => JSON.stringify(m)).join("\n")).not.toContain("right");
   });
 });
+
+/**
+ * @requirements #448
+ */
+describe("お題の一覧は、ルームの全接続へ届く", () => {
+  it("足すと、ほかのお題の接続とハブに一覧が届き、受け取りは送り主にだけ返る", async () => {
+    // Given: ハブと、2 本のお題の接続
+    const hub = await server.connectHub("hub");
+    const created = await hubCreate(hub, "モブ", "あや");
+    const author = await server.connectTopic("author");
+    await topicJoin(author, created.code, "いずみ");
+    const other = await server.connectTopic("other");
+    await topicJoin(other, created.code, "かえで");
+
+    // When
+    author.send({ command: "topic.list.add", titles: ["A", "A"] });
+
+    // Then
+    const listed = (m: { type: string; state?: unknown }): boolean =>
+      m.type === "topic" && (m.state as { list: { items: unknown[] } }).list.items.length === 1;
+    await hub.take(listed, "ハブへの一覧");
+    await other.take(listed, "お題の接続への一覧");
+    const receipt = await author.take((m) => m.type === "topic.list.receipt", "受け取り");
+    expect(receipt).toEqual({ type: "topic.list.receipt", op: "add", rejected: [{ title: "A", reason: "duplicate" }] });
+    expect(other.received.some((m) => m.type === "topic.list.receipt")).toBe(false);
+  });
+
+  it("ハブの接続からの一覧のコマンドは拒まれる", async () => {
+    // Given
+    const hub = await server.connectHub("hub");
+    await hubCreate(hub, "モブ", "あや");
+
+    // When
+    hub.send({ command: "topic.list.add", titles: ["乗っ取り"] } as unknown as HubCommand);
+
+    // Then
+    const reply = await hub.take((m) => m.type === "error", "拒否");
+    expect(reply.type === "error" && reply.code).toBe("INVALID_COMMAND");
+  });
+});

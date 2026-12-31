@@ -1,0 +1,12 @@
+diff --git a/apps/topic-web/src/components/TopicListPanel.tsx b/apps/topic-web/src/components/TopicListPanel.tsx
+--- a/apps/topic-web/src/components/TopicListPanel.tsx
++++ b/apps/topic-web/src/components/TopicListPanel.tsx
+@@ -292,7 +292,7 @@
+ 
+   /** 帯のボタンは消えるので、戻す位置の行（無ければ足す欄）へフォーカスを移す */
+   const focusNear = (index: number): void => {
+-    (nearestRow(sectionRef.current, index) ?? addRef.current)?.focus();
++    (sectionRef.current?.querySelectorAll<HTMLElement>('[data-row], [data-editor] textarea')[index] ?? addRef.current)?.focus();
+   };
+ 
+   // 足した返事を待つ間は戻せない（控える行は 1 組だけ）

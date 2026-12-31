@@ -17,16 +17,17 @@
 # 黙って消える —— コンポーネント冒頭のコメントが禁じている性質そのもの
 # （「届いたお題で上書きしない」）。
 diff --git a/apps/topic-web/src/components/TopicEditor.tsx b/apps/topic-web/src/components/TopicEditor.tsx
+index 849a68997..a4660217d 100644
 --- a/apps/topic-web/src/components/TopicEditor.tsx
 +++ b/apps/topic-web/src/components/TopicEditor.tsx
 @@ -1,5 +1,5 @@
- import { useDeferredValue, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+ import { useDeferredValue, useEffect, useId, useState } from 'react';
 -import { MAX_TOPIC_BODY, MAX_TOPIC_TITLE } from '@tasuki/topic-core';
 +import { MAX_TOPIC_BODY, MAX_TOPIC_TITLE, type Topic } from '@tasuki/topic-core';
  import {
    BODY_HINT,
    BODY_LABEL,
-@@ -24,6 +24,7 @@
+@@ -25,6 +25,7 @@ export interface FillRequest {
  }
  
  interface Props {
@@ -34,7 +35,7 @@ diff --git a/apps/topic-web/src/components/TopicEditor.tsx b/apps/topic-web/src/
    /** 欄へ写す要求。null か、前と同じ object のあいだは何もしない */
    readonly fillRequest?: FillRequest | null;
    readonly enabled: boolean;
-@@ -53,7 +54,7 @@
+@@ -54,7 +55,7 @@ interface Props {
   * 切り替えのボタンを隠す。React の木は幅によらず同じで、ここが持つのは狭いときにどちらを出すか（`mode`）だけ。
   * 切り替えのボタンは `.ui-button--secondary --sm` で、選んだ側は `aria-pressed="true"` で示す（見た目は画面の CSS が太い枠と地で区別する）。
   */
@@ -43,7 +44,7 @@ diff --git a/apps/topic-web/src/components/TopicEditor.tsx b/apps/topic-web/src/
    const [title, setTitle] = useState('');
    const [body, setBody] = useState('');
    const [mode, setMode] = useState<'write' | 'preview'>('write');
-@@ -64,6 +65,12 @@
+@@ -64,6 +65,12 @@ export function TopicEditor({ fillRequest = null, enabled, onDraftChange, onSubm
    const bodyId = useId();
    const previewId = useId();
    const canSubmit = canSubmitTopic(title, enabled);
@@ -57,14 +58,15 @@ diff --git a/apps/topic-web/src/components/TopicEditor.tsx b/apps/topic-web/src/
    const previewBody = useDeferredValue(body);
    const previewBlank = isDraftBlank(previewTitle, previewBody);
 diff --git a/apps/topic-web/src/screens/TopicRoom.tsx b/apps/topic-web/src/screens/TopicRoom.tsx
+index fafa0ef4e..0d0354208 100644
 --- a/apps/topic-web/src/screens/TopicRoom.tsx
 +++ b/apps/topic-web/src/screens/TopicRoom.tsx
-@@ -71,7 +71,7 @@
-           <div className="ui-workspace-main topic-tools">
-             {/* 書くが主役。作るはその下のたためる欄（最初はたたむ）。#313 構成案 1 は作るが先だったが、
-                 利用者が実物を見て #316 PR 1 で逆にした（設計正本 §10.1） */}
--            <TopicEditor fillRequest={fillRequest} enabled={enabled} onDraftChange={onDraftChange} onSubmit={sync.setTopic} />
-+            <TopicEditor current={sync.topicState?.topic ?? null} fillRequest={fillRequest} enabled={enabled} onDraftChange={onDraftChange} onSubmit={sync.setTopic} />
-             <TopicMaker aiUnlocked={sync.topicState?.aiUnlocked ?? false} enabled={enabled} generating={sync.topicState?.generating ?? false} onGenerate={sync.generate} onUnlock={sync.unlock} />
-             {/* 生成の知らせは操作の面の末尾（作るの欄のすぐ下）に置く。先頭に置くと、現れた瞬間に書く欄と作るの欄を押し下げ、
-                 押したボタンが指の下から逃げる（幅 1280 で約 51px・#665）。読む面の札の上には置かない —— 札の最大の高さは脇に札しか
+@@ -84,7 +84,7 @@ export function TopicRoom({ roomCode }: { roomCode: string }) {
+               onSelect={setFace}
+               write={
+                 <>
+-                  <TopicEditor fillRequest={fillRequest} enabled={enabled} onDraftChange={onDraftChange} onSubmit={sync.setTopic} />
++                  <TopicEditor current={sync.topicState?.topic ?? null} fillRequest={fillRequest} enabled={enabled} onDraftChange={onDraftChange} onSubmit={sync.setTopic} />
+                   <TopicMaker aiUnlocked={sync.topicState?.aiUnlocked ?? false} enabled={enabled} generating={sync.topicState?.generating ?? false} onGenerate={sync.generate} onUnlock={sync.unlock} />
+                 </>
+               }

@@ -1,0 +1,13 @@
+diff --git a/apps/topic-web/src/topic-list-view.ts b/apps/topic-web/src/topic-list-view.ts
+index b5cc47891..731623d73 100644
+--- a/apps/topic-web/src/topic-list-view.ts
++++ b/apps/topic-web/src/topic-list-view.ts
+@@ -134,7 +134,7 @@ export function settleEdit(state: EditState, reason: ListRejectReason | null, cu
+   }
+   const message = topicListRejectMessageFor(reason);
+   if (reason !== 'changed') return { ...state, sent: null, error: message };
+-  return { ...state, from: current, sent: null, error: `${message}${LIST_NOW_TITLE_PREFIX}${current}${LIST_NOW_TITLE_SUFFIX}` };
++  return { ...state, sent: null, error: `${message}${LIST_NOW_TITLE_PREFIX}${current}${LIST_NOW_TITLE_SUFFIX}` };
+ }
+ 
+ /** 消した後にフォーカスを置く行（次の行、無ければ前の行、無ければ null = 足す欄）。 */

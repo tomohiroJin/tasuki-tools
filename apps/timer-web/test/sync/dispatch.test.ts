@@ -136,7 +136,7 @@ describe("dispatchServerMessage", () => {
 describe("お題のフレームを振り分ける", () => {
   it("Given お題のフレーム / When 振り分ける / Then onTopic に状態が渡り、捨てたとは言わない", () => {
     // Given
-    const state = { topic: { title: "FizzBuzz", body: "", source: "manual" }, generating: false, degraded: false, aiUnlocked: false };
+    const state = { topic: { title: "FizzBuzz", body: "", source: "manual" }, generating: false, degraded: false, aiUnlocked: false, list: { items: [], nextId: 1 } };
     const onTopic = vi.fn();
     const onInvalidFrame = vi.fn();
     // When

@@ -219,7 +219,11 @@ const EXPECTED: Record<string, unknown> = {
         "topic": null,
         "generating": false,
         "degraded": false,
-        "aiUnlocked": false
+        "aiUnlocked": false,
+        "list": {
+          "items": [],
+          "nextId": 1
+        }
       }
     },
     {
@@ -263,7 +267,11 @@ const EXPECTED: Record<string, unknown> = {
         "topic": null,
         "generating": false,
         "degraded": false,
-        "aiUnlocked": false
+        "aiUnlocked": false,
+        "list": {
+          "items": [],
+          "nextId": 1
+        }
       }
     },
     {
@@ -326,7 +334,11 @@ const EXPECTED: Record<string, unknown> = {
         "topic": null,
         "generating": false,
         "degraded": false,
-        "aiUnlocked": false
+        "aiUnlocked": false,
+        "list": {
+          "items": [],
+          "nextId": 1
+        }
       }
     }
   ],
@@ -343,7 +355,11 @@ const EXPECTED: Record<string, unknown> = {
         "topic": null,
         "generating": false,
         "degraded": false,
-        "aiUnlocked": false
+        "aiUnlocked": false,
+        "list": {
+          "items": [],
+          "nextId": 1
+        }
       }
     }
   ],

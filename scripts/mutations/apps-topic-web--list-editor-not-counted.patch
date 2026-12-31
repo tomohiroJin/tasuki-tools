@@ -1,0 +1,12 @@
+diff --git a/apps/topic-web/src/components/TopicListPanel.tsx b/apps/topic-web/src/components/TopicListPanel.tsx
+--- a/apps/topic-web/src/components/TopicListPanel.tsx
++++ b/apps/topic-web/src/components/TopicListPanel.tsx
+@@ -117,7 +117,7 @@
+  * Enter を続けて押すと、2 回目が打ちかけの題を保存してしまう。
+  */
+ function nearestRow(section: HTMLElement | null, index: number): HTMLElement | null {
+-  const rows = [...(section?.querySelectorAll('li') ?? [])].map((li) => li.querySelector<HTMLElement>('[data-row]'));
++  const rows = [...(section?.querySelectorAll<HTMLElement>('[data-row]') ?? [])];
+   return rows.slice(index).find((r) => r !== null) ?? rows.slice(0, index).reverse().find((r) => r !== null) ?? null;
+ }
+ 

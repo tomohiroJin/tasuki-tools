@@ -1,0 +1,13 @@
+diff --git a/apps/tasuki-sync/src/application/topic-handlers.ts b/apps/tasuki-sync/src/application/topic-handlers.ts
+index 842168218..441abc1cc 100644
+--- a/apps/tasuki-sync/src/application/topic-handlers.ts
++++ b/apps/tasuki-sync/src/application/topic-handlers.ts
+@@ -196,7 +196,7 @@ export function makeTopicHandlers(deps: TopicHandlerDeps): TopicHandlers {
+         const current = currentState(roomCode);
+         // お題が替わらないとき（消えた話題・もう場に出ている話題）は、進行中の生成を止めない
+         if (raiseFromList(current, cmd.id).topic === current.topic) commitList(connId, roomCode, (s) => raiseFromList(s, cmd.id));
+-        else replaceTopic(roomCode, (s) => raiseFromList(s, cmd.id));
++        else commit(roomCode, raiseFromList(current, cmd.id));
+         return;
+       }
+       case "topic.generate": {

@@ -1,11 +1,13 @@
+diff --git a/apps/topic-web/src/components/CurrentTopic.tsx b/apps/topic-web/src/components/CurrentTopic.tsx
+index aed711c90..b8c9430bd 100644
 --- a/apps/topic-web/src/components/CurrentTopic.tsx
 +++ b/apps/topic-web/src/components/CurrentTopic.tsx
-@@ -274,7 +274,7 @@
+@@ -276,7 +276,7 @@ export function CurrentTopic({ state, enabled, draft, onCopyToDraft, onClear, ta
          </dialog>
        )}
      </section>
 -    {showBand && belowCard && takeaway && topic && (
 +    {showBand && false && takeaway && topic && (
-       <TopicTakeawayBand port={takeaway} topic={topic} place="below" />
+       <TopicTakeawayBand port={takeaway} topic={topic} list={list} place="below" />
      )}
      </>

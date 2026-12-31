@@ -1,0 +1,13 @@
+diff --git a/packages/topic-core/src/topic-list.ts b/packages/topic-core/src/topic-list.ts
+index 6c15f669c..1d5217e7f 100644
+--- a/packages/topic-core/src/topic-list.ts
++++ b/packages/topic-core/src/topic-list.ts
+@@ -148,7 +148,7 @@ export function raiseFromList(s: TopicState, id: string): TopicState {
+   const item = s.list.items.find((i) => i.id === id);
+   if (item === undefined) return s;
+   const marked = item.raised ? s : withItems(s, s.list.items.map((i) => (i.id === id ? { ...i, raised: true } : i)));
+-  return isOnStage(s.topic, item) ? marked : setManualTopic(marked, { title: item.title, body: "" });
++  return setManualTopic(marked, { title: item.title, body: "" });
+ }
+ 
+ function withItems(s: TopicState, items: readonly TopicListItem[]): TopicState {

@@ -1,0 +1,13 @@
+diff --git a/apps/topic-web/src/components/TopicListPanel.tsx b/apps/topic-web/src/components/TopicListPanel.tsx
+index 35fd82cbd..ff1e2b49d 100644
+--- a/apps/topic-web/src/components/TopicListPanel.tsx
++++ b/apps/topic-web/src/components/TopicListPanel.tsx
+@@ -267,7 +267,7 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
+           </ol>
+           <div className="topic-list-foot">
+             {/* 持ち帰りの帯は 2 つ並べない。場のお題があるときは札の側の帯（中身に一覧も入る） */}
+-            {takeaway !== undefined && topic === null && (
++            {takeaway !== undefined && (
+               <TakeawayPutButton port={takeaway} slot="topic" markdown={topicMarkdown({ topic, list })} />
+             )}
+             <InlineConfirm
