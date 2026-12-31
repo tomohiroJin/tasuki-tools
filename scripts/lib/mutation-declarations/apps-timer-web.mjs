@@ -2415,4 +2415,11 @@ export const PKG_MUTATIONS = [
     tests: ["test/ui/Session.agent-wait.test.tsx"],
     note: "#938。続けて押すと、入れ替わった別の操作が動く。",
   },
+  {
+    label: "ミニ表示の印を、エージェント待ちでも進行中の緑にする",
+    patch: "apps-timer-web--agent-wait-glyph-as-running.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/mini-css.test.ts"],
+    note: "#938。時計が止まっているのに、印だけを見る人には進んで見える。",
+  },
 ];

@@ -1,0 +1,11 @@
+--- a/apps/timer-web/src/styles/mini.css
++++ b/apps/timer-web/src/styles/mini.css
+@@ -84,7 +84,7 @@
+ 
+ .timer-mini[data-state="agent-wait"] .timer-mini-glyph {
+   border-radius: 0;
+-  background: var(--bone);
++  background: var(--jade);
+   clip-path: polygon(0 0, 100% 0, 0 100%, 100% 100%);
+ }
+ 
