@@ -493,11 +493,11 @@ export const PKG_MUTATIONS = [
     note: "#940。6 人を 4 人組に分けると 3 人ずつの 2 組になり、決めた余りの規則と違う",
   },
   {
-    label: "どの組も 2 人以上になるまで組の数を減らすのをやめる",
-    patch: "packages-roulette-core--group-allows-lone-member.patch",
+    label: "組の余りを均等に配らず、最初の組に寄せる",
+    patch: "packages-roulette-core--group-remainder-not-spread.patch",
     pkg: "packages/roulette-core",
     tests: ["tests/grouping.test.ts"],
-    note: "#940。組が 2 人未満になる数のまま分けられないと言い、分けられる人数で分けられない",
+    note: "#940。組の人数の差が 2 人以上になる",
   },
   {
     label: "全員 1 組も分けたことにする",

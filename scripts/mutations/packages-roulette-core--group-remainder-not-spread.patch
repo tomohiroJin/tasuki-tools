@@ -1,0 +1,13 @@
+diff --git a/packages/roulette-core/src/grouping.ts b/packages/roulette-core/src/grouping.ts
+index 447f3761e..c5635f205 100644
+--- a/packages/roulette-core/src/grouping.ts
++++ b/packages/roulette-core/src/grouping.ts
+@@ -24,7 +24,7 @@ export function groupSizesOf(n: number, { by, value }: Grouping): number[] | nul
+   const k = by === "count" ? value : Math.ceil(n / value - 0.5);
+   if (k < 2 || Math.floor(n / k) < 2) return null;
+   const base = Math.floor(n / k);
+-  return Array.from({ length: k }, (_, i) => base + (i < n % k ? 1 : 0));
++  return Array.from({ length: k }, (_, i) => base + (i === 0 ? n % k : 0));
+ }
+ 
+ /** 乱数の目の細かさ。重みに比例して 1 つ選ぶときに使う */
