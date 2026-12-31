@@ -116,6 +116,8 @@ describe('玄関（ハブ）', () => {
     const notice = screen.getByRole('alert');
     expect(notice).toHaveTextContent('同期サーバーに接続できません');
     expect(notice).toHaveTextContent('ルームの作成と参加はできません');
+    // Then: 検索結果の抜粋には選ばせない（WebSocket につながない検索エンジンは、いつもこの告知を描く・#943 のレビュー）
+    expect(notice.querySelector('[data-nosnippet]')?.textContent).toBe(notice.textContent);
 
     // Then: 実際に押せない（告知と画面の状態が食い違わない）
     expect(screen.getByRole('button', { name: 'ルームを作る' })).toBeDisabled();

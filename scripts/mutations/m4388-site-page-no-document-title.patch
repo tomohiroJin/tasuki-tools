@@ -1,12 +1,13 @@
 diff --git a/apps/landing/src/site/SitePage.tsx b/apps/landing/src/site/SitePage.tsx
+index ebb259153..2bab1a2f8 100644
 --- a/apps/landing/src/site/SitePage.tsx
 +++ b/apps/landing/src/site/SitePage.tsx
-@@ -28,7 +28,7 @@
+@@ -75,7 +75,7 @@ export function SitePage({ id, children }: SitePageProps) {
    const returnTo = parseReturnTo(window.location.search);
  
    useEffect(() => {
 -    document.title = `${page.title} | Tasuki`;
 +    void page.title;
-   }, [page.title]);
+     setDescription(SITE_DESCRIPTIONS[id]);
+   }, [id, page.title]);
  
-   return (

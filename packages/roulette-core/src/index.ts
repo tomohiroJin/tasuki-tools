@@ -1,6 +1,9 @@
 // 回転の長さ（`SPIN_DURATION_MS`）は載せない（#365）。外の製品コードは使わず、wire の `durationMs` で届く。
 // 人数の上限（`MAX_GUESTS`・`MAX_WHEEL`）は #458 で画面が使うので載せる。
 export { MAX_GUESTS, MAX_WHEEL } from "./limits.js";
+// 組に分ける（#940）。画面が選べる値と、次を引けない長さをサーバーと同じ表から読む
+export { GROUP_SIZE_MIN, GROUP_SIZE_MAX, GROUP_COUNT_MIN, GROUP_COUNT_MAX, GROUP_HOLD_MS } from "./limits.js";
+export { groupSizesOf } from "./grouping.js";
 export { SETTLE_MIN, SETTLE_MAX } from "./limits.js";
 // 止まる時刻の表と、2 人目からの「置く」「送る」の長さ（#401）。画面が何人目まで決まったかと角度を、
 // サーバーと同じ表から出すために載せる（写しを持つと片方だけ直る）。
@@ -27,7 +30,7 @@ export {
 export type { LaunchMotion, SpinMotion, MotionNames } from "./limits.js";
 
 export { INITIAL_ROULETTE_STATE } from "./types.js";
-export type { Entry, EntryId, Member, NameConflict, OrderRound, Pick, PressSpin, PressStop, RouletteMode, RouletteState, Spin } from "./types.js";
+export type { Entry, EntryId, GroupResult, Grouping, Member, NameConflict, OrderRound, Pick, PressSpin, PressStop, RouletteMode, RouletteState, Spin, WireMode } from "./types.js";
 
 export { poolOf } from "./pool.js";
 
@@ -40,6 +43,7 @@ export {
   prune,
   setPickCount,
   setMode,
+  setGrouping,
   resetOrder,
   stopPress,
   toView,

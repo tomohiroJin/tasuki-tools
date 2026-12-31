@@ -1,0 +1,12 @@
+diff --git a/apps/roulette-web/src/screens/RouletteRoom.tsx b/apps/roulette-web/src/screens/RouletteRoom.tsx
+index 3c30768d4..4c853efa9 100644
+--- a/apps/roulette-web/src/screens/RouletteRoom.tsx
++++ b/apps/roulette-web/src/screens/RouletteRoom.tsx
+@@ -270,7 +270,6 @@ export function RouletteRoom({ roomCode }: { roomCode: string }) {
+             {result !== null && (
+               <ResultCopy
+                 key={`${result.mode}-${result.seq}-${result.names.length}`}
+-                stamp={stampOf(`${result.mode}-${result.seq}-${result.names.length}`)}
+                 result={result}
+                 roomCode={roomCode}
+                 takeaway={sync.takeaway}

@@ -1,7 +1,8 @@
 diff --git a/apps/tasuki-sync/src/application/agenda-handlers.ts b/apps/tasuki-sync/src/application/agenda-handlers.ts
+index 26c3bb19b..8fb884fe1 100644
 --- a/apps/tasuki-sync/src/application/agenda-handlers.ts
 +++ b/apps/tasuki-sync/src/application/agenda-handlers.ts
-@@ -149,7 +149,7 @@
+@@ -151,7 +151,7 @@ export function makeAgendaHandlers(deps: AgendaHandlerDeps): AgendaHandlers {
          case "agenda.undo":
            return undoAdvance(state, { toId: cmd.toId, seq: cmd.seq, now });
          case "agenda.back":
@@ -9,4 +10,4 @@ diff --git a/apps/tasuki-sync/src/application/agenda-handlers.ts b/apps/tasuki-s
 +          return goBack(state, { toId: cmd.toId, seq: state.advanceSeq, now });
          case "agenda.reset":
            return reset(state);
-       }
+         case "agenda.parking.add":

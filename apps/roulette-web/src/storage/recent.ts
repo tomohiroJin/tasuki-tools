@@ -22,7 +22,7 @@ export type { RecentContent, RecentGroup };
 export type RecentResult = StoreResult<RecentGroup>;
 
 const isRecord = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
-const isMethod = (x: unknown): x is RouletteMode => x === 'once' || x === 'order' || x === 'press';
+const isMethod = (x: unknown): x is RouletteMode => x === 'once' || x === 'order' || x === 'press' || x === 'groups';
 
 /** 正規化済みの名前だけを通す（手で書き換えた保存は、いつものメンツと同じく合わない項目として扱う） */
 const validName = (m: unknown): m is string => {

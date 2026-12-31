@@ -345,13 +345,13 @@ test.describe('主な画面は隣り合うブロックが重ならず、縦の�
     const toggle = page.getByRole('button', { name: 'サンプルから選ぶ', exact: true });
     await toggle.click();
     const samples = page.getByRole('button', { name: /^サンプル：/ });
-    await expect(samples).toHaveCount(13);
+    await expect(samples).toHaveCount(15);
     await expectBlocksSeparated(page, 'agenda（サンプル一覧）');
 
     for (const width of [320, 1280]) {
       await page.setViewportSize({ width, height: 900 });
       await settleAnimations(page);
-      await expect(samples).toHaveCount(13);
+      await expect(samples).toHaveCount(15);
       await expect(samples.last()).toBeVisible();
       const overflow = await samples.evaluateAll((buttons) => Math.max(
         document.documentElement.scrollWidth - document.documentElement.clientWidth,

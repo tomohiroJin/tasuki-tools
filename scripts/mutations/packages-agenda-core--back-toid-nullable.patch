@@ -1,12 +1,13 @@
 diff --git a/packages/agenda-core/src/schemas.ts b/packages/agenda-core/src/schemas.ts
+index e0c6c19dd..1319ac6df 100644
 --- a/packages/agenda-core/src/schemas.ts
 +++ b/packages/agenda-core/src/schemas.ts
-@@ -95,7 +95,7 @@
+@@ -87,7 +87,7 @@ export const AgendaCommandSchema = v.variant("command", [
    // どちらかが合わなければサーバーが何もしない（#771）
    v.strictObject({ command: v.literal("agenda.undo"), toId: v.nullable(stepIdStr), seq: advanceSeqNum }),
    // 済んだステップへ戻る。`toId` は戻り先のステップ ID、`seq` は押した時点の進みの通番（合わなければサーバーが何もしない。#771）
 -  v.strictObject({ command: v.literal("agenda.back"), toId: stepIdStr, seq: advanceSeqNum }),
 +  v.strictObject({ command: v.literal("agenda.back"), toId: v.nullable(stepIdStr), seq: advanceSeqNum }),
-   v.strictObject({ command: v.literal("agenda.sync") }),
- ]);
- export type AgendaCommand = v.InferOutput<typeof AgendaCommandSchema>;
+   // 「あとで話す」置き場（#942）。字の規則（空・長さ・制御文字・件数）は理由つきで断るためにドメインが見る。ここは生の字の長さだけ
+   v.strictObject({ command: v.literal("agenda.parking.add"), text: v.pipe(v.string(), v.maxLength(MAX_PARKING_RAW_TEXT)) }),
+   v.strictObject({ command: v.literal("agenda.parking.remove"), id: stepIdStr }),

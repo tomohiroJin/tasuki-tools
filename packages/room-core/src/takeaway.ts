@@ -23,7 +23,7 @@ import * as v from "valibot";
 export const MAX_TAKEAWAY_SECTION_LENGTH = 16_000;
 /** ルーム全体の上限（全節の `markdown` の長さの合計）。箱をハブへ 1 通で配るので、1 通を抑える。 */
 export const MAX_TAKEAWAY_TOTAL_LENGTH = 64_000;
-/** 節の数の上限。道具 8 つ＋checkin の 2 枠目＝9 枠に、将来の道具 3 つ分の余り。 */
+/** 節の数の上限。道具 10 ＋ checkin と agenda の 2 枠目＝12 枠で、いまの全部の枠がちょうど入る（余りは無い）。 */
 export const MAX_TAKEAWAY_SECTIONS = 12;
 /**
  * 送る前の、コマンドを JSON にしたバイト数の上限（61,440＝60KiB）。制御文字の逃がし（`\u0000` で 6 バイト）などで

@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ROOM_HEADER_TEXT, RoomHeader } from '@tasuki/invite-ui';
 import { ConnectionBanner, usePrefersReducedMotion, RoomCallNotice, useRoomGate } from '@tasuki/web-kit/room';
+import { GroupsStage } from '../components/GroupsStage';
 import { ModePanel } from '../components/ModePanel';
 import { PeoplePanel } from '../components/PeoplePanel';
 import { RecentSection } from '../components/RecentSection';
@@ -16,6 +17,7 @@ import { RegularsSection } from '../components/RegularsSection';
 import { ResultCopy } from '../components/ResultCopy';
 import { Stage } from '../components/Stage';
 import { PAGE_HEADING } from '../copy';
+import { groupsStageOf } from '../groups-view';
 import { useRouletteSync } from '../hooks/use-roulette-sync';
 import { hubPathFor, redirectTo } from '../router';
 import {
@@ -43,6 +45,7 @@ import { batchNoticeText, planBatch, restoreOf } from '../regulars-view';
 import type { RegularGroup } from '../storage/regulars';
 import type { RecentGroup } from '../storage/recent';
 import { useRecent, useRememberSpin } from '../hooks/use-recent';
+import { useResultStamps } from '../hooks/use-result-stamps';
 import { modeKeptText, restoreSettingsOf } from '../recent-view';
 import { recordableOf } from '../result-record';
 import { usePressMotion } from '../hooks/use-press-motion';
@@ -76,6 +79,8 @@ export function RouletteRoom({ roomCode }: { roomCode: string }) {
   // 新しい回転が始まったのを見たら、その場の名前・決め方・選ぶ人数を残す（操作した端末に限らず、その場にいた各端末が残す）
   const startedSeqs = useRememberSpin(sync.roulette, recent.remember);
   const reducedMotion = usePrefersReducedMotion();
+  // 結果ごとの日時と記録済みかは、決め方を行き来してコピーの部品を作り直しても保つ
+  const stampOf = useResultStamps();
 
   // 入室の門（玄関への送り返しを含む）。順と理由は `useRoomGate` が持つ
   const gate = useRoomGate({
@@ -91,11 +96,17 @@ export function RouletteRoom({ roomCode }: { roomCode: string }) {
 
   const view = sync.roulette;
   const spin = view?.spin ?? null;
-  const wakeAts =
-    spin === null
+  const groupsResult = view?.grouping?.result ?? null;
+  // 組に分けた直後の、次を引けない間が終わる時刻（#940。`performance.now()` の時刻）
+  const holdUntil = groupsResult === null ? 0 : sync.groupsAt + groupsResult.durationMs - groupsResult.elapsedMs;
+  const wakeAts = [
+    ...(spin === null
       ? []
-      : [...pickStopsMs(picksOf(spin).length, spin.stopStyle, motionNamesOf(spin)), spin.durationMs].map((at) => sync.receivedAt + at - spin.elapsedMs);
-  const nowMs = useNowMs(sync.receivedAt, wakeAts);
+      : [...pickStopsMs(picksOf(spin).length, spin.stopStyle, motionNamesOf(spin)), spin.durationMs].map((at) => sync.receivedAt + at - spin.elapsedMs)),
+    ...(groupsResult === null ? [] : [holdUntil]),
+  ];
+  // 組の結果を受け取った直後も、古い「いま」を使わない（下限は新しい方の受け取った時刻）
+  const nowMs = useNowMs(Math.max(sync.receivedAt, sync.groupsAt), wakeAts);
 
   // 押して止める（#401）。位置と「止まって寄せ終わったか」は画面の時計で動くので、早い return より前で持つ
   const pressSpin = view !== null && modeOf(view) === 'press' ? stageViewOf(view).spin : null;
@@ -131,8 +142,11 @@ export function RouletteRoom({ roomCode }: { roomCode: string }) {
   // 回せるかはサーバーの回転で決める（決め方に合わない回転でも、回っている間はサーバーが拒む）
   const operable = canOperate(sync.status, sync.joined);
   // 押して止める回転は、止まるまで（押されるか 30 秒たつまで）サーバーが回っているとみなす
+  // 組に分ける間は盤を使わない（残っている回転は見ない）
   const serverSpinning =
-    received.spin?.press !== undefined
+    modeOf(received) === 'groups'
+      ? false
+      : received.spin?.press !== undefined
       ? pressStopOfView(received.spin, sync.receivedAt, nowMs) === null
       : isServerSpinning(received, sync.receivedAt, nowMs);
   // 舞台と一覧は、決め方に合う回転だけを読む（#401 順番に回す）
@@ -186,6 +200,8 @@ export function RouletteRoom({ roomCode }: { roomCode: string }) {
         : orderCaptionOf({ view: current, phase, poolCount: people.poolCount, order });
   const topicTitle = sync.topic?.topic?.title ?? null;
   const locked = !operable || serverSpinning;
+  // 組に分ける（#940）の舞台。盤の舞台の代わりに置く
+  const groups = mode === 'groups' ? groupsStageOf({ view: current, poolCount: people.poolCount, operable, holding: nowMs < holdUntil }) : null;
   // 結果のコピー（#676）。結果の札が出ているときだけ。札と同じ局面・人数の値から作る
   const result = resultOf({ view: current, phase, revealed, order });
   // いつものメンツを入れる（#458）。知らせは押した時点の状態から、サーバーと同じ関数で組む（通信に返事は無い）
@@ -231,30 +247,35 @@ export function RouletteRoom({ roomCode }: { roomCode: string }) {
         {/* 段組み（ADR 0025）。操作の面が主役、脇は右。DOM は狭い幅で見せたい順:
             お題 → 結果の一言 → 回す → 決め方 → 入る人 → 名前を追加 */}
         <div className="ui-workspace ui-workspace--side-end">
-          <Stage
-            pool={pool}
-            view={current}
-            phase={phase}
-            revealed={revealed}
-            receivedAt={sync.receivedAt}
-            reducedMotion={reducedMotion}
-            topicTitle={topicTitle}
-            caption={caption}
-            button={button}
-            onSpin={pressButton?.stop === true ? doStop : sync.spin}
-            order={order}
-            pressPosition={pressing ? motion.position : null}
-            captionHidden={pressCaption?.hidden ?? ''}
-          />
+          {groups !== null ? (
+            <GroupsStage stage={groups} topicTitle={topicTitle} onDraw={sync.spin} />
+          ) : (
+            <Stage
+              pool={pool}
+              view={current}
+              phase={phase}
+              revealed={revealed}
+              receivedAt={sync.receivedAt}
+              reducedMotion={reducedMotion}
+              topicTitle={topicTitle}
+              caption={caption}
+              button={button}
+              onSpin={pressButton?.stop === true ? doStop : sync.spin}
+              order={order}
+              pressPosition={pressing ? motion.position : null}
+              captionHidden={pressCaption?.hidden ?? ''}
+            />
+          )}
           <div className="ui-workspace-side roulette-side">
             {result !== null && (
               <ResultCopy
-                key={`${result.seq}-${result.names.length}`}
+                key={`${result.mode}-${result.seq}-${result.names.length}`}
+                stamp={stampOf(`${result.mode}-${result.seq}-${result.names.length}`)}
                 result={result}
                 roomCode={roomCode}
                 takeaway={sync.takeaway}
                 // 端末の記録に残すのは、この端末が回転の始まりを見ていた回で、決まりきったときだけ（複数人は全員が開いたとき・順番に回すは一巡が開き終わったとき）
-                recordable={startedSeqs.has(result.seq) && recordableOf({ view: current, order, result })}
+                recordable={(result.mode === 'groups' ? startedSeqs.groups : startedSeqs.spins).has(result.seq) && recordableOf({ view: current, order, result })}
               />
             )}
             {/* 脇は 決め方 → 入る人（#401 順番に回す T9）。決め方ごとの設定と進み具合は決め方の面だけが持つ */}
@@ -268,6 +289,9 @@ export function RouletteRoom({ roomCode }: { roomCode: string }) {
               orderProgress={order === null ? '' : orderProgressOf(order)}
               canResetOrder={(current.order ?? null) !== null}
               onResetOrder={sync.resetOrder}
+              grouping={current.grouping ?? null}
+              poolCount={people.poolCount}
+              onGrouping={sync.setGrouping}
             />
             <PeoplePanel
               people={people}

@@ -1,0 +1,7 @@
+--- a/apps/agenda-web/src/sample-scenarios.ts
++++ b/apps/agenda-web/src/sample-scenarios.ts
+@@ -110,3 +110,3 @@
+         title: '仕様レビュー会',
+-        steps: [step('ひとりで読む', 15, 'advance'), step('質問を出す', 5), step('話す', 20), step('決める', 10)],
++        steps: [step('ひとりで読む', 15), step('質問を出す', 5), step('話す', 20), step('決める', 10)],
+       },

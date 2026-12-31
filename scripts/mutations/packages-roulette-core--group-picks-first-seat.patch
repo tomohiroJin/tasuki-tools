@@ -1,0 +1,13 @@
+diff --git a/packages/roulette-core/src/grouping.ts b/packages/roulette-core/src/grouping.ts
+index 9952519be..3fb7364a8 100644
+--- a/packages/roulette-core/src/grouping.ts
++++ b/packages/roulette-core/src/grouping.ts
+@@ -110,7 +110,7 @@ export function drawGroups(
+       if ((seat % SEAT) + child.cost !== target.cost) continue;
+       chosen = at;
+       left -= child.ways;
+-      if (left < 0) break;
++      break;
+     }
+     groupOf.set(order[i]!, chosen);
+     seats = place(seats, chosen, i);

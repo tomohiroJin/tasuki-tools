@@ -20,6 +20,10 @@ export type RouletteDomainErrorCode =
   | "ROULETTE_ROUND_IN_PROGRESS"
   /** 押して止めるとき、送られた位置の形が外れている（#401 押して止める P4） */
   | "ROULETTE_STOP_INVALID"
+  /** 組の分け方が範囲の外（#940） */
+  | "INVALID_GROUPING"
+  /** 2 人以上の組 2 つに分けられる人数がいない（#940） */
+  | "ROULETTE_TOO_FEW_FOR_GROUPS"
   /** 乱数源が契約（SETTLE_MIN〜SETTLE_MAX）を破った。サーバーの内部の誤りで、利用者の操作では起きない */
   | "INVALID_SETTLE"
   /** 乱数源が契約（`randomInt(n)` は `[0, n)`）を破った。`INVALID_SETTLE` と同じく内部の誤り（#364） */
@@ -59,5 +63,7 @@ export const ROULETTE_ERROR_CODES = [
   "ROULETTE_TOO_FEW_FOR_PICK",
   "ROULETTE_ROUND_IN_PROGRESS",
   "ROULETTE_STOP_INVALID",
+  "INVALID_GROUPING",
+  "ROULETTE_TOO_FEW_FOR_GROUPS",
 ] as const;
 export type RouletteErrorCode = (typeof ROULETTE_ERROR_CODES)[number];

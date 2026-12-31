@@ -1,11 +1,11 @@
 diff --git a/apps/agenda-web/src/screens/AgendaRoom.tsx b/apps/agenda-web/src/screens/AgendaRoom.tsx
-index c56c38b59..3ef8d5702 100644
+index cba2e302a..f7a8cd472 100644
 --- a/apps/agenda-web/src/screens/AgendaRoom.tsx
 +++ b/apps/agenda-web/src/screens/AgendaRoom.tsx
-@@ -165,16 +165,6 @@ function PhaseView({
-           topicList={sync.topic?.list.items}
+@@ -181,16 +181,6 @@ function PhaseView({
            onLoad={sync.setScenario}
            onStart={start}
+           parking={parking}
 -          soundSettings={
 -            <SoundSettings
 -              state={soundState}

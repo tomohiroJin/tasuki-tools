@@ -1,0 +1,18 @@
+# 変異: apps-landing--hub-meta-robots-returns
+#
+# 検出を期待するテスト:
+#   - apps/landing/tests/search-indexing.test.ts
+#
+# #943。見出しを外しても、玄関と説明のページが検索に出ない。
+diff --git a/apps/landing/index.html b/apps/landing/index.html
+index a36c1e3f8..5a447a33f 100644
+--- a/apps/landing/index.html
++++ b/apps/landing/index.html
+@@ -11,6 +11,7 @@
+     -->
+     <meta name="description" content="チームで開発を回すための道具。ルームを作るか、招かれたルームに入ります。" />
+     <meta name="theme-color" content="#0a2b21" />
++    <meta name="robots" content="noindex, nofollow" />
+     <meta property="og:type" content="website" />
+     <meta property="og:site_name" content="Tasuki" />
+     <meta property="og:locale" content="ja_JP" />

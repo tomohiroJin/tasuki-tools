@@ -12,6 +12,8 @@ export {
   MAX_STEP_BUDGET_SEC,
   UNDO_WINDOW_MS,
   EXTEND_MINUTES,
+  MAX_PARKING_ITEMS,
+  MAX_PARKING_TEXT,
 } from "./limits.js";
 export type { ExtendMinutes } from "./limits.js";
 
@@ -26,6 +28,8 @@ export type {
   AgendaView,
   LastAdvance,
   UndoView,
+  ParkedItem,
+  Parking,
 } from "./types.js";
 
 export { AGENDA_DOMAIN_ERROR_CODES } from "./errors.js";
@@ -44,8 +48,10 @@ export {
   AgendaFrameSchema,
   AgendaErrorFrameSchema,
   AGENDA_ERROR_CODES,
-  hasControlChars,
 } from "./schemas.js";
+export { hasControlChars } from "./text.js";
+export { checkParkingText, park, unpark } from "./parking.js";
+export type { ParkingErrorCode } from "./parking.js";
 export type { AgendaCommand, AgendaErrorCode } from "./schemas.js";
 
 export { agendaErrorMessageFor } from "./error-messages.js";

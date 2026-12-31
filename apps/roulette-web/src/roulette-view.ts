@@ -99,6 +99,8 @@ export function stateOf(view: RouletteView): RouletteState {
     pickCount: pickCountOf(view),
     mode: modeOf(view),
     order: null,
+    grouping: view.grouping === undefined ? { by: 'size', value: 2 } : { by: view.grouping.by, value: view.grouping.value },
+    grouped: null,
   };
 }
 
@@ -288,7 +290,8 @@ export function spinButtonOf(input: {
 
 /** 決め方（#401 順番に回す T1）。古いサーバーは載せないので「1 回で決める」として読む。 */
 export function modeOf(view: RouletteView): RouletteMode {
-  return view.mode ?? 'once';
+  // 組に分ける（#940）は wire の `mode` を `once` にして `grouping` を足す（古い画面がフレームを捨てない）
+  return view.grouping !== undefined ? 'groups' : (view.mode ?? 'once');
 }
 
 /**
@@ -303,6 +306,8 @@ export function stageViewOf(view: RouletteView): RouletteView {
   // 押して止める回転（#401 押して止める）は、押して止めるときだけ読む。ほかの決め方では回していない形にする
   const pressSpin = spin.press !== undefined;
   const mode = modeOf(view);
+  // 組に分けるときは盤を使わない
+  if (mode === 'groups') return { ...view, spin: null };
   const keep =
     mode === 'press' ? pressSpin : mode === 'order' ? orderSpin && (view.order ?? null) !== null : !orderSpin && !pressSpin;
   return keep ? view : { ...view, spin: null };
@@ -423,6 +428,13 @@ export function orderProgressOf(order: OrderStage): string {
 export function resultOf(input: { view: RouletteView; phase: Phase; revealed: number; order: OrderStage | null }): RouletteResult | null {
   const { view, phase, revealed, order } = input;
   const mode = modeOf(view);
+  // 組に分ける（#940）は盤を使わないので、届いた組そのものが結果
+  if (mode === 'groups') {
+    const result = view.grouping?.result ?? null;
+    if (result === null) return null;
+    const groups = result.groups.map((g) => g.map((e) => e.name));
+    return { mode, names: groups.flat(), groups, seq: result.seq };
+  }
   if (order !== null) {
     // 札が出ているとき（回っている間は札が伏せてある）だけ。番の印と同じ「見せてよい番」までを書く
     if (!order.card.revealed || order.doneCount === 0) return null;

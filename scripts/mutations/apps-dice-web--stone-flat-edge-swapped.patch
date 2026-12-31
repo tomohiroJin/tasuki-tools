@@ -1,0 +1,8 @@
+diff --git a/apps/dice-web/src/stage/die-looks.ts b/apps/dice-web/src/stage/die-looks.ts
+--- a/apps/dice-web/src/stage/die-looks.ts
++++ b/apps/dice-web/src/stage/die-looks.ts
+@@ -224,3 +224,3 @@
+     lights: WHITE_LIGHTS,
+-    body: (input) => [stoneMaterial(input, false), stoneMaterial(input, true)],
++    body: (input) => [stoneMaterial(input, true), stoneMaterial(input, false)],
+   },

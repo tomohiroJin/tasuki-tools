@@ -263,9 +263,11 @@ test.describe('ダイスの直前の札の名前', () => {
         expect(after.overflow, `${width}: 横に溢れない`).toBeLessThanOrEqual(0);
         expect(Math.abs(after.head?.offset ?? Number.NaN), `${width}: 名前が行の先頭`).toBeLessThanOrEqual(0.5);
         // 名前は「頭 2 字 + …」の 3 字分を下限にする。文字 200% の狭い札と、伏せ中の 320（操作が右の列に入り、行が 3 字分ほど）では、
-        // 行を式と分け合うので、名前は頭の 1 字まで
-        const roomy = scale === '100%' && !(secret && width === 320);
-        expect(after.head?.shownEm ?? 0, `${width}: 名前の頭が読める`).toBeGreaterThanOrEqual(roomy ? 3 : 1.3);
+        // 行を式と分け合うので、名前は頭の 1 字まで。残る幅は合計の数字の幅（出目）で変わる。
+        // 伏せ中の 320・文字 100% は、いちばん幅の広い合計（-800・-900）で 1.2018 字分
+        const tight = scale === '100%' && secret && width === 320;
+        const least = tight ? 1.2 : scale === '100%' ? 3 : 1.3;
+        expect(after.head?.shownEm ?? 0, `${width}: 名前の頭が読める`).toBeGreaterThanOrEqual(least);
         expect(after.formula.shownEm, `${width}: 式の頭が読める`).toBeGreaterThanOrEqual(1);
         if (scale === '100%' && (width === 390 || width === 1280)) expect(after.formula.whole, `${width}: 20 字の名前でも式が全部見える`).toBe(true);
       }

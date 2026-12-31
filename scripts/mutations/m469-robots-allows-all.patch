@@ -1,19 +1,16 @@
-# 変異 469: robots-allows-all
+# 変異 469: robots-allows-all（名前は #434 のときのもの。#943 で守る向きが逆になった）
 #
 # 検出を期待するテスト:
 #   - apps/landing/tests/site-files.test.ts
 #
-# #434。robots.txt の Disallow を空にして全許可にする。個人・チーム用の道具が検索結果に出てしまう。
-#
-# 適用: リポジトリルートから
-#       git apply scripts/mutations/m469-*.patch
+# #943。robots.txt で全部を塞ぐ形へ戻す。検索エンジンが noindex を読めず、ルームの URL が URL だけで載りうる。
 diff --git a/apps/landing/public/robots.txt b/apps/landing/public/robots.txt
-index 398f1610..e1ee8f12 100644
+index 2eb26e735..990b4c592 100644
 --- a/apps/landing/public/robots.txt
 +++ b/apps/landing/public/robots.txt
-@@ -1,4 +1,4 @@
- # 個人・チーム用の道具で検索結果に出す意図がないため、全クローラを拒否する（#434）。
+@@ -3,4 +3,4 @@
+ # 検索に出すかは応答の見出し X-Robots-Tag（deploy/caddy/tasuki.conf）が決める。
  # 正本はこの 1 本。各ツールの public には重ねて置かない。
  User-agent: *
--Disallow: /
-+Disallow:
+-Disallow:
++Disallow: /

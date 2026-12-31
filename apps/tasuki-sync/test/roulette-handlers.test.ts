@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, spyOn } from "bun:test";
 import { SpyBroadcaster } from "./support/spy-broadcaster.js";
 import { createTokenBucketLimiter, DEFAULT_CAPACITY, DEFAULT_REFILL_PER_SEC } from "@tasuki/rate-limit";
 import { MAX_DISPLAY_NAME } from "@tasuki/room-core";
-import { LAUNCH_MOTIONS, SETTLE_MAX, SETTLE_MIN, SPIN_MOTIONS, STOP_STYLES, pickStopsMs, type RouletteView } from "@tasuki/roulette-core";
+import { GROUP_HOLD_MS, LAUNCH_MOTIONS, SETTLE_MAX, SETTLE_MIN, SPIN_MOTIONS, STOP_STYLES, pickStopsMs, type RouletteView } from "@tasuki/roulette-core";
 import { makeRouletteHandlers } from "../src/application/roulette-handlers.js";
 import { makeRouletteBroadcaster } from "../src/application/roulette-broadcast.js";
 import { createRateLimitGate } from "../src/application/rate-limit-gate.js";
@@ -1153,5 +1153,103 @@ describe("ログ", () => {
     // Then
     expect(spies.map((s) => s.mock.calls.length)).toEqual([0, 0, 0, 0, 0]);
     expect(h.logLines).toEqual([]);
+  });
+});
+
+/**
+ * @requirements #940（組に分ける）
+ */
+describe("組に分ける", () => {
+  async function four(h: Harness): Promise<void> {
+    for (const [connId, name] of [["r-1", "Alice"], ["r-2", "Bob"], ["r-3", "Carol"], ["r-4", "Dave"]] as const) {
+      await joined(h, connId, name);
+    }
+    await h.handle("r-1", { command: "roulette.mode.set", mode: "groups" });
+    h.sent.length = 0;
+  }
+
+  const namesOf = (view: RouletteView): string[] =>
+    view.grouping!.result!.groups.map((g) => g.map((e) => e.name).sort().join("+")).sort();
+
+  it("回すと全接続へ同じ組が届き、もう一度引くと前回と違う組になる", async () => {
+    // Given
+    const h = setup();
+    await four(h);
+
+    // When
+    await h.handle("r-1", { command: "roulette.spin" });
+    const first = viewsTo(h, "r-2").at(-1)!;
+    h.advance(GROUP_HOLD_MS);
+    await h.handle("r-2", { command: "roulette.spin" });
+    const second = viewsTo(h, "r-1").at(-1)!;
+
+    // Then
+    expect(viewsTo(h, "r-3")[0]!.grouping).toEqual(first.grouping);
+    expect(first.grouping!.result).toMatchObject({ seq: 1, repeated: 0, spunBy: "Alice" });
+    expect(second.grouping!.result).toMatchObject({ seq: 2, repeated: 0, spunBy: "Bob" });
+    for (const group of namesOf(second)) expect(namesOf(first)).not.toContain(group);
+    expect(first.spin).toBeNull();
+  });
+
+  it("2 人がほぼ同時に押しても、後の押下は ROULETTE_SPINNING で結果は入れ替わらない", async () => {
+    // Given
+    const h = setup();
+    await four(h);
+    await h.handle("r-1", { command: "roulette.spin" });
+    const before = h.roulettes.get(ROOM);
+
+    // When
+    await h.handle("r-2", { command: "roulette.spin" });
+
+    // Then
+    expect(errorsTo(h, "r-2")).toEqual(["ROULETTE_SPINNING"]);
+    expect(h.roulettes.get(ROOM)).toBe(before);
+  });
+
+  it("roulette.group.set は全接続へ配り、範囲の外は INVALID_GROUPING、同じ値は配らない", async () => {
+    // Given
+    const h = setup();
+    await four(h);
+
+    // When
+    await h.handle("r-1", { command: "roulette.group.set", by: "count", value: 3 });
+    const published = viewsTo(h, "r-2").at(-1)!;
+    h.sent.length = 0;
+    await h.handle("r-1", { command: "roulette.group.set", by: "count", value: 3 });
+    await h.handle("r-1", { command: "roulette.group.set", by: "size", value: 9 });
+
+    // Then
+    expect(published.grouping).toMatchObject({ by: "count", value: 3 });
+    expect(errorsTo(h, "r-1")).toEqual(["INVALID_GROUPING"]);
+    expect(h.sent.filter((s) => s.msg.type === "roulette")).toEqual([]);
+  });
+
+  it("2 組に分けられないときは ROULETTE_TOO_FEW_FOR_GROUPS で、ログは出ない", async () => {
+    // Given
+    const h = setup();
+    await four(h);
+    await h.handle("r-1", { command: "roulette.group.set", by: "count", value: 3 });
+    h.sent.length = 0;
+
+    // When
+    await h.handle("r-1", { command: "roulette.spin" });
+
+    // Then
+    expect(errorsTo(h, "r-1")).toEqual(["ROULETTE_TOO_FEW_FOR_GROUPS"]);
+    expect(h.logLines).toEqual([]);
+  });
+
+  it("乱数源が範囲外を返したら INTERNAL_ERROR で、reason=invalid-random を残す", async () => {
+    // Given
+    const h = setup({ randomIntOf: (n) => n });
+    await four(h);
+
+    // When
+    await h.handle("r-1", { command: "roulette.spin" });
+
+    // Then
+    expect(errorsTo(h, "r-1")).toEqual(["INTERNAL_ERROR"]);
+    expect(h.logLines.join("\n")).toContain("roulette-random-violation reason=invalid-random");
+    expect(h.roulettes.get(ROOM)!.grouped).toBeNull();
   });
 });

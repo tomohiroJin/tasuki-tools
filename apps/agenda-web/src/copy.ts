@@ -300,3 +300,22 @@ export const BACK_CONFIRM_YES = '戻る';
 export const BACK_CONFIRM_NO = 'やめる';
 /** 戻ったあとの知らせ（画面に数秒）と読み上げ */
 export const backedNotice = (name: string): string => `${name} に戻りました`;
+
+// 「あとで話す」置き場（#942）。置いた字そのものは利用者の入力
+export const PARKING_HEADING = 'あとで話す';
+export const parkingToggle = (count: number): string => `${PARKING_HEADING}（${count} 件）`;
+export const PARKING_INPUT_LABEL = 'あとで話すことを書く';
+export const PARKING_ADD_BUTTON = '置く';
+export const PARKING_EMPTY = '話がそれたら、ここに置いて先へ進めます。';
+/** 行の「消す」の読み上げの名前（どれを消すか分かるように字を含める） */
+export const parkingRemoveLabel = (text: string): string => `${text} を消す`;
+export const PARKING_REMOVE_CONFIRM = '消しますか';
+export const PARKING_REMOVE_NO = 'やめる';
+export const PARKING_COPY_BUTTON = '一覧をコピー';
+export const PARKING_COPY_MANUAL_FIELD = '手動コピー用の Markdown';
+export const PARKING_PLACED_ANNOUNCE = '置きました';
+/** 切れている間に送って、入り直した盤に無かった時の理由 */
+export const PARKING_NOT_PLACED = '置けませんでした。もう一度置いてください';
+/** 返事が来ないまま待ちを打ち切った時の理由 */
+export const PARKING_UNCONFIRMED = '置けたか確かめられません。一覧を見てください';
+export const parkingAddedAnnounce = (text: string): string => `${PARKING_HEADING}に足されました。${text}`;

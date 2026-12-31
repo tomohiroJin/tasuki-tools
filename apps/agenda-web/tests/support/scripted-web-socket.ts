@@ -17,6 +17,7 @@ export const IDLE_AGENDA = {
   stepSpentMs: 0,
   undo: null,
   advanceSeq: 0,
+  parking: [],
 };
 
 /** 2 ステップの進行中の状態（s-1 が進行中）。 */
@@ -35,6 +36,7 @@ export function runningAgenda(stepTimerMs = 0, runElapsedMs = stepTimerMs) {
     stepSpentMs: stepTimerMs,
     undo: null,
     advanceSeq: 0,
+    parking: [],
   };
 }
 

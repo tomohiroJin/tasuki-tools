@@ -185,7 +185,8 @@ sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy
 ```bash
 HOST=https://<公開ドメイン>
 
-curl -sI "$HOST/"                                        # 200・x-robots-tag: noindex, nofollow・HSTS
+curl -sI "$HOST/"                                        # 200・HSTS（x-robots-tag は出ない。#943）
+curl -sI "$HOST/?room=TEST" | grep -i x-robots-tag       # noindex, nofollow（参加用 URL は検索に出さない）
 curl -s "$HOST/" | grep -o '<title>[^<]*</title>'        # LP の題名が出る
 
 # 各系統が並存すること（/topic/ は #91 の配布から）
@@ -296,5 +297,5 @@ curl -sI "$HOST/timer/assets/no-such.js" | grep -i -E '^HTTP|^cache-control'   #
 ```
 
 配布後は Slack に URL を貼り、紹介（OGP）とアイコンが実物で出ることを目で確かめる
-（約束する相手は Slack。`Disallow: /` を残すので、robots.txt を守る X の Twitterbot などは取らない）
+（約束する相手は Slack。#943 で `robots.txt` の `Disallow: /` をやめたので、X の Twitterbot なども取れるようになった）
 （設計 `docs/superpowers/specs/2026-10-23-site-exterior-design.md` の §7）。

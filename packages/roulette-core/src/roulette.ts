@@ -7,12 +7,13 @@
 import { err, ok, type Result } from "neverthrow";
 import { drawPicks } from "./draw.js";
 import type { RouletteError } from "./errors.js";
-import { MAX_GUESTS, MAX_PICK, MAX_WHEEL, PRESS_AUTO_STOP_MS, PRESS_SEATS_PER_SEC, SETTLE_MAX, SETTLE_MIN, motionNamesOf, spinDurationMs } from "./limits.js";
+import { drawGroups, groupSizesOf } from "./grouping.js";
+import { GROUP_COUNT_MAX, GROUP_COUNT_MIN, GROUP_HOLD_MS, GROUP_SIZE_MAX, GROUP_SIZE_MIN, MAX_GUESTS, MAX_PICK, MAX_WHEEL, PRESS_AUTO_STOP_MS, PRESS_SEATS_PER_SEC, SETTLE_MAX, SETTLE_MIN, motionNamesOf, spinDurationMs } from "./limits.js";
 import { pressStopOf } from "./press.js";
 import { poolOf } from "./pool.js";
 import { drawLaunchMotion, drawSpinMotion } from "./motion.js";
 import { drawStopStyle } from "./stop-style.js";
-import type { Entry, EntryId, Member, NameConflict, OrderRound, Pick, PressSpin, PressStop, RouletteMode, RouletteState, Spin } from "./types.js";
+import type { Entry, EntryId, Grouping, Member, NameConflict, OrderRound, Pick, PressSpin, PressStop, RouletteMode, RouletteState, Spin, WireMode } from "./types.js";
 
 export interface SpinInput {
   /** 名簿の断片（アプリ層が作る） */
@@ -45,6 +46,7 @@ type SpinErrorCode =
   | "ROULETTE_TOO_FEW"
   | "ROULETTE_TOO_FEW_FOR_PICK"
   | "ROULETTE_TOO_MANY"
+  | "ROULETTE_TOO_FEW_FOR_GROUPS"
   | "INVALID_SETTLE"
   | "INVALID_RANDOM";
 
@@ -93,6 +95,7 @@ function withVariety(spin: Spin, input: SpinInput): Result<Spin, RouletteError<"
  */
 export function startSpin(state: RouletteState, input: SpinInput): Result<RouletteState, RouletteError<SpinErrorCode>> {
   if (isSpinning(state, input.now)) return err({ code: "ROULETTE_SPINNING" });
+  if (state.mode === "groups") return startGrouping(state, input);
   if (state.mode === "press") return startPressSpin(state, input);
   return state.mode === "order" ? startOrderSpin(state, input) : startOnceSpin(state, input);
 }
@@ -195,6 +198,35 @@ function startPressSpin(state: RouletteState, input: SpinInput): Result<Roulette
       startedAt: input.now,
     },
   });
+}
+
+/**
+ * 組に分ける（#940）。入る人全員を分け、直前の回と同じ組を避ける。盤は回さない（`lastSpin` は変えない）。
+ * 分けた直後の `GROUP_HOLD_MS` は、回転中と同じく次を拒む。
+ */
+function startGrouping(state: RouletteState, input: SpinInput): Result<RouletteState, RouletteError<SpinErrorCode>> {
+  const last = state.grouped;
+  if (last !== null && input.now - last.startedAt < GROUP_HOLD_MS) return err({ code: "ROULETTE_SPINNING" });
+  const pool = poolOf(input.members, state, input.conflicts);
+  if (pool.length > MAX_WHEEL) return err({ code: "ROULETTE_TOO_MANY" });
+  const sizes = groupSizesOf(pool.length, state.grouping);
+  if (sizes === null) return err({ code: "ROULETTE_TOO_FEW_FOR_GROUPS" });
+  return drawGroups(pool, sizes, last?.groups ?? [], input.randomInt).map(({ groups, repeated }) => ({
+    ...state,
+    grouped: { seq: (last?.seq ?? 0) + 1, groups, repeated, spunBy: input.spunBy, startedAt: input.now },
+  }));
+}
+
+/**
+ * 組の分け方を変える（#940）。範囲の外は拒む。同じ値なら同じ参照を返す。
+ * 入る人が足りない値も受ける（入る人は後から足すことがある。分けるときに拒む）。
+ */
+export function setGrouping(state: RouletteState, grouping: Grouping): Result<RouletteState, RouletteError<"INVALID_GROUPING">> {
+  const { by, value } = grouping;
+  const [min, max] = by === "size" ? [GROUP_SIZE_MIN, GROUP_SIZE_MAX] : [GROUP_COUNT_MIN, GROUP_COUNT_MAX];
+  if (!Number.isInteger(value) || value < min || value > max) return err({ code: "INVALID_GROUPING" });
+  if (state.grouping.by === by && state.grouping.value === value) return ok(state);
+  return ok({ ...state, grouping: { by, value } });
 }
 
 export interface StopInput {
@@ -374,7 +406,13 @@ export function prune(state: RouletteState, knownIds: Iterable<EntryId>): Roulet
 /** wire へ載せる形（spec §5.3）。 */
 export interface RouletteView {
   /** 決め方（#401 順番に回す）。**古いサーバーは載せない**（web は `once` として読む） */
-  mode?: RouletteMode | undefined;
+  mode?: WireMode | undefined;
+  /** 組に分ける間だけ載る（#940）。このときの `mode` は `once` */
+  grouping?:
+    | (Grouping & {
+        result: null | { seq: number; groups: Entry[][]; repeated: number; spunBy: string; durationMs: number; elapsedMs: number };
+      })
+    | undefined;
   /** 順番に回す回。古いサーバーは載せない */
   order?: { done: Entry[]; finished: boolean } | null | undefined;
   /** 選ぶ人数（#401）。**古いサーバーは載せない**ので省略しうる（web は 1 として読む） */
@@ -411,6 +449,25 @@ export interface RouletteView {
   };
 }
 
+/** 組に分ける間の wire の形（#940）。`elapsedMs` はこの時点で計る */
+function groupingViewOf(state: RouletteState, now: number): NonNullable<RouletteView["grouping"]> {
+  const last = state.grouped;
+  return {
+    ...state.grouping,
+    result:
+      last === null
+        ? null
+        : {
+            seq: last.seq,
+            groups: last.groups.map((g) => g.map((e) => ({ ...e }))),
+            repeated: last.repeated,
+            spunBy: last.spunBy,
+            durationMs: GROUP_HOLD_MS,
+            elapsedMs: Math.min(GROUP_HOLD_MS, Math.max(0, now - last.startedAt)),
+          },
+  };
+}
+
 /**
  * wire へ載せる形にする。`elapsedMs` を**この時点で**計る（0〜`durationMs` に丸める）。
  * `startedAt` は出力に載せない（プロセスの外では意味を持たない・spec R5）。
@@ -424,7 +481,8 @@ export function toView(state: RouletteState, now: number): RouletteView {
   const durationMs = spin === null ? 0 : spin.press !== undefined ? PRESS_AUTO_STOP_MS : spinDurationMs(spin.picks.length, spin.stopStyle, motionNamesOf(spin));
   return {
     pickCount: state.pickCount,
-    mode: state.mode,
+    mode: state.mode === "groups" ? "once" : state.mode,
+    ...(state.mode === "groups" ? { grouping: groupingViewOf(state, now) } : {}),
     order: state.order === null ? null : { done: state.order.done.map((e) => ({ ...e })), finished: state.order.finished },
     excluded: [...state.excluded],
     guests: state.guests.map((g) => ({ ...g })),
