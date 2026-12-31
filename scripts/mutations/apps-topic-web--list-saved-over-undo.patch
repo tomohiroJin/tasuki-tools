@@ -1,0 +1,12 @@
+diff --git a/apps/topic-web/src/components/TopicListPanel.tsx b/apps/topic-web/src/components/TopicListPanel.tsx
+--- a/apps/topic-web/src/components/TopicListPanel.tsx
++++ b/apps/topic-web/src/components/TopicListPanel.tsx
+@@ -246,7 +246,7 @@
+     setEdit(target, next);
+     if (reason !== null) return;
+     // 「元に戻す」の帯は上書きしない（保存した後に続けて別の行を消すと、2 つの返事が重なる）
+-    setNotice((shown) => (shown?.undo === undefined ? { text: LIST_SAVED_STATUS } : shown));
++    setNotice({ text: LIST_SAVED_STATUS });
+     if (next !== null) return;
+     // 保存した欄にいた人は、同じ行の「直す」へ戻す。ほかの所にいる人の行は開け直さない
+     if (sectionRef.current?.querySelector(`[data-editor="${target}"]`)?.contains(document.activeElement)) {

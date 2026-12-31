@@ -1,0 +1,12 @@
+diff --git a/apps/topic-web/src/topic-list-view.ts b/apps/topic-web/src/topic-list-view.ts
+index b5cc47891..643271b7e 100644
+--- a/apps/topic-web/src/topic-list-view.ts
++++ b/apps/topic-web/src/topic-list-view.ts
+@@ -60,7 +60,6 @@ export const IDLE_ADD: AddState = { text: '', sent: null, rejected: [], listed:
+ 
+ /** 「足す」を押した。返事を待つ間と、入る行が無いときは送らない（`send` が null）。 */
+ export function submitAdd(state: AddState, list: TopicList): { state: AddState; send: readonly string[] | null } {
+-  if (state.sent !== null) return { state, send: null };
+   const { send, keep, listed } = planAdd(list, state.text);
+   if (send.length === 0 && keep.length === 0 && listed === 0) return { state, send: null };
+   const text = keep.map((line) => line.title).join('\n');

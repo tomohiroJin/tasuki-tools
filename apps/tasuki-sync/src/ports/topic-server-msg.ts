@@ -11,9 +11,10 @@
  */
 import type * as v from "valibot";
 import type { HubServerMsg } from "@tasuki/room-core";
-import type { TopicErrorFrameSchema, TopicFrameSchema } from "@tasuki/topic-core";
+import type { TopicErrorFrameSchema, TopicFrameSchema, TopicListReceiptSchema } from "@tasuki/topic-core";
 
 export type TopicServerMsg =
+  | v.InferOutput<typeof TopicListReceiptSchema>
   | v.InferOutput<typeof TopicFrameSchema>
   | v.InferOutput<typeof TopicErrorFrameSchema>
   | HubServerMsg;

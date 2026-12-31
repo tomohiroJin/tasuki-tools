@@ -662,13 +662,18 @@ describe('作る', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('しばらく待ってから、もう一度作ってください。');
   });
 
-  it('Given 合言葉が違うと伝えている / When 別の人の解錠でお題の状態が届く / Then 違うという知らせは消える', () => {
+  // `topic` フレームはほかの人の操作（一覧・解錠）でも届く。届くたびに下ろすと、読む前に消える（#448）
+  it('Given 合言葉が違うと伝えている / When 別の人の操作でお題の状態が届く / Then 知らせは残り、自分の次の操作で消える', () => {
     // Given
     enterWith();
     act(() => latestSocket().deliver({ type: 'error', code: 'AI_UNLOCK_FAILED', message: '合言葉が正しくありません。' }));
     expect(screen.getByRole('alert')).toHaveTextContent('合言葉が正しくありません。');
     // When
     act(() => latestSocket().deliver({ type: 'topic', state: { ...IDLE_STATE, aiUnlocked: true } }));
+    // Then
+    expect(screen.getByRole('alert')).toHaveTextContent('合言葉が正しくありません。');
+    // When: 自分の次の操作
+    fireEvent.click(screen.getByRole('button', { name: copy.FALLBACK_BUTTON }));
     // Then
     expect(screen.queryByText('合言葉が正しくありません。')).toBeNull();
   });
@@ -951,7 +956,9 @@ describe('説明の出し方の切り替え', () => {
 });
 
 const tab = (name: string) => screen.getByRole('tab', { name });
-const panel = () => screen.getByRole('tabpanel');
+// タブは主の区画（書くと一覧）にもあるので、読む面の中に絞る
+const reader = () => within(screen.getByRole('region', { name: copy.READER_HEADING }));
+const panel = () => reader().getByRole('tabpanel');
 
 /**
  * 読む面（右）のタブ。書き始めると下書きへ切り替わり、利用者の選択は毎打鍵で上書きしない（#316）。
@@ -963,7 +970,7 @@ describe('読む面のタブ', () => {
     // Given / When
     enterWith({ ...IDLE_STATE, topic: FIZZ });
     // Then
-    expect(screen.getByRole('tablist')).toBeInTheDocument();
+    expect(reader().getByRole('tablist')).toBeInTheDocument();
     expect(tab(copy.TAB_CURRENT)).toHaveAttribute('aria-selected', 'true');
     expect(tab(copy.TAB_DRAFT)).toHaveAttribute('aria-selected', 'false');
     expect(within(panel()).getByRole('heading', { name: 'FizzBuzz' })).toBeInTheDocument();

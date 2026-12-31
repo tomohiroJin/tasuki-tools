@@ -1,0 +1,13 @@
+diff --git a/packages/topic-core/src/topic-list.ts b/packages/topic-core/src/topic-list.ts
+index 09beab4c6..3826dcfb5 100644
+--- a/packages/topic-core/src/topic-list.ts
++++ b/packages/topic-core/src/topic-list.ts
+@@ -61,7 +61,7 @@ const LIST_MARKER = /^(?:[・•]|(?:[-*]|\d+[.)])\s)/;
+  */
+ export function splitListLines(text: string): string[] {
+   const lines = nonBlank(text.split(/\r\n|\r|\n/).map((line) => line.replace(/\t/g, " ")));
+-  return lines.length < 2 ? lines : nonBlank(lines.map((line) => line.replace(LIST_MARKER, "")));
++  return lines.length < 1 ? lines : nonBlank(lines.map((line) => line.replace(LIST_MARKER, "")));
+ }
+ 
+ const nonBlank = (lines: readonly string[]): string[] => lines.map((l) => l.trim()).filter((l) => l !== "");

@@ -1,4 +1,6 @@
+import { MAX_LIST_ITEMS, MAX_LIST_TITLE } from "./limits.js";
 import type { TopicErrorCode } from "./schemas.js";
+import type { ListRejectReason } from "./topic-list.js";
 
 /**
  * お題の接続へ返すエラーの文言(#91)。
@@ -26,4 +28,18 @@ const TOPIC_ERROR_MESSAGES: Record<TopicErrorCode, string> = {
 
 export function topicErrorMessageFor(code: TopicErrorCode): string {
   return TOPIC_ERROR_MESSAGES[code];
+}
+
+/** 一覧に足せなかった・直せなかった理由の文（#448）。理由と次の一手を書く。書体の常用の層に収める。 */
+const LIST_REJECT_MESSAGES: Record<ListRejectReason, string> = {
+  blank: "話題を書いてください。",
+  "too-long": `話題は ${MAX_LIST_TITLE} 字までです。短くしてください。`,
+  control: "使えない文字が入っています。消してから送ってください。",
+  duplicate: "同じ話題がもう一覧にあります。別の題にしてください。",
+  full: `一覧は ${MAX_LIST_ITEMS} 件までです。どれかを消してから足してください。`,
+  changed: "ほかの人が直しました。もう一度「保存」を押すと、打った字で上書きします。",
+};
+
+export function topicListRejectMessageFor(reason: ListRejectReason): string {
+  return LIST_REJECT_MESSAGES[reason];
 }

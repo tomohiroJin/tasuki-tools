@@ -1,0 +1,12 @@
+diff --git a/apps/topic-web/src/components/TopicListPanel.tsx b/apps/topic-web/src/components/TopicListPanel.tsx
+index 6702a6f6b..7101bb913 100644
+--- a/apps/topic-web/src/components/TopicListPanel.tsx
++++ b/apps/topic-web/src/components/TopicListPanel.tsx
+@@ -216,7 +216,6 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
+     setOpenId((current) => (gone.some((e) => e.id === current) ? null : current));
+     // 打ち替えていない欄の字は、消された題そのものなので移さない
+     const typed = gone.filter((e) => e.draft !== e.from).map((e) => e.draft);
+-    if (typed.length > 0) setAdd((s) => ({ ...s, text: restoreLines(s.text, typed) }));
+     // 「元に戻す」を残すのは、自分の「全部消す」で消えたときだけ。ほかは、消されたことを伝える
+     const told: Notice = { text: typed.length > 0 ? LIST_GONE_STATUS : LIST_GONE_ONLY_STATUS };
+     setNotice((current) => (gone.every((e) => current?.cleared?.has(e.id)) ? current : told));

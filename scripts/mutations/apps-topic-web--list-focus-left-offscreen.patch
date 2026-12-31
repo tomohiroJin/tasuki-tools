@@ -1,0 +1,12 @@
+diff --git a/apps/topic-web/src/components/TopicListPanel.tsx b/apps/topic-web/src/components/TopicListPanel.tsx
+index 6702a6f6b..7b6645cdc 100644
+--- a/apps/topic-web/src/components/TopicListPanel.tsx
++++ b/apps/topic-web/src/components/TopicListPanel.tsx
+@@ -165,7 +165,6 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
+       focusRef.current = null;
+       const target = section.querySelector<HTMLElement>(wanted);
+       target?.focus();
+-      if (target !== null) showWhole(target);
+       return;
+     }
+     if (focused === null || focused.isConnected || document.activeElement !== document.body) return;

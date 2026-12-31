@@ -1,0 +1,11 @@
+diff --git a/apps/topic-web/src/topic-list-view.ts b/apps/topic-web/src/topic-list-view.ts
+--- a/apps/topic-web/src/topic-list-view.ts
++++ b/apps/topic-web/src/topic-list-view.ts
+@@ -91,7 +91,6 @@
+   'RATE_LIMITED',
+   'GENERATION_COOLDOWN',
+   // 入り直しの拒否。操作が通ったかは、入れた後に届く一覧で決める
+-  'JOIN_RATE_LIMITED',
+ ]);
+ 
+ export function failsList(code: string): boolean {

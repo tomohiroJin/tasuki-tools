@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parseTrackWebMessage } from '../src/server-message';
 import { EMPTY_TRACK, JOINED, ROSTER_FRAME, runningTrack } from './support/track-states';
 
-const TOPIC_STATE = { topic: null, generating: false, degraded: false, aiUnlocked: false };
+const TOPIC_STATE = { topic: null, generating: false, degraded: false, aiUnlocked: false, list: { items: [], nextId: 1 } };
 
 /**
  * うちわけの接続へ届くのは、`track` フレーム・お題の `topic` フレーム・ハブと同じ形の応答である。

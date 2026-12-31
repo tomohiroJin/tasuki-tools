@@ -1,0 +1,12 @@
+diff --git a/apps/topic-web/src/screens/TopicRoom.tsx b/apps/topic-web/src/screens/TopicRoom.tsx
+index fafa0ef4e..dd81f9fee 100644
+--- a/apps/topic-web/src/screens/TopicRoom.tsx
++++ b/apps/topic-web/src/screens/TopicRoom.tsx
+@@ -71,7 +71,6 @@ export function TopicRoom({ roomCode }: { roomCode: string }) {
+           <div className="ui-workspace-side">
+             <CurrentTopic state={sync.topicState} enabled={enabled} draft={draft} onCopyToDraft={(topic) => {
+               // 欄を出してから写す（同じ描画で出るので、書く欄はフォーカスできる）
+-              setFace('write');
+               setFillRequest({ ...topic });
+             }} onClear={sync.clearTopic} takeaway={sync.takeaway} />
+           </div>

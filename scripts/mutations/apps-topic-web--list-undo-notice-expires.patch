@@ -1,0 +1,13 @@
+diff --git a/apps/topic-web/src/components/TopicListPanel.tsx b/apps/topic-web/src/components/TopicListPanel.tsx
+index d865dc849..98e93852d 100644
+--- a/apps/topic-web/src/components/TopicListPanel.tsx
++++ b/apps/topic-web/src/components/TopicListPanel.tsx
+@@ -161,7 +161,7 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
+   }, [notice]);
+ 
+   useEffect(() => {
+-    if (notice === null || notice.undo !== undefined) return;
++    if (notice === null) return;
+     const timer = setTimeout(() => setNotice(null), NOTICE_MS);
+     return () => clearTimeout(timer);
+   }, [notice]);

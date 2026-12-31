@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseTopicWebMessage } from '../src/server-message';
 
-const STATE = { topic: null, generating: false, degraded: false, aiUnlocked: false };
+const STATE = { topic: null, generating: false, degraded: false, aiUnlocked: false, list: { items: [], nextId: 1 } };
 
 /**
  * お題の接続へ届くのは、`topic` フレームと、ハブと同じ形の応答（`room.joined`・参加の失敗）である

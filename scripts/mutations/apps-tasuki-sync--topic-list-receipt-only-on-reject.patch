@@ -1,0 +1,13 @@
+diff --git a/apps/tasuki-sync/src/application/topic-handlers.ts b/apps/tasuki-sync/src/application/topic-handlers.ts
+index f8737f486..48540ff3b 100644
+--- a/apps/tasuki-sync/src/application/topic-handlers.ts
++++ b/apps/tasuki-sync/src/application/topic-handlers.ts
+@@ -166,7 +166,7 @@ export function makeTopicHandlers(deps: TopicHandlerDeps): TopicHandlers {
+         const { state, rejected } = addToList(current, cmd.titles, cmd.atIndex);
+         if (state !== current) commit(roomCode, state);
+         // 全部入っても返す（画面が欄を空にする合図）。配信の後に送る。
+-        send(connId, { type: "topic.list.receipt", op: "add", rejected });
++        if (rejected.length > 0) send(connId, { type: "topic.list.receipt", op: "add", rejected });
+         return;
+       }
+       case "topic.list.edit": {

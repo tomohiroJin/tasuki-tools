@@ -1,0 +1,12 @@
+diff --git a/packages/topic-core/src/topic-list.ts b/packages/topic-core/src/topic-list.ts
+index 8dbb81dbc..687f89622 100644
+--- a/packages/topic-core/src/topic-list.ts
++++ b/packages/topic-core/src/topic-list.ts
+@@ -112,7 +112,6 @@ export function editInList(
+ ): Result<TopicState, ListRejectReason> {
+   const target = s.list.items.find((i) => i.id === id);
+   if (target === undefined || title.trim() === target.title) return ok(s);
+-  if (target.title !== from) return err("changed");
+   return checkListTitle(s.list, title, id).map((next) => {
+     const edited = withItems(s, s.list.items.map((i) => (i.id === id ? { ...i, title: next } : i)));
+     return s.topic !== null && isOnStage(s.topic, target) ? { ...edited, topic: { ...s.topic, title: next } } : edited;

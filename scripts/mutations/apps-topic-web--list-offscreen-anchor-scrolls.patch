@@ -1,0 +1,13 @@
+diff --git a/apps/topic-web/src/hooks/use-keep-in-place.ts b/apps/topic-web/src/hooks/use-keep-in-place.ts
+index d934ebda6..2f48d5d7d 100644
+--- a/apps/topic-web/src/hooks/use-keep-in-place.ts
++++ b/apps/topic-web/src/hooks/use-keep-in-place.ts
+@@ -14,7 +14,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
+ /** 画面に見えていれば上端の位置、見えていなければ null */
+ function visibleTop(element: HTMLElement): number | null {
+   const rect = element.getBoundingClientRect();
+-  return rect.height > 0 && rect.bottom > 0 && rect.top < window.innerHeight ? rect.top : null;
++  return rect.top;
+ }
+ 
+ const ANCHOR = 'overflow-anchor';

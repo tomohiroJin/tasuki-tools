@@ -31,6 +31,8 @@ afterEach(() => {
 
 const TOPIC = { title: 'FizzBuzz', body: '# 条件\n3 のときは Fizz を出す', source: 'manual' as const };
 
+const NO_LIST = { items: [], nextId: 1 };
+
 function enterWith(state: object): void {
   saveResumeIdentity(RESUME);
   render(<App />);
@@ -48,8 +50,8 @@ describe('お題の持ち帰り', () => {
   it('Given 場にお題がある / When 持ち帰りに入れるを押す / Then お題の Markdown を topic の枠で送る', () => {
     enterWith({ ...IDLE_STATE, topic: TOPIC });
     fireEvent.click(screen.getByRole('button', PUT));
-    expect(puts()).toEqual([{ command: 'takeaway.put', slot: 'topic', markdown: topicMarkdown(TOPIC) }]);
-    expect(topicMarkdown(TOPIC)).toBe('## お題\n\n### FizzBuzz\n\n#### 条件\n3 のときは Fizz を出す');
+    expect(puts()).toEqual([{ command: 'takeaway.put', slot: 'topic', markdown: topicMarkdown({ topic: TOPIC, list: NO_LIST }) }]);
+    expect(topicMarkdown({ topic: TOPIC, list: NO_LIST })).toBe('## お題\n\n### FizzBuzz\n\n#### 条件\n3 のときは Fizz を出す');
   });
 
   // 狭い幅の札は中身の高さで収まる約束（400px 未満）。約 160px の帯を札の中に入れると 522px になった（#766 の 6 回目）
@@ -65,7 +67,7 @@ describe('お題の持ち帰り', () => {
     // 札の下の帯（狭い幅で見える側）も、札の中と同じ枠・同じ Markdown で送る（#766 の 7 回目）
     // 同じ枠の状態を共有する（送っている間は押しても送らない）ので、押すのは札の下の 1 つだけ
     fireEvent.click(buttons[1]!);
-    expect(puts()).toEqual([{ command: 'takeaway.put', slot: 'topic', markdown: topicMarkdown(TOPIC) }]);
+    expect(puts()).toEqual([{ command: 'takeaway.put', slot: 'topic', markdown: topicMarkdown({ topic: TOPIC, list: NO_LIST }) }]);
     const css = readCss('src/index.css');
     expect(foundBody(rulesOf(css, '.topic-reader-takeaway--below'), '.topic-reader-takeaway--below')).toMatch(/display:\s*none;/);
     expect(css).toMatch(/@media \(width < 64rem\)\s*\{\s*\.topic-reader-takeaway--in\s*\{\s*display:\s*none;/);
