@@ -186,9 +186,12 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, previousDots, 
   const toNewOption = useRef(false);
   /** 足した欄を画面に入れるためにページを送った直後は、押下を受け付けない（二度押しの 2 回目が、ずれて来た「消す」に当たる） */
   const [guard, setGuard] = useState(false);
+  /** 欄を足した時刻。直後の欄の Enter は、ボタンの二度押しの 2 回目（空の欄のまま送らない） */
+  const addedAt = useRef(-GUARD_MS);
   useLayoutEffect(() => {
     if (!toNewOption.current) return;
     toNewOption.current = false;
+    addedAt.current = Date.now();
     const field = optionsRef.current?.querySelector<HTMLInputElement>('li:last-child input');
     const before = window.scrollY;
     field?.focus({ preventScroll: true });
@@ -411,6 +414,9 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, previousDots, 
                         placeholder={OPTION_PLACEHOLDERS[index] ?? ''}
                         value={option}
                         onChange={(e) => revise(setOption(draft, index, e.target.value))}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' && Date.now() - addedAt.current < GUARD_MS) e.preventDefault();
+                        }}
                       />
                       <button
                         type="button"

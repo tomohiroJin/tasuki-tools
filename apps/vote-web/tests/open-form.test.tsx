@@ -221,6 +221,33 @@ describe('始める形（自分で書く）', () => {
     }
   });
 
+  it('Given 「候補を足す」の直後 / When 足した欄で Enter（二度押しの 2 回目） / Then 送らない。少し後の Enter と「始める」を直に押すのは今までどおり', () => {
+    vi.useFakeTimers();
+    try {
+      const { onOpen } = renderForm();
+      own();
+      type(optionLabel(1), 'そば');
+      type(optionLabel(2), 'カレー');
+      fireEvent.click(screen.getByRole('button', { name: ADD_OPTION }));
+      // jsdom は欄の Enter からの送信を起こさないので、既定の動きを止めたかを見る
+      const enter = (): boolean => fireEvent.keyDown(screen.getByLabelText(optionLabel(3)), { key: 'Enter' });
+      expect(enter()).toBe(false);
+      act(() => void vi.advanceTimersByTime(499));
+      expect(enter()).toBe(false);
+      act(() => void vi.advanceTimersByTime(1));
+      expect(enter()).toBe(true);
+      // ほかの字の打鍵は、直後でも止めない
+      fireEvent.click(screen.getByRole('button', { name: ADD_OPTION }));
+      expect(fireEvent.keyDown(screen.getByLabelText(optionLabel(4)), { key: 'a' })).toBe(true);
+      type(optionLabel(3), 'パン');
+      type(optionLabel(4), 'すし');
+      submit();
+      expect(onOpen).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('Given 候補 / When 足す・消す / Then 10 個で足せなくなり、2 個で消せなくなる', () => {
     renderForm();
     own();
