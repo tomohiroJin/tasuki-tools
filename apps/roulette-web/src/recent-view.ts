@@ -54,6 +54,18 @@ export function startedSpinSeq(view: RouletteView | null, handledSeq: number | n
   return spin.seq;
 }
 
+/**
+ * いま届いた組が、新しく分けたものか（#940）。扱いは回転（`startedSpinSeq`）と同じ: 通し番号が前に見たものと違えば新しい。
+ * **初めて組に分ける状態を見たときだけ**、終わっている結果（次を引けない時間が過ぎている）は残さない。
+ * `handledSeq` は最後に見た通し番号（組に分ける状態をまだ見ていなければ undefined・見たが結果が無ければ null）。
+ */
+export function startedGroupSeq(view: RouletteView, handledSeq: number | null | undefined): number | null {
+  const result = view.grouping?.result ?? null;
+  if (result === null || result.seq === handledSeq) return null;
+  if (handledSeq === undefined && result.elapsedMs >= result.durationMs) return null;
+  return result.seq;
+}
+
 /** 札の脇に出す、決め方と選ぶ人数（1 回で決めるときだけ人数を添える） */
 export function recentSettingOf(group: Pick<RecentGroup, 'method' | 'pickCount'>): string {
   return recentSettingText(MODE_NAME[group.method], group.method === 'once' ? group.pickCount : null);

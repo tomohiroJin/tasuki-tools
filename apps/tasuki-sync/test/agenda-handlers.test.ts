@@ -944,3 +944,52 @@ describe("agenda.back（済んだステップへ戻る）", () => {
     expect(errorsTo(h, "a-1")).toEqual(["INVALID_COMMAND", "INVALID_COMMAND"]);
   });
 });
+
+/**
+ * @requirements #942 「あとで話す」置き場
+ */
+describe("置き場（あとで話す）", () => {
+  const parkingOf = (h: Harness, connId: string) => viewsTo(h, connId).at(-1)!.parking.map((i) => i.text);
+
+  it("置くと全員に配り、消すと全員から消える。最初からやり直しても残る", async () => {
+    const h = setup();
+    await joined(h, "a-1", "Alice");
+    await joined(h, "a-2", "Bob");
+    await loadScenario(h, "a-1");
+    await h.handle("a-1", { command: "agenda.start" });
+    await h.handle("a-2", { command: "agenda.parking.add", text: "採用の話" });
+    expect(parkingOf(h, "a-1")).toEqual(["採用の話"]);
+    expect(parkingOf(h, "a-2")).toEqual(["採用の話"]);
+
+    await h.handle("a-1", { command: "agenda.reset" });
+    expect(parkingOf(h, "a-2")).toEqual(["採用の話"]);
+
+    await h.handle("a-1", { command: "agenda.parking.remove", id: h.agendas.get(ROOM)!.parking.items[0]!.id });
+    expect(parkingOf(h, "a-2")).toEqual([]);
+  });
+
+  it("断りは理由のコードを送り主にだけ返し、状態を変えない", async () => {
+    const h = setup();
+    await joined(h, "a-1", "Alice");
+    await joined(h, "a-2", "Bob");
+    await h.handle("a-1", { command: "agenda.parking.add", text: "  " });
+    await h.handle("a-1", { command: "agenda.parking.add", text: "x".repeat(81) });
+    expect(errorsTo(h, "a-1")).toEqual(["PARKING_BLANK", "PARKING_TOO_LONG"]);
+    expect(h.sent.filter((s) => s.connId === "a-2")).toEqual([]);
+    expect(h.agendas.get(ROOM)!.parking.items).toEqual([]);
+  });
+
+  it("中身をログに出さない", async () => {
+    const spies = [spyOn(console, "log"), spyOn(console, "warn"), spyOn(console, "error"), spyOn(console, "info")];
+    spies.forEach((s) => s.mockImplementation(() => undefined));
+    try {
+      const h = setup();
+      await joined(h, "a-1", "Alice");
+      await h.handle("a-1", { command: "agenda.parking.add", text: "秘密の話題" });
+      await h.handle("a-1", { command: "agenda.parking.add", text: "秘密の話題\n" + "x" });
+      expect(spies.flatMap((s) => s.mock.calls).join(" ")).not.toContain("秘密の話題");
+    } finally {
+      spies.forEach((s) => s.mockRestore());
+    }
+  });
+});

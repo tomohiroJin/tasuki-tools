@@ -1,12 +1,12 @@
 diff --git a/apps/dice-web/src/stage/solid-material.ts b/apps/dice-web/src/stage/solid-material.ts
 --- a/apps/dice-web/src/stage/solid-material.ts
 +++ b/apps/dice-web/src/stage/solid-material.ts
-@@ -68,7 +68,7 @@
-       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSolid = position;');
-     shader.fragmentShader = shader.fragmentShader
-       .replace('#include <common>', `#include <common>${NOISE}${METAL_BRUSH}`)
--      .replace('#include <color_fragment>', `#include <color_fragment>${METAL_COLOR}`)
-+      .replace('#include <color_fragment>', '#include <color_fragment>')
-       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>${METAL_ROUGH}`);
-   };
-   // 式は色・ダイスに依らず同じ（違いは uniform だけ）なので、作ったプログラムを使い回す
+@@ -92,7 +92,7 @@
+   const ground = metalGround(name, color);
+   const envMapIntensity = edge ? METAL.edgeEnv : METAL.flatEnv[name];
+   if (!settings.transmission) return new MeshStandardMaterial({ color: ground, envMap, envMapIntensity, metalness: 1, roughness: METAL.roughness });
+-  return patterned({ envMap, envMapIntensity, metalness: 1, roughness: METAL.roughness }, seed, { key: 'metal', head: METAL_BRUSH, color: METAL_COLOR, rough: METAL_ROUGH, colors: { uGround: ground } });
++  return patterned({ envMap, envMapIntensity, metalness: 1, roughness: METAL.roughness }, seed, { key: 'metal', head: METAL_BRUSH, color: '', rough: METAL_ROUGH, colors: { uGround: ground } });
+ }
+ 
+ /** 粗い乱れに、細かい乱れを重ねたもの（0〜1 弱）。画素より細かい段は、平均へ寄せて消す（転がる間のちらつき） */

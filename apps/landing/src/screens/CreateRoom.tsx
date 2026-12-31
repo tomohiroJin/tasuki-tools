@@ -87,7 +87,8 @@ export function CreateRoom({
 
       {connection === 'reconnecting' && (
         <p className="hub-error ui-note ui-note--error" role="alert">
-          同期サーバーに接続できません。復旧するまで、ルームの作成と参加はできません。
+          {/* WebSocket につながない検索エンジンはいつもこの告知を描くので、検索結果の抜粋から外す（#943） */}
+          <span data-nosnippet>同期サーバーに接続できません。復旧するまで、ルームの作成と参加はできません。</span>
         </p>
       )}
 

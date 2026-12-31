@@ -1,11 +1,11 @@
 diff --git a/apps/roulette-web/src/result-record.ts b/apps/roulette-web/src/result-record.ts
-index 5e8c0ab8..fb1637bd 100644
+index f2a598797..c7825cc28 100644
 --- a/apps/roulette-web/src/result-record.ts
 +++ b/apps/roulette-web/src/result-record.ts
-@@ -29,6 +29,6 @@ export function recordOf(result: RouletteResult, markdown: string, savedAtMs: nu
-  */
- export function recordableOf(input: { view: RouletteView; order: OrderStage | null; result: RouletteResult }): boolean {
+@@ -50,6 +50,6 @@ export function recordableOf(input: { view: RouletteView; order: OrderStage | nu
    const { view, order, result } = input;
+   // 組に分ける（#940）は届いた時点で全員が決まっている
+   if (result.mode === 'groups') return true;
 -  if (order !== null) return order.finished;
 +  if (order !== null) return true;
    return view.spin !== null && result.names.length >= picksOf(view.spin).length;

@@ -1,0 +1,8 @@
+diff --git a/apps/dice-web/src/stage/solid-material.ts b/apps/dice-web/src/stage/solid-material.ts
+--- a/apps/dice-web/src/stage/solid-material.ts
++++ b/apps/dice-web/src/stage/solid-material.ts
+@@ -215,3 +215,3 @@
+   const envMapIntensity = edge ? BONE.edgeEnv : BONE.flatEnv;
+-  if (!settings.transmission) return new MeshStandardMaterial({ color: lite, envMap, envMapIntensity, metalness: 0, roughness: BONE.surface.roughness });
++  if (settings.transmission === undefined) return new MeshStandardMaterial({ color: lite, envMap, envMapIntensity, metalness: 0, roughness: BONE.surface.roughness });
+   return patterned({ envMap, envMapIntensity, metalness: 0, ...BONE.surface }, seed, {

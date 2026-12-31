@@ -1,0 +1,12 @@
+diff --git a/apps/agenda-web/src/hooks/use-parking.ts b/apps/agenda-web/src/hooks/use-parking.ts
+index f5a2ecac4..9f91b6942 100644
+--- a/apps/agenda-web/src/hooks/use-parking.ts
++++ b/apps/agenda-web/src/hooks/use-parking.ts
+@@ -136,7 +136,6 @@ export function useParking({
+       announceRef.current(PARKING_PLACED_ANNOUNCE);
+     } else if (pending.cut) {
+       settle();
+-      setReason(PARKING_NOT_PLACED);
+     }
+   };
+   useEffect(() => watchReplies((reply) => onReplyRef.current(reply)), [watchReplies]);

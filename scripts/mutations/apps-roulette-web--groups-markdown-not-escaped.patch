@@ -1,0 +1,13 @@
+diff --git a/apps/roulette-web/src/result-markdown.ts b/apps/roulette-web/src/result-markdown.ts
+index 46d66a23d..b85ac06c3 100644
+--- a/apps/roulette-web/src/result-markdown.ts
++++ b/apps/roulette-web/src/result-markdown.ts
+@@ -54,7 +54,7 @@ export function resultMarkdown(result: RouletteResult, wallMs: number, tzOffsetM
+   const names = result.names.map(escapeName);
+   const head = ['## ' + RESULT_MD_HEADING + '（' + stampText(wallMs, tzOffsetMin) + '）', '', '- ' + RESULT_MD_MODE + '：' + MODE_NAME[result.mode]];
+   if (result.mode === 'groups') {
+-    const rows = (result.groups ?? []).map((g, i) => `  ${i + 1}. ${g.map(escapeName).join('、')}`);
++    const rows = (result.groups ?? []).map((g, i) => `  ${i + 1}. ${g.join('、')}`);
+     return [...head, '- ' + RESULT_MD_GROUPS + '：', ...rows].join('\n');
+   }
+   if (result.mode === 'order') {

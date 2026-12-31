@@ -1,0 +1,8 @@
+diff --git a/apps/dice-web/src/stage/solid-material.ts b/apps/dice-web/src/stage/solid-material.ts
+--- a/apps/dice-web/src/stage/solid-material.ts
++++ b/apps/dice-web/src/stage/solid-material.ts
+@@ -219,3 +219,3 @@
+     head: BONE_HEAD,
+-    color: BONE_COLOR,
++    color: '',
+     rough: BONE_ROUGH,

@@ -1,0 +1,12 @@
+diff --git a/packages/roulette-core/src/roulette.ts b/packages/roulette-core/src/roulette.ts
+index ab3431611..80fe30fb5 100644
+--- a/packages/roulette-core/src/roulette.ts
++++ b/packages/roulette-core/src/roulette.ts
+@@ -206,7 +206,6 @@ function startPressSpin(state: RouletteState, input: SpinInput): Result<Roulette
+  */
+ function startGrouping(state: RouletteState, input: SpinInput): Result<RouletteState, RouletteError<SpinErrorCode>> {
+   const last = state.grouped;
+-  if (last !== null && input.now - last.startedAt < GROUP_HOLD_MS) return err({ code: "ROULETTE_SPINNING" });
+   const pool = poolOf(input.members, state, input.conflicts);
+   if (pool.length > MAX_WHEEL) return err({ code: "ROULETTE_TOO_MANY" });
+   const sizes = groupSizesOf(pool.length, state.grouping);

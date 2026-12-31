@@ -16,10 +16,9 @@
  * 手元で 0 をまたいだ後に、片道の遅れが大きいフレームで残りが +30ms などへ戻ると、再び 0 をまたいで二度鳴るため。
  * 延長すると持ち時間が変わって鍵も変わるので、延長後の 0 またぎは鳴らす（J20）。覚えた鍵は、いまの区切りが変わったとき（最初からやり直した後に同じ区切りで鳴らすため）と前の盤を捨てるときに捨てる。
  *
- * 読み上げの文が前と同じ（延長のあとの 2 回目の「時間切れです」など）ときは、一度空にしてから入れ直す
- * （文が変わらないと読み上げない支援技術がある）。
+ * 読み上げの文が前と同じ（延長のあとの 2 回目の「時間切れです」など）ときの入れ直しは `useAnnouncer` が持つ。
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { budgetMs, type AgendaView } from '@tasuki/agenda-core';
 import { centerLines, driftTone, returnedTo, wentBack, type DriftTone } from '../agenda-view';
 import {
@@ -34,6 +33,7 @@ import {
 } from '../copy';
 import { playChime, type ChimeId } from '../platform/sound';
 import { crossedZero } from '../timeout-signal';
+import { useAnnouncer } from './use-announcer';
 
 /** 時打ちの光の長さ（spec §7.4） */
 export const STRIKE_MS = 600;
@@ -100,22 +100,9 @@ export function useRunSignals(
   const [undone, setUndone] = useState(false);
   /** 済んだステップへ戻ったのを受けて、数秒だけ戻り先の名前（#771 の 2 切れ目。全員の画面に知らせる） */
   const [returned, setReturned] = useState<string | null>(null);
-  const [announcement, setAnnouncement] = useState('');
-  /** 空にした後に入れる文（同じ文を続けて読ませるため） */
-  const [pending, setPending] = useState<string | null>(null);
+  const { announcement, announce } = useAnnouncer();
   const frameRef = useRef(frame);
   frameRef.current = frame;
-  const announce = useCallback(
-    (text: string): void => {
-      if (text === announcement) {
-        setAnnouncement('');
-        setPending(text);
-      } else {
-        setAnnouncement(text);
-      }
-    },
-    [announcement],
-  );
   const announceRef = useRef(announce);
   announceRef.current = announce;
   // 効果の中で最新の設定を読む（設定の変化で前の盤を比べ直さない）
@@ -162,13 +149,6 @@ export function useRunSignals(
     document.addEventListener('visibilitychange', onVisibility);
     return () => document.removeEventListener('visibilitychange', onVisibility);
   }, []);
-
-  // 空にした描画が DOM に載ってから、待たせた文を入れる
-  useEffect(() => {
-    if (pending === null || announcement !== '') return;
-    setAnnouncement(pending);
-    setPending(null);
-  }, [pending, announcement]);
 
   // 光は 600ms で下ろす（点滅させない。1 度だけ）
   useEffect(() => {

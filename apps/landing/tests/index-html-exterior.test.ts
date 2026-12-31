@@ -149,8 +149,8 @@ describe('玄関', () => {
     expect(meta(landing.doc, 'description')).toBe(LANDING_DESCRIPTION);
   });
 
-  it('検索除外（robots）を残している', () => {
-    expect(meta(landing.doc, 'robots')).toBe('noindex, nofollow');
+  it('meta robots を持たない（検索に出すかは Caddy の X-Robots-Tag の 1 か所が決める。#943）', () => {
+    expect(meta(landing.doc, 'robots')).toBeNull();
   });
 });
 

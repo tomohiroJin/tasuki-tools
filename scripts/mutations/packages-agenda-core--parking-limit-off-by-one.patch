@@ -1,0 +1,13 @@
+diff --git a/packages/agenda-core/src/parking.ts b/packages/agenda-core/src/parking.ts
+index e8b223d1f..2bebe6ff1 100644
+--- a/packages/agenda-core/src/parking.ts
++++ b/packages/agenda-core/src/parking.ts
+@@ -23,7 +23,7 @@ export function checkParkingText(count: number, raw: string): Result<string, Par
+   if (text === "") return err("PARKING_BLANK");
+   if (hasControlChars(text)) return err("PARKING_CONTROL");
+   if (text.length > MAX_PARKING_TEXT) return err("PARKING_TOO_LONG");
+-  if (count >= MAX_PARKING_ITEMS) return err("PARKING_FULL");
++  if (count > MAX_PARKING_ITEMS) return err("PARKING_FULL");
+   return ok(text);
+ }
+ 

@@ -1,0 +1,13 @@
+diff --git a/apps/agenda-web/src/screens/AgendaRoom.tsx b/apps/agenda-web/src/screens/AgendaRoom.tsx
+index cba2e302a..93ee69d54 100644
+--- a/apps/agenda-web/src/screens/AgendaRoom.tsx
++++ b/apps/agenda-web/src/screens/AgendaRoom.tsx
+@@ -165,7 +165,7 @@ function PhaseView({
+       state={parkingState}
+       canOperate={sync.joined}
+       // 終了の後は、終了の一覧の Markdown が置き場の節を持つので、一覧だけの持ち帰りは出さない
+-      exportable={view.phase !== 'finished'}
++      exportable
+       takeaway={sync.takeaway}
+       onRemove={sync.unpark}
+     />

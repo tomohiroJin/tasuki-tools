@@ -1,5 +1,5 @@
 import type { AgendaErrorCode } from "./schemas.js";
-import { MAX_ITEMS, MAX_STEP_BUDGET_SEC, MAX_TOTAL_SEC } from "./limits.js";
+import { MAX_ITEMS, MAX_PARKING_ITEMS, MAX_PARKING_TEXT, MAX_STEP_BUDGET_SEC, MAX_TOTAL_SEC } from "./limits.js";
 
 /**
  * 進行タイマーの接続へ返すエラーの文言（#429）。
@@ -25,6 +25,10 @@ const AGENDA_ERROR_MESSAGES: Record<AgendaErrorCode, string> = {
   STEP_NOT_SKIPPABLE: "このステップはスキップできません",
   STEP_BUDGET_EXCEEDED: `1 つのステップは ${MAX_STEP_BUDGET_SEC / 60} 分までです`,
   INVALID_SCENARIO: `ステップは ${MAX_ITEMS} まで、合計 ${MAX_TOTAL_SEC / 60} 分までです`,
+  PARKING_BLANK: "あとで話すことを入れてください",
+  PARKING_TOO_LONG: `1 件は ${MAX_PARKING_TEXT} 字までです`,
+  PARKING_CONTROL: "改行やタブは使えません",
+  PARKING_FULL: `置けるのは ${MAX_PARKING_ITEMS} 件までです。消すと置けます`,
 };
 
 export function agendaErrorMessageFor(code: AgendaErrorCode): string {

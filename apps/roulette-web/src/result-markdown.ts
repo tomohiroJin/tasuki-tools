@@ -10,14 +10,16 @@
  */
 import type { RouletteMode } from '@tasuki/roulette-core';
 import { formatDateTime } from '@tasuki/web-kit/pure';
-import { MODE_ONCE, MODE_ORDER, MODE_PRESS, RESULT_MD_HEADING, RESULT_MD_MODE, RESULT_MD_ORDER, RESULT_MD_PICKED } from './copy';
+import { MODE_GROUPS, MODE_ONCE, MODE_ORDER, MODE_PRESS, RESULT_MD_GROUPS, RESULT_MD_HEADING, RESULT_MD_MODE, RESULT_MD_ORDER, RESULT_MD_PICKED } from './copy';
 
 /** 画面の結果の札が見せている内容（`resultOf` が画面の値から作る）。 */
 export interface RouletteResult {
   /** 決め方 */
   mode: RouletteMode;
-  /** 決まった人の名前。1 回で決める・押して止めるは止まった順、順番に回すは 1 番から。 */
+  /** 決まった人の名前。1 回で決める・押して止めるは止まった順、順番に回すは 1 番から、組に分けるは組の順。 */
   names: readonly string[];
+  /** 組に分ける（#940）ときの組ごとの名前 */
+  groups?: readonly (readonly string[])[];
   /** 回転の通し番号。次に回すと変わる（コピーの部品を作り直す鍵） */
   seq: number;
 }
@@ -27,6 +29,7 @@ export const MODE_NAME: Record<RouletteMode, string> = {
   once: MODE_ONCE,
   order: MODE_ORDER,
   press: MODE_PRESS,
+  groups: MODE_GROUPS,
 };
 
 /**
@@ -50,6 +53,10 @@ export const stampText = (wallMs: number, tzOffsetMin: number): string => format
 export function resultMarkdown(result: RouletteResult, wallMs: number, tzOffsetMin: number): string {
   const names = result.names.map(escapeName);
   const head = ['## ' + RESULT_MD_HEADING + '（' + stampText(wallMs, tzOffsetMin) + '）', '', '- ' + RESULT_MD_MODE + '：' + MODE_NAME[result.mode]];
+  if (result.mode === 'groups') {
+    const rows = (result.groups ?? []).map((g, i) => `  ${i + 1}. ${g.map(escapeName).join('、')}`);
+    return [...head, '- ' + RESULT_MD_GROUPS + '：', ...rows].join('\n');
+  }
   if (result.mode === 'order') {
     return [...head, '- ' + RESULT_MD_ORDER + '：', ...names.map((n, i) => `  ${i + 1}. ${n}`)].join('\n');
   }

@@ -24,6 +24,7 @@ export const INITIAL_AGENDA_STATE: AgendaState = {
   lastAdvance: null,
   advanceSeq: 0,
   holdId: null,
+  parking: { items: [], nextId: 1 },
 };
 
 type R<C extends AgendaError["code"] = never> = Result<AgendaState, AgendaError<C>>;
@@ -40,7 +41,7 @@ export function replaceScenario(
   // 境界で検証済みの入力を前提にする。ドメイン側の守りは空の区切りだけ
   if (input.steps.length === 0) return fail("INVALID_SCENARIO");
   // 進みの通番は引き継ぐ（置き換える前の遅れた取り消しが、置き換えた後の同じ進みに当たらないように）
-  return ok({ ...INITIAL_AGENDA_STATE, title: input.title, rounds: roundsOf(input), steps: expand(input), advanceSeq: s.advanceSeq });
+  return ok({ ...INITIAL_AGENDA_STATE, title: input.title, rounds: roundsOf(input), steps: expand(input), advanceSeq: s.advanceSeq, parking: s.parking });
 }
 
 /** 開始する。最初の区切りが始まる。 */
@@ -239,7 +240,7 @@ export function toView(s: AgendaState, now: number): AgendaView {
   const stepSpentMs = finished || s.stepStartedAt === null ? 0 : now - s.stepStartedAt;
   const la = s.lastAdvance;
   const undo: UndoView | null = la !== null && now - la.at < UNDO_WINDOW_MS ? { toId: la.toId, seq: la.seq, remainingMs: UNDO_WINDOW_MS - (now - la.at) } : null;
-  return { phase: s.phase, title: s.title, rounds: s.rounds, steps: s.steps, currentId: s.currentId, runElapsedMs, stepTimerMs, stepSpentMs, undo, advanceSeq: s.advanceSeq };
+  return { phase: s.phase, title: s.title, rounds: s.rounds, steps: s.steps, currentId: s.currentId, runElapsedMs, stepTimerMs, stepSpentMs, undo, advanceSeq: s.advanceSeq, parking: s.parking.items };
 }
 
 /** 一時停止。区切りの計時は止まり、実時間は進む。 */
@@ -291,5 +292,5 @@ export function reset(s: AgendaState): R {
   // 展開済みの steps をまた回数倍しない。1 回目の定義へ戻してから展開する
   const steps = expand(definitionOf(s));
   // 進みの通番は引き継ぐ（やり直す前の遅れた取り消しが、やり直した後の同じ進みに当たらないように）
-  return ok({ ...INITIAL_AGENDA_STATE, title: s.title, rounds: s.rounds, steps, advanceSeq: s.advanceSeq });
+  return ok({ ...INITIAL_AGENDA_STATE, title: s.title, rounds: s.rounds, steps, advanceSeq: s.advanceSeq, parking: s.parking });
 }
