@@ -299,10 +299,18 @@ test.describe('投票の板は、段階の間で高さが跳ねない', () => {
       for (const width of widths) {
         await page.setViewportSize({ width, height: 900 });
         const line = page.locator('.vote-apply-status .vote-apply-skipped');
-        await expect(line).toContainText('入れていない候補 2 件: ');
+        await expect(line).toContainText('2 件は入れていません: ');
         const box = await line.evaluate((el) => ({ height: el.getBoundingClientRect().height, line: parseFloat(getComputedStyle(el).lineHeight), over: document.documentElement.scrollWidth - innerWidth }));
         expect(box.height, `幅 ${String(width)}: 1 行に収まる`).toBeLessThan(box.line * 1.5);
         expect(box.over, `幅 ${String(width)}: 横に溢れる`).toBeLessThanOrEqual(0);
+        // 切れても件数は見える（先頭の「2 件」が行の右端より手前に収まる）
+        const hidden = await line.evaluate((el) => {
+          const range = document.createRange();
+          range.setStart(el.firstChild!, 0);
+          range.setEnd(el.firstChild!, '2 件'.length);
+          return range.getBoundingClientRect().right - el.getBoundingClientRect().right;
+        });
+        expect(hidden, `幅 ${String(width)}: 件数が切れて見えない`).toBeLessThanOrEqual(0);
       }
     });
   }

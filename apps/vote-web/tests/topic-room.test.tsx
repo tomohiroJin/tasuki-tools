@@ -203,12 +203,12 @@ describe('一覧に無かった候補を伝える・戻した後の行き先', (
   it('Given 一部が結べない / When 戻した / Then 入れなかった候補の名前を、写しの並び（票の多い順）で出す', () => {
     renderRoom(applied([2, 0]));
     expect(note()).toBe(`${APPLY_DONE}${skippedNotice(['パン', 'そば'])}`);
-    expect(skippedNotice(['パン', 'そば'])).toBe('入れていない候補 2 件: パン、そば');
+    expect(skippedNotice(['パン', 'そば'])).toBe('2 件は入れていません: パン、そば');
     expect(shownLinks()).toHaveLength(2);
   });
 
   it('Given 4 件以上が結べない / When 文にする / Then 件数を先に書き、名前は打ち切らずに並べる（切るのは画面の幅）', () => {
-    expect(skippedNotice(['a', 'b', 'c', 'd', 'e'])).toBe('入れていない候補 5 件: a、b、c、d、e');
+    expect(skippedNotice(['a', 'b', 'c', 'd', 'e'])).toBe('5 件は入れていません: a、b、c、d、e');
   });
 
   it('Given 一部が結べない / When 戻した後 / Then もう一度の注意の代わりに、入れなかった候補の 1 行を出す（高さを増やさない）', () => {
