@@ -101,3 +101,47 @@ describe("timer の「いまどこ」", () => {
     expect(connectionText()).not.toContain("同期できていません");
   });
 });
+
+// 文字を大きくすると書くボタンが見出しの中で 1 段を取るので、字の大きさに対して幅が足りないときは見出しの外へ出す
+describe("書くボタンの置き場", () => {
+  const layout = (width: number, fontSize: string) => {
+    document.documentElement.style.fontSize = fontSize;
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(width);
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(private readonly callback: () => void) {}
+        observe(): void {
+          this.callback();
+        }
+        disconnect(): void {}
+      },
+    );
+  };
+  const starterAfter = (width: number, fontSize: string): HTMLElement => {
+    layout(width, fontSize);
+    const ws = enterLobby();
+    sendServer(ws, { type: "room.note", note: "" });
+    return screen.getByRole("button", { name: "いまどこを書く" });
+  };
+
+  afterEach(() => {
+    document.documentElement.style.fontSize = "";
+  });
+
+  it("Given 320px の画面の見出し（288px）・ふつうの字 / When 描く / Then 見出しの中に短い字で置く", () => {
+    const button = starterAfter(288, "16px");
+    expect(button.closest("header")).not.toBeNull();
+    expect(button.textContent).toBe("いまどこ");
+  });
+
+  it.each([288, 576])("Given 幅 %ipx で文字 200% / When 描く / Then 見出しの外に置く", (width) => {
+    const button = starterAfter(width, "32px");
+    expect(button.closest("header")).toBeNull();
+  });
+
+  it("Given 広い画面で文字 200% / When 描く / Then 見出しの中に置く", () => {
+    const button = starterAfter(1216, "32px");
+    expect(button.closest("header")).not.toBeNull();
+  });
+});

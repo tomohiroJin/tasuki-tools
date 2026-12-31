@@ -108,6 +108,8 @@ describe('直す', () => {
   it('Given 保存できた / When stored になる / Then 閉じて、フォーカスは開いたボタンへ戻る', () => {
     const r = renderWith(port());
     fireEvent.click(start());
+    fireEvent.change(input(), { target: { value: 'x' } });
+    fireEvent.keyDown(input(), { key: 'Enter' });
     r.update(port({ note: 'x', status: 'stored' }));
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'いまどこを直す' }));
@@ -133,7 +135,7 @@ describe('直す', () => {
     fireEvent.change(input(), { target: { value: '私の下書き' } });
     r.update(port({ note: 'ほかの人の文', remoteChange: { seq: 1, note: 'ほかの人の文' } }));
     expect(input().value).toBe('私の下書き');
-    expect(screen.getByText('ほかの人が直しました: ほかの人の文')).toBeTruthy();
+    expect(screen.getByText('いまの内容が変わりました: ほかの人の文')).toBeTruthy();
     expect(announcer()?.textContent).toBe('いまどこ: ほかの人の文');
   });
 
@@ -147,5 +149,96 @@ describe('直す', () => {
     fireEvent.click(screen.getByRole('button', { name: 'やめる' }));
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(save).not.toHaveBeenCalled();
+  });
+});
+
+const edit = () => screen.getByRole('button', { name: 'いまどこを直す' });
+const type = (value: string) => fireEvent.change(input(), { target: { value } });
+const enter = () => fireEvent.keyDown(input(), { key: 'Enter' });
+
+describe('返事を待つ間', () => {
+  it('Given 保存の後に打ち足した / When stored になる / Then 欄と下書きを残す', () => {
+    const clearStatus = vi.fn();
+    const r = renderWith(port({ clearStatus }));
+    fireEvent.click(start());
+    type('テスト');
+    enter();
+    r.update(port({ clearStatus, status: 'saving' }));
+    type('テストの続き');
+    r.update(port({ clearStatus, note: 'テスト', status: 'saving' }));
+    r.update(port({ clearStatus, note: 'テスト', status: 'stored' }));
+    expect(input().value).toBe('テストの続き');
+    expect(clearStatus).toHaveBeenCalled();
+    expect(screen.queryByText(/いまの内容が/)).toBeNull();
+  });
+
+  it('Given 保存の後にやめて開き直した / When 前の保存が stored になる / Then 開き直した欄は閉じない', () => {
+    const r = renderWith(port({ note: 'a' }));
+    fireEvent.click(edit());
+    type('b');
+    enter();
+    r.update(port({ note: 'a', status: 'saving' }));
+    fireEvent.keyDown(input(), { key: 'Escape' });
+    fireEvent.click(edit());
+    type('別の下書き');
+    r.update(port({ note: 'b', status: 'stored' }));
+    expect(input().value).toBe('別の下書き');
+  });
+
+  it('Given 前後に空白のある文を保存した / When 整えた中身が先に届く / Then 変わったとは知らせない', () => {
+    const r = renderWith(port());
+    fireEvent.click(start());
+    type(' 文言 ');
+    enter();
+    r.update(port({ note: '文言', status: 'saving' }));
+    expect(screen.queryByText(/いまの内容が/)).toBeNull();
+  });
+});
+
+describe('保存した後のフォーカス', () => {
+  it.each([
+    ['', '文言', 'いまどこを直す'],
+    ['a', '', 'いまどこを書く'],
+  ])('Given 「%s」を「%s」に / When 知らせ→返事の順 / Then 開くボタンへ', (from, to, name) => {
+    const r = renderWith(port({ note: from }));
+    fireEvent.click(from === '' ? start() : edit());
+    type(to);
+    enter();
+    r.update(port({ note: from, status: 'saving' }));
+    r.update(port({ note: to, status: 'saving' }));
+    r.update(port({ note: to, status: 'stored' }));
+    r.update(port({ note: to }));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name }));
+  });
+
+  it.each([
+    ['', '文言', 'いまどこを直す'],
+    ['a', '', 'いまどこを書く'],
+  ])('Given 「%s」を「%s」に / When 返事→知らせの順 / Then 開くボタンへ', (from, to, name) => {
+    const r = renderWith(port({ note: from }));
+    fireEvent.click(from === '' ? start() : edit());
+    type(to);
+    enter();
+    r.update(port({ note: from, status: 'stored' }));
+    r.update(port({ note: from }));
+    r.update(port({ note: to }));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name }));
+  });
+
+  it('Given フォーカスがよそにある / When 中身が変わって開くボタンが入れ替わる / Then フォーカスを奪わない', () => {
+    const r = renderWith(port({ note: 'a' }));
+    r.update(port({ note: '' }));
+    expect(document.activeElement).toBe(document.body);
+  });
+});
+
+describe('直している最中の知らせ', () => {
+  it('Given 読み上げない変更（自分の別の画面） / When 中身が変わる / Then 欄の下には知らせる', () => {
+    const r = renderWith(port({ note: 'a' }));
+    fireEvent.click(edit());
+    type('下書き');
+    r.update(port({ note: '別の画面の文' }));
+    expect(screen.getByText('いまの内容が変わりました: 別の画面の文')).toBeTruthy();
+    expect(announcer()?.textContent).toBe('');
   });
 });

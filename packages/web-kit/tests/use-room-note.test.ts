@@ -137,3 +137,30 @@ describe('保存', () => {
     expect(h.port().status).toBe('idle');
   });
 });
+
+describe('返事の前に切れて入り直す', () => {
+  const lose = () => {
+    const h = setup();
+    act(() => h.hook.result.current.onFrame({ note: '' }));
+    act(() => h.port().save(' 自分の文 '));
+    act(() => h.hook.result.current.onClosed());
+    act(() => h.hook.result.current.onClosed());
+    return h;
+  };
+
+  it('Given 入り直しの 1 通が送った文と同じ / When 届く / Then 保存できた扱いで、読み上げない', () => {
+    const h = lose();
+    act(() => h.hook.result.current.onFrame({ note: '自分の文' }));
+    expect(h.port().status).toBe('stored');
+    expect(h.port().note).toBe('自分の文');
+    expect(h.port().remoteChange).toBeNull();
+  });
+
+  it('Given 入り直しの 1 通が違う文 / When 届き、次に同じ文が届く / Then 失敗のままで、ほかの人の変更として扱う', () => {
+    const h = lose();
+    act(() => h.hook.result.current.onFrame({ note: 'ほかの文' }));
+    act(() => h.hook.result.current.onFrame({ note: '自分の文' }));
+    expect(h.port().status).toBe('failed');
+    expect(h.port().remoteChange).toEqual({ seq: 2, note: '自分の文' });
+  });
+});

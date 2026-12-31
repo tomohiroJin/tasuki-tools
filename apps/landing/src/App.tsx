@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { choicePathFor, isTakeawayView, takeawayPathFor } from '@tasuki/web-kit/room';
+import { MAX_ROOM_NOTE_LENGTH } from '@tasuki/room-core';
+import { choicePathFor, isTakeawayView, takeawayPathFor, useRoomNotePanel } from '@tasuki/web-kit/room';
 import { useHubSync } from './hub/use-hub-sync.js';
 import { readDepartureNotice } from './hub/departure.js';
 import { screenFor } from './hub/hub-state.js';
@@ -27,6 +28,8 @@ function isPushedTakeaway(state: unknown): boolean {
  */
 export function App() {
   const hub = useHubSync();
+  // 「いまどこ」の書きかけ（#941）は、持ち帰りのページへ行って戻っても残るようここで持つ
+  const note = useRoomNotePanel(hub.roomNote, { maxLength: MAX_ROOM_NOTE_LENGTH });
 
   // 退出したことの告知（#95 S5c・I-1）。ツールから送り返されるときだけ URL に印が載る。
   //
@@ -149,7 +152,7 @@ export function App() {
           onCall={hub.callRoom}
           takeaway={hub.takeaway}
           onOpenTakeaway={openTakeaway}
-          roomNote={hub.roomNote}
+          note={note}
         />
       );
     case 'takeaway':

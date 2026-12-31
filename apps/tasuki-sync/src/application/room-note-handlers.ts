@@ -123,12 +123,11 @@ export function makeRoomNoteHandlers(deps: RoomNoteHandlerDeps): RoomNoteHandler
       const note = checked.value;
       const changed = notes.get(room.code) !== note;
       if (changed) notes.put(room.code, note);
+      // 本人への知らせは返事より先に送る（画面は返事で欄を閉じ、そのとき本文の行が要る）
+      const { mine, others } = recipientsOf(room, author.id);
+      if (changed) send(mine, { type: "room.note", note, mine: true });
       receipt(connId, "stored");
-      if (changed) {
-        const { mine, others } = recipientsOf(room, author.id);
-        send(mine, { type: "room.note", note, mine: true });
-        send(others, { type: "room.note", note });
-      }
+      if (changed) send(others, { type: "room.note", note });
       return true;
     },
 

@@ -6,7 +6,8 @@
  * - A が玄関で書く → timer にいる B に見える（読み上げの欄にも入る）
  * - B が timer で直す → 玄関の A に届く
  * - 後から入った C の最初の画面（玄関）に、直した文が見える
- * - 320px でも横にはみ出さず、timer の詰めた見出しはボタンのぶんの段を増やさない
+ * - 320px でも横にはみ出さず、玄関のボタンの字は折れず、timer の詰めた見出しはボタンのぶんの段を増やさない
+ * - timer の狭い幅では、見出し語が本文と同じ行の頭にあり、上の「選択画面へ戻る」と 8px 以上あく
  *
  * 規則の単体は `apps/tasuki-sync/test/room-note-handlers.test.ts`、実 WS は `live-ws.room-note.test.ts`。
  */
@@ -75,6 +76,8 @@ test.describe('ルームの「いまどこ」', () => {
     await createHubRoom(page, 'あや');
     await expect(page.getByRole('button', { name: 'いまどこを書く' })).toBeVisible();
     expect(await overflow(page), '玄関（空）の横のはみ出し').toBe(0);
+    const hubStart = (await page.getByRole('button', { name: 'いまどこを書く' }).boundingBox())!;
+    expect(hubStart.height, '玄関のボタンの字が折れている').toBeLessThan(60);
 
     await toolCard(page, 'TDD Mob Pro Timer').click();
     await page.getByRole('button', { name: 'セッションを開始' }).click();
@@ -91,5 +94,18 @@ test.describe('ルームの「いまどこ」', () => {
     await page.getByRole('textbox', { name: 'いまどこ' }).press('Enter');
     await expect(noteValue(page)).toHaveText('a'.repeat(80));
     expect(await overflow(page), 'timer（80 字）の横のはみ出し').toBe(0);
+
+    // 見出し語の行は、ふつうの文で見る（空白の無い長い英字は、次の行へ送ってから折る）
+    await page.getByRole('button', { name: 'いまどこを直す' }).click();
+    await page.getByRole('textbox', { name: 'いまどこ' }).fill('ログイン失敗時のテストを書いている。次は画面の文言を直す');
+    await page.getByRole('textbox', { name: 'いまどこ' }).press('Enter');
+    await expect(noteValue(page)).toContainText('ログイン失敗時');
+    await page.setViewportSize({ width: 390, height: 844 });
+    const labelBox = (await page.locator('.ui-room-note-label').boundingBox())!;
+    const valueBox = (await noteValue(page).boundingBox())!;
+    expect(valueBox.y, '本文が見出し語より下の行から始まっている').toBeLessThan(labelBox.y + labelBox.height);
+    const back = (await page.locator('.ui-room-header .ui-page-header-back').boundingBox())!;
+    const noteBox = (await page.locator('.ui-room-note').boundingBox())!;
+    expect(noteBox.y - (back.y + back.height), '戻るとメモの間が詰まっている').toBeGreaterThanOrEqual(7.5);
   });
 });

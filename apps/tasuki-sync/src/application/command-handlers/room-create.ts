@@ -92,11 +92,12 @@ export function createRoomCreateHandler(deps: RoomCreateDeps) {
     });
 
     broadcaster.sendTo(connId, { type: "room.created", code, resumeToken, participantId });
+    // いまのメモは snapshot より先に送る（#941。`room-join.ts` と同じ理由）。
+    deps.roomNote.sendCurrent(connId, code);
     commit({ membership, timer });
     // お題の状態を 1 通送る（#91・E4）。**名簿の保管のあとに呼ぶ**
     // （ルームの在否を名簿で見るため・ハブと同じ）。
     deps.topicBroadcaster.sendCurrent(connId, code);
-    deps.roomNote.sendCurrent(connId, code);
 
     return ok({ code, participantId, resumeToken });
   };

@@ -69,3 +69,19 @@
     padding-inline: var(--space-1);
   }
 }
+
+/* 見出しのすぐ下に置くとき（timer）は、上の「選択画面へ戻る」との間を空ける。 */
+.ui-room-header + .ui-room-note {
+  margin-block-start: var(--space-2);
+}
+
+/* 狭い幅の見出しの下では、見出し語を本文と同じ行の頭に置き、1 行減らす（時計を下端の帯に隠さない）。 */
+@media (width < 40rem) {
+  .ui-room-header + .ui-room-note .ui-room-note-text {
+    display: block;
+  }
+
+  .ui-room-header + .ui-room-note .ui-room-note-label {
+    margin-inline-end: var(--space-3);
+  }
+}

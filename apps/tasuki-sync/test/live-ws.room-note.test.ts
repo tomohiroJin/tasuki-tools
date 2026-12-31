@@ -99,3 +99,22 @@ describe("timer でルームを作る", () => {
     await client.until((r) => notesOf(r).length === 1, "作成直後のメモ");
   });
 });
+
+// 古い timer の画面は `room.note` を知らず「同期できていません」を出すので、直後の snapshot で下りる順にする（#941）
+describe("timer の作成・参加の直後の順", () => {
+  const typesOf = (received: readonly unknown[]): string[] => (received as Frame[]).map((m) => m.type);
+
+  it("Given timer の接続 / When 作り、別の人が参加する / Then どちらもメモが snapshot より先に届く", async () => {
+    const eve = await server.connect("eve");
+    const created = await createRoom(eve, "イブ");
+    await eve.until((r) => typesOf(r).includes("room.note") && typesOf(r).includes("snapshot"), "作成直後");
+    const bob = await server.connect("bob");
+    await joinRoom(bob, created.code, "ボブ");
+    await bob.until((r) => typesOf(r).includes("room.note") && typesOf(r).includes("snapshot"), "参加直後");
+
+    for (const client of [eve, bob]) {
+      const types = typesOf(client.received);
+      expect(types.indexOf("room.note")).toBeLessThan(types.indexOf("snapshot"));
+    }
+  });
+});

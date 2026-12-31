@@ -99,6 +99,10 @@ export function createRoomJoinHandler(deps: RoomJoinDeps) {
       broadcaster.sendTo(connId, { type: "room.joined", resumeToken, participantId });
     }
 
+    // いまのメモは **snapshot より先に**送る（#941）。メモを知らない古い画面は「同期できていません」を出すので、
+    // 直後の snapshot で下ろさせる。
+    deps.roomNote.sendCurrent(connId, cmd.code);
+
     // 保管は `commit` に一本化してある（下の 1 行）。間の `sendTo` は connId 直送で
     // ストアを引かないので、ここで先に put する必要は無い。
     broadcaster.sendTo(connId, {
@@ -110,7 +114,6 @@ export function createRoomJoinHandler(deps: RoomJoinDeps) {
     // お題の状態を 1 通送る（#91・E4）。**名簿の保管のあとに呼ぶ**
     // （ルームの在否を名簿で見るため・ハブと同じ）。
     deps.topicBroadcaster.sendCurrent(connId, cmd.code);
-    deps.roomNote.sendCurrent(connId, cmd.code);
 
     return ok({ code: cmd.code, participantId, resumeToken });
   };

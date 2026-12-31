@@ -8,10 +8,11 @@
  * - `announcer` — ほかの人の変更の読み上げ（`aria-live="polite"`・目には出ない）。**中身が変わる前から置いておく**
  *   必要があるので、常に返す。自分の変更では読まない
  *
- * 直している最中にほかの人が変えても、書きかけは消さず、変わった中身を欄の下に出す。保存は後勝ち。
+ * 直している最中にいまのメモが変わっても（自分の別の画面の変更も）、書きかけは消さず、変わった中身を欄の下に出す。保存は後勝ち。
+ * 保存できて閉じるのは、下書きが送った文のままのときだけ（返事を待つ間に打った字と、開き直した欄は残す）。
  * 見た目は部品層の `.ui-room-note`（`packages/ui/src/components/room-note.css`）。
  */
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { ROOM_NOTE_TEXT } from './room-note-copy.js';
 import type { RoomNotePort, RoomNoteSaveStatus } from './room-note-view.js';
 
@@ -24,6 +25,8 @@ export interface RoomNoteView {
 export interface RoomNoteOptions {
   /** 1 行の上限（room-core の `MAX_ROOM_NOTE_LENGTH`）。 */
   readonly maxLength: number;
+  /** 書くボタンの見える字を短くする（幅の無い見出しに置くとき）。読み上げの名前は変わらない。 */
+  readonly shortStarter?: boolean;
 }
 
 /** 失敗の字。成功・待ちは出さない。 */
@@ -42,45 +45,56 @@ function errorText(status: RoomNoteSaveStatus, maxLength: number): string {
   }
 }
 
-export function useRoomNotePanel(port: RoomNotePort, { maxLength }: RoomNoteOptions): RoomNoteView {
+export function useRoomNotePanel(port: RoomNotePort, { maxLength, shortStarter = false }: RoomNoteOptions): RoomNoteView {
   const { note, remoteChange, status, save, clearStatus } = port;
-  /** 直している欄。`base` は直し始めたときの中身（ほかの人の変更を見分ける）。null は閉じている。 */
-  const [editing, setEditing] = useState<{ draft: string; base: string } | null>(null);
+  /** 直している欄。`base` は直し始めたときの中身、`sent` はこの欄から保存に出した文。null は閉じている。 */
+  const [editing, setEditing] = useState<{ draft: string; base: string; sent: string | null } | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  /** 閉じた後にフォーカスを戻すか（自分で閉じたときだけ）。 */
-  const restoreFocus = useRef(false);
+  /** 次に現れる開くボタンへフォーカスを移すか。 */
+  const refocus = useRef(false);
+  // 開くボタンは、欄を閉じたとき・空かどうかが変わったときに作り直される。フォーカスを持ったまま消えたら、次のボタンへ移す
+  const triggerRef = useCallback((element: HTMLButtonElement | null) => {
+    if (element === null) return;
+    if (refocus.current) {
+      refocus.current = false;
+      element.focus();
+    }
+    return () => {
+      if (document.activeElement === element) refocus.current = true;
+    };
+  }, []);
   const hintId = useId();
   const open = editing !== null;
 
   useEffect(() => {
-    if (open) {
-      inputRef.current?.focus();
-      return;
-    }
-    if (restoreFocus.current) {
-      restoreFocus.current = false;
-      triggerRef.current?.focus();
-    }
+    if (!open) return;
+    refocus.current = false;
+    inputRef.current?.focus();
   }, [open]);
 
   const close = (): void => {
-    restoreFocus.current = true;
+    refocus.current = true;
     setEditing(null);
     clearStatus();
   };
 
-  // 保存できたら閉じる。
+  // 保存できたら、下書きが送った文のままなら閉じる。
   useEffect(() => {
     if (status !== 'stored' || editing === null) return;
-    restoreFocus.current = true;
-    setEditing(null);
     clearStatus();
+    if (editing.sent === editing.draft) {
+      refocus.current = true;
+      setEditing(null);
+    } else if (editing.sent !== null) {
+      setEditing({ draft: editing.draft, base: editing.sent.trim(), sent: null });
+    }
   }, [status, editing, clearStatus]);
 
   // ルームを離れたら（まだ分からないに戻ったら）書きかけも畳む。
   useEffect(() => {
-    if (note === null) setEditing(null);
+    if (note !== null) return;
+    refocus.current = false;
+    setEditing(null);
   }, [note]);
 
   const announcement =
@@ -95,7 +109,7 @@ export function useRoomNotePanel(port: RoomNotePort, { maxLength }: RoomNoteOpti
 
   const begin = (): void => {
     clearStatus();
-    setEditing({ draft: note, base: note });
+    setEditing({ draft: note, base: note, sent: null });
   };
 
   const starter =
@@ -104,10 +118,10 @@ export function useRoomNotePanel(port: RoomNotePort, { maxLength }: RoomNoteOpti
         ref={triggerRef}
         type="button"
         className="ui-button ui-button--quiet ui-button--sm ui-room-note-start"
-        aria-label={ROOM_NOTE_TEXT.startLabel}
+        aria-label={ROOM_NOTE_TEXT.start}
         onClick={begin}
       >
-        {ROOM_NOTE_TEXT.start}
+        {shortStarter ? ROOM_NOTE_TEXT.startShort : ROOM_NOTE_TEXT.start}
       </button>
     ) : null;
 
@@ -135,7 +149,9 @@ export function useRoomNotePanel(port: RoomNotePort, { maxLength }: RoomNoteOpti
 
   const saving = status === 'saving';
   const submit = (): void => {
-    if (!saving) save(editing.draft);
+    if (saving) return;
+    setEditing({ ...editing, sent: editing.draft });
+    save(editing.draft);
   };
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
     // かな漢字変換の確定の Enter と、取り消しの Esc は、欄の操作にしない。
@@ -149,7 +165,7 @@ export function useRoomNotePanel(port: RoomNotePort, { maxLength }: RoomNoteOpti
       close();
     }
   };
-  const changedByOther = remoteChange !== null && note !== editing.base && note !== editing.draft;
+  const changedElsewhere = note !== editing.base && note !== editing.draft.trim() && note !== editing.sent?.trim();
 
   const body = (
     <div className="ui-room-note ui-room-note--editing">
@@ -176,9 +192,9 @@ export function useRoomNotePanel(port: RoomNotePort, { maxLength }: RoomNoteOpti
       <p id={hintId} className="ui-note ui-room-note-hint">
         {ROOM_NOTE_TEXT.hint}
       </p>
-      {changedByOther && (
+      {changedElsewhere && (
         <p className="ui-note ui-room-note-changed">
-          {note === '' ? ROOM_NOTE_TEXT.removedByOther : `${ROOM_NOTE_TEXT.changedByOther}: ${note}`}
+          {note === '' ? ROOM_NOTE_TEXT.removedWhileEditing : `${ROOM_NOTE_TEXT.changedWhileEditing}: ${note}`}
         </p>
       )}
       <p className="ui-note ui-note--error ui-room-note-error" aria-live="polite">

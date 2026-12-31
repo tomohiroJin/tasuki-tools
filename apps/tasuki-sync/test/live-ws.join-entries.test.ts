@@ -746,24 +746,24 @@ const EXPECTED: Record<string, unknown> = {
   ],
   "timer / 新しく参加する": [
     "room.joined",
+    "room.note",
     "snapshot",
     "snapshot",
-    "topic",
-    "room.note"
+    "topic"
   ],
   "timer / 復帰する": [
+    "room.note",
     "snapshot",
     "snapshot",
-    "topic",
-    "room.note"
+    "topic"
   ],
   "timer / 2 度目の参加": [
     "room.joined",
+    "room.note",
     "snapshot",
     "snapshot",
     "snapshot",
-    "topic",
-    "room.note"
+    "topic"
   ],
   "timer / 表示名が規約に合わない": [
     {

@@ -1,9 +1,9 @@
 /** 「いまどこ」の一行メモ（#941）の画面の文言。書体の常用の層（base）の字だけを使う（`room-note-copy-fits-font-base.test.ts`）。 */
 export const ROOM_NOTE_TEXT = {
   label: 'いまどこ',
-  // 見える字は短くする（timer の 320px の詰めた見出しの行に収める）。読み上げの名前は見える字を含む。
-  start: 'いまどこ',
-  startLabel: 'いまどこを書く',
+  start: 'いまどこを書く',
+  // 幅の無い見出し（timer）の見える字。読み上げの名前（`start`）は見える字を含む。
+  startShort: 'いまどこ',
   edit: '直す',
   editLabel: 'いまどこを直す',
   placeholder: '例: 失敗時のテストを書いている',
@@ -12,8 +12,8 @@ export const ROOM_NOTE_TEXT = {
   saving: '保存中',
   cancel: 'やめる',
   removed: 'いまどこのメモが消されました',
-  changedByOther: 'ほかの人が直しました',
-  removedByOther: 'ほかの人が消しました',
+  changedWhileEditing: 'いまの内容が変わりました',
+  removedWhileEditing: 'いまの内容が消されました',
   failed: '保存できませんでした。もう一度押してください。',
   tooSoon: '少し待ってから保存してください。',
   tooLong: (max: number): string => `${max} 字までです。短くしてください。`,

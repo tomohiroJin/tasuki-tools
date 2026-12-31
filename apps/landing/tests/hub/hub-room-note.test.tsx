@@ -80,3 +80,20 @@ describe('玄関の「いまどこ」', () => {
     expect((screen.getByRole('textbox', { name: 'いまどこ' }) as HTMLInputElement).value).toBe('下書き');
   });
 });
+
+describe('玄関の「いまどこ」の書きかけ', () => {
+  it('Given 直している最中 / When 持ち帰りのページへ行って戻る / Then 書きかけが残る', async () => {
+    joinedRoom();
+    deliver({ type: 'takeaway', sections: [{ tool: 'timer', slot: 's', markdown: '## t', putAt: 0 }] });
+    deliver({ type: 'room.note', note: '' });
+    fireEvent.click(startButton()!);
+    fireEvent.change(screen.getByRole('textbox', { name: 'いまどこ' }), { target: { value: '下書き' } });
+
+    fireEvent.click(screen.getByRole('link', { name: /持ち帰り/ }));
+    expect(screen.queryByRole('textbox', { name: 'いまどこ' })).toBeNull();
+    fireEvent.click(screen.getByRole('link', { name: /選択画面/ }));
+
+    const box = (await screen.findByRole('textbox', { name: 'いまどこ' })) as HTMLInputElement;
+    expect(box.value).toBe('下書き');
+  });
+});

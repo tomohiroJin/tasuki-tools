@@ -102,6 +102,13 @@ describe("room.note.set を受ける", () => {
     expect(h.notesTo("a-hub").at(-1)).toEqual({ type: "room.note", note: "" });
   });
 
+  it("Given 書き換える / When 返す順を見る / Then 本人への知らせが返事より先", () => {
+    const h = setup();
+    h.handlers.claim("a-hub", null, set("文言"));
+    const toAuthor = h.sent.filter((s) => s.connIds.includes("a-hub")).map((s) => (s.frame as { type: string }).type);
+    expect(toAuthor).toEqual(["room.note", "room.note.receipt"]);
+  });
+
   it("Given 中身が同じ / When 書き換える / Then stored だけを返して配らない", () => {
     const h = setup();
     h.handlers.claim("a-hub", null, set("文言"));
