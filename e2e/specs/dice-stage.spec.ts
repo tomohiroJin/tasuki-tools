@@ -629,7 +629,7 @@ test.describe('3D のダイスの材質と軽い表示は別々に選べ、端�
     await expect(liteToggle(page)).not.toBeChecked();
 
     // When / Then: 選んで再読み込みしても、選んだ組のまま
-    for (const [value, lite] of [['standard', true], ['crystal', true], ['crystal', false], ['gem', false]] as const) {
+    for (const [value, lite] of [['standard', true], ['crystal', false], ['metal', true]] as const) {
       await qualityToggle(page).selectOption(value);
       await liteToggle(page).setChecked(lite);
       await page.reload();
