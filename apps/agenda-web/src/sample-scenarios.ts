@@ -83,6 +83,11 @@ export const SAMPLE_GROUPS: readonly { readonly heading: string; readonly scenar
         title: 'KPT のふりかえり',
         steps: [step('K を出す', 5), step('P を出す', 7), step('投票', 1), step('Try の議論', 40), step('予備', 7)],
       },
+      {
+        // 6 色の帽子の手法を 5 つの区切りに縮めた型（#939）。「肯定・否定・解決策」は base 層に無い字を含むので言い換える
+        title: 'シンキングハットのふりかえり',
+        steps: [step('事実', 2), step('よいところ', 3), step('気になるところ', 3), step('どう直すか', 5), step('決定', 3)],
+      },
     ],
   },
   {
@@ -100,6 +105,11 @@ export const SAMPLE_GROUPS: readonly { readonly heading: string; readonly scenar
         { count: 3, steps: [step('かんそう', 3)] },
         [step('話し合い', 20), step('まとめ', 5)],
       ),
+      {
+        // AI の書いた仕様や解説を、各自で読んでから全員で確かめる会（#939）
+        title: '仕様レビュー会',
+        steps: [step('ひとりで読む', 15, 'advance'), step('質問を出す', 5), step('話す', 20), step('決める', 10)],
+      },
       {
         title: 'LT 会',
         steps: [step('発表', 5, 'advance'), step('入れ替え', 1, 'advance')],
