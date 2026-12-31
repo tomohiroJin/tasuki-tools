@@ -1,0 +1,109 @@
+/* 「あとで話す」置き場（#942）。**生の色を書かない**（語彙のトークン）。進行中の画面では脇（広い幅）か、たたんだ形（狭い幅） */
+.parking {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  align-content: start;
+  min-width: 0;
+}
+.parking-heading {
+  margin: 0;
+  font-size: var(--font-size-md);
+}
+.parking-toggle {
+  justify-content: flex-start;
+  inline-size: 100%;
+}
+/* 開閉の印: 閉じていれば右向き、開けば下向きの山形（字は足さない） */
+.parking-toggle::before {
+  content: '';
+  flex: none;
+  width: 0.45em;
+  height: 0.45em;
+  margin-inline-end: var(--space-2);
+  border: solid currentColor;
+  border-width: 1.5px 1.5px 0 0;
+  rotate: 45deg;
+}
+.parking-toggle[aria-expanded='true']::before {
+  rotate: 135deg;
+}
+.parking-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+.parking-body[hidden] {
+  display: none;
+}
+.parking-add {
+  display: flex;
+  gap: var(--space-2);
+}
+.parking-field {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.parking-add .ui-button {
+  flex: none;
+  white-space: nowrap;
+}
+.parking-reason,
+.parking-empty {
+  margin: 0;
+}
+.parking-reason:empty {
+  display: none;
+}
+.parking-items {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.parking-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  border-block-end: 1px solid var(--gold-edge);
+  padding-block-end: var(--space-2);
+}
+.parking-text {
+  flex: 1 1 10rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.parking-remove {
+  white-space: nowrap;
+}
+.parking-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+}
+.parking-confirm-text {
+  margin: 0;
+}
+.parking-export {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+.parking-export-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.parking-copy-status {
+  margin: 0;
+}
+.parking-manual {
+  inline-size: 100%;
+}

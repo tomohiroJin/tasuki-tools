@@ -197,6 +197,7 @@ export function previewView(d: Draft): AgendaView | null {
     stepSpentMs: 0,
     undo: null,
     advanceSeq: 0,
+    parking: [],
   };
 }
 

@@ -70,6 +70,11 @@ export interface AgendaSync extends ToolRoomView<RoomCall> {
   extend(stepId: string, minutes: ExtendMinutes): void;
   setSkipped(stepId: string, skipped: boolean): void;
   reset(): void;
+  /** 「あとで話す」置き場に 1 件置く（#942） */
+  park(text: string): void;
+  unpark(id: string): void;
+  /** 届いた失敗の数。返事を待つ欄が、同じ文の失敗でも待ちを解けるように数える */
+  readonly failures: number;
 }
 
 export function useAgendaSync(roomCode: string): AgendaSync {
@@ -77,6 +82,7 @@ export function useAgendaSync(roomCode: string): AgendaSync {
   const [agendaSlot, setAgendaSlot] = useState<{ view: AgendaView; receivedAt: number } | null>(null);
   const [roster, setRoster] = useState<RosterRoom | null>(null);
   const [topic, setTopic] = useState<TopicState | null>(null);
+  const [failures, setFailures] = useState(0);
   /** 自分の操作を送ってから、その返事（フレームか失敗）をまだ受けていない */
   const awaitingReplyRef = useRef(false);
   /** 最後に受けたフレームのいまのステップ（変わったら失敗の表示を下ろす） */
@@ -108,6 +114,7 @@ export function useAgendaSync(roomCode: string): AgendaSync {
           return;
         case 'error':
           awaitingReplyRef.current = false;
+          setFailures((n) => n + 1);
           handlers.failed(msg.code, msg.message);
           return;
         default:
@@ -144,6 +151,8 @@ export function useAgendaSync(roomCode: string): AgendaSync {
       extend: (stepId: string, minutes: ExtendMinutes) => sendCommand({ command: 'agenda.extend', stepId, minutes }),
       setSkipped: (stepId: string, skipped: boolean) => sendCommand({ command: 'agenda.skip', stepId, skipped }),
       reset: () => sendCommand({ command: 'agenda.reset' }),
+      park: (text: string) => sendCommand({ command: 'agenda.parking.add', text }),
+      unpark: (id: string) => sendCommand({ command: 'agenda.parking.remove', id }),
     };
   }, [send]);
 
@@ -154,8 +163,9 @@ export function useAgendaSync(roomCode: string): AgendaSync {
       receivedAt: agendaSlot?.receivedAt ?? 0,
       roster,
       topic,
+      failures,
       ...actions,
     }),
-    [room, agendaSlot, roster, topic, actions],
+    [room, agendaSlot, roster, topic, failures, actions],
   );
 }
