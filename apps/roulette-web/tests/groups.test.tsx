@@ -168,9 +168,16 @@ describe('組に分ける: 舞台', () => {
     enterRoom(groupsState());
     deliver(groupsState({ result: result(1, 0) }));
     advance(800);
-    deliver(groupsState({ result: result(1, 800) }));
+    // 経過の基準は最初に受けたときのまま（回転と同じ）。届いたフレームの経過が進んでいなくても延ばさない
+    deliver(groupsState({ result: result(1, 0) }));
     advance(500);
     expect(drawButton(GROUPS_AGAIN_BUTTON)).toBeEnabled();
+  });
+
+  it('次の結果が届いたら、改めて押せない間ができる', () => {
+    enterRoom(groupsState({ result: result(1, 1200) }));
+    deliver(groupsState({ result: result(2, 0) }));
+    expect(drawButton(GROUPS_AGAIN_BUTTON)).toBeDisabled();
   });
 
   it('入ったときにもう終わっている結果は、すぐに次を押せる', () => {
