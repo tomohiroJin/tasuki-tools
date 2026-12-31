@@ -1505,6 +1505,31 @@ describe('元に戻すと票数も戻る（#423）', () => {
   });
 });
 
+describe('一覧の面を指定して開く（投票からの行き先・#423）', () => {
+  const open = (search: string, state: object = IDLE_STATE) => {
+    window.history.replaceState(null, '', `/topic/${search}`);
+    arrive(state);
+  };
+
+  it('Given 指定つき・一覧が空 / When 開く / Then 一覧の面が選ばれ、足す欄へは移さない', () => {
+    open('?room=R1&view=list');
+    expect(listTab()).toHaveAttribute('aria-selected', 'true');
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('Given 指定が知らない値 / When 開く / Then 今までどおり「お題を書く」', () => {
+    open('?room=R1&view=zzz');
+    expect(writeTab()).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('Given 指定つきで開いた / When 「お題を書く」を選んで一覧が届き直す / Then 選んだ面のまま', () => {
+    open('?room=R1&view=list');
+    fireEvent.click(writeTab());
+    topic(stateOf('a'));
+    expect(writeTab()).toHaveAttribute('aria-selected', 'true');
+  });
+});
+
 describe('ほかの票数が変わった後の「元に戻す」は、順だけ戻す（#423）', () => {
   const voted = (id: string, title: string, votes: number | null) => ({ ...item(id, title), votes });
   const undoButton = () => within(bar()).getByRole('button', { name: copy.LIST_UNDO_BUTTON });

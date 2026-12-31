@@ -6,7 +6,7 @@
  */
 import { useCallback, useState } from 'react';
 import { ROOM_HEADER_TEXT, RoomHeader } from '@tasuki/invite-ui';
-import { ConnectionBanner, RoomCallNotice, useRoomGate } from '@tasuki/web-kit/room';
+import { ConnectionBanner, isTopicListView, RoomCallNotice, useRoomGate } from '@tasuki/web-kit/room';
 import { CurrentTopic, type Draft } from '../components/CurrentTopic';
 import { TopicFaces } from '../components/TopicFaces';
 import { TopicEditor, type FillRequest } from '../components/TopicEditor';
@@ -31,8 +31,9 @@ export function TopicRoom({ roomCode }: { roomCode: string }) {
   // 届いたお題の変化では作らない —— 書いている途中に別の人がお題を変えても、書く欄は動かさない
   const [fillRequest, setFillRequest] = useState<FillRequest | null>(null);
 
-  // 主の区画の面（#448）。最初の一覧が届いた時に 1 度だけ決め、その後は自分の操作でだけ切り替える
-  const [face, setFace] = useState<Face | null>(null);
+  // 主の区画の面（#448）。最初の一覧が届いた時に 1 度だけ決め、その後は自分の操作でだけ切り替える。
+  // 投票の画面の一覧へのリンクは、一覧の面を指定して来る（#423。空でも一覧を開く）
+  const [face, setFace] = useState<Face | null>(() => (isTopicListView(location.search) ? 'list' : null));
   if (face === null && sync.topicState !== null) {
     setFace(initialFace(sync.topicState.list, isDraftBlank(draft.title, draft.body)));
   }

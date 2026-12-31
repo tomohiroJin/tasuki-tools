@@ -138,7 +138,7 @@ describe('この順をお題の一覧に戻す', () => {
     fireEvent.click(applyButton());
     deliver(voteFrame(dotsClosed({ applied: true })));
     expect(note()).toBe(APPLY_DONE);
-    expect(screen.getByRole('link', { name: APPLY_TOPIC_LINK })).toHaveAttribute('href', '/topic/?room=R1');
+    expect(screen.getByRole('link', { name: APPLY_TOPIC_LINK })).toHaveAttribute('href', '/topic/?room=R1&view=list');
     expect(screen.getByRole('link', { name: APPLY_TOPIC_LINK })).not.toHaveAttribute('data-hidden');
     expect(applyButton()).toHaveAttribute('aria-disabled', 'false');
   });
@@ -308,7 +308,7 @@ describe('一部が結べない時の、次の一手と目立たせ方', () => {
     expect(topicLink()).toBe(link);
     expect(link).toHaveTextContent(APPLY_ADD_LINK);
     expect(APPLY_ADD_LINK).toBe('お題の一覧に足す');
-    expect(link).toHaveAttribute('href', '/topic/?room=R1');
+    expect(link).toHaveAttribute('href', '/topic/?room=R1&view=list');
     expect(link).toHaveFocus();
   });
 

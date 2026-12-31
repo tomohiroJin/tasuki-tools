@@ -64,7 +64,8 @@ test.describe('お題の一覧を投票で並べ替えて、時間割にする',
 
     // Then: お題の一覧が票の順になり、票数が付く
     await b.getByRole('link', { name: 'お題の一覧を見る', exact: true }).click();
-    await b.getByRole('tab', { name: /^お題の一覧/ }).click();
+    // タブを押さずに、一覧の面が開いている
+    await expect(b.getByRole('tab', { name: /^お題の一覧/ })).toHaveAttribute('aria-selected', 'true');
     const list = b.getByRole('region', { name: 'お題の一覧', exact: true });
     // 行の名前は「題、N 票」（ブラウザは区切りの前後に空きを足す）
     const rows = list.getByRole('button', { name: /、 ?\d+ 票$/ });
@@ -146,6 +147,33 @@ test.describe('お題の一覧を投票で並べ替えて、時間割にする',
     await panel.getByRole('button', { name: '元に戻す', exact: true }).click();
     await expect(titles).toHaveText([TOP, LOW]);
     await expect(votes).toHaveText(['、2 票', '、0 票']);
+    expect(consoleWatcher.errors).toEqual([]);
+  });
+
+  test('Given 順を戻した後に一覧が空になった / When 「お題の一覧を見る」 / Then 一覧の面が開く', async ({ page, openPeer, consoleWatcher }) => {
+    const inviteUrl = await openTopicTool(page, 'e2e-relay-a');
+    await page.getByRole('tab', { name: /^お題の一覧/ }).click();
+    const panel = page.getByRole('region', { name: 'お題の一覧', exact: true });
+    await panel.getByLabel('足す話題').fill([LOW, TOP].join('\n'));
+    await panel.getByLabel('足す話題').press('Enter');
+    await expect(panel.locator('.topic-list-title')).toHaveCount(2);
+    const voter = (await openPeer('relay-link')).page;
+    await joinVoteTool(voter, inviteUrl, 'e2e-relay-b');
+    await voter.getByRole('button', { name: 'お題の一覧を候補にする（2 件）', exact: true }).click();
+    await openForm(voter).getByRole('button', { name: '始める', exact: true }).click();
+    await plus(voter, TOP).click();
+    await voter.getByRole('button', { name: '入れる', exact: true }).click();
+    await voter.getByRole('button', { name: '開票する', exact: true }).click();
+    await voter.getByRole('button', { name: 'この順をお題の一覧に戻す', exact: true }).click();
+    await expect(voter.getByRole('link', { name: 'お題の一覧を見る', exact: true })).toBeVisible();
+    await panel.getByRole('button', { name: '全部消す', exact: true }).click();
+    await panel.getByRole('button', { name: '全部消す', exact: true }).click();
+    await expect(panel.locator('.topic-list-title')).toHaveCount(0);
+
+    await voter.getByRole('link', { name: 'お題の一覧を見る', exact: true }).click();
+    await expect(voter.getByRole('tab', { name: /^お題の一覧/ })).toHaveAttribute('aria-selected', 'true');
+    await expect(voter.getByLabel('足す話題')).toBeVisible();
+    await expect(voter.getByLabel('足す話題')).not.toBeFocused();
     expect(consoleWatcher.errors).toEqual([]);
   });
 });
