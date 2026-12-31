@@ -1,0 +1,13 @@
+diff --git a/apps/timer-web/src/ui/Session.tsx b/apps/timer-web/src/ui/Session.tsx
+index 84f0544d0..5cc22de0c 100644
+--- a/apps/timer-web/src/ui/Session.tsx
++++ b/apps/timer-web/src/ui/Session.tsx
+@@ -227,7 +227,7 @@ export function Session({
+     if (!waiting) return;
+     const pressedAt = startPressedAt.current;
+     startPressedAt.current = null;
+-    if (pressedAt !== null && Date.now() - pressedAt < FOCUS_FOLLOW_MS) primaryRef.current?.focus();
++    if (pressedAt !== null && Date.now() - pressedAt < FOCUS_FOLLOW_MS) primaryRef.current?.blur();
+   }, [waiting]);
+   // サーバーが状態を配らなければ、待ちの操作は出さない（古いサーバーは命令を受けない）
+   const waitSupported = room.session.agentWait !== undefined && onStartAgentWait !== undefined;

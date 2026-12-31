@@ -1,0 +1,13 @@
+diff --git a/apps/timer-web/src/ui/use-discrete-announcement.ts b/apps/timer-web/src/ui/use-discrete-announcement.ts
+index c4f280e16..7d3b07d25 100644
+--- a/apps/timer-web/src/ui/use-discrete-announcement.ts
++++ b/apps/timer-web/src/ui/use-discrete-announcement.ts
+@@ -32,7 +32,7 @@ export function useDiscreteAnnouncement(state: DiscreteAnnouncementState): strin
+     // 開いた時点の状態は読み上げない。超えた待ちに途中から入ったときだけは伝える
+     const msg = prev ? deriveAnnouncement(prev, next) : next.agentWaitLong ? agentWaitLongArrival() : null;
+     if (msg) {
+-      if (msg.includes(AGENT_WAIT_TEXT.longNotice)) announcedLongSinceRef.current = longSince;
++      
+       seqRef.current += 1;
+       setAnnouncement(msg + ZERO_WIDTH_SPACE.repeat(seqRef.current % 2));
+     }

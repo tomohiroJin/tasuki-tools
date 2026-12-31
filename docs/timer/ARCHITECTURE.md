@@ -256,6 +256,7 @@ WS message
 `session.complete` / `session.abort` / `session.reset` / `driver.skip|resume|assign` /
 `member.add|remove|move|shuffle` / `participant.addProxy|rename|remove` / `handoff.note.set` /
 `break.start|end`（セッション中だけ受理。休憩の状態は集約の `session.break` が持つ。[ADR 0011](./adr/0011-timer-break-in-aggregate.md)）/
+`agentWait.start|end`（セッション中だけ受理。エージェント待ちの状態は集約の `session.agentWait` が持つ。同じ ADR の追記）/
 `presence.ping` / `time.ping`。正本は `packages/timer-core/src/schemas.ts` の Command union。
 
 **Server→Client**: `snapshot`（唯一の状態同期）/ `signal`（演出専用: switch / celebration /

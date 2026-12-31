@@ -114,7 +114,7 @@ test.describe('timer の休憩は全員の画面で時計を止め、元の残�
     await expect(page.getByRole('button', { name: /休憩する/ })).toHaveCount(0);
   });
 
-  test('Given 600px 幅で「知らせるだけ」の帯が出ている / When 下へスクロールして操作帯の「休憩する」を上端へ寄せて見せる / Then 帯は上端に留まり、「休憩する」は帯にも他の要素にも隠れない', async ({
+  test('Given 600px 幅で「知らせるだけ」の帯が出ている / When 下へスクロールして帯の外の「休憩する」を上端へ寄せて見せる / Then 帯は上端に留まり、「休憩する」は帯にも他の要素にも隠れない', async ({
     page,
     openPeer,
   }) => {
@@ -132,7 +132,7 @@ test.describe('timer の休憩は全員の画面で時計を止め、元の残�
     const band = page.getByRole('status').filter({ hasText: '休憩の時間です' });
     await expect(band).toBeVisible();
 
-    // When: ページの下端までスクロールしてから、操作帯の「休憩する」へフォーカスを送る（Tab で辿るのと同じ送り方）
+    // When: ページの下端までスクロールしてから、「休憩する」へフォーカスを送る（Tab で辿るのと同じ送り方）
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     const scrolled = await page.evaluate(() => window.scrollY);
     expect(scrolled, 'ページがスクロールしない（帯が留まるかを測れない）').toBeGreaterThan(0);
@@ -140,7 +140,7 @@ test.describe('timer の休憩は全員の画面で時計を止め、元の残�
     // 帯が上端に留まる（流れの中の要素ならスクロールで画面外＝負の位置へ出る）
     expect(bandTop, '帯がスクロールで画面の外へ出た').toBeGreaterThanOrEqual(0);
     expect(bandTop).toBeLessThan(1);
-    const button = page.locator('.session-actions').getByRole('button', { name: /休憩する/ });
+    const button = page.locator('.session-break-start').getByRole('button', { name: /休憩する/ });
     // ボタンが画面の上へ外れる所までスクロールし直し、上端へ寄せて見せる（`block: 'nearest'`）。
     // Chromium はフォーカスで送ると中央へ寄せるので帯に当たらないが、Firefox・Safari は最寄りの端へ寄せる。
     // その送り方を `scrollIntoView` で再現する。帯の高さぶんの上の余白（scroll-padding）が無いと、

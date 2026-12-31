@@ -3,7 +3,7 @@
  * 要件（`docs/plans/tdd-mob-pro-timer/spec.md`）: FR-028
  */
 
-import type { CompletionRecord, ServerClock } from "./aggregate.js";
+import type { AgentWaitRecord, AgentWaitState, CompletionRecord, ServerClock } from "./aggregate.js";
 import { elapsedMs, rotationEntryId } from "./aggregate.js";
 import type { RotationEntry } from "./aggregate.js";
 import type { ExtensionRecord, ExtensionState } from "./extension.js";
@@ -47,6 +47,8 @@ interface RecordSource {
     totalSwitches: number;
     /** 延長のルールと足した回数（#742）。無い古い形の断面では記録に extension を載せない */
     extension?: ExtensionState | undefined;
+    /** エージェント待ち（#938）。完了の時点で待ちは締め済み（evolve の完成） */
+    agentWait?: AgentWaitState | undefined;
   };
   clock: ServerClock;
 }
@@ -84,7 +86,14 @@ export function buildCompletionRecord(
     driverCounts: [...agg.session.driverCounts],
     rounds: rotationLen > 0 ? Math.floor(agg.session.totalSwitches / rotationLen) : 0,
     ...extensionPart(agg, now),
+    ...agentWaitPart(agg.session.agentWait),
   };
+}
+
+/** 記録の `agentWait`。一度も待っていなければ載せない（#938） */
+function agentWaitPart(state: AgentWaitState | undefined): { agentWait?: AgentWaitRecord } {
+  if (state === undefined || state.count === 0) return {};
+  return { agentWait: { count: state.count, totalSeconds: Math.round(state.totalMs / 1000) } };
 }
 
 /** 席（`RotationEntry`）の並びなら、その識別子。wire の投影（文字列）など席でない要素があれば undefined */

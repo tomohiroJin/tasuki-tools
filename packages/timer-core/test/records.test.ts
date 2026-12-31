@@ -5,7 +5,7 @@
 
 import { describe, it, expect } from "vitest";
 import { buildCompletionRecord, createRecordIdGenerator } from "../src/records.js";
-import { INITIAL_BREAK_STATE, elapsedMs } from "../src/aggregate.js";
+import { INITIAL_AGENT_WAIT, INITIAL_BREAK_STATE, elapsedMs } from "../src/aggregate.js";
 import { decide } from "../src/decide.js";
 import { evolve } from "../src/evolve.js";
 import { DEFAULT_EXTENSION_POLICY } from "../src/extension.js";
@@ -239,6 +239,7 @@ describe("buildCompletionRecord: 周回数とドライバー回数", () => {
         randomRotation: null,
         break: INITIAL_BREAK_STATE,
         extension: { policy: DEFAULT_EXTENSION_POLICY, usedThisTurn: 0, secondsThisTurn: 0, tally: [] },
+        agentWait: INITIAL_AGENT_WAIT,
       },
       clock: { running: false, intervalSeconds: 300, anchorServerTime: 0, secondsLeftAtAnchor: 300, accumulatedElapsedMs: 0, runningSince: null },
     };

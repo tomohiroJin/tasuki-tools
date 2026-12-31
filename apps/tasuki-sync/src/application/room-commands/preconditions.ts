@@ -67,6 +67,10 @@ export function checkPreconditions(
       // 明ける経路は条件で塞がない。休憩中に設定は変わらない（config.set はセッション中に拒む）が、
       // 万一条件「なし」の休憩中が生まれても、終えられないルームを残さないため。
       return ctx.phase === "session" ? ok(draft) : err("NOT_IN_SESSION");
+    case "agentWait.start":
+    case "agentWait.end":
+      // エージェント待ちもセッション中だけ（#938）。休憩と同じく、phase はここでしか見られない
+      return ctx.phase === "session" ? ok(draft) : err("NOT_IN_SESSION");
     case "config.set":
       // 設定はロビーで変える（#402 設計 D7）。セッション中に間隔を変えると、凍結した残り時間が満タンで
       // 上書きされる（`evolveConfigSet`）。画面はセッション中に config.set を送らない。

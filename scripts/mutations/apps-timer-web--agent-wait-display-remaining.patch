@@ -1,0 +1,13 @@
+diff --git a/apps/timer-web/src/ui/Display.tsx b/apps/timer-web/src/ui/Display.tsx
+index 92bbd93eb..e74456326 100644
+--- a/apps/timer-web/src/ui/Display.tsx
++++ b/apps/timer-web/src/ui/Display.tsx
+@@ -165,7 +165,7 @@ function DisplayBody({ room, clockOffset }: { room: Room; clockOffset: number })
+   const now = useNowTick(room.clock.running || waitSince !== null, waitSince ?? room.clock.anchorServerTime, RUNNING_TICK_MS);
+   const g = glanceOf(room, now, clockOffset);
+   // 交代待ちとエージェント待ちでは、残りの代わりに、過ぎた時間（+1:24）・待ちの経過を主役にする
+-  const bigText = g.overtimeText ?? g.agentWaitText ?? g.remainingText;
++  const bigText = g.overtimeText ?? g.remainingText;
+   const overtime = g.overtimeText !== null;
+   const agentWait = g.agentWaitText !== null;
+   const heading = overtime ? DISPLAY_TEXT.overtime : agentWait ? DISPLAY_TEXT.agentWait : DISPLAY_TEXT.remaining;

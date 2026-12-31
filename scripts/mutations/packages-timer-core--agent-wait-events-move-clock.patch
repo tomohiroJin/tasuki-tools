@@ -1,0 +1,13 @@
+diff --git a/packages/timer-core/src/evolve.ts b/packages/timer-core/src/evolve.ts
+index d413fef39..5e4b8d393 100644
+--- a/packages/timer-core/src/evolve.ts
++++ b/packages/timer-core/src/evolve.ts
+@@ -100,7 +100,7 @@ function withRandomRotation(agg: Aggregate, randomRotation: RandomRotation | und
+ 
+ /** 休憩中かエージェント待ちで、時計を止めたまま持っているか。この間は時計を動かすイベントを無視する */
+ function holdsClock(session: Aggregate["session"]): boolean {
+-  return isOnBreak(session) || isAgentWaiting(session);
++  return isOnBreak(session);
+ }
+ 
+ function evolveByType(agg: Aggregate, event: DomainEvent): Aggregate {

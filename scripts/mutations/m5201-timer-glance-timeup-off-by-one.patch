@@ -1,9 +1,10 @@
 diff --git a/apps/timer-web/src/ui/glance-view.ts b/apps/timer-web/src/ui/glance-view.ts
+index beb7ebf3a..403f24362 100644
 --- a/apps/timer-web/src/ui/glance-view.ts
 +++ b/apps/timer-web/src/ui/glance-view.ts
-@@ -82,7 +82,7 @@
-   });
-   const state = stateOf(isOnBreakRoom(room), room.session.isPaused, band.visible, running);
+@@ -87,7 +87,7 @@ export function glanceOf(room: Room, now: number, clockOffset: number): Glance {
+   const waitElapsed = agentWaitElapsedMs(room, now, clockOffset);
+   const state = stateOf(isOnBreakRoom(room), waitElapsed !== null, room.session.isPaused, band.visible, running);
    const urgent = state === "running" && isUrgent(running, remaining);
 -  const timeUp = state === "running" && remaining <= 0;
 +  const timeUp = state === "running" && remaining < 0;

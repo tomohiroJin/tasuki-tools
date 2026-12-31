@@ -288,6 +288,19 @@ TASUKI_SSH_HOST=<ホスト別名> ./deploy/deploy.sh landing
 
 - 確かめるもの: `e2e/specs/room-note.spec.ts`（`local`。本番では 2 つの文脈で同じルームを開き、玄関で書いた文が timer に出ることと、後から入った側の最初の画面に出ることを手で見る）
 
+## #938 の wire: どちらが先でもよい
+
+timer に「エージェント待ち」が増える。wire は、命令 `agentWait.start`・`agentWait.end`（引数なし）と、
+snapshot の任意の `session.agentWait`、完成記録の任意の `agentWait` が増える（決めたことは `docs/timer/adr/0011` の 2026-12-31・#938 の追記）。
+新しいアプリ・Caddy の断片・root の用意は要らない。
+
+| 組み合わせ | 起きること | 害 |
+|---|---|---|
+| 新しい同期サーバー × 古い timer の画面 | 古い画面は命令を送らない。ほかの人が待ちを入れると、古い画面では時計が止まって見え、終える操作は無い。記録の回数と合計は読み飛ばす | 新しい画面の人が終える。全員が古い画面なら待ちは始まらない |
+| 古い同期サーバー × 新しい timer の画面 | `session.agentWait` が届かないので、画面は待ちの操作を出さない | 無い |
+
+- 確かめるもの: `e2e/specs/timer-agent-wait.spec.ts`（`local`。本番では 2 つの画面で同じルームを開き、待ちを入れて終えるのを手で見る）
+
 ## #942 の wire: 同期サーバーが先・画面が後
 
 進行タイマーに「あとで話す」置き場が増える。wire は、命令 `agenda.parking.add`・`agenda.parking.remove` が増え、`agenda` フレームに `parking` が載る

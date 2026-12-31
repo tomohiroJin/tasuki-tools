@@ -10,6 +10,7 @@ import {
   MAX_MEMBERS,
   freshRandomRotation,
   isPermutation,
+  isAgentWaiting,
   isOnBreak,
   isSeatIndex,
   nextDriverAfterRemoval,
@@ -63,6 +64,8 @@ type DecideCommand =
   | { command: "handoff.note.set"; text: string }
   | { command: "break.start" }
   | { command: "break.end" }
+  | { command: "agentWait.start" }
+  | { command: "agentWait.end" }
   | { command: "participant.addProxy"; displayName: string; participantId: string }
   | { command: "participant.rename"; participantId: string; displayName: string }
   | { command: "driver.skip"; participantId: string }
@@ -79,16 +82,22 @@ export function decide(
   agg: Aggregate,
   now: number,
 ): Result<DomainEvent[], DomainError> {
+  // 休憩中とエージェント待ちの間に拒むのは、時計を動かす操作と二重の開始である。
   // 休憩中に拒むのは、時計を動かす操作（session.act・driver.assign）と二重の break.start である
   // （#402 設計 §3.4）。拒む対象はコマンドの種類で決める（session.act の中の操作の種類は列挙しない）。
   // 休憩を畳むのは break.end のほか、完成・中断・ロビーへの phase.set・session.reset（集約を
   // 作り直すので休憩も初期に戻る。設計 §3.4 の裁定）で、これらは拒まない。
   // 空の輪の判定（decideSessionAct）より先に来るので、空の輪で休憩中なら OnBreak が先に返る。
-  if (
-    isOnBreak(agg.session) &&
-    (cmd.command === "session.act" || cmd.command === "driver.assign" || cmd.command === "break.start" || cmd.command === "session.extend")
-  ) {
+  const movesClock = cmd.command === "session.act" || cmd.command === "driver.assign" || cmd.command === "session.extend";
+  if (isOnBreak(agg.session) && (movesClock || cmd.command === "break.start" || cmd.command === "agentWait.start")) {
     return err({ type: "OnBreak" });
+  }
+  // 待ちの間はドライバーを替えない（#938）。休憩は始められる（待ちはそこで締める）
+  if (isAgentWaiting(agg.session) && (movesClock || cmd.command === "agentWait.start")) {
+    return err({ type: "AgentWaiting" });
+  }
+  if (!isAgentWaiting(agg.session) && cmd.command === "agentWait.end") {
+    return err({ type: "NotAgentWaiting" });
   }
   if (!isOnBreak(agg.session) && cmd.command === "break.end") {
     return err({ type: "NotOnBreak" });
@@ -150,6 +159,17 @@ export function decide(
 
     case "break.end":
       return ok([{ type: "BreakEnded", now }]);
+
+    case "agentWait.start":
+      if (agg.session.rotation.length === 0) return err({ type: "EmptyRotation" });
+      // 止める時計が走っているときだけ（開始前・一時停止中には始めない）
+      if (!agg.clock.running || agg.session.isPaused) {
+        return err({ type: "PhaseConflict", currentPhase: agg.session.isPaused ? "paused" : "stopped", requiredPhase: "running" });
+      }
+      return ok([{ type: "AgentWaitStarted", now }]);
+
+    case "agentWait.end":
+      return ok([{ type: "AgentWaitEnded", now }]);
 
     case "participant.addProxy":
       return decideAddProxy(cmd.displayName, cmd.participantId, agg, now);
