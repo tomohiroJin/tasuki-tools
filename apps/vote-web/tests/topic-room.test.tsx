@@ -95,7 +95,7 @@ const css = readFileSync(resolve(import.meta.dirname, '../src/index.css'), 'utf8
 
 describe('戻す前の置き場の CSS', () => {
   it('Given 行き先と写し / When 規則を読む / Then 場所を残して隠す（display: none にすると下の並びが動く）', () => {
-    expect(css).toMatch(/\.vote-apply-sizer,\s*\.vote-apply-slot > a\[data-hidden\]\s*\{\s*visibility:\s*hidden;\s*\}/);
+    expect(css).toMatch(/\.vote-apply-sizer,\s*\.vote-apply > a\[data-hidden\]\s*\{\s*visibility:\s*hidden;\s*\}/);
   });
 });
 
@@ -113,7 +113,7 @@ describe('この順をお題の一覧に戻す', () => {
     expect(applyButton().compareDocumentPosition(list) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
     expect(note()).toBe(APPLY_NOTE);
     // 行き先の場所は取っておくが、戻すまでは見せない（CSS が data-hidden を visibility: hidden にする）
-    expect(document.querySelector('.vote-apply-slot > a')).toHaveAttribute('data-hidden');
+    expect(document.querySelector('.vote-apply > a')).toHaveAttribute('data-hidden');
   });
 
   it('Given 戻せない投票（canApply が無い） / When 開票を見る / Then 操作は出ない', () => {
@@ -180,7 +180,7 @@ describe('この順をお題の一覧に戻す', () => {
 });
 
 describe('一覧に無かった候補を伝える・戻した後の行き先', () => {
-  const links = (): HTMLAnchorElement[] => [...document.querySelectorAll<HTMLAnchorElement>('.vote-apply-slot > a')];
+  const links = (): HTMLAnchorElement[] => [...document.querySelectorAll<HTMLAnchorElement>('.vote-apply > a')];
   const shownLinks = (): (string | null)[] => links().filter((a) => !a.hasAttribute('data-hidden')).map((a) => a.textContent);
   const applied = (skipped: number[], over: Partial<PollView> = {}): PollView => dotsClosed({ applied: true, skipped, ...over });
   const applyText = (): string => document.querySelector('.vote-apply-result')?.textContent ?? '';
@@ -203,13 +203,17 @@ describe('一覧に無かった候補を伝える・戻した後の行き先', (
   it('Given 一部が結べない / When 戻した / Then 入れなかった候補の名前を、写しの並び（票の多い順）で出す', () => {
     renderRoom(applied([2, 0]));
     expect(note()).toBe(`${APPLY_DONE}${skippedNotice(['パン', 'そば'])}`);
-    expect(skippedNotice(['パン', 'そば'])).toBe('一覧に無い候補は入れていません: パン、そば');
+    expect(skippedNotice(['パン', 'そば'])).toBe('入れていない候補 2 件: パン、そば');
     expect(shownLinks()).toHaveLength(2);
   });
 
-  it('Given 4 件以上が結べない / When 文にする / Then 名前は 3 件まで、残りは件数', () => {
-    expect(skippedNotice(['a', 'b', 'c', 'd', 'e'])).toBe('一覧に無い候補は入れていません: a、b、c、ほか 2 件');
-    expect(skippedNotice(['a', 'b', 'c'])).toBe('一覧に無い候補は入れていません: a、b、c');
+  it('Given 4 件以上が結べない / When 文にする / Then 件数を先に書き、名前は打ち切らずに並べる（切るのは画面の幅）', () => {
+    expect(skippedNotice(['a', 'b', 'c', 'd', 'e'])).toBe('入れていない候補 5 件: a、b、c、d、e');
+  });
+
+  it('Given 一部が結べない / When 戻した後 / Then もう一度の注意の代わりに、入れなかった候補の 1 行を出す（高さを増やさない）', () => {
+    renderRoom(applied([1]));
+    expect(applyText()).toBe(`${APPLY_DONE}${skippedNotice(['カレー'])}`);
   });
 
   it('Given 1 つも結べない / When 戻した / Then 「しました」と言わず、時間割への行き先は出さない', () => {
@@ -219,11 +223,12 @@ describe('一覧に無かった候補を伝える・戻した後の行き先', (
     expect(shownLinks()).toEqual([APPLY_TOPIC_LINK]);
   });
 
-  it('Given 戻せる投票 / When 見る / Then 見えない写しが、全部結べた形の大きさを持つ（入れない候補の名前の分は取らない）', () => {
-    renderRoom(dotsClosed({ options: ['あ', 'いいいい', 'うう'] }));
+  it('Given 戻せる投票 / When 見る / Then 見えない写しが、出し得る形のすべての大きさを持つ（戻しても高さが変わらない）', () => {
+    renderRoom(dotsClosed());
     const sizer = document.querySelector('.vote-apply-sizer')!;
     expect(sizer).toHaveAttribute('aria-hidden', 'true');
-    expect([...sizer.children].map((p) => p.getAttribute('data-text'))).toEqual([APPLY_DONE, APPLY_AGAIN]);
+    const forms = [...sizer.children].map((form) => [...form.children].map((p) => p.getAttribute('data-text')));
+    expect(forms).toEqual([[APPLY_NOTE], [APPLY_DONE, APPLY_AGAIN], [APPLY_NONE], [APPLY_DONE, skippedNotice(['あ'])]]);
     expect(sizer.textContent).toBe('');
   });
 
@@ -235,7 +240,24 @@ describe('一覧に無かった候補を伝える・戻した後の行き先', (
 
 describe('見えない写しの CSS', () => {
   it('Given 写し / When 規則を読む / Then 字を擬似要素で描いて大きさを持つ', () => {
-    expect(css).toMatch(/\.vote-apply-sizer > p::before\s*\{\s*content:\s*attr\(data-text\);/);
+    expect(css).toMatch(/\.vote-apply-sizer p::before\s*\{\s*content:\s*attr\(data-text\);/);
+  });
+});
+
+describe('「戻す」のまとまりの CSS（高さを変えない・操作を動かさない）', () => {
+  const rule = (selector: string): string => css.match(new RegExp(`\\n${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{([^}]*)\\}`))?.[1] ?? '';
+
+  it('Given 入れなかった候補の行 / When 規則を読む / Then 折り返さない 1 行で、はみ出しは「…」で切り、幅を押し広げない', () => {
+    const skipped = rule('.vote-apply-skipped');
+    expect(skipped).toMatch(/white-space:\s*nowrap;/);
+    expect(skipped).toMatch(/text-overflow:\s*ellipsis;/);
+    expect(skipped).toMatch(/overflow:\s*hidden;/);
+    expect(skipped).toMatch(/inline-size:\s*0;/);
+  });
+
+  it('Given 広い板 / When 規則を読む / Then 行き先は「戻す」と同じ行に置き、文は次の段', () => {
+    expect(rule('.vote-apply')).toMatch(/flex-wrap:\s*wrap;/);
+    expect(rule('.vote-apply > .vote-apply-text')).toMatch(/order:\s*1;/);
   });
 });
 

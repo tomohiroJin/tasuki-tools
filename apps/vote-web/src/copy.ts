@@ -124,9 +124,8 @@ export const APPLY_AGENDA_LINK = '進行タイマーで時間割を作る';
 /** 戻した後も、もう一度押すと今の順（手で並べ替えた分も）が消える */
 export const APPLY_AGAIN = 'もう一度戻すと、今の順は消えます';
 export const APPLY_NONE = '候補が一覧に残っていないので、順は変えていません';
-/** 入れなかった候補。`names` は `LIST_SEPARATOR` でつないだ名前（題は中身なので普通の字）、`rest` は名前を出さない件数 */
-export const skippedText = (names: string, rest: number): string =>
-  `一覧に無い候補は入れていません: ${names}${rest > 0 ? `${LIST_SEPARATOR}ほか ${rest} 件` : ''}`;
+/** 入れなかった候補。`names` は `LIST_SEPARATOR` でつないだ名前（題は中身なので普通の字）。1 行で切るので、件数を先に書く */
+export const skippedText = (names: string, count: number): string => `入れていない候補 ${count} 件: ${names}`;
 
 // ---- ひな形（#765）。名前と候補。「1〜5」は両端の意味を添える ----
 export const TEMPLATE_TITLES = {

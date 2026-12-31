@@ -79,9 +79,7 @@ export function castStatus(selected: readonly number[], yourChoices: readonly nu
 }
 
 /** 名前を出す、入れなかった候補の数 */
-const SKIPPED_SHOWN = 3;
-
-/** 順を一覧に戻した時に入れなかった候補の一言（#423）。名前は 3 件まで、残りは件数 */
+/** 順を一覧に戻した時に入れなかった候補の一言（#423）。全部の名前を並べ、幅に収まらない分は画面が「…」で切る */
 export function skippedNotice(titles: readonly string[]): string {
-  return skippedText(titles.slice(0, SKIPPED_SHOWN).join(LIST_SEPARATOR), titles.length - SKIPPED_SHOWN);
+  return skippedText(titles.join(LIST_SEPARATOR), titles.length);
 }
