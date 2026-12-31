@@ -117,4 +117,35 @@ test.describe('お題の一覧を投票で並べ替えて、時間割にする',
     await expect(page.getByRole('link', { name: 'お題の一覧に足す', exact: true })).toBeVisible();
     expect(consoleWatcher.errors).toEqual([]);
   });
+
+  test('Given 順を戻して票数の付いた一覧 / When 全部消して「元に戻す」 / Then 順も票数も戻る', async ({ page, openPeer, consoleWatcher }) => {
+    const inviteUrl = await openTopicTool(page, 'e2e-relay-a');
+    await page.getByRole('tab', { name: /^お題の一覧/ }).click();
+    const panel = page.getByRole('region', { name: 'お題の一覧', exact: true });
+    await panel.getByLabel('足す話題').fill([LOW, TOP].join('\n'));
+    await panel.getByLabel('足す話題').press('Enter');
+    await expect(panel.locator('.topic-list-title')).toHaveCount(2);
+    const voter = (await openPeer('relay-undo')).page;
+    await joinVoteTool(voter, inviteUrl, 'e2e-relay-b');
+    await voter.getByRole('button', { name: 'お題の一覧を候補にする（2 件）', exact: true }).click();
+    await openForm(voter).getByRole('button', { name: '始める', exact: true }).click();
+    await plus(voter, TOP).click();
+    await plus(voter, TOP).click();
+    await voter.getByRole('button', { name: '入れる', exact: true }).click();
+    await voter.getByRole('button', { name: '開票する', exact: true }).click();
+    await voter.getByRole('button', { name: 'この順をお題の一覧に戻す', exact: true }).click();
+    const titles = panel.locator('.topic-list-title');
+    const votes = panel.locator('.topic-list-votes');
+    await expect(titles).toHaveText([TOP, LOW]);
+    // 読み上げの区切り「、」は目に見えない字
+    await expect(votes).toHaveText(['、2 票', '、0 票']);
+
+    await panel.getByRole('button', { name: '全部消す', exact: true }).click();
+    await panel.getByRole('button', { name: '全部消す', exact: true }).click();
+    await expect(titles).toHaveCount(0);
+    await panel.getByRole('button', { name: '元に戻す', exact: true }).click();
+    await expect(titles).toHaveText([TOP, LOW]);
+    await expect(votes).toHaveText(['、2 票', '、0 票']);
+    expect(consoleWatcher.errors).toEqual([]);
+  });
 });

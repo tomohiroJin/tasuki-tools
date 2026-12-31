@@ -1098,3 +1098,21 @@ describe("生成中に足した話題", () => {
     expect(listTitles(h)).toEqual(["生成中の話題"]);
   });
 });
+
+/**
+ * @requirements #423
+ */
+describe("消した話題を票数ごと戻す", () => {
+  it("票数を添えて足すと、ルームの全接続へ票数つきで配られる", async () => {
+    // Given
+    const h = await withList("A");
+
+    // When
+    await h.handle("topic-1", { command: "topic.list.add", titles: ["B", "C"], votes: [4, null] });
+
+    // Then
+    for (const conn of ["topic-1", "topic-2"]) {
+      expect(topicFramesTo(h, conn).at(-1)!.list.items.map((i) => i.votes)).toEqual([null, 4, null]);
+    }
+  });
+});

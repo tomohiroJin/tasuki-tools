@@ -134,8 +134,14 @@ export function useTopicSync(roomCode: string): TopicSync {
       generate: (mode: 'ai' | 'fallback', language: Language, difficulty: Difficulty, category: Category) =>
         sendCommand({ command: 'topic.generate', mode, language, difficulty, category }),
       unlock: (key: string) => sendCommand({ command: 'ai.unlock', key }),
-      addTopics: (titles: readonly string[], atIndex?: number) =>
-        sendCommand({ command: 'topic.list.add', titles: [...titles], ...(atIndex === undefined ? {} : { atIndex }) }),
+      // 票数は、1 つでもある時だけ送る（古い同期サーバーは `votes` を拒む。票数があるのは新しいサーバーの時だけ）
+      addTopics: (titles: readonly string[], atIndex?: number, votes?: readonly (number | null)[]) =>
+        sendCommand({
+          command: 'topic.list.add',
+          titles: [...titles],
+          ...(atIndex === undefined ? {} : { atIndex }),
+          ...(votes?.some((n) => n !== null) ? { votes: [...votes] } : {}),
+        }),
       editTopic: (id: string, title: string, from: string) => sendCommand({ command: 'topic.list.edit', id, title, from }),
       removeTopic: (id: string) => sendCommand({ command: 'topic.list.remove', id }),
       moveTopic: (id: string, toIndex: number) => sendCommand({ command: 'topic.list.move', id, toIndex }),

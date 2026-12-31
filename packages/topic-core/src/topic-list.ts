@@ -71,23 +71,24 @@ const nonBlank = (lines: readonly string[]): string[] => lines.map((l) => l.trim
 
 /**
  * 入る行だけを足し、入らなかった行を理由つきで返す。`atIndex` を省けば末尾、範囲の外は端に丸める
- * （消した話題を元の位置へ戻すときに使う）。
+ * （消した話題を元の位置へ戻すときに使う）。`votes` は `titles` と同じ並びで、足せた行にその行の票数を付ける。
  */
 export function addToList(
   s: TopicState,
   titles: readonly string[],
   atIndex?: number,
+  votes?: readonly (number | null)[],
 ): { state: TopicState; rejected: ListRejectedLine[] } {
   let list = s.list;
   let at = Math.min(Math.max(atIndex ?? list.items.length, 0), list.items.length);
   const rejected: ListRejectedLine[] = [];
-  for (const raw of titles) {
+  for (const [line, raw] of titles.entries()) {
     const checked = checkListTitle(list, raw);
     if (checked.isErr()) {
       rejected.push({ title: raw.trim(), reason: checked.error });
       continue;
     }
-    const item: TopicListItem = { id: `t-${list.nextId}`, title: checked.value, votes: null, raised: false };
+    const item: TopicListItem = { id: `t-${list.nextId}`, title: checked.value, votes: votes?.[line] ?? null, raised: false };
     list = { items: [...list.items.slice(0, at), item, ...list.items.slice(at)], nextId: list.nextId + 1 };
     at += 1;
   }

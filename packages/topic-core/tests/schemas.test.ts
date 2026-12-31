@@ -1,6 +1,6 @@
 import * as v from "valibot";
 import { describe, expect, it } from "vitest";
-import { CATEGORIES, TopicCommandSchema, TopicFrameSchema, TopicListReceiptSchema, INITIAL_TOPIC_STATE, MAX_LIST_ADD_LINES, MAX_LIST_ID_LENGTH, MAX_LIST_ITEMS, MAX_LIST_RAW_TITLE } from "../src/index.js";
+import { CATEGORIES, TopicCommandSchema, TopicFrameSchema, TopicListReceiptSchema, INITIAL_TOPIC_STATE, MAX_LIST_ADD_LINES, MAX_LIST_ID_LENGTH, MAX_LIST_ITEMS, MAX_LIST_RAW_TITLE, MAX_LIST_VOTES } from "../src/index.js";
 
 const parse = (raw: unknown) => v.safeParse(TopicCommandSchema, raw).success;
 
@@ -81,6 +81,7 @@ describe("一覧のコマンドの境界（#448）", () => {
     { command: "topic.list.add", titles: Array.from({ length: MAX_LIST_ADD_LINES }, () => line) },
     { command: "topic.list.edit", id: "t-1", title: line, from: line },
     { command: "topic.list.add", titles: ["a"], atIndex: -1 },
+    { command: "topic.list.add", titles: ["a", "b", "c"], votes: [0, null, MAX_LIST_VOTES] },
     { command: "topic.list.remove", id: "t-1" },
     { command: "topic.list.move", id: "t-1", toIndex: -1 },
     { command: "topic.list.clear", ids: ["t-1"] },
@@ -96,6 +97,12 @@ describe("一覧のコマンドの境界（#448）", () => {
     ["直す題が長い", { command: "topic.list.edit", id: "t-1", title: `${line}a`, from: "a" }],
     ["直し始めた題が長い", { command: "topic.list.edit", id: "t-1", title: "a", from: `${line}a` }],
     ["直し始めた題が無い", { command: "topic.list.edit", id: "t-1", title: "a" }],
+    ["票数が負", { command: "topic.list.add", titles: ["a"], votes: [-1] }],
+    ["票数が大きすぎる", { command: "topic.list.add", titles: ["a"], votes: [MAX_LIST_VOTES + 1] }],
+    ["票数が小数", { command: "topic.list.add", titles: ["a"], votes: [0.5] }],
+    ["票数が字", { command: "topic.list.add", titles: ["a"], votes: ["1"] }],
+    ["票数が行より少ない", { command: "topic.list.add", titles: ["a", "b"], votes: [1] }],
+    ["票数が行より多い", { command: "topic.list.add", titles: ["a"], votes: [1, 2] }],
     ["足す位置が小数", { command: "topic.list.add", titles: ["a"], atIndex: 0.5 }],
     ["id が長い", { command: "topic.list.remove", id: "t".repeat(MAX_LIST_ID_LENGTH + 1) }],
     ["位置が小数", { command: "topic.list.move", id: "t-1", toIndex: 0.5 }],

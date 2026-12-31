@@ -69,7 +69,7 @@ interface Props {
   readonly addReply: AddReply | null;
   readonly editReply: EditReply | null;
   readonly lostReply: LostReply | null;
-  onAdd(titles: readonly string[], atIndex?: number): void;
+  onAdd(titles: readonly string[], atIndex?: number, votes?: readonly (number | null)[]): void;
   onEdit(id: string, title: string, from: string): void;
   onRemove(id: string): void;
   onMove(id: string, toIndex: number): void;
@@ -81,6 +81,8 @@ interface Props {
 interface Undo {
   readonly titles: readonly string[];
   readonly atIndex: number;
+  /** 消す前の票数（`titles` と同じ並び） */
+  readonly votes: readonly (number | null)[];
 }
 
 /** 下端の帯の知らせ。`quoted` は長ければ切る題。`undo` のある知らせは、閉じるか次の操作まで残る */
@@ -297,13 +299,13 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
 
   // 足した返事を待つ間は戻せない（控える行は 1 組だけ）
   const canUndo = enabled && add.sent === null;
-  const undo = ({ titles, atIndex }: Undo): void => {
+  const undo = ({ titles, votes, atIndex }: Undo): void => {
     if (!canUndo) return;
     focusNear(atIndex);
     setGuard(true);
     sentRef.current = { count: titles.length, undone: true };
     setAdd((s) => ({ ...s, sent: titles, rejected: [], listed: 0 }));
-    sending(null, () => onAdd(titles, atIndex));
+    sending(null, () => onAdd(titles, atIndex, votes));
   };
 
   const cancelEdit = (target: string): void => {
@@ -332,7 +334,7 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
     // 次の行は閉じているので、続けて押しても操作が開くだけ。開いていた操作を畳んで描いた後に移す
     // （先に移すと、畳んだ分だけ行が上がって、拡大した画面では外へ出る）
     focusRef.current = next === null ? '.topic-list-add textarea' : `[data-row="${next}"]`;
-    const removed: Notice = { quoted: `「${title}」`, text: LIST_REMOVED_SUFFIX, undo: { titles: [title], atIndex } };
+    const removed: Notice = { quoted: `「${title}」`, text: LIST_REMOVED_SUFFIX, undo: { titles: [title], votes: [list.items[atIndex]?.votes ?? null], atIndex } };
     sending({ done: (l) => !l.items.some((i) => i.id === target), notice: removed }, () => onRemove(target));
   };
 
@@ -471,7 +473,7 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
                 const ids = list.items.map((i) => i.id);
                 const cleared: Notice = {
                   text: `${count}${LIST_CLEARED_SUFFIX}`,
-                  undo: { titles: list.items.map((i) => i.title), atIndex: 0 },
+                  undo: { titles: list.items.map((i) => i.title), votes: list.items.map((i) => i.votes), atIndex: 0 },
                   cleared: new Set(ids),
                 };
                 // 空かどうかでなく、消した話題が残っていないかを見る（直後にほかの人が足しても映ったと分かる）

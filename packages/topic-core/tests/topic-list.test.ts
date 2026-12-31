@@ -288,3 +288,23 @@ describe("位置を指定して足す", () => {
     expect(r.rejected).toEqual([{ title: "A", reason: "duplicate" }]);
   });
 });
+
+describe("票数を付けて足す（消した話題を戻す・#423）", () => {
+  const votesOf = (s: TopicState): (number | null)[] => s.list.items.map((i) => i.votes);
+
+  it("足した行に、同じ位置の票数が付く（0 も票数）", () => {
+    const s = addToList(INITIAL_TOPIC_STATE, ["A", "B", "C"], undefined, [3, null, 0]).state;
+    expect(votesOf(s)).toEqual([3, null, 0]);
+  });
+
+  it("足せない行が混じっても、後の行の票数がずれない", () => {
+    const { state, rejected } = addToList(withTitles("A"), ["A", "B", "", "C"], 0, [9, 2, 8, 1]);
+    expect(titlesOf(state)).toEqual(["B", "C", "A"]);
+    expect(votesOf(state)).toEqual([2, 1, null]);
+    expect(rejected.map((r) => r.title)).toEqual(["A", ""]);
+  });
+
+  it("省けば票数は無い", () => {
+    expect(votesOf(addToList(INITIAL_TOPIC_STATE, ["A", "B"]).state)).toEqual([null, null]);
+  });
+});

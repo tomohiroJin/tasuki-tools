@@ -163,7 +163,7 @@ export function makeTopicHandlers(deps: TopicHandlerDeps): TopicHandlers {
         return;
       case "topic.list.add": {
         const current = currentState(roomCode);
-        const { state, rejected } = addToList(current, cmd.titles, cmd.atIndex);
+        const { state, rejected } = addToList(current, cmd.titles, cmd.atIndex, cmd.votes);
         if (state !== current) commit(roomCode, state);
         // 全部入っても返す（画面が欄を空にする合図）。配信の後に送る。
         send(connId, { type: "topic.list.receipt", op: "add", rejected });

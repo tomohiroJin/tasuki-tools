@@ -52,3 +52,6 @@ export type Difficulty = (typeof DIFFICULTIES)[number];
  */
 export const CATEGORIES = ["tdd", "refactoring", "design", "debugging"] as const;
 export type Category = (typeof CATEGORIES)[number];
+
+/** 足す行に添える票数の上限（消した話題を戻すための飾りの値。権限や集計には使わない・#423） */
+export const MAX_LIST_VOTES = 9999;

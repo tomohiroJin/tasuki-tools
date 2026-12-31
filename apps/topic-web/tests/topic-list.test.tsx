@@ -1464,3 +1464,43 @@ describe('票数の列の CSS', () => {
     expect(narrow).toMatch(/\.topic-list-votes\s*\{\s*grid-area:\s*2 \/ 2;/);
   });
 });
+
+describe('元に戻すと票数も戻る（#423）', () => {
+  const voted1 = (id: string, title: string, votes: number) => ({ ...item(id, title), votes });
+  // 票数のある行の名前には票数が続く
+  const openVoted = (title: string) => fireEvent.click(within(panel()).getByRole('button', { name: new RegExp(`^${title}、`) }));
+  const undoButton = () => within(bar()).getByRole('button', { name: copy.LIST_UNDO_BUTTON });
+  const voted = () => stateItems(voted1('t-1', 'a', 4), voted1('t-2', 'b', 0), item('t-3', 'c'));
+  function clearAll(): void {
+    fireEvent.click(within(panel()).getByRole('button', { name: copy.LIST_CLEAR_BUTTON }));
+    fireEvent.click(within(panel()).getByRole('button', { name: copy.LIST_CLEAR_BUTTON }));
+    topic(stateOf());
+  }
+
+  it('Given 票数のある 1 件を消した / When 「元に戻す」 / Then 票数を添えて送る', () => {
+    enterWith(voted());
+    openVoted('b');
+    fireEvent.click(act_('b', copy.LIST_REMOVE_BUTTON));
+    topic(stateItems(voted1('t-1', 'a', 4), item('t-3', 'c')));
+    fireEvent.click(undoButton());
+    expect(listSends().at(-1)).toEqual({ command: 'topic.list.add', titles: ['b'], atIndex: 1, votes: [0] });
+  });
+
+  it('Given 票数のある一覧を全部消した / When 「元に戻す」 / Then 並びと同じ順で票数を送る', () => {
+    enterWith(voted());
+    clearAll();
+    fireEvent.click(undoButton());
+    expect(listSends().at(-1)).toEqual({ command: 'topic.list.add', titles: ['a', 'b', 'c'], atIndex: 0, votes: [4, 0, null] });
+  });
+
+  it('Given 戻すのを断られて行が欄へ戻った / When 足し直す / Then 票数は送らない', () => {
+    enterWith(voted());
+    openVoted('a');
+    fireEvent.click(act_('a', copy.LIST_REMOVE_BUTTON));
+    topic(stateItems(voted1('t-2', 'b', 0), item('t-3', 'c')));
+    fireEvent.click(undoButton());
+    receipt([{ title: 'a', reason: 'full' }]);
+    fireEvent.keyDown(addField(), { key: 'Enter' });
+    expect(listSends().at(-1)).toEqual({ command: 'topic.list.add', titles: ['a'] });
+  });
+});
