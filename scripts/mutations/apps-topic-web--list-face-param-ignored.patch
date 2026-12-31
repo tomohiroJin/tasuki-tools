@@ -1,0 +1,22 @@
+# 変異 apps-topic-web--list-face-param-ignored
+#
+# 検出を期待するテスト:
+#   - apps/topic-web/tests/topic-list.test.tsx
+#
+# #423 一覧の面の指定を捨て、空の一覧では「お題を書く」が開く。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-topic-web--list-face-param-ignored.patch
+# 復元: git apply -R scripts/mutations/apps-topic-web--list-face-param-ignored.patch
+diff --git a/apps/topic-web/src/screens/TopicRoom.tsx b/apps/topic-web/src/screens/TopicRoom.tsx
+--- a/apps/topic-web/src/screens/TopicRoom.tsx
++++ b/apps/topic-web/src/screens/TopicRoom.tsx
+@@ -33,7 +33,7 @@ export function TopicRoom({ roomCode }: { roomCode: string }) {
+ 
+   // 主の区画の面（#448）。最初の一覧が届いた時に 1 度だけ決め、その後は自分の操作でだけ切り替える。
+   // 投票の画面の一覧へのリンクは、一覧の面を指定して来る（#423。空でも一覧を開く）
+-  const [face, setFace] = useState<Face | null>(() => (isTopicListView(location.search) ? 'list' : null));
++  const [face, setFace] = useState<Face | null>(() => null);
+   if (face === null && sync.topicState !== null) {
+     setFace(initialFace(sync.topicState.list, isDraftBlank(draft.title, draft.body)));
+   }

@@ -1,0 +1,22 @@
+# 変異 apps-topic-web--list-undo-mixes-stale-votes
+#
+# 検出を期待するテスト:
+#   - apps/topic-web/tests/topic-list.test.tsx
+#
+# #423 次の順が戻された後の「元に戻す」で、前の投票の票数が混ざる。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-topic-web--list-undo-mixes-stale-votes.patch
+# 復元: git apply -R scripts/mutations/apps-topic-web--list-undo-mixes-stale-votes.patch
+diff --git a/apps/topic-web/src/components/TopicListPanel.tsx b/apps/topic-web/src/components/TopicListPanel.tsx
+--- a/apps/topic-web/src/components/TopicListPanel.tsx
++++ b/apps/topic-web/src/components/TopicListPanel.tsx
+@@ -311,7 +311,7 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
+     setAdd((s) => ({ ...s, sent: titles, rejected: [], listed: 0 }));
+     // 足しただけ・消しただけ・並べ替えただけなら、票数はそのまま。前の投票の票数を今の票数に混ぜない
+     const revoted = list.items.some((i) => i.votes !== (kept.has(i.id) ? kept.get(i.id) : null));
+-    sending(null, () => onAdd(titles, atIndex, revoted ? undefined : votes));
++    sending(null, () => onAdd(titles, atIndex, votes));
+   };
+ 
+   const cancelEdit = (target: string): void => {

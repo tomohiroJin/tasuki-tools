@@ -738,4 +738,18 @@ export const PKG_MUTATIONS = [
     tests: ["tests/topic-list.test.tsx"],
     note: "#423",
   },
+  {
+    label: "次の順が戻された後の「元に戻す」で、前の投票の票数が混ざる",
+    patch: "apps-topic-web--list-undo-mixes-stale-votes.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/topic-list.test.tsx"],
+    note: "#423",
+  },
+  {
+    label: "一覧の面の指定を捨て、空の一覧では「お題を書く」が開く",
+    patch: "apps-topic-web--list-face-param-ignored.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/topic-list.test.tsx"],
+    note: "#423",
+  },
 ];

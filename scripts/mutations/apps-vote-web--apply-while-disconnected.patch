@@ -18,5 +18,5 @@ diff --git a/apps/vote-web/src/screens/VoteRoom.tsx b/apps/vote-web/src/screens/
 -              enabled: canOperate && !sync.sending,
 +              enabled: !sync.sending,
                reply: sync.applyReply,
-               topicHref: `${TOOL_DESTINATIONS.topic.href}?room=${encodeURIComponent(roomCode)}`,
+               topicHref: topicListPathFor(TOOL_DESTINATIONS.topic.href, roomCode),
                agendaHref: `${TOOL_DESTINATIONS.agenda.href}?room=${encodeURIComponent(roomCode)}`,

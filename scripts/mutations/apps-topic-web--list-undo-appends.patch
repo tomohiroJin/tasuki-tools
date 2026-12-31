@@ -1,12 +1,12 @@
 diff --git a/apps/topic-web/src/components/TopicListPanel.tsx b/apps/topic-web/src/components/TopicListPanel.tsx
 --- a/apps/topic-web/src/components/TopicListPanel.tsx
 +++ b/apps/topic-web/src/components/TopicListPanel.tsx
-@@ -305,7 +305,7 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
-     setGuard(true);
-     sentRef.current = { count: titles.length, undone: true };
+@@ -311,7 +311,7 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
      setAdd((s) => ({ ...s, sent: titles, rejected: [], listed: 0 }));
--    sending(null, () => onAdd(titles, atIndex, votes));
-+    sending(null, () => onAdd(titles, undefined, votes));
+     // 足しただけ・消しただけ・並べ替えただけなら、票数はそのまま。前の投票の票数を今の票数に混ぜない
+     const revoted = list.items.some((i) => i.votes !== (kept.has(i.id) ? kept.get(i.id) : null));
+-    sending(null, () => onAdd(titles, atIndex, revoted ? undefined : votes));
++    sending(null, () => onAdd(titles, undefined, revoted ? undefined : votes));
    };
  
    const cancelEdit = (target: string): void => {
