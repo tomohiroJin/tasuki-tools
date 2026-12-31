@@ -189,7 +189,7 @@ Tasuki は二本柱で成り立つ。**実用ツール集**（timer・poker 等�
 > 玄関へ送られます。
 >
 > Slack などに URL を貼ると、Tasuki の紹介（題名・一行の説明・画像）が出ます（[#434](https://github.com/tomohiroJin/tasuki-tools/issues/434)）。
-> 検索エンジンには出しません（`robots.txt` と `X-Robots-Tag: noindex`）。
+> 検索エンジンに出すのは、玄関と説明のページだけです（[#943](https://github.com/tomohiroJin/tasuki-tools/issues/943)）。ルームの URL と道具の画面は出しません（`X-Robots-Tag: noindex`）。
 >
 > 玄関と各道具の画面の下端のフッターから、説明のページを開けます（[#738](https://github.com/tomohiroJin/tasuki-tools/issues/738)）:
 > [Tasuki について](https://tasuki.niku9.click/about/)・[使い方](https://tasuki.niku9.click/guide/)・
