@@ -864,21 +864,24 @@ test.describe('3D の舞台はどの幅でも、横にはみ出さない', () =>
       await expect
         .poll(
           async () => {
-            const [board, canvas, label, lite, scrollWidth, frame] = await Promise.all([
+            const [board, canvas, label, lite, check, scrollWidth, frame] = await Promise.all([
               stageBoard(page).boundingBox(),
               stageCanvas(page).boundingBox(),
               toggleLabel.boundingBox(),
               liteLabel.boundingBox(),
+              liteToggle(page).boundingBox(),
               page.evaluate(() => document.documentElement.scrollWidth),
               panel.boundingBox(),
             ]);
-            if (board === null || canvas === null || label === null || lite === null || frame === null) return 'no-box';
+            if (board === null || canvas === null || label === null || lite === null || check === null || frame === null) return 'no-box';
             if (scrollWidth > width) return `page-overflow ${scrollWidth}>${width}`;
             if (board.x < -0.5 || board.x + board.width > width + 0.5) return `board-out ${board.x} ${board.width}`;
             if (Math.abs(canvas.width - board.width) > 1 || Math.abs(canvas.height - board.height) > 1) return `canvas-size ${canvas.width}x${canvas.height} board ${board.width}x${board.height}`;
             if (board.height <= 100) return `board-small ${board.height}`;
             if (label.height < 44 - 0.05) return `toggle-small ${label.height}`;
             if (lite.height < 44 - 0.05) return `lite-small ${lite.height}`;
+            // チェックは字と同じ行（部品の `label` の縦積みのままだと、字の上に乗る）
+            if (Math.abs(check.y + check.height / 2 - (lite.y + lite.height / 2)) > 2) return `lite-stacked ${check.y} ${check.height} ${lite.y} ${lite.height}`;
             if (lite.x < -0.5 || lite.x + lite.width > width + 0.5) return `lite-out ${lite.x} ${lite.width}`;
             if (label.y < frame.y - 0.5 || label.y + label.height > frame.y + frame.height + 0.5) return `toggle-out-of-panel ${label.y} ${label.height} ${frame.y} ${frame.height}`;
             if (label.x < -0.5 || label.x + label.width > width + 0.5) return `toggle-out ${label.x} ${label.width}`;
