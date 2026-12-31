@@ -971,4 +971,18 @@ export const PKG_MUTATIONS = [
     tests: ["tests/topic-room.test.tsx"],
     note: "#423。ほかの人の操作で body に落ちる。",
   },
+  {
+    label: "一部が無くても「しました」が金色のまま",
+    patch: "apps-vote-web--apply-left-done-stays-gold.patch",
+    pkg: "apps/vote-web",
+    tests: ["tests/topic-room.test.tsx"],
+    note: "#423。無い行に気づきにくい。",
+  },
+  {
+    label: "一部が無い時も行き先の字が「見る」のまま",
+    patch: "apps-vote-web--apply-left-link-says-view.patch",
+    pkg: "apps/vote-web",
+    tests: ["tests/topic-room.test.tsx"],
+    note: "#423。次の一手が分からない。",
+  },
 ];

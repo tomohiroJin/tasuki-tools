@@ -11,10 +11,10 @@
 diff --git a/apps/vote-web/src/components/ApplyBlock.tsx b/apps/vote-web/src/components/ApplyBlock.tsx
 --- a/apps/vote-web/src/components/ApplyBlock.tsx
 +++ b/apps/vote-web/src/components/ApplyBlock.tsx
-@@ -76,7 +76,7 @@ export function ApplyBlock({ poll, apply }: { poll: PollView; apply: ApplyOrder
+@@ -85,7 +85,7 @@ export function ApplyBlock({ poll, apply }: { poll: PollView; apply: ApplyOrder
          </div>
        </div>
-       {link(apply.topicHref, APPLY_TOPIC_LINK, applied)}
+       {link(apply.topicHref, left ? APPLY_ADD_LINK : APPLY_TOPIC_LINK, applied)}
 -      {link(apply.agendaHref, APPLY_AGENDA_LINK, ordered)}
 +      {link(apply.agendaHref, APPLY_AGENDA_LINK, applied)}
      </div>

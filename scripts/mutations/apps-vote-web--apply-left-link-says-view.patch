@@ -1,0 +1,22 @@
+# 変異 apps-vote-web--apply-left-link-says-view
+#
+# 検出を期待するテスト:
+#   - apps/vote-web/tests/topic-room.test.tsx
+#
+# #423 一部が一覧に無い時も行き先の字が「見る」のままで、次の一手が分からない。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-vote-web--apply-left-link-says-view.patch
+# 復元: git apply -R scripts/mutations/apps-vote-web--apply-left-link-says-view.patch
+diff --git a/apps/vote-web/src/components/ApplyBlock.tsx b/apps/vote-web/src/components/ApplyBlock.tsx
+--- a/apps/vote-web/src/components/ApplyBlock.tsx
++++ b/apps/vote-web/src/components/ApplyBlock.tsx
+@@ -84,7 +84,7 @@ export function ApplyBlock({ poll, apply }: { poll: PollView; apply: ApplyOrder
+           </div>
+         </div>
+       </div>
+-      {link(apply.topicHref, left ? APPLY_ADD_LINK : APPLY_TOPIC_LINK, applied)}
++      {link(apply.topicHref, APPLY_TOPIC_LINK, applied)}
+       {link(apply.agendaHref, APPLY_AGENDA_LINK, ordered)}
+     </div>
+   );
