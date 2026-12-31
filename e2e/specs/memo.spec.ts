@@ -4,10 +4,11 @@
  * - `@core` — 2 人が足した 1 件が、両方の画面に同じ順で出ること。
  *   **本番にメモが入った後の `pnpm e2e:prod` が見る前提**で、配布の前の本番に当てると落ちる（`/memo/` がまだ無い。`deploy/memo`）。
  *   タグは describe のタイトルの先頭に置く（`e2e/tests/spec-tags.test.ts`）。
- * - タグ無し — ほかの人の操作で自分の入力欄が変わらないこと・変換の確定の Enter で送らないこと・途中を読んでいる位置・狭い画面の組み方。
+ * - タグ無し — ほかの人の操作で自分の入力欄が変わらないこと・変換の確定の Enter で送らないこと・途中を読んでいる位置・狭い画面の組み方・
+ *   自分の操作の返事と接続の状態が、状態の行に（窓の中に）出ること。
  */
 import { expect, test } from '../fixtures/test';
-import type { Page } from '@playwright/test';
+import type { Locator, Page, WebSocketRoute } from '@playwright/test';
 import { addButton, addMemo, bodyField, joinMemoTool, keywordField, memoRegion, memoRows, openMemoTool } from '../support/memo';
 
 const NAME_A = 'e2e-memo-a';
@@ -84,47 +85,185 @@ async function composerBox(page: Page): Promise<{ x: number; y: number; width: n
   });
 }
 
-test.describe('知らせが出ても、一覧と入力欄は保たれる', () => {
+/**
+ * メモの同期を実サーバーへ中継し、返事（`memo.ack`）を止めておく口と、切断する口を返す。**メモを開く前に掛けること**。
+ * 切断の作り方は `notices-a11y.spec.ts` と同じ（掴んでいる接続を閉じ、以後の接続は開く前に閉じる）。
+ */
+async function relayMemo(page: Page) {
+  let client: WebSocketRoute | null = null;
+  let down = false;
+  let holding = false;
+  const held: (() => void)[] = [];
+  const outcomes: string[] = [];
+  await page.routeWebSocket(/\/ws\?.*\btool=memo\b/, (ws) => {
+    if (down) {
+      void ws.close();
+      return;
+    }
+    client = ws;
+    const server = ws.connectToServer();
+    ws.onMessage((message) => server.send(message));
+    server.onMessage((message) => {
+      const frame = JSON.parse(String(message)) as { type: string; outcome?: string };
+      const deliver = (): void => {
+        if (frame.type === 'memo.ack') outcomes.push(frame.outcome!);
+        ws.send(message);
+      };
+      if (frame.type === 'memo.ack' && holding) held.push(deliver);
+      else deliver();
+    });
+  });
+  return {
+    /** 画面へ届けた返事の結果（届けた順） */
+    outcomes,
+    hold: () => {
+      holding = true;
+    },
+    heldCount: () => held.length,
+    release: () => {
+      holding = false;
+      for (const deliver of held.splice(0)) deliver();
+    },
+    cut: async () => {
+      down = true;
+      expect(client, '中継が接続を掴んでいない').not.toBeNull();
+      await client!.close();
+    },
+  };
+}
+
+/**
+ * 要素の矩形が、画面の窓と（渡せば）送る箱の外へはみ出している長さ（px）。
+ * `toBeVisible` は送る箱や窓の外でも通るので、座標で見る。
+ */
+async function overflowOf(target: Locator, box?: string): Promise<number> {
+  return target.evaluate((el, selector) => {
+    const r = el.getBoundingClientRect();
+    const windowRect = { top: 0, left: 0, bottom: window.innerHeight, right: window.innerWidth };
+    const clips = [windowRect, ...(selector ? [document.querySelector(selector)!.getBoundingClientRect()] : [])];
+    return Math.max(...clips.flatMap((c) => [c.top - r.top, c.left - r.left, r.bottom - c.bottom, r.right - c.right]));
+  }, box ?? null);
+}
+
+const statusLine = (page: Page): Locator => page.locator('.memo-status');
+const REFUSED = 'しばらく待ってから操作してください';
+
+/** 別の人を玄関に入れ、そこから呼びかける（知らせが先に出ている場面を作る） */
+async function callOver(caller: Page, url: string, page: Page): Promise<void> {
+  await caller.goto(url);
+  await caller.getByLabel('あなたの名前').fill(NAME_B);
+  await caller.getByRole('button', { name: '参加する' }).click();
+  await expect(caller.getByRole('list', { name: 'ツール' })).toBeVisible();
+  await caller.getByLabel('呼ぶ道具').selectOption({ label: 'Planning Poker' });
+  await caller.getByRole('button', { name: '呼んで移る' }).click();
+  await expect(page.locator('.ui-call')).toBeVisible();
+}
+
+/** 面が入力欄に重ならず、一覧が面の半分以上を持つ */
+async function expectStageKept(page: Page): Promise<void> {
+  const composer = await composerBox(page);
+  const stage = await page.locator('.memo-stage').evaluate((el) => ({
+    height: el.getBoundingClientRect().height,
+    bottoms: [...el.children].map((child) => child.getBoundingClientRect().bottom + window.scrollY),
+    list: el.querySelector('.memo-scroll')!.getBoundingClientRect().height,
+  }));
+  expect(stage.bottoms).toHaveLength(2);
+  for (const bottom of stage.bottoms) expect(bottom).toBeLessThanOrEqual(composer.y + 0.5);
+  // 端数の丸めを 1px まで許す
+  expect(stage.list).toBeGreaterThanOrEqual(stage.height / 2 - 1);
+}
+
+test.describe('自分の操作の返事と接続の状態は、状態の行に出る', () => {
   for (const viewport of [
     { width: 320, height: 568 },
     { width: 390, height: 640 },
   ]) {
-    test(`Given ${viewport.width}×${viewport.height} / When 呼びかけ・断られた 1 件・送る前の理由が出る / Then 面は入力欄に重ならず、一覧は面の半分以上、入力欄は動かない`, async ({
+    const size = `${viewport.width}×${viewport.height}`;
+
+    test(`Given ${size} で呼びかけが出ている / When 欄が空の所へ断られる / Then 字が欄へ戻り、理由が窓の中の状態の行に出て、入力欄は動かない`, async ({
       page,
       openPeer,
     }) => {
       await page.setViewportSize(viewport);
+      const relay = await relayMemo(page);
       const url = await openMemoTool(page, NAME_A);
       const caller = await openPeer(`memo-call-${viewport.width}`);
-      await caller.page.goto(url);
-      await caller.page.getByLabel('あなたの名前').fill(NAME_B);
-      await caller.page.getByRole('button', { name: '参加する' }).click();
-      await expect(caller.page.getByRole('list', { name: 'ツール' })).toBeVisible();
-      await addMemo(page, 'K0', 'B0');
-      await expect(memoRows(page)).toHaveCount(1);
+      await callOver(caller.page, url, page);
       const before = await composerBox(page);
 
-      // 断られた 1 件: 頻度の枠（続けて 10 件・1 秒に 1 件戻る）を使い切るまで足す
-      const restore = page.getByRole('button', { name: '欄に戻す' });
-      for (let i = 1; i <= 40 && (await restore.count()) === 0; i += 1) await addMemo(page, `K${i}`, `B${i}`);
-      await expect(restore.first()).toBeVisible();
-      await caller.page.getByLabel('呼ぶ道具').selectOption({ label: 'Planning Poker' });
-      await caller.page.getByRole('button', { name: '呼んで移る' }).click();
-      await expect(page.locator('.ui-call')).toBeVisible();
-      await bodyField(page).press('Enter');
-      await expect(page.getByRole('alert').filter({ hasText: 'キーワードか内容' })).toHaveCount(1);
+      // 頻度の枠（続けて 10 件・1 秒に 1 件戻る）を使い切るまで足す。返事を 1 つずつ待つ
+      let sent = 0;
+      while (sent < 40 && relay.outcomes.at(-1) !== 'RATE_LIMITED') {
+        sent += 1;
+        await keywordField(page).fill(`K${sent}`);
+        await bodyField(page).fill(`B${sent}`);
+        await bodyField(page).press('Enter');
+        await expect.poll(() => relay.outcomes.length).toBe(sent);
+      }
+      expect(relay.outcomes.at(-1)).toBe('RATE_LIMITED');
 
-      const after = await composerBox(page);
-      expect(after).toEqual(before);
-      const stage = await page.locator('.memo-stage').evaluate((el) => ({
-        height: el.getBoundingClientRect().height,
-        bottoms: [...el.children].map((child) => child.getBoundingClientRect().bottom + window.scrollY),
-        list: el.querySelector('.memo-scroll')!.getBoundingClientRect().height,
-      }));
-      expect(stage.bottoms).toHaveLength(2);
-      for (const bottom of stage.bottoms) expect(bottom).toBeLessThanOrEqual(after.y + 0.5);
-      // 端数の丸めを 1px まで許す
-      expect(stage.list).toBeGreaterThanOrEqual(stage.height / 2 - 1);
+      await expect(keywordField(page)).toHaveValue(`K${sent}`);
+      await expect(bodyField(page)).toHaveValue(`B${sent}`);
+      await expect(statusLine(page)).toContainText(REFUSED);
+      expect(await overflowOf(statusLine(page))).toBeLessThanOrEqual(0.5);
+      await expect(page.getByRole('button', { name: '欄に戻す' })).toHaveCount(0);
+      expect(await composerBox(page)).toEqual(before);
+      await expectStageKept(page);
+    });
+
+    test(`Given ${size} で呼びかけが出ている / When 書きかけがある所へ断られる / Then 件数が窓の中に出て、「見る」で残った 1 件が受け皿と窓の中に来る`, async ({
+      page,
+      openPeer,
+    }) => {
+      await page.setViewportSize(viewport);
+      const relay = await relayMemo(page);
+      const url = await openMemoTool(page, NAME_A);
+      const caller = await openPeer(`memo-kept-${viewport.width}`);
+      await callOver(caller.page, url, page);
+      const before = await composerBox(page);
+
+      // 返事を止めて枠を超える数を送り、書きかけを置いてから返事を通す
+      relay.hold();
+      for (let i = 1; i <= 14; i += 1) await addMemo(page, `K${i}`, `B${i}`);
+      await expect.poll(() => relay.heldCount()).toBe(14);
+      await bodyField(page).fill('書きかけ');
+      relay.release();
+
+      await expect(statusLine(page)).toContainText('件を足せていません');
+      await expect(bodyField(page)).toHaveValue('書きかけ');
+      expect(await overflowOf(statusLine(page))).toBeLessThanOrEqual(0.5);
+      expect(await composerBox(page)).toEqual(before);
+      await expectStageKept(page);
+
+      await page.getByRole('button', { name: '見る' }).click();
+      const first = page.locator('.memo-unsent li').first();
+      await expect(first).toBeFocused();
+      expect(await overflowOf(first.locator('.memo-text'), '.memo-tray')).toBeLessThanOrEqual(0.5);
+    });
+  }
+
+  for (const { width, height, root } of [
+    { width: 320, height: 568, root: 100 },
+    { width: 390, height: 640, root: 100 },
+    { width: 320, height: 568, root: 200 },
+  ]) {
+    test(`Given ${width}×${height}・文字 ${root}% で切れた / When 「足す」を押す / Then 窓の中の状態の行が接続を伝え、字は残る`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      const relay = await relayMemo(page);
+      await openMemoTool(page, NAME_A);
+      await page.evaluate((size) => {
+        document.documentElement.style.fontSize = `${size}%`;
+      }, root);
+      await bodyField(page).fill('書きかけ');
+      await relay.cut();
+      await expect(addButton(page)).toHaveAttribute('aria-disabled', 'true');
+
+      // `aria-disabled` のボタンは Playwright が押せないとみなすので、force で実際の押下を起こす
+      await addButton(page).click({ force: true });
+
+      await expect(statusLine(page)).toContainText('切断中');
+      await expect.poll(() => overflowOf(statusLine(page))).toBeLessThanOrEqual(0.5);
+      await expect(bodyField(page)).toHaveValue('書きかけ');
     });
   }
 });
