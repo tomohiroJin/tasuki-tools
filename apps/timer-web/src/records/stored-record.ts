@@ -9,6 +9,7 @@ import {
   EXTENSION_KINDS,
   EXTENSION_MINUTES,
   EXTENSION_PER_TURN,
+  type AgentWaitRecord,
   type CompletionRecord,
   type ExtensionRecord,
 } from "@tasuki/timer-core";
@@ -37,7 +38,16 @@ export function normalizeStoredRecord(raw: unknown): CompletionRecord | null {
     ...(isNumberArray(r.driverCounts) ? { driverCounts: [...r.driverCounts] } : {}),
     ...(typeof r.rounds === "number" ? { rounds: r.rounds } : {}),
     ...extensionFrom(r.extension, r.members.length),
+    ...agentWaitFrom(r.agentWait),
   };
+}
+
+/** 記録のエージェント待ち（#938）。形が合わないときは項目ごと外す（記録は残す） */
+function agentWaitFrom(raw: unknown): { agentWait?: AgentWaitRecord } {
+  if (typeof raw !== "object" || raw === null) return {};
+  const { count, totalSeconds } = raw as Record<string, unknown>;
+  if (!isNonNegative(count) || count < 1 || !isNonNegative(totalSeconds)) return {};
+  return { agentWait: { count, totalSeconds } };
 }
 
 /**

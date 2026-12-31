@@ -182,6 +182,8 @@ export default function App() {
           onComplete={sync.complete}
           onStartBreak={commands.startBreak}
           onEndBreak={commands.endBreak}
+          onStartAgentWait={commands.startAgentWait}
+          onEndAgentWait={commands.endAgentWait}
           onExtend={commands.extendTime}
           onAbort={sync.abort}
           onReset={commands.resetSession}

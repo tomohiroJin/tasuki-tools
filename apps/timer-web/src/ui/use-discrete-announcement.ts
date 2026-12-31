@@ -34,6 +34,8 @@ export function useDiscreteAnnouncement(state: AnnounceState): string {
     state.isUrgent,
     state.driverName,
     state.onBreak,
+    state.agentWaiting,
+    state.agentWaitLong,
   ]);
   return announcement;
 }

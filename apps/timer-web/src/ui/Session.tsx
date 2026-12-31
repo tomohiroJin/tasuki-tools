@@ -33,6 +33,8 @@ import { SwitchAlert } from "./components/SwitchAlert.js";
 import { BreakOverlay } from "./components/BreakOverlay.js";
 import { BREAK_TEXT, breakElapsedMs, isBreakEnabled, isOnBreakRoom, isSuggestBandVisible } from "./break-view.js";
 import { useBreakAlert } from "./use-break-alert.js";
+import { AGENT_WAIT_LONG_MS, AGENT_WAIT_TEXT, agentWaitElapsedMs, agentWaitSince } from "./agent-wait-view.js";
+import { AgentWaitPanel, AGENT_WAIT_FROZEN_ID } from "./components/AgentWaitPanel.js";
 import { useLastOneGuard } from "./use-last-one-guard.js";
 import { SharedMemo } from "./components/SharedMemo.js";
 import { BREAK_TICK_MS, RUNNING_TICK_MS, useNowTick } from "./use-now-tick.js";
@@ -79,6 +81,9 @@ interface SessionProps {
   /** 任意メンバーを現ドライバーに指名する（Issue #13）。 */
   onDriverAssign: (participantId: string) => void;
   onAddProxy: (displayName: string) => void;
+  /** エージェント待ちに入る・終える（#938）。agentWait.start / agentWait.end を送る。 */
+  onStartAgentWait?: () => void;
+  onEndAgentWait?: () => void;
   /** 引き継ぎメモの更新（§9.1）。handoff.note.set を送る。 */
   onHandoffNoteSet?: (text: string) => void;
   /** 自分をドライバーローテーションに加える（自分のIDで member.add・2層モデル）。途中参加対応。 */
@@ -110,6 +115,8 @@ export function Session({
   onStartBreak,
   onEndBreak,
   onExtend,
+  onStartAgentWait,
+  onEndAgentWait,
   onAbort,
   onReset,
   onRenameParticipant,
@@ -134,11 +141,15 @@ export function Session({
   // 休憩中は時計が止まるが、休憩の経過を数えるので時刻を進める（#402）。
   const onBreak = isOnBreakRoom(room);
   const breakSince = room.session.break?.since ?? null;
+  // エージェント待ち（#938）の間も時計は止まるが、待ちの経過を数えるので時刻を進める
+  const waitSince = agentWaitSince(room);
+  const waiting = waitSince !== null;
   const now = useNowTick(
-    room.clock.running || onBreak,
-    breakSince ?? room.clock.anchorServerTime,
-    onBreak ? BREAK_TICK_MS : RUNNING_TICK_MS,
+    room.clock.running || onBreak || waiting,
+    breakSince ?? waitSince ?? room.clock.anchorServerTime,
+    onBreak || waiting ? BREAK_TICK_MS : RUNNING_TICK_MS,
   );
+  const waitElapsed = agentWaitElapsedMs(room, now, clockOffset);
   const elapsed = useMemo(
     () => elapsedMs(room.clock, now, clockOffset),
     [room.clock, now, clockOffset],
@@ -198,6 +209,8 @@ export function Session({
     isUrgent,
     driverName: currentDriverName,
     onBreak,
+    agentWaiting: waiting,
+    agentWaitLong: waitElapsed !== null && waitElapsed >= AGENT_WAIT_LONG_MS,
   });
 
 
@@ -333,13 +346,19 @@ export function Session({
                 {isPaused && (
                   <div className="instrument-label session-paused-label">Paused</div>
                 )}
+                {waiting && (
+                  <div className="instrument-label session-paused-label">{AGENT_WAIT_TEXT.label}</div>
+                )}
               </CircularProgress>
             </TeamOrbit>
           </div>
           )}
 
+          {/* エージェント待ち（#938）。覆いにせず、時計の区画の中で切り替える */}
+          {waitElapsed !== null && <AgentWaitPanel elapsedMs={waitElapsed} />}
+
           {/* 延長のルール（#742）。円の下の 1 区画。操作の帯には置かない（帯は 4 つまで） */}
-          {extSupported && !onBreak && (
+          {extSupported && !onBreak && !waiting && (
             <ExtensionStatus
               policy={extPolicy}
               offer={onExtend ? extOffer : { ...extOffer, visible: false }}
@@ -391,6 +410,25 @@ export function Session({
           </div>
         </div>
 
+        {/* エージェント待ちを始める（#938）。帯は 4 つまで（ADR-0036）なので、帯の外の一時停止のすぐ上に置く。
+            サーバーが状態を配らなければ出さない（古いサーバーは命令を受けない） */}
+        {room.session.agentWait !== undefined && !waiting && onStartAgentWait && (
+          <div className="session-agent-wait-start">
+            <button
+              type="button"
+              className="ui-button ui-button--secondary"
+              onClick={onStartAgentWait}
+              disabled={!running || isPaused}
+              aria-describedby={!running || isPaused ? "agent-wait-unavailable" : undefined}
+            >
+              {AGENT_WAIT_TEXT.startButton}
+            </button>
+            {(!running || isPaused) && (
+              <p id="agent-wait-unavailable" className="session-config-hint">{AGENT_WAIT_TEXT.startUnavailable}</p>
+            )}
+          </div>
+        )}
+
         {/* 操作（時間リセット／スキップ／一時停止・再開）。誰でも操作できる（#95 S3）。
             40rem 未満は画面の下端の帯（`.ui-actions--dock`）。帯は計器のカードの最後の子なので、
             カードの範囲の中でだけ留まり、次のカード（終える区画）には被らない。主は最後（ADR 0025 決定 5）。 */}
@@ -404,13 +442,19 @@ export function Session({
             type="button"
             className="ui-button ui-button--secondary"
             onClick={onRestartTimer}
-            disabled={!restartOk}
-            aria-describedby={restartOk ? undefined : "extension-restart-hint"}
+            disabled={!restartOk || waiting}
+            aria-describedby={waiting ? AGENT_WAIT_FROZEN_ID : restartOk ? undefined : "extension-restart-hint"}
             title="同じドライバーのまま、持ち時間を最初からやり直します"
           >
             <span className="session-action-label"><TimerReset className="session-action-icon" aria-hidden="true" /> 時間リセット</span>
           </button>
-          <button type="button" className="ui-button ui-button--secondary" onClick={onSkip} disabled={!running}>
+          <button
+            type="button"
+            className="ui-button ui-button--secondary"
+            onClick={onSkip}
+            disabled={!running}
+            aria-describedby={waiting ? AGENT_WAIT_FROZEN_ID : undefined}
+          >
             <span className="session-action-label"><SkipForward className="session-action-icon" aria-hidden="true" /> スキップ</span>
           </button>
           {/* 休憩する（条件を設定したルームだけ・#402 D5）。休憩のあいだは覆いが出るので、ここには出ない */}
@@ -424,7 +468,11 @@ export function Session({
               <span className="session-action-label">{BREAK_TEXT.startButton}</span>
             </button>
           )}
-          {isPaused || !running ? (
+          {waiting ? (
+            <button type="button" className="ui-button" onClick={onEndAgentWait}>
+              <span className="session-action-label">{AGENT_WAIT_TEXT.endButton}</span>
+            </button>
+          ) : isPaused || !running ? (
             <button type="button" className="ui-button" onClick={onResume} disabled={!isPaused}>
               <span className="session-action-label"><Play className="session-action-icon-lg" aria-hidden="true" /> 再開</span>
             </button>
@@ -592,7 +640,15 @@ export function Session({
         />
       )}
       {mini.container !== null && (
-        <MiniView container={mini.container} room={room} clockOffset={clockOffset} onSkip={onSkip} onPause={onPause} onResume={onResume} />
+        <MiniView
+          container={mini.container}
+          room={room}
+          clockOffset={clockOffset}
+          onSkip={onSkip}
+          onPause={onPause}
+          onResume={onResume}
+          onEndAgentWait={onEndAgentWait}
+        />
       )}
       {switchAlertName && (
         <SwitchAlert

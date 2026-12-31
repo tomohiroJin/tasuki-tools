@@ -3,6 +3,7 @@
  * 連続カウントダウンは読み上げず、状態の「変化」だけを通知する。
  */
 
+import { AGENT_WAIT_TEXT } from "./agent-wait-view.js";
 import { BREAK_TEXT } from "./break-view.js";
 
 export interface AnnounceState {
@@ -13,6 +14,10 @@ export interface AnnounceState {
   driverName: string;
   /** 休憩中か（#402） */
   onBreak: boolean;
+  /** エージェント待ちの最中か（#938） */
+  agentWaiting?: boolean;
+  /** 待ちが知らせる長さを超えたか（#938） */
+  agentWaitLong?: boolean;
 }
 
 /**
@@ -28,6 +33,11 @@ export function deriveAnnouncement(
   if (!prev.onBreak && next.onBreak) return BREAK_TEXT.announceStarted(next.driverName);
   // 休憩明けの繰り上げは同じ snapshot で運転者を替えるので、終わりの文にいまの運転者を含める（交代の文は出ない）
   if (prev.onBreak && !next.onBreak) return BREAK_TEXT.announceEnded(next.driverName);
+
+  // エージェント待ち（#938）。長い待ちは越えた瞬間の 1 回だけ
+  if (!prev.agentWaiting && next.agentWaiting) return AGENT_WAIT_TEXT.announceStarted;
+  if (prev.agentWaiting && !next.agentWaiting) return AGENT_WAIT_TEXT.announceEnded(next.driverName);
+  if (!prev.agentWaitLong && next.agentWaitLong) return AGENT_WAIT_TEXT.longNotice;
 
   // 一時停止/再開
   if (!prev.isPaused && next.isPaused) return "一時停止しました";
