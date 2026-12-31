@@ -201,7 +201,7 @@ export function createSimulation(
     const speed = baseSpeed * feel.speedScale * lerp(1 - THROW.speedSpread, 1 + THROW.speedSpread, random());
     const lateral = (random() * 2 - 1) * feel.lateralRatio * speed;
     body.velocity.set(lateral, feel.lift, -speed);
-    const spin = lerp(THROW.spinMin, THROW.spinMax, random()) * feel.spinScale;
+    const spin = lerp(THROW.spinMin, THROW.spinMax, random()) * (die.kind === 'd4' ? feel.spinScaleD4 : feel.spinScale);
     body.angularVelocity.copy(randomDirection(random).scale(spin));
     world.addBody(body);
     return body;

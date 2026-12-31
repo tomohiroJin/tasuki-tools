@@ -126,9 +126,11 @@ export const ROLL_POWER: Readonly<Record<RollPower, RollPowerParams>> = {
 
 /** 材質ごとの重さの感じ（#913）。どれも `ROLL_POWER`・`PHYSICS` の数への倍率（使うのは `roll-feel.ts` の `feelOf`） */
 export interface MaterialWeight {
+  /** 重力（「弱」では 1 より上げない） */
   readonly gravity: number;
   /** 跳ね返り（「弱」では 1 より下げない） */
   readonly bounce: number;
+  /** 投げ込みの回転（「弱」と D4 では 1 より下げない） */
   readonly spin: number;
   /** 投げ込みの上向きの初速 */
   readonly lift: number;
@@ -141,14 +143,14 @@ export interface MaterialWeight {
 
 /**
  * 差の強さは利用者が試作で決めた（2027-01-01）。`friction`・`spinDamping`・`speed` は、選び直しが増えない（置いた状態で出る割合が上がらない）ように詰めた:
- * よく跳ねる材質は回転を早く減らして時間の内に止め、重い材質は奥へ滑らせて手前で重ならせない。変えるときは割合を測り直す（`docs/adr/0039` の追記（#913 の 8））
+ * よく跳ねる材質は回転を早く減らして時間の内に止め、重い石は奥へ滑らせて手前で重ならせない。変えるときは割合を、D4 と混ぜた式も含めて測り直す（`docs/adr/0039` の追記（#913 の 8））
  */
 export const MATERIAL_WEIGHT: Readonly<Record<DiceMaterial, MaterialWeight>> = {
   standard: { gravity: 1, bounce: 1, spin: 1, lift: 1, friction: 1, spinDamping: 1, speed: 1 },
   crystal: { gravity: 1.1, bounce: 1.2, spin: 0.9, lift: 1, friction: 0.6, spinDamping: 1.5, speed: 1.05 },
   gem: { gravity: 1.1, bounce: 1.6, spin: 1.3, lift: 1.1, friction: 0.5, spinDamping: 3, speed: 1 },
-  metal: { gravity: 1.4, bounce: 0.6, spin: 0.7, lift: 0.8, friction: 0.4, spinDamping: 2, speed: 1.25 },
-  stone: { gravity: 1.3, bounce: 0.15, spin: 0.5, lift: 0.7, friction: 0.5, spinDamping: 3, speed: 1.2 },
+  metal: { gravity: 1.3, bounce: 0.6, spin: 0.65, lift: 0.8, friction: 0.6, spinDamping: 1, speed: 1 },
+  stone: { gravity: 1.3, bounce: 0.4, spin: 0.45, lift: 0.7, friction: 0.5, spinDamping: 1, speed: 1.2 },
   wood: { gravity: 1, bounce: 1.7, spin: 0.9, lift: 1.15, friction: 1, spinDamping: 6, speed: 1 },
   bone: { gravity: 1, bounce: 1.35, spin: 1.15, lift: 1, friction: 0.5, spinDamping: 5, speed: 1.05 },
 };

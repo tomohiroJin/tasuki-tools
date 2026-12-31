@@ -1,0 +1,8 @@
+diff --git a/apps/dice-web/src/stage/simulate.ts b/apps/dice-web/src/stage/simulate.ts
+--- a/apps/dice-web/src/stage/simulate.ts
++++ b/apps/dice-web/src/stage/simulate.ts
+@@ -191,3 +191,3 @@
+   const bodies = dice.map((die, i) => {
+-    const body = convexBody(die.kind, dieMaterial, feel.angularDamping);
++    const body = convexBody(die.kind, dieMaterial, PHYSICS.angularDamping);
+     const row = Math.floor(i / perRow);

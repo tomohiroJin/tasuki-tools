@@ -1,0 +1,8 @@
+diff --git a/apps/dice-web/src/stage/roll-feel.ts b/apps/dice-web/src/stage/roll-feel.ts
+--- a/apps/dice-web/src/stage/roll-feel.ts
++++ b/apps/dice-web/src/stage/roll-feel.ts
+@@ -28,3 +28,3 @@
+     // D4 は元からほとんど回らない。材質で弱めると、投げ込んだ列のまま寄りかかって止まる
+-    spinScaleD4: strength.spinScale * Math.max(1, spin),
++    spinScaleD4: strength.spinScale * spin,
+     height: strength.height,
