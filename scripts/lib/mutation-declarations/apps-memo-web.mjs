@@ -65,4 +65,32 @@ export const PKG_MUTATIONS = [
     tests: ["tests/memo-room.test.tsx"],
     note: "#956。「足す」が理由も無く効かなくなる",
   },
+  {
+    label: "断られた 1 件を、書きかけがあっても欄へ戻す",
+    patch: "apps-memo-web--refused-overwrites-draft.patch",
+    pkg: "apps/memo-web",
+    tests: ["tests/memo-room.test.tsx"],
+    note: "#956。返事が届いた瞬間に書きかけの字が消える",
+  },
+  {
+    label: "「消す」「欄に戻す」が、押し続けの Enter を受ける",
+    patch: "apps-memo-web--button-enter-repeat.patch",
+    pkg: "apps/memo-web",
+    tests: ["tests/memo-room.test.tsx"],
+    note: "#956。残った 1 件が続けて消える",
+  },
+  {
+    label: "状態の行へ、操作の結果を送らない",
+    patch: "apps-memo-web--status-not-revealed.patch",
+    pkg: "apps/memo-web",
+    tests: ["tests/memo-room.test.tsx"],
+    note: "#956。文字が大きい画面で、押しても何も起きないように見える",
+  },
+  {
+    label: "状態の行が、中身の無いときに高さを持たない",
+    patch: "apps-memo-web--status-height-collapses.patch",
+    pkg: "apps/memo-web",
+    tests: ["tests/index-css.test.ts"],
+    note: "#956。理由が出るたびに欄が動く",
+  },
 ];

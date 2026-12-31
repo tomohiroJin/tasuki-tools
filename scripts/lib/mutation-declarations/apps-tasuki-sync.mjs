@@ -2569,4 +2569,11 @@ export const PKG_MUTATIONS = [
     tests: ["test/memo-handlers.test.ts"],
     note: "#956。タブを開き直すたびに枠が戻り、歯止めにならない",
   },
+  {
+    label: "メモの足す枠の補充が、本番の組み立てで速すぎる",
+    patch: "apps-tasuki-sync--memo-refill-too-fast.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/live-ws.memo.test.ts"],
+    note: "#956。連打の歯止めが値どおりに効かない",
+  },
 ];

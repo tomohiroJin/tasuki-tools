@@ -79,3 +79,27 @@ describe("メモの接続（実 WebSocket）", () => {
     await late.take(isMemo(2), "後から入った人の 1 通");
   });
 });
+
+describe("足すコマンドの枠（本番の組み立て）", () => {
+  it("Given 止まっていた人 / When 続けて足す / Then 10 件まで通り、その後は 1 秒に 1 件だけ戻る", async () => {
+    const hub = await server.connectHub("owner");
+    const code = await hubCreate(hub, "あや");
+    const aya = await server.connectMemo("aya");
+    await memoJoin(aya, code, "いち");
+
+    let seq = 0;
+    const tryAdd = async (): Promise<string> => {
+      const mine = ++seq;
+      aya.send({ command: "memo.add", seq: mine, keyword: `K${mine}`, body: "" });
+      const ack = await aya.take((m) => m.type === "memo.ack" && m.seq === mine, `返事 ${mine}`);
+      return v.parse(MemoAckFrameSchema, ack).outcome;
+    };
+    const burst: string[] = [];
+    for (let i = 0; i < 11; i += 1) burst.push(await tryAdd());
+    expect(burst).toEqual([...Array<string>(10).fill("added"), "RATE_LIMITED"]);
+
+    // 補充は 1 秒に 1 件。1.1 秒待つと 1 件だけ通る（速ければ 2 件目も通り、遅ければ 1 件目が通らない）
+    await new Promise((resolve) => setTimeout(resolve, 1_100));
+    expect([await tryAdd(), await tryAdd()]).toEqual(["added", "RATE_LIMITED"]);
+  });
+});

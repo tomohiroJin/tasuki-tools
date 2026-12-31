@@ -1,13 +1,12 @@
-diff --git a/apps/memo-web/src/screens/MemoRoom.tsx b/apps/memo-web/src/screens/MemoRoom.tsx
-index 3d93d9ab5..61194b21d 100644
---- a/apps/memo-web/src/screens/MemoRoom.tsx
-+++ b/apps/memo-web/src/screens/MemoRoom.tsx
-@@ -88,7 +88,7 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
-             </p>
-           )}
-           <ConnectionBanner kind={sync.notice} />
--          {sync.retryNotice && (
-+          {false && (
-             <p className="ui-note memo-note memo-retry" role="status">
-               {sync.retryNotice}
-             </p>
+diff --git a/apps/memo-web/src/hooks/use-memo-sync.ts b/apps/memo-web/src/hooks/use-memo-sync.ts
+index d478ae3cc..08efb2608 100644
+--- a/apps/memo-web/src/hooks/use-memo-sync.ts
++++ b/apps/memo-web/src/hooks/use-memo-sync.ts
+@@ -35,7 +35,6 @@ export type TakeBack = (item: Unsent, reason: string) => boolean;
+ /** 状態の行に出す接続の状態（無ければ null）。上ほど先: 切断 → 混雑の待ち → 入り直し中 → 表示が古い */
+ function connectionLineOf({ notice, retryNotice, joined }: Pick<ToolRoomSync, 'notice' | 'retryNotice' | 'joined'>): string | null {
+   if (notice === 'reconnecting' || notice === 'unreachable') return connectionNoticeLine(notice);
+-  if (retryNotice !== null) return retryNoticeLine(retryNotice);
+   if (!joined) return REJOINING;
+   return notice === 'stale' ? connectionNoticeLine(notice) : null;
+ }
