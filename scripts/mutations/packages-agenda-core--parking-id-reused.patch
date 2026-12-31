@@ -1,0 +1,13 @@
+diff --git a/packages/agenda-core/src/parking.ts b/packages/agenda-core/src/parking.ts
+index e8b223d1f..6047573b7 100644
+--- a/packages/agenda-core/src/parking.ts
++++ b/packages/agenda-core/src/parking.ts
+@@ -31,7 +31,7 @@ export function checkParkingText(count: number, raw: string): Result<string, Par
+ export function park(s: AgendaState, raw: string): Result<AgendaState, AgendaError<ParkingErrorCode>> {
+   const { items, nextId } = s.parking;
+   return checkParkingText(items.length, raw)
+-    .map((text) => ({ ...s, parking: { items: [...items, { id: `p-${nextId}`, text }], nextId: nextId + 1 } }))
++    .map((text) => ({ ...s, parking: { items: [...items, { id: `p-${nextId}`, text }], nextId } }))
+     .mapErr((code) => ({ code }));
+ }
+ 

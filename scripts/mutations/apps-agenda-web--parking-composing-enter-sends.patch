@@ -1,0 +1,13 @@
+diff --git a/apps/agenda-web/src/components/ParkingPanel.tsx b/apps/agenda-web/src/components/ParkingPanel.tsx
+index 9b21f966c..0ab903914 100644
+--- a/apps/agenda-web/src/components/ParkingPanel.tsx
++++ b/apps/agenda-web/src/components/ParkingPanel.tsx
+@@ -74,7 +74,7 @@ export function ParkingPanel({ items, state, canOperate, exportable, takeaway, o
+             onChange={(event) => state.setText(event.target.value)}
+             onKeyDown={(event) => {
+               // 変換の確定の Enter では送らない（Safari は isComposing が偽で keyCode が 229）
+-              if (event.key === 'Enter' && (event.nativeEvent.isComposing || event.keyCode === 229)) event.preventDefault();
++              if (event.key === 'Enter' && false) event.preventDefault();
+             }}
+           />
+           <button type="submit" className="ui-button ui-button--secondary" aria-disabled={!canOperate || state.waiting}>

@@ -1,0 +1,12 @@
+diff --git a/apps/agenda-web/src/hooks/use-parking.ts b/apps/agenda-web/src/hooks/use-parking.ts
+index f5a2ecac4..e906e4fbc 100644
+--- a/apps/agenda-web/src/hooks/use-parking.ts
++++ b/apps/agenda-web/src/hooks/use-parking.ts
+@@ -117,6 +117,7 @@ export function useParking({
+     if (reply.type === 'error') {
+       // 切れた後の失敗は入り直しのもの。結果は最初の盤で決まる
+       if (pending === null || pending.cut || !REFUSALS.has(reply.code)) return;
++      setText('');
+       if (reply.code.startsWith('PARKING_')) {
+         settle();
+         setReason(reply.message);

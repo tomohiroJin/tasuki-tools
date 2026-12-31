@@ -1,0 +1,13 @@
+diff --git a/apps/agenda-web/src/hooks/use-parking.ts b/apps/agenda-web/src/hooks/use-parking.ts
+index f5a2ecac4..39731c18f 100644
+--- a/apps/agenda-web/src/hooks/use-parking.ts
++++ b/apps/agenda-web/src/hooks/use-parking.ts
+@@ -106,7 +106,7 @@ export function useParking({
+   /** 待ちは解くが、送ったことは覚えておく（後から届いたら受け取る） */
+   const expire = (why: string): void => {
+     if (pendingRef.current === null) return;
+-    pendingRef.current = { ...pendingRef.current, expired: true };
++    pendingRef.current = null;
+     setWaiting(false);
+     setReason(why);
+   };

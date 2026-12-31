@@ -25,6 +25,13 @@ export const MAX_ROUNDS = 30;
 /** 回数で展開したあとの区切りの数の上限 */
 export const MAX_PLANNED_STEPS = 60;
 
+/** 「あとで話す」置き場に置ける件数（#942） */
+export const MAX_PARKING_ITEMS = 30;
+/** 置き場の 1 件の長さの上限（UTF-16 の長さ） */
+export const MAX_PARKING_TEXT = 80;
+/** 境界で受ける置き場の生の字の長さ（80 字の規則は理由つきで断るためにドメインが見る） */
+export const MAX_PARKING_RAW_TEXT = 400;
+
 /** 延長を含めた 1 ステップの持ち時間の上限（秒。240 分） */
 export const MAX_STEP_BUDGET_SEC = 14400;
 

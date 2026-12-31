@@ -95,6 +95,7 @@ Tasuki は二本柱で成り立つ。**実用ツール集**（timer・poker 等�
   - 会の一部をくりかえすサンプルでは、下書きの「サンプルのくりかえし」で、その部分だけの回数を変えられる
   - 「くりかえし」でシナリオ全体を指定の回数だけ繰り返せる（朝会の 6 回、LT 会の 5 回など。回ごとの見出しで進行表を区切る）
   - 会が終わったら「Markdown でコピー」で、終了の一覧（かかった時間・予定との差・各ステップの押し巻き）を Markdown でコピーできる。見出しの日時は、その端末が会の終了を最初に受け取った時刻。コピーに失敗したら、同じ文を手で選べる欄に出す（[#676](https://github.com/tomohiroJin/tasuki-tools/issues/676)）
+  - 会の脱線した話は「あとで話す」に置いて先へ進める（ルームの全員で同じ一覧。30 件まで・1 件 80 字まで。置いた人は出さない）。終了の一覧の Markdown の末尾に載り、会を終えなくてもコピー・持ち帰りできる（[#942](https://github.com/tomohiroJin/tasuki-tools/issues/942)）
 - 設計判断: [`docs/adr/0027`](docs/adr/0027-agenda-timer.md)・設計正本 [`docs/superpowers/specs/2026-10-19-agenda-timer-design.md`](docs/superpowers/specs/2026-10-19-agenda-timer-design.md)
 
 ### 7. チェックイン・チェックアウト（Check-in Cards）
