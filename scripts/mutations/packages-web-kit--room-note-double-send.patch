@@ -1,0 +1,12 @@
+diff --git a/packages/web-kit/src/sync/use-room-note.ts b/packages/web-kit/src/sync/use-room-note.ts
+index c5eba751d..ab23e2b82 100644
+--- a/packages/web-kit/src/sync/use-room-note.ts
++++ b/packages/web-kit/src/sync/use-room-note.ts
+@@ -69,7 +69,6 @@ export function useRoomNoteSync({ sendIfOpen, encode }: RoomNoteSyncOptions): Ro
+ 
+   const save = useCallback(
+     (note: string): void => {
+-      if (waiting.current) return;
+       if (!sendIfOpen(encode(note))) {
+         setStatus('failed');
+         return;

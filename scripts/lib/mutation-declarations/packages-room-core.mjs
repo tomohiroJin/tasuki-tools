@@ -235,4 +235,18 @@ export const PKG_MUTATIONS = [
     tests: ["tests/wire.test.ts"],
     note: RESERVED_4230_4319 + " " + "#741。外すのは玄関だけ、が既定の拒否から外れ、道具の画面から箱を消せる。",
   },
+  {
+    label: "「いまどこ」の改行と制御文字の拒否を外す",
+    patch: "packages-room-core--room-note-allows-control.patch",
+    pkg: "packages/room-core",
+    tests: ["tests/room-note.test.ts"],
+    note: "#941。改行や制御文字が全員の画面の 1 行に入る。",
+  },
+  {
+    label: "「いまどこ」の長さの上限を 1 字ゆるめる",
+    patch: "packages-room-core--room-note-length-off-by-one.patch",
+    pkg: "packages/room-core",
+    tests: ["tests/room-note.test.ts"],
+    note: "#941。決めた 80 字を超える文が置かれる。",
+  },
 ];

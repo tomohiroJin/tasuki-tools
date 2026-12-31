@@ -1,0 +1,13 @@
+diff --git a/apps/tasuki-sync/src/application/room-note-handlers.ts b/apps/tasuki-sync/src/application/room-note-handlers.ts
+index 9f7ccf588..3441803d7 100644
+--- a/apps/tasuki-sync/src/application/room-note-handlers.ts
++++ b/apps/tasuki-sync/src/application/room-note-handlers.ts
+@@ -126,7 +126,7 @@ export function makeRoomNoteHandlers(deps: RoomNoteHandlerDeps): RoomNoteHandler
+       receipt(connId, "stored");
+       if (changed) {
+         const { mine, others } = recipientsOf(room, author.id);
+-        send(mine, { type: "room.note", note, mine: true });
++        send(mine, { type: "room.note", note });
+         send(others, { type: "room.note", note });
+       }
+       return true;
