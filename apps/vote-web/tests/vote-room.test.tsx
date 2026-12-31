@@ -245,10 +245,9 @@ describe('投票のルーム', () => {
   });
 
   it.each([
-    ['1 つ選ぶの開票', openPoll(), closedPoll()],
-    ['持ち票の開票', openPoll({ dots: 3 }), closedPoll({ dots: 3 })],
     ['開票の後に次の投票が始まる', closedPoll(), openPoll({ seq: 2 })],
-  ])('Given %s / When 板の頭が上へ外れている / Then 勝手に動かさない（送るのは始める形から投票中へ移った時だけ）', (_what, before, after) => {
+    ['開いたら次の投票がもう開票していた', openPoll(), closedPoll({ seq: 2 })],
+  ])('Given %s / When 板の頭が上へ外れている / Then 勝手に動かさない（送るのは投票が始まった時と、その投票が開票した時だけ）', (_what, before, after) => {
     renderRoom(before);
     const scrollIntoView = vi.fn();
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ top: -200 } as DOMRect);
@@ -259,6 +258,68 @@ describe('投票のルーム', () => {
     } finally {
       vi.restoreAllMocks();
       Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+    }
+  });
+
+  /** 見出しと 1 位の行の位置（jsdom の窓の高さは 768）を置いて、送った先を `class + 引数` で控える */
+  function placeResult(heading: number, rowBottom: number): string[] {
+    const scrolled: string[] = [];
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      return { top: heading, bottom: rowBottom } as DOMRect;
+    });
+    Element.prototype.scrollIntoView = function (this: Element, arg?: boolean | ScrollIntoViewOptions) {
+      scrolled.push(`${this.classList[0] ?? ''} ${JSON.stringify(arg)}`);
+    };
+    return scrolled;
+  }
+  const restoreResult = (): void => {
+    vi.restoreAllMocks();
+    Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+  };
+
+  it.each([
+    { what: '1 つ選ぶ: 板の頭が上へ外れている', dots: undefined, heading: -200, rowBottom: 100, want: ['vote-board {"block":"start"}'] },
+    { what: '持ち票: 板の頭が上へ外れている', dots: 3, heading: -200, rowBottom: 100, want: ['vote-board {"block":"start"}'] },
+    { what: '1 位の行が画面の下へ外れている', dots: undefined, heading: 300, rowBottom: 900, want: ['vote-board {"block":"start"}', 'vote-row {"block":"nearest"}'] },
+    { what: '見出しも 1 位の行も見えている', dots: undefined, heading: 100, rowBottom: 300, want: [] },
+  ])('Given $what / When 投票中から開票に替わる / Then 結果の先頭を画面に入れるのは、外れている時だけ', ({ dots, heading, rowBottom, want }) => {
+    const kind = dots === undefined ? {} : { dots };
+    renderRoom(openPoll(kind));
+    const scrolled = placeResult(heading, rowBottom);
+    try {
+      deliver(voteFrame(closedPoll(kind)));
+      expect(scrolled).toEqual(want);
+    } finally {
+      restoreResult();
+    }
+  });
+
+  it('Given 1 つ選ぶで最多が 2 行目 / When 開票して、先頭の行は見えていて最多の行が画面の下 / Then 最多の行まで送る', () => {
+    renderRoom(openPoll());
+    const scrolled = placeResult(100, 300);
+    vi.mocked(Element.prototype.getBoundingClientRect).mockImplementation(function (this: Element) {
+      return { top: 100, bottom: this.getAttribute('data-top') === 'true' ? 900 : 300 } as DOMRect;
+    });
+    try {
+      deliver(voteFrame(closedPoll({ result: { ballots: 2, tallies: [{ count: 0 }, { count: 2 }, { count: 0 }] } })));
+      expect(scrolled).toEqual(['vote-board {"block":"start"}', 'vote-row {"block":"nearest"}']);
+    } finally {
+      restoreResult();
+    }
+  });
+
+  it('Given 開票の画面を読んでいる / When 順を戻した知らせ・名簿の変化・同じ開票の届き直し / Then 動かさない', () => {
+    renderRoom(openPoll({ dots: 3 }));
+    const scrolled = placeResult(-200, 100);
+    try {
+      deliver(voteFrame(closedPoll({ dots: 3, canApply: true })));
+      const after = scrolled.length;
+      deliver(voteFrame(closedPoll({ dots: 3, canApply: true, applied: true })));
+      deliver(ROSTER_FRAME);
+      deliver(voteFrame(closedPoll({ dots: 3, canApply: true, applied: true })));
+      expect(scrolled).toHaveLength(after);
+    } finally {
+      restoreResult();
     }
   });
 

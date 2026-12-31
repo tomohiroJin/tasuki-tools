@@ -1,12 +1,12 @@
 diff --git a/apps/topic-web/src/components/TopicListPanel.tsx b/apps/topic-web/src/components/TopicListPanel.tsx
 --- a/apps/topic-web/src/components/TopicListPanel.tsx
 +++ b/apps/topic-web/src/components/TopicListPanel.tsx
-@@ -469,7 +469,7 @@
+@@ -520,7 +520,7 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
                    cleared: new Set(ids),
                  };
                  // 空かどうかでなく、消した話題が残っていないかを見る（直後にほかの人が足しても映ったと分かる）
--                sending({ done: (l) => !l.items.some((i) => cleared.cleared?.has(i.id)), notice: cleared }, () => onClear(ids));
-+                sending({ done: (l) => l.items.length === 0, notice: cleared }, () => onClear(ids));
+-                operating({ done: (l) => !l.items.some((i) => cleared.cleared?.has(i.id)), notice: cleared }, () => onClear(ids));
++                operating({ done: (l) => l.items.length === 0, notice: cleared }, () => onClear(ids));
                  addRef.current?.focus();
                }}
              />

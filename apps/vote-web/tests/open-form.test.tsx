@@ -2,7 +2,7 @@
  * 始める形（設計 §4.1・#765）。問いは書かなくてよい。ひな形を 1 回押すだけで始まる。
  * 自分で書くときは、候補（2〜10 個）を書いて「始める」。送る前に前後の空白を落とし、長さ・重複・空の候補は送らずに理由を示す。
  */
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { MAX_OPTIONS, MAX_QUESTION_LENGTH } from '@tasuki/vote-core';
 import { OpenForm } from '../src/components/OpenForm';
@@ -179,6 +179,76 @@ describe('始める形（自分で書く）', () => {
     expect(screen.getByLabelText(QUESTION_LABEL)).toHaveAttribute('aria-invalid', 'true');
     submit();
     expect(onOpen).not.toHaveBeenCalled();
+  });
+
+  it('Given 自分で書く / When 「候補を足す」を押す / Then 足した欄へフォーカスを移し、画面に入れる（ページが動かなければ押下を止めない）', () => {
+    renderForm();
+    own();
+    const scrolled: Element[] = [];
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this);
+    };
+    try {
+      fireEvent.click(screen.getByRole('button', { name: ADD_OPTION }));
+      expect(screen.getByLabelText(optionLabel(3))).toHaveFocus();
+      expect(scrolled).toEqual([screen.getByLabelText(optionLabel(3))]);
+      expect(document.querySelector('.vote-open')).not.toHaveAttribute('data-guard');
+    } finally {
+      Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+    }
+  });
+
+  it('Given 足した欄を画面に入れるためにページが動く / When 「候補を足す」を押す / Then 少しの間は押下を受け付けない（二度押しの 2 回目が、ずれて来た「消す」に当たらない）', () => {
+    vi.useFakeTimers();
+    renderForm();
+    own();
+    Element.prototype.scrollIntoView = () => {
+      Object.defineProperty(window, 'scrollY', { configurable: true, value: 120 });
+    };
+    try {
+      fireEvent.click(screen.getByRole('button', { name: ADD_OPTION }));
+      const form = document.querySelector('.vote-open')!;
+      expect(form).toHaveAttribute('data-guard');
+      // 止めた押下で、足した欄のフォーカスが外れない
+      expect(fireEvent.mouseDown(form)).toBe(false);
+      act(() => void vi.advanceTimersByTime(500));
+      expect(form).not.toHaveAttribute('data-guard');
+      expect(fireEvent.mouseDown(form)).toBe(true);
+    } finally {
+      Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 });
+      Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+      vi.useRealTimers();
+    }
+  });
+
+  it('Given 「候補を足す」の直後 / When 足した欄で Enter（二度押しの 2 回目） / Then 送らない。少し後の Enter と「始める」を直に押すのは今までどおり', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date', 'performance'] });
+    try {
+      const { onOpen } = renderForm();
+      own();
+      type(optionLabel(1), 'そば');
+      type(optionLabel(2), 'カレー');
+      // 足していない間の Enter は止めない。押し続けの繰り返しは、いつでも止める
+      expect(fireEvent.keyDown(screen.getByLabelText(optionLabel(2)), { key: 'Enter' })).toBe(true);
+      expect(fireEvent.keyDown(screen.getByLabelText(optionLabel(2)), { key: 'Enter', repeat: true })).toBe(false);
+      fireEvent.click(screen.getByRole('button', { name: ADD_OPTION }));
+      // jsdom は欄の Enter からの送信を起こさないので、既定の動きを止めたかを見る
+      const enter = (): boolean => fireEvent.keyDown(screen.getByLabelText(optionLabel(3)), { key: 'Enter' });
+      expect(enter()).toBe(false);
+      act(() => void vi.advanceTimersByTime(499));
+      expect(enter()).toBe(false);
+      act(() => void vi.advanceTimersByTime(1));
+      expect(enter()).toBe(true);
+      // ほかの字の打鍵は、直後でも止めない
+      fireEvent.click(screen.getByRole('button', { name: ADD_OPTION }));
+      expect(fireEvent.keyDown(screen.getByLabelText(optionLabel(4)), { key: 'a' })).toBe(true);
+      type(optionLabel(3), 'パン');
+      type(optionLabel(4), 'すし');
+      submit();
+      expect(onOpen).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('Given 候補 / When 足す・消す / Then 10 個で足せなくなり、2 個で消せなくなる', () => {

@@ -923,6 +923,10 @@
     min-block-size: 5.25rem;
   }
 }
+/* 足した欄へ画面を送った直後は押下を受け付けない（二度押しの 2 回目が、ずれて来た操作に当たらない） */
+.vote-open[data-guard] * {
+  pointer-events: none;
+}
 .vote-problems {
   display: grid;
   gap: var(--space-1);

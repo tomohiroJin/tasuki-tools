@@ -1,12 +1,12 @@
 diff --git a/apps/topic-web/src/components/TopicListPanel.tsx b/apps/topic-web/src/components/TopicListPanel.tsx
 --- a/apps/topic-web/src/components/TopicListPanel.tsx
 +++ b/apps/topic-web/src/components/TopicListPanel.tsx
-@@ -436,7 +436,7 @@
+@@ -482,7 +482,7 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
                    const from = moving?.id === item.id ? moving.toIndex : index;
                    const toIndex = toward === 'top' ? 0 : from + (toward === 'up' ? -1 : 1);
                    if (toIndex < 0 || toIndex >= count || toIndex === from) return;
 -                  const left = (moving?.left ?? 0) + 1; // 別の行を動かした返事も、先に届く
 +                  const left = moving?.id === item.id ? moving.left + 1 : 1;
-                   sending({ done: (l) => l.items[toIndex]?.id === item.id, notice: { text: LIST_MOVED_STATUS }, waits: left }, () =>
+                   operating({ done: (l) => l.items[toIndex]?.id === item.id, notice: { text: LIST_MOVED_STATUS }, waits: left }, () =>
                      onMove(item.id, toIndex),
                    );

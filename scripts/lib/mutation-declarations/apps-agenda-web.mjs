@@ -2122,4 +2122,25 @@ export const PKG_MUTATIONS = [
     tests: ["tests/topic-list-import.test.tsx"],
     note: "#423。段 2 の 2 回目のレビュー。",
   },
+  {
+    label: "狭い幅の知らせの行に「ルームに読み込む」を出さない（出す幅が逆）",
+    patch: "apps-agenda-web--import-notice-without-load.patch",
+    pkg: "apps/agenda-web",
+    tests: ["tests/topic-list-import.test.tsx"],
+    note: "#423。お題を足した後の次の一手が、何画面も下で見えない。",
+  },
+  {
+    label: "知らせの行から読み込んだ後、「開始」のある所へ送らない",
+    patch: "apps-agenda-web--import-load-not-revealing-start.patch",
+    pkg: "apps/agenda-web",
+    tests: ["tests/topic-list-import.test.tsx"],
+    note: "#423。押したボタンが消えて、次の「開始」が画面の外に残る。",
+  },
+  {
+    label: "名前の欄に入りきらない題の全文を出さない（切れの判定が逆）",
+    patch: "apps-agenda-web--long-step-name-not-shown.patch",
+    pkg: "apps/agenda-web",
+    tests: ["tests/topic-list-import.test.tsx"],
+    note: "#423。狭い幅で、何の話の行か読めない。",
+  },
 ];

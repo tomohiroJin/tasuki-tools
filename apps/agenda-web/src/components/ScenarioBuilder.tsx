@@ -22,7 +22,7 @@ import {
   importUndoButton,
   importAddedStatus,
 } from '../copy';
-import { usePrefersReducedMotion } from '@tasuki/web-kit/room';
+import { useMediaQuery, usePrefersReducedMotion } from '@tasuki/web-kit/room';
 import { useScenarioDraft } from '../hooks/use-scenario-draft';
 import { isUntouchedCopy } from '../scenario-draft-sync';
 import { useWallClock } from '../hooks/use-wall-clock';
@@ -81,6 +81,8 @@ interface Props {
 /** 足した・消した直後に押下を受け付けない長さ（中身がずれるので、二度押しの 2 回目が「消す」などに当たる） */
 const GUARD_MS = 500;
 const NO_TOPICS: readonly TopicListItem[] = [];
+/** 脇（盤と主の操作）が行の下に積まれる幅（`.ui-workspace` の段組みの境） */
+const STACKED_QUERY = '(width < 64rem)';
 
 /** 主の操作を押せない理由（押せるなら空）。読み上げに届くよう、常設の status に入れる */
 function actionReason(check: DraftCheck, hasSteps: boolean, sameAsRoom: boolean): { text: string; isError: boolean } {
@@ -136,6 +138,21 @@ export function ScenarioBuilder({ view, canOperate, onLoad, onStart, soundSettin
     const timer = setTimeout(() => setGuard(false), GUARD_MS);
     return () => clearTimeout(timer);
   }, [guard]);
+
+  const stacked = useMediaQuery(STACKED_QUERY);
+  const actionsRef = useRef<HTMLDivElement>(null);
+  const totalRef = useRef<HTMLParagraphElement>(null);
+  /** 知らせの行から読み込んだ: 次の描画の後に「開始」のある所へ送る */
+  const toActionsRef = useRef(false);
+  useEffect(() => {
+    if (!toActionsRef.current) return;
+    toActionsRef.current = false;
+    // 押したボタンは知らせの行ごと消える。開始に置くと続けて押した Enter で進行が始まるので、合計へ
+    totalRef.current?.focus({ preventScroll: true });
+    // jsdom は scrollIntoView を持たないので ?.
+    // 読み込みが届くと上の理由の行が消えて操作が上がるので、端でなく中ほどへ
+    actionsRef.current?.scrollIntoView?.({ block: 'center' });
+  });
 
   // 消した後は開くボタンへ（行が減った後の位置で送る）。一覧が空になって無ければ「ステップを追加」へ
   useEffect(() => {
@@ -216,6 +233,12 @@ export function ScenarioBuilder({ view, canOperate, onLoad, onStart, soundSettin
     setGuard(true);
     setUndone(true);
   };
+  const load = (): void => {
+    if (!check.ok) return;
+    markSent(check.input);
+    setAddedKeys(null);
+    onLoad(check.input);
+  };
   const statusIsOver = importStatus?.kind === 'removed' ? importStatus.draft !== draft : remaining.length === 0;
   const shownStatus = statusIsOver ? null : importStatus;
 
@@ -278,6 +301,22 @@ export function ScenarioBuilder({ view, canOperate, onLoad, onStart, soundSettin
                     <button type="button" className="ui-button ui-button--quiet ui-button--sm" onClick={removeImported}>
                       {importUndoButton(remaining.length)}
                     </button>
+                    {/* 脇が下に積まれる幅では、主の操作が何画面も下になる。足した所で次の一手を出す */}
+                    {stacked && !check.ok && <span className="ui-note ui-note--error builder-added-reason">{check.reason}</span>}
+                    {stacked && check.ok && !sameAsRoom && (
+                      <button
+                        type="button"
+                        className="ui-button builder-added-load"
+                        disabled={!canLoad}
+                        onClick={() => {
+                          load();
+                          setGuard(true);
+                          toActionsRef.current = true;
+                        }}
+                      >
+                        {LOAD_TO_ROOM_BUTTON}
+                      </button>
+                    )}
                   </li>
                 )}
                 <StepEditorRow
@@ -382,7 +421,7 @@ export function ScenarioBuilder({ view, canOperate, onLoad, onStart, soundSettin
       </div>
       <div className="ui-workspace-side builder-side">
         <section className="ui-panel builder-preview">
-          <p className="builder-total">
+          <p ref={totalRef} tabIndex={-1} className="builder-total">
             {roundsNow !== null && roundsInRange(roundsNow) && roundsNow >= 2
               ? perRoundSummaryParts(perRoundMinutes(draft), roundsNow, totalMinutes(draft)).map((part, i) => (
                   <Fragment key={part}>
@@ -396,19 +435,14 @@ export function ScenarioBuilder({ view, canOperate, onLoad, onStart, soundSettin
           <p id={reasonId} role="status" className={reason.isError ? 'builder-reason ui-note ui-note--error' : 'builder-reason ui-note'}>
             {reason.text}
           </p>
-          <div className="builder-actions">
+          <div ref={actionsRef} className="builder-actions">
             {/* 主は次にやること 1 つ。下書きがルームと違えば読み込む、同じなら開始 */}
             <button
               type="button"
               className={canStart ? 'ui-button ui-button--secondary' : 'ui-button ui-button--lg'}
               disabled={!canLoad}
               aria-describedby={describedBy}
-              onClick={() => {
-                if (!check.ok) return;
-                markSent(check.input);
-                setAddedKeys(null);
-                onLoad(check.input);
-              }}
+              onClick={load}
             >
               {LOAD_TO_ROOM_BUTTON}
             </button>

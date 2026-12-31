@@ -1,8 +1,8 @@
 diff --git a/apps/topic-web/src/components/TopicListPanel.tsx b/apps/topic-web/src/components/TopicListPanel.tsx
 --- a/apps/topic-web/src/components/TopicListPanel.tsx
 +++ b/apps/topic-web/src/components/TopicListPanel.tsx
-@@ -481,7 +481,6 @@
-         data-guard={guard ? '' : undefined}
+@@ -537,7 +537,6 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
+         data-inline={beside && notice?.below === true ? '' : undefined}
          // 二度押しの 2 回目で、行へ移したフォーカスが外れないように
          onMouseDown={(e) => {
 -          if (guard) e.preventDefault();

@@ -1,0 +1,13 @@
+diff --git a/apps/vote-web/src/screens/VoteRoom.tsx b/apps/vote-web/src/screens/VoteRoom.tsx
+index 4140b1748..c95f19519 100644
+--- a/apps/vote-web/src/screens/VoteRoom.tsx
++++ b/apps/vote-web/src/screens/VoteRoom.tsx
+@@ -46,8 +46,6 @@ function useLandingFocus(key: string) {
+       const top = board.querySelector('.vote-tally[data-top="true"]') ?? board.querySelector('.vote-tally');
+       const below = (): boolean => (top?.getBoundingClientRect().bottom ?? 0) > window.innerHeight;
+       if (heading.getBoundingClientRect().top >= 0 && !below()) return;
+-      board.scrollIntoView({ block: 'start' });
+-      if (below()) top?.scrollIntoView({ block: 'nearest' });
+       return;
+     }
+     // 長い始める形の下で「始める」を押すと、スクロールの位置が残り、新しい板の頭（問いと最初の候補）が上へ外れて見えない。

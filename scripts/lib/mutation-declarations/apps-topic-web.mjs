@@ -752,4 +752,43 @@ export const PKG_MUTATIONS = [
     tests: ["tests/topic-list.test.tsx"],
     note: "#423",
   },
+  {
+    label: "理由の行を出す時も「N 件を足しました」を下端の帯に出し、理由の上に重ねる",
+    patch: "apps-topic-web--added-count-over-reasons.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/topic-list.test.tsx"],
+    note: "#448。足せなかった理由が帯に隠れて読めない。",
+  },
+
+  {
+    label: "送る行が無い足し方では、前回の「N 件を足しました」を消さない",
+    patch: "apps-topic-web--added-count-kept-on-next-add.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/topic-list.test.tsx"],
+    note: "#448。1 件も足していないのに、足したと出る。",
+  },
+
+  {
+    label: "理由が出ている間も、帯を下端に留める",
+    patch: "apps-topic-web--list-bar-over-reasons.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/topic-list.test.tsx"],
+    note: "#448。帯が理由の行に重なる。",
+  },
+
+  {
+    label: "理由が残っている間に出た帯まで、面の末尾へ移す",
+    patch: "apps-topic-web--list-new-bar-goes-below.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/topic-list.test.tsx"],
+    note: "#448。消した直後の「元に戻す」が画面の外に出る。",
+  },
+
+  {
+    label: "一覧の操作をしても、欄のそばの件数が残る",
+    patch: "apps-topic-web--list-operation-keeps-counts.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/topic-list.test.tsx"],
+    note: "#448。古い「足しました」「もう一覧にあります」が残る。",
+  },
 ];

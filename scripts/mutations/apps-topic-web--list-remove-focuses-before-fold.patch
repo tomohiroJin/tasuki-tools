@@ -1,12 +1,12 @@
 diff --git a/apps/topic-web/src/components/TopicListPanel.tsx b/apps/topic-web/src/components/TopicListPanel.tsx
 --- a/apps/topic-web/src/components/TopicListPanel.tsx
 +++ b/apps/topic-web/src/components/TopicListPanel.tsx
-@@ -339,7 +339,7 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
+@@ -370,7 +370,7 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
      setOpenId(null);
      // 次の行は閉じているので、続けて押しても操作が開くだけ。開いていた操作を畳んで描いた後に移す
      // （先に移すと、畳んだ分だけ行が上がって、拡大した画面では外へ出る）
 -    focusRef.current = next === null ? '.topic-list-add textarea' : `[data-row="${next}"]`;
 +    (next === null ? addRef.current : sectionRef.current?.querySelector<HTMLElement>(`[data-row="${next}"]`))?.focus();
      const removed: Notice = { quoted: `「${title}」`, text: LIST_REMOVED_SUFFIX, undo: { titles: [title], votes: [list.items[atIndex]?.votes ?? null], kept: votesById(list.items.filter((i) => i.id !== target)), atIndex } };
-     sending({ done: (l) => !l.items.some((i) => i.id === target), notice: removed }, () => onRemove(target));
+     operating({ done: (l) => !l.items.some((i) => i.id === target), notice: removed }, () => onRemove(target));
    };

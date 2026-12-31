@@ -124,6 +124,8 @@ function problemText(problem: DraftProblem): string {
   }
 }
 
+/** 画面を送った直後に押下を受け付けない長さ */
+const GUARD_MS = 500;
 const DEFAULT_DOTS = 3;
 const KINDS = ['single', 'multiple', 'dots'] as const;
 
@@ -179,6 +181,29 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, previousDots, 
       ownHeadingRef.current?.focus();
     }
   });
+  const optionsRef = useRef<HTMLOListElement>(null);
+  /** 次の描画の後に、足した候補の欄へ移る */
+  const toNewOption = useRef(false);
+  /** 足した欄を画面に入れるためにページを送った直後は、押下を受け付けない（二度押しの 2 回目が、ずれて来た「消す」に当たる） */
+  const [guard, setGuard] = useState(false);
+  /** 欄を足した時刻。直後の欄の Enter は、ボタンの二度押しの 2 回目（空の欄のまま送らない） */
+  const addedAt = useRef(-GUARD_MS);
+  useLayoutEffect(() => {
+    if (!toNewOption.current) return;
+    toNewOption.current = false;
+    addedAt.current = performance.now();
+    const field = optionsRef.current?.querySelector<HTMLInputElement>('li:last-child input');
+    const before = window.scrollY;
+    field?.focus({ preventScroll: true });
+    // jsdom は scrollIntoView を持たないので ?.
+    field?.scrollIntoView?.({ block: 'nearest' });
+    if (window.scrollY !== before) setGuard(true);
+  }, [draft.options.length]);
+  useEffect(() => {
+    if (!guard) return;
+    const timer = setTimeout(() => setGuard(false), GUARD_MS);
+    return () => clearTimeout(timer);
+  }, [guard]);
   const importList = (): void => {
     const dots = draft.dots ?? DEFAULT_DOTS;
     setDraft(importTopics(draft, topics, dots));
@@ -249,6 +274,9 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, previousDots, 
       aria-labelledby={`${id}-heading`}
       onSubmit={submit}
       noValidate
+      data-guard={guard ? '' : undefined}
+      // 止めた押下はここに当たる。既定の動きのままだと、足した欄へ移したフォーカスが外れる
+      onMouseDown={guard ? (event) => event.preventDefault() : undefined}
     >
       <div className="vote-board">
         <div className="vote-head">
@@ -362,11 +390,19 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, previousDots, 
                       {imported.text}
                     </p>
                   )}
-                  <button type="button" className="ui-button ui-button--secondary ui-button--sm" disabled={!canAddOption(draft)} onClick={() => revise(addOption(draft))}>
+                  <button
+                    type="button"
+                    className="ui-button ui-button--secondary ui-button--sm"
+                    disabled={!canAddOption(draft)}
+                    onClick={() => {
+                      toNewOption.current = true;
+                      revise(addOption(draft));
+                    }}
+                  >
                     {ADD_OPTION}
                   </button>
                 </div>
-                <ol className="vote-option-rows" data-many={draft.options.length > 6 ? 'true' : 'false'}>
+                <ol ref={optionsRef} className="vote-option-rows" data-many={draft.options.length > 6 ? 'true' : 'false'}>
                   {draft.options.map((option, index) => (
                     // 欄は並びの位置で持つ（消すと後ろが詰まる。中身で鍵にすると同じ字の欄が重なる）
                     <li key={index} className="vote-option-row">
@@ -378,6 +414,10 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, previousDots, 
                         placeholder={OPTION_PLACEHOLDERS[index] ?? ''}
                         value={option}
                         onChange={(e) => revise(setOption(draft, index, e.target.value))}
+                        onKeyDown={(e) => {
+                          // 押し続けの繰り返しは、時間が過ぎても送らない
+                          if (e.key === 'Enter' && (e.repeat || performance.now() - addedAt.current < GUARD_MS)) e.preventDefault();
+                        }}
                       />
                       <button
                         type="button"

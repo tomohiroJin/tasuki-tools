@@ -19,4 +19,4 @@ diff --git a/apps/vote-web/src/index.css b/apps/vote-web/src/index.css
 +    min-block-size: 4.25rem;
    }
  }
- .vote-problems {
+ /* 足した欄へ画面を送った直後は押下を受け付けない（二度押しの 2 回目が、ずれて来た操作に当たらない） */

@@ -1,13 +1,12 @@
 diff --git a/apps/topic-web/src/components/TopicListPanel.tsx b/apps/topic-web/src/components/TopicListPanel.tsx
-index d865dc849..232908b60 100644
 --- a/apps/topic-web/src/components/TopicListPanel.tsx
 +++ b/apps/topic-web/src/components/TopicListPanel.tsx
-@@ -334,7 +334,7 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
-           {add.rejected.length > 0 && (
-             <>
-               <p className="ui-note ui-note--error topic-list-text">{LIST_REJECTED_HEADING}</p>
--              {add.rejected.slice(0, MAX_REJECTED_SHOWN).map((line, i) => (
-+              {add.rejected.map((line, i) => (
-                 // 全文は欄に残っているので、理由を主にして題は 1 行で切る
-                 <p key={i} className="ui-note topic-list-rejected">
-                   <span>{topicListRejectMessageFor(line.reason)}</span>
+@@ -430,7 +430,7 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
+             {add.rejected.length > 0 && (
+               <>
+                 <p className="ui-note ui-note--error topic-list-text">{LIST_REJECTED_HEADING}</p>
+-                {add.rejected.slice(0, MAX_REJECTED_SHOWN).map((line, i) => (
++                {add.rejected.map((line, i) => (
+                   // 全文は欄に残っているので、理由を主にして題は 1 行で切る
+                   <p key={i} className="ui-note topic-list-rejected">
+                     <span>{topicListRejectMessageFor(line.reason)}</span>

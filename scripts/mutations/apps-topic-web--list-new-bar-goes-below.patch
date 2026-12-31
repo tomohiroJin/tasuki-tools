@@ -1,0 +1,13 @@
+diff --git a/apps/topic-web/src/components/TopicListPanel.tsx b/apps/topic-web/src/components/TopicListPanel.tsx
+index c3ea0de15..50ffef2cf 100644
+--- a/apps/topic-web/src/components/TopicListPanel.tsx
++++ b/apps/topic-web/src/components/TopicListPanel.tsx
+@@ -534,7 +534,7 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
+         className={barUsed ? 'topic-list-bar' : 'topic-list-bar ui-visually-hidden'}
+         data-shown={notice === null ? undefined : ''}
+         data-guard={guard ? '' : undefined}
+-        data-inline={beside && notice?.below === true ? '' : undefined}
++        data-inline={beside ? '' : undefined}
+         // 二度押しの 2 回目で、行へ移したフォーカスが外れないように
+         onMouseDown={(e) => {
+           if (guard) e.preventDefault();

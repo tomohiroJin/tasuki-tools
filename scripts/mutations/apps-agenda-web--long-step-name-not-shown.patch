@@ -1,0 +1,13 @@
+diff --git a/apps/agenda-web/src/components/StepEditorRow.tsx b/apps/agenda-web/src/components/StepEditorRow.tsx
+index 19c41fad1..897435e5f 100644
+--- a/apps/agenda-web/src/components/StepEditorRow.tsx
++++ b/apps/agenda-web/src/components/StepEditorRow.tsx
+@@ -52,7 +52,7 @@ export function StepEditorRow({ step, number, isFirst, isLast, focus, onFocused,
+   useLayoutEffect(() => {
+     const input = nameRef.current;
+     if (input === null) return;
+-    const measure = (): void => setClipped(input.scrollWidth > input.clientWidth);
++    const measure = (): void => setClipped(input.scrollWidth < input.clientWidth);
+     measure();
+     // 幅と字の大きさが変われば測り直す（jsdom は ResizeObserver を持たない）
+     if (typeof ResizeObserver !== 'function') return;
