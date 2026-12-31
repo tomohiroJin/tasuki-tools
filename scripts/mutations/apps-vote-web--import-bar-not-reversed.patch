@@ -19,4 +19,4 @@ diff --git a/apps/vote-web/src/index.css b/apps/vote-web/src/index.css
 +  flex-direction: row;
    flex-wrap: wrap;
    align-items: flex-end;
-   /* 段の間は空けない: 切り替えは字を下に寄せた 44px の枠で、上に余白を持つ */
+   column-gap: var(--space-3);
