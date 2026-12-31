@@ -33,7 +33,7 @@ S2〜S4a では poker 側の入れ子（src/poker 配下。**S4b で畳みまし
 | 層 | 置き場 | 依存してよいもの |
 |---|---|---|
 | ドメイン（メンバーシップ文脈） | `packages/room-core` | なし（純粋関数と型のみ） |
-| ドメイン（ツール） | `packages/timer-core` `packages/poker-core` `packages/topic-core` `packages/roulette-core` `packages/agenda-core` `packages/checkin-core` `packages/track-core` `packages/dice-core` `packages/vote-core` `packages/amida-core` | なし（純粋関数と型のみ。例外として `packages/poker-core` だけが境界のパースのため `packages/protocol` に依存する）。**#95 S1 で生じた `packages/timer-core` → `packages/room-core` の期限つき一時依存は S4b（#246）で解消した** —— 表示名の規約は `room-core` に残し、境界で適用する場所を `apps/tasuki-sync/src/application/normalize-command-names.ts` へ移した（`docs/adr/0017` の追記 2026-09-11）。`scripts/audit-dependency-direction.mjs` の許可表からも行が消えている |
+| ドメイン（ツール） | `packages/timer-core` `packages/poker-core` `packages/topic-core` `packages/roulette-core` `packages/agenda-core` `packages/checkin-core` `packages/track-core` `packages/dice-core` `packages/vote-core` `packages/amida-core` `packages/memo-core` | なし（純粋関数と型のみ。例外として `packages/poker-core` だけが境界のパースのため `packages/protocol` に依存する）。**#95 S1 で生じた `packages/timer-core` → `packages/room-core` の期限つき一時依存は S4b（#246）で解消した** —— 表示名の規約は `room-core` に残し、境界で適用する場所を `apps/tasuki-sync/src/application/normalize-command-names.ts` へ移した（`docs/adr/0017` の追記 2026-09-11）。`scripts/audit-dependency-direction.mjs` の許可表からも行が消えている |
 | プロトコル契約 | `packages/protocol`・各 core の `protocol.ts`（例: `packages/poker-core/src/protocol.ts`） | `packages/protocol` はなし（`@tasuki/*` に依存しない。境界のパースはコードも文言も決め打ちしない）。各 core の `protocol.ts` はその core の型 |
 | 共有ユーティリティ（sync 専用） | `packages/rate-limit` | なし（node 標準ライブラリのみ。ドメインの型にも依存しない） |
 | アプリケーション | `apps/*-sync/src/application` | ドメイン・プロトコル契約・ポート・`packages/rate-limit` |
@@ -124,7 +124,7 @@ WS の置き場と、URL・接続状態の写しは `scripts/audit-web-sync-boun
    乱数生成などの副作用はすべてアダプタ（`apps/*-sync/src/adapters`）に置き、
    ポートの型で上位層へ注入します。
 2. **複数アプリで使う純粋ロジックか？ → core。ただし ADR 0007 の抽出基準を
-   先に確認。** `packages/timer-core` / `packages/poker-core` / `packages/topic-core` / `packages/roulette-core` / `packages/agenda-core` / `packages/checkin-core` / `packages/track-core` / `packages/dice-core` / `packages/vote-core` / `packages/amida-core` に
+   先に確認。** `packages/timer-core` / `packages/poker-core` / `packages/topic-core` / `packages/roulette-core` / `packages/agenda-core` / `packages/checkin-core` / `packages/track-core` / `packages/dice-core` / `packages/vote-core` / `packages/amida-core` / `packages/memo-core` に
    置けるのは純粋関数・型のみです。抽出してよいかどうかは
    [`docs/adr/0007`](../adr/0007-abstraction-criteria.md)（抽象化の基準。
    憲法 原則 X「抽象は実需で」）を先に確認します。呼び出し箇所が 1 つしか
@@ -221,6 +221,7 @@ WS の置き場と、URL・接続状態の写しは `scripts/audit-web-sync-boun
 | ダイス | **ルームの全員が同じ出目を同時に見られるダイスの道具**（`packages/dice-core`・接続の種類 `?tool=dice`・公開パス `/dice/`。玄関の札には載せない）。**出目はサーバーが決め**、サーバーが配るのは振り（誰が・式・各ダイスの出目・合計）と、送る時点で計った経過 `elapsedMs`・振りの長さ `durationMs` だけで、転がりの軌道は配らず端末ごとに計算する。**伏せた振り**は受け手ごとの投影（`toView`）で守り、本人以外へは `value`・`total` のキーを送らない。式は項（個数・面・色）の並び `RollSpec` で、記法の解釈と検証は純粋関数。ログは揮発で、画面が見せる直近 200 件（サーバーは転がっている分の余白を足して 220 件）。画面と 3D の舞台（three.js・cannon-es。`apps/dice-web/src/stage/` だけが読む）は `apps/dice-web` が持つ（[ADR-0039](../adr/0039-dice.md)） |
 | 投票 | **その場で問いを立て、ルームの全員が票を入れ、締め切ったら全員に同じ結果を出す道具**（`packages/vote-core`・接続の種類 `?tool=vote`・公開パス `/vote/`。玄関の 8 枚目の札）。型は単一選択・複数選択・持ち票（1 人 1〜10 票を候補へ分ける。候補は 30 個まで・結果は票の多い順）。**締め切るまで、他人の票の中身は受け手ごとの投影（`toView`）で伏せ**、本人以外へは在席の人が入れ終えたかと人数だけを送る。記名か匿名かは始めるときに決め、**匿名の結果には名前のキーを作らない**。締め切った結果は凍結し、次の投票を始めるまで残る。状態は揮発で、端末にも残さない。お題の一覧を候補にした持ち票の投票は、開票した順を一覧へ戻せる（番号で、無ければ題で話題に結び、結べなかった候補は投票の写しで伝える。候補に不透明な鍵を付け、2 つの道具にまたがる書き込みは同期サーバーの `apply-vote-order.ts` の 1 か所。参加した時に同期サーバーがお題を 1 通送る）（[ADR-0041](../adr/0041-vote.md)） |
 | あみだくじ | **「人の並び × 行き先の並び」を一度に割り振るあみだくじの道具**（`packages/amida-core`・接続の種類 `?tool=amida`・公開パス `/amida/`。玄関の札の「決める」に並べる）。参加者が縦線を選び、全部の縦線が埋まった時に、**サーバーが並べ替えを一様に引き**、それを実現する横線を組む（選んでいる間は対応がどこにも無い）。**伏せた行き先**は受け手ごとの投影（`toView`）で守り、開く前は `destinations` のキーごと送らない。配るのは横線・並べ替え・担当と、送る時点で計った経過 `elapsedMs`・演出の長さ `durationMs`。手直しは全員へ同期し、くじの結果と違う行に印を残す。状態は揮発で直近の 1 回だけ。画面（SVG の図・持ち出し・端末のテンプレート）は `apps/amida-web` が持つ（[ADR-0042](../adr/0042-amida.md)） |
+| メモ | **ルームの全員で同時に取るメモの道具**（`packages/memo-core`・接続の種類 `?tool=memo`・公開パス `/memo/`。玄関の札の「記録する」に並べる）。固定の入力欄からキーワードと内容の 1 件を足すと、サーバーが時刻と書いた人の名前を付け、全員の画面の 1 つの一覧に同じ順で出る。返事は送った接続にだけ `memo.ack {seq, outcome}` で返す。状態は揮発。画面は `apps/memo-web`（[ADR-0045](../adr/0045-memo.md)） |
 
 ### 語と識別子の対応（#597）
 
