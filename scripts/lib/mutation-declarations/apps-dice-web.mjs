@@ -4765,7 +4765,7 @@ export const PKG_MUTATIONS = [
     patch: "apps-dice-web--stone-ground-one-colour.patch",
     pkg: "apps/dice-web",
     tests: ["tests/stage-solid-material.test.ts"],
-    note: "#913。石のダイスの色を見分けられなくなる。",
+    note: "#913。石の暗い所がどのダイスも同じ色になり、色の違いが弱まる。",
   },
   {
     label: "木の地を、無色のほかは全部同じ赤から作る",
