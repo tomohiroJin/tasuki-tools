@@ -57,7 +57,7 @@ function freezeRunningClock(clock: ServerClock, now: number): ServerClock {
  * **休憩中（`session.break.since !== null`）の `SessionPaused`・`SessionResumed`・`DriverTimerReset`・
  * `DriverSwitched` も同じく無視する（#402）。** どれも時計を走らせる／一時停止を立てるので、通すと
  * 「走っている時計は休憩中でない」「休憩中は一時停止でない」が崩れる。decide は休憩中にこれらを出さない
- * ので製品の経路は変わらない。 * evolve を直に当てる性質テストで、この 2 つの不変条件を evolve 単体で成り立たせる。
+ * ので製品の経路は変わらない。evolve を直に当てる性質テストで、この 2 つの不変条件を evolve 単体で成り立たせる。
  *
  * **エージェント待ち（#938）の間も同じく無視する**（加えて `SessionStarted` も）。待ちは時計を止めた状態である。
  */
