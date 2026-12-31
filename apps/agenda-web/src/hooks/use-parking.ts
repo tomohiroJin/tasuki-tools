@@ -11,7 +11,7 @@ import { agendaErrorMessageFor, checkParkingText, type ParkedItem } from '@tasuk
 import { useMediaQuery } from '@tasuki/web-kit/room';
 import { PARKING_PLACED_ANNOUNCE, parkingAddedAnnounce, SUMMARY_SEPARATOR } from '../copy';
 
-/** 段組みになる幅では開いた形、狭い幅ではたたんだ形で始める（`.ui-workspace` の段組みの境と同じ） */
+/** 段組みになる幅では開いた形、狭い幅ではたたんだ形で始める（`.ui-workspace` の段組みの境と同じ）。見るのは開いた時だけ（回転や拡大で、打っている欄を閉じない） */
 const WIDE_QUERY = '(width >= 64rem)';
 
 export interface ParkingState {
@@ -40,7 +40,7 @@ export function useParking({
   onPark: (text: string) => void;
 }): ParkingState {
   const wide = useMediaQuery(WIDE_QUERY);
-  const [chosen, setChosen] = useState<boolean | null>(null);
+  const [open, setOpen] = useState(wide);
   const [text, setTextState] = useState('');
   const [reason, setReason] = useState('');
   const [waiting, setWaiting] = useState(false);
@@ -86,10 +86,9 @@ export function useParking({
     if (!canOperate) release();
   }, [canOperate]);
 
-  const open = chosen ?? wide;
   return {
     open,
-    toggle: () => setChosen(!open),
+    toggle: () => setOpen((o) => !o),
     text,
     setText: (next) => {
       setTextState(next);
