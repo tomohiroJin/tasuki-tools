@@ -1,0 +1,12 @@
+diff --git a/apps/landing/src/hub/use-hub-sync.ts b/apps/landing/src/hub/use-hub-sync.ts
+--- a/apps/landing/src/hub/use-hub-sync.ts
++++ b/apps/landing/src/hub/use-hub-sync.ts
+@@ -527,7 +527,7 @@
+         // 待っている送り直しを畳む。切断中に発火すると溜まり、繋ぎ直しの入り直しと合わせて 2 通流れる
+         // （打った名前と合言葉は入り直しに載るので、畳んでも失われない）。
+         // 組の無い人の名乗りは畳まない（繋ぎ直しでは生死を尋ねるだけなので、畳むと失われる）。
+-        if (state === 'reconnecting' && (resumeAskedRef.current || (codeRef.current !== null && loadResumeIdentity(codeRef.current) !== null))) cancelRetry();
++        if (state === 'reconnecting') cancelRetry();
+         setConnection(state);
+       },
+       onReconnected: () => {

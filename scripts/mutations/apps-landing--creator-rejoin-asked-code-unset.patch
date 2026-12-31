@@ -7,5 +7,5 @@ diff --git a/apps/landing/src/hub/use-hub-sync.ts b/apps/landing/src/hub/use-hub
      if (saved === null) return false;
 -    askedCodeRef.current = target;
      resumeAskedRef.current = true;
-     send(resumeCommand(target, saved));
+     send(resumeCommand(target, saved, lastJoinRef.current));
      return true;

@@ -188,22 +188,31 @@ describe('入り直しが混雑で弾かれたとき', () => {
     expect(asked().at(-1)).toEqual({ command: 'room.join', code: 'R1', displayName: 'あや', passphrase: 'ひみつ' });
   });
 
-  it('Given 打った合言葉の送り直しを待っている / When 切れて繋ぎ直り、保存済みの組で入り直した後に送り直す / Then 打った合言葉のまま送る', () => {
+  it('Given 組の無い人が名乗って弾かれた / When 送り直しの前に切れて繋ぎ直る / Then 打った名前と合言葉を送り直す', () => {
+    openHub('/?room=R1');
+    act(() => latestSocket().deliver({ type: 'error', code: 'PASSPHRASE_REQUIRED', message: '合言葉が要ります' }));
+    join('いお', 'ひみつ');
+    limited();
+
+    reconnect();
+
+    expect(asked()).toContainEqual({ command: 'room.join', code: 'R1', displayName: 'いお', passphrase: 'ひみつ' });
+  });
+
+  it('Given 失効した組を持つ人が合言葉を打って弾かれた / When 繋ぎ直しの入り直しも弾かれて送り直す / Then どちらにも打った名前と合言葉が載る', () => {
     localStorage.setItem('tasuki:resume:R1', JSON.stringify({ code: 'R1', participantId: 'p1', resumeToken: 'old', displayName: 'あや' }));
     openHub('/?room=R1');
     act(() => latestSocket().deliver({ type: 'error', code: 'PASSPHRASE_REQUIRED', message: '合言葉が要ります' }));
-    join('あや', 'ひみつ');
+    join('いお', 'ひみつ');
     limited();
-    // 繋ぎ直しの方が、送り直しより先に来る
-    vi.spyOn(Math, 'random').mockReturnValue(0);
-    act(() => latestSocket().drop());
-    while (ScriptedWebSocket.instances.length < 2) act(() => { vi.advanceTimersByTime(50); });
-    act(() => latestSocket().open());
-    expect(asked().at(-1), '繋ぎ直しの入り直し').toEqual(expect.objectContaining({ resumeToken: 'old' }));
+    reconnect();
+    const both = { command: 'room.join', code: 'R1', displayName: 'いお', resumeToken: 'old', passphrase: 'ひみつ' };
+    expect(asked(), '繋ぎ直しの入り直しは 1 通').toEqual([both]);
+    limited();
 
     wait();
 
-    expect(asked().at(-1)).toEqual({ command: 'room.join', code: 'R1', displayName: 'あや', passphrase: 'ひみつ' });
+    expect(asked().at(-1), '送り直し').toEqual(both);
   });
 
   it('Given 入り直しの送り直しを待っている / When 別のタブで抜けて組が消えた / Then 新しい人として入り直さない', () => {

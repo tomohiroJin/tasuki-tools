@@ -330,7 +330,7 @@ export function useHubSync(): HubSync {
     if (saved === null) return false;
     askedCodeRef.current = target;
     resumeAskedRef.current = true;
-    send(resumeCommand(target, saved));
+    send(resumeCommand(target, saved, lastJoinRef.current));
     return true;
   }, [send]);
 
@@ -479,7 +479,7 @@ export function useHubSync(): HubSync {
             const target = codeRef.current;
             // 前の予約は `rateLimited` が捨ててから積む（消さずに上書きすると、消えた側は取り消せない
             // まま生き残る。最終レビュー I1）。使い切ったら送らない。
-            // 送り直しの形は、弾かれた時点で決める（待つ間に繋ぎ直しの入り直しが走ると、最後に送ったものが替わる）。
+            // 送り直しの形は、弾かれた時点で決める（待つ間に別のものを送っても替わらない）。
             const resumed = resumeAskedRef.current;
             rateLimited(() => {
               // **コードが無い（作成が弾かれた）ときは送り直す先が無い。** 回数だけは数える
@@ -524,9 +524,10 @@ export function useHubSync(): HubSync {
         setConnection('online');
       },
       onConnectionChange: (state) => {
-        // 待っている入り直しを畳む。切断中に発火すると溜まり、繋ぎ直しの分と合わせて 2 通流れる。
-        // 名乗って送ったものは畳まない（繋ぎ直しでは送り直さないので、畳むと失われる）。
-        if (state === 'reconnecting' && resumeAskedRef.current) cancelRetry();
+        // 待っている送り直しを畳む。切断中に発火すると溜まり、繋ぎ直しの入り直しと合わせて 2 通流れる
+        // （打った名前と合言葉は入り直しに載るので、畳んでも失われない）。
+        // 組の無い人の名乗りは畳まない（繋ぎ直しでは生死を尋ねるだけなので、畳むと失われる）。
+        if (state === 'reconnecting' && (resumeAskedRef.current || (codeRef.current !== null && loadResumeIdentity(codeRef.current) !== null))) cancelRetry();
         setConnection(state);
       },
       onReconnected: () => {

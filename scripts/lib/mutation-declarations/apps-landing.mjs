@@ -1809,13 +1809,6 @@ export const PKG_MUTATIONS = [
     note: "打った合言葉が落ち、古い組で弾かれ続ける。",
   },
   {
-    label: "混雑の送り直しの形を、送る時点で決める",
-    patch: "apps-landing--retry-form-decided-late.patch",
-    pkg: "apps/landing",
-    tests: ["tests/hub/creator-rejoin.test.tsx"],
-    note: "待つ間の繋ぎ直しで、打った合言葉の送り直しが古い組にすり替わる。",
-  },
-  {
     label: "入り直しの送り直しで、組が消えていたら名乗りとして送る",
     patch: "apps-landing--rejoin-retry-without-identity.patch",
     pkg: "apps/landing",
@@ -1828,5 +1821,26 @@ export const PKG_MUTATIONS = [
     pkg: "apps/landing",
     tests: ["tests/hub/creator-rejoin.test.tsx"],
     note: "在席しているのにもう 1 通送り、形の誤りの表示が出る。",
+  },
+  {
+    label: "入り直しに、打った名前と合言葉を載せない",
+    patch: "apps-landing--rejoin-drops-typed-passphrase.patch",
+    pkg: "apps/landing",
+    tests: ["tests/hub/creator-rejoin.test.tsx"],
+    note: "組が失効した人が、合言葉の送り直しを待つ間に切れると、合言葉を打ち直すことになる。",
+  },
+  {
+    label: "組の無い人の名乗りの送り直しも、切れたら畳む",
+    patch: "apps-landing--typed-retry-dropped-on-close.patch",
+    pkg: "apps/landing",
+    tests: ["tests/hub/creator-rejoin.test.tsx"],
+    note: "打った名前と合言葉が失われ、利用者が打ち直すことになる。",
+  },
+  {
+    label: "組のある人の名乗りの送り直しを、切れても畳まない",
+    patch: "apps-landing--typed-retry-kept-with-identity.patch",
+    pkg: "apps/landing",
+    tests: ["tests/hub/creator-rejoin.test.tsx"],
+    note: "溜まった名乗りと入り直しが 2 通流れ、2 通目をサーバーが拒む。",
   },
 ];
