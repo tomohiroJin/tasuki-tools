@@ -82,7 +82,7 @@ export const ORDER_RESET_BUTTON = '最初からやり直す';
 
 // 組に分ける（#940）。盤は回さず、入る人全員を組にする
 export const MODE_GROUPS = '組に分ける';
-export const GROUPS_NOTE = '入る人の全員を組に分けます。前回と同じ組にはできるだけしません';
+export const GROUPS_NOTE = '入る人の全員を組に分けます。前回と同じ組だった人は、できるだけ分けます';
 export const GROUP_SIZE_LABEL = '組の人数';
 export const GROUP_COUNT_LABEL = 'グループの数';
 export const groupSizeOption = (n: number): string => `${n} 人`;
@@ -93,7 +93,7 @@ export const GROUPS_IDLE = '組に分けると、ここに出ます';
 export const groupsTooFewText = (n: number): string => `${n} 人から分けられます`;
 export const GROUPS_TOO_MANY_TEXT = `分けられるのは ${MAX_WHEEL} 人までなので、チェックを外してください`;
 export const groupsDoneText = (k: number): string => `${k} 組に分けました`;
-export const GROUPS_REPEATED = '前回と同じ組が残っています';
+export const GROUPS_REPEATED = '前回も同じ組だった人がいます';
 export const groupsSpunByText = (name: string): string => `${name} さんが分けました`;
 export const groupHeading = (n: number): string => `${n} 組`;
 export const groupSpokenText = (n: number, ...names: string[]): string =>

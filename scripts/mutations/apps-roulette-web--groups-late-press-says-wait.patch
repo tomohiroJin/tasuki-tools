@@ -1,0 +1,11 @@
+diff --git a/apps/roulette-web/src/hooks/use-roulette-sync.ts b/apps/roulette-web/src/hooks/use-roulette-sync.ts
+--- a/apps/roulette-web/src/hooks/use-roulette-sync.ts
++++ b/apps/roulette-web/src/hooks/use-roulette-sync.ts
+@@ -122,7 +122,6 @@
+           return;
+         case 'error':
+           // ほぼ同時に押した 2 人目の拒否（#940）。欲しかった組はもう出ているので、待つようにとは言わない
+-          if (msg.code === 'ROULETTE_SPINNING' && groupsShown.current) return;
+           handlers.failed(msg.code, msg.message);
+           return;
+         default:

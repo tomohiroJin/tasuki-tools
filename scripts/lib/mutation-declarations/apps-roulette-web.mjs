@@ -1266,4 +1266,11 @@ export const PKG_MUTATIONS = [
     tests: ["tests/groups.test.tsx"],
     note: "#940。切れている間の最初の回が残らない",
   },
+  {
+    label: "組の札が出た後に届いた拒否も画面に出す",
+    patch: "apps-roulette-web--groups-late-press-says-wait.patch",
+    pkg: "apps/roulette-web",
+    tests: ["tests/groups.test.tsx"],
+    note: "#940。ほぼ同時に押した 2 人目に、結果が出ているのに待つようにという文が残る",
+  },
 ];

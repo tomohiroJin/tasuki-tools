@@ -151,7 +151,7 @@ describe('組に分ける: 舞台', () => {
     expect(stageCaption()).not.toHaveTextContent(GROUPS_REPEATED);
   });
 
-  it('前回と同じ組が残ったら一言で知らせる', () => {
+  it('前回も同じ組だった人がいれば一言で知らせる', () => {
     enterRoom(groupsState({ result: result(2, 1200, 1) }));
     expect(stageCaption()).toHaveTextContent(GROUPS_REPEATED);
   });
@@ -319,6 +319,28 @@ describe('組に分ける: 切れている間の回', () => {
     enterRoom({ ...IDLE_ROULETTE, pickCount: 1, mode: 'once', order: null });
     deliver(groupsState({ result: result(3, 1200) }));
     expect(records()).toHaveLength(0);
+  });
+});
+
+describe('組に分ける: ほぼ同時に押した 2 人目', () => {
+  const rejectSpinning = () =>
+    act(() => latestSocket().deliver({ type: 'error', code: 'ROULETTE_SPINNING', message: '結果が出るまで待ってください' }));
+
+  it('結果の札が出ていれば、待つようにとは言わない', () => {
+    enterRoom(groupsState());
+    deliver(groupsState({ result: result(1, 0) }));
+    rejectSpinning();
+    expect(screen.queryByText('結果が出るまで待ってください')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['回転の決め方', { ...IDLE_ROULETTE, pickCount: 1, mode: 'once', order: null }],
+    ['まだ結果の札が無い組', groupsState()],
+  ])('%sでは、今までどおり出す', (_, state) => {
+    enterRoom(groupsState({ result: result(1, 1200) }));
+    deliver(state);
+    rejectSpinning();
+    expect(screen.getByText('結果が出るまで待ってください')).toBeInTheDocument();
   });
 });
 

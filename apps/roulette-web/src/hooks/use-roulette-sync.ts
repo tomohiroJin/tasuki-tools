@@ -26,7 +26,7 @@
  * 切断中に押された操作は入り直しより先に届いて `NOT_IN_ROOM` になるので、画面は
  * `canOperate`（`roulette-view.ts`）で押させない。
  */
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { takeawayPutCommand, type RoomCall, type RosterRoom } from '@tasuki/room-core';
 import { buildSyncUrl } from '@tasuki/sync-client';
 import { useToolRoomSync, type ToolRoomView } from '@tasuki/web-kit/sync';
@@ -73,6 +73,8 @@ export function useRouletteSync(roomCode: string): RouletteSync {
   const [rouletteSlot, setRouletteSlot] = useState<{ view: RouletteView; receivedAt: number; groupsAt: number } | null>(null);
   const [roster, setRoster] = useState<RosterRoom | null>(null);
   const [topic, setTopic] = useState<TopicState | null>(null);
+  // 最後に届いた状態が、組の結果の札を出しているか（#940）
+  const groupsShown = useRef(false);
 
   const room = useToolRoomSync({
     roomCode,
@@ -86,6 +88,7 @@ export function useRouletteSync(roomCode: string): RouletteSync {
           // 状態が変わったら、前の操作の失敗の表示は下ろす（残すと、別の人が直した後にも
           // 「2 人から回せます」が次に押すまで出続ける）。
           const view = msg.state;
+          groupsShown.current = view.grouping?.result != null;
           const now = performance.now();
           setRouletteSlot((prev) => {
             // 組の結果（#940）も、同じ回（`seq`）なら基準と経過を取り直さない
@@ -118,6 +121,8 @@ export function useRouletteSync(roomCode: string): RouletteSync {
           handlers.joined(msg);
           return;
         case 'error':
+          // ほぼ同時に押した 2 人目の拒否（#940）。欲しかった組はもう出ているので、待つようにとは言わない
+          if (msg.code === 'ROULETTE_SPINNING' && groupsShown.current) return;
           handlers.failed(msg.code, msg.message);
           return;
         default:

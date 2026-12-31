@@ -43,7 +43,7 @@ describe('描いたルーレットの文字は書体の常用の層に収まる'
     ['止まった', spinState(1, 4000), true],
     ['組に分ける前', { ...IDLE_ROULETTE, mode: 'once', grouping: { by: 'size', value: 3, result: null } }, true],
     [
-      '組に分けた（前回と同じ組が残った）',
+      '組に分けた（前回も同じ組だった人がいる）',
       {
         ...IDLE_ROULETTE,
         mode: 'once',
