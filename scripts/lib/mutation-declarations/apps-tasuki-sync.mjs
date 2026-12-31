@@ -2513,4 +2513,18 @@ export const PKG_MUTATIONS = [
     tests: ["test/live-ws.room-note.test.ts"],
     note: "#941。途中から入った人に、会がどこまで進んだかが見えない。",
   },
+  {
+    label: "「いまどこ」の返事を、本人への知らせより先に送る",
+    patch: "apps-tasuki-sync--room-note-receipt-before-note.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/room-note-handlers.test.ts"],
+    note: "#941 のレビュー。欄を閉じた時点で本文の行が無く、フォーカスの行き先が定まらない。",
+  },
+  {
+    label: "timer の参加で、「いまどこ」を snapshot の後に送る",
+    patch: "apps-tasuki-sync--room-note-after-snapshot-on-join.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/live-ws.room-note.test.ts"],
+    note: "#941 のレビュー。メモを知らない古い画面に「同期できていません」が出たまま残る。",
+  },
 ];

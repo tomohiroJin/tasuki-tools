@@ -1,0 +1,13 @@
+diff --git a/packages/web-kit/src/room/room-note-panel.tsx b/packages/web-kit/src/room/room-note-panel.tsx
+index d5d1f25f5..ed25bdd39 100644
+--- a/packages/web-kit/src/room/room-note-panel.tsx
++++ b/packages/web-kit/src/room/room-note-panel.tsx
+@@ -82,7 +82,7 @@ export function useRoomNotePanel(port: RoomNotePort, { maxLength, shortStarter =
+   useEffect(() => {
+     if (status !== 'stored' || editing === null) return;
+     clearStatus();
+-    if (editing.sent === editing.draft) {
++    if (editing.sent !== undefined) {
+       refocus.current = true;
+       setEditing(null);
+     } else if (editing.sent !== null) {

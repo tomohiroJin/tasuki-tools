@@ -1190,4 +1190,32 @@ export const PKG_MUTATIONS = [
     tests: ["tests/room-note-panel.test.tsx"],
     note: "#941。同じメモに入口が 2 つ並ぶ。",
   },
+  {
+    label: "「いまどこ」の保存ができたら、下書きが送った文と違っても欄を閉じる",
+    patch: "packages-web-kit--room-note-closes-over-newer-draft.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/room-note-panel.test.tsx"],
+    note: "#941 のレビュー。返事を待つ間に打った字が消える。",
+  },
+  {
+    label: "「いまどこ」の開くボタンが入れ替わるとき、フォーカスを引き継がない",
+    patch: "packages-web-kit--room-note-focus-lost-on-swap.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/room-note-panel.test.tsx"],
+    note: "#941 のレビュー。キーボードの利用者のフォーカスがページの先頭へ戻る。",
+  },
+  {
+    label: "「いまどこ」を直している最中の知らせを、読み上げる変更に限る",
+    patch: "packages-web-kit--room-note-own-screen-change-hidden.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/room-note-panel.test.tsx"],
+    note: "#941 のレビュー。自分の別の画面の変更を知らずに上書きする。",
+  },
+  {
+    label: "「いまどこ」の返事の前に切れた保存を、入り直しの 1 通と照らさない",
+    patch: "packages-web-kit--room-note-lost-save-not-reconciled.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/use-room-note.test.ts"],
+    note: "#941 のレビュー。保存できているのに失敗の字が残り、自分の文が読み上げられる。",
+  },
 ];

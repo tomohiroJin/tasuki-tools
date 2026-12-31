@@ -11,9 +11,10 @@
 #       git apply scripts/mutations/m131-*.patch
 # 復元: git apply -R scripts/mutations/m131-*.patch
 diff --git a/apps/timer-web/src/App.tsx b/apps/timer-web/src/App.tsx
+index 67d522a34..22a2411e3 100644
 --- a/apps/timer-web/src/App.tsx
 +++ b/apps/timer-web/src/App.tsx
-@@ -35,7 +35,7 @@ function pageOf(historyOpen: boolean, sessionLost: boolean, mode: string | null
+@@ -44,7 +44,7 @@ function pageOf(historyOpen: boolean, sessionLost: boolean, mode: string | null
    // ルームの画面が決まっていて（`mode` が非 null）、ルームがある間は、段階（ロビー・セッション・まとめ）を問わず部屋の器。
    // ここに画面名を列挙しない。段階を足しても器は変わらない（#352）
    if (mode != null && hasRoom) return "wide";
@@ -21,4 +22,4 @@ diff --git a/apps/timer-web/src/App.tsx b/apps/timer-web/src/App.tsx
 +  return "wide";
  }
  
- export default function App() {
+ /** 字を大きくしたとき、見出しの中に書くボタンを置ける幅の下限（rem）。 */

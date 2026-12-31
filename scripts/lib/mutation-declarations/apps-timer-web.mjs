@@ -2331,4 +2331,11 @@ export const PKG_MUTATIONS = [
     tests: ["test/ui/name-fit.test.ts"],
     note: RESERVED_5277_5282 + " " + "#768のレビュー 13 の検討。0.55em に数えて、9 字の名前の末尾が「…」で切れた。",
   },
+  {
+    label: "文字を大きくしても「いまどこ」の書くボタンを見出しの中に置いたままにする",
+    patch: "apps-timer-web--room-note-starter-stays-in-narrow-header.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/ui/App.room-note.test.tsx"],
+    note: "#941 のレビュー。見出しが 1 段増え、下の画面が押し下げられる。",
+  },
 ];
