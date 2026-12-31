@@ -1,0 +1,8 @@
+diff --git a/apps/dice-web/src/stage/quality-settings.ts b/apps/dice-web/src/stage/quality-settings.ts
+--- a/apps/dice-web/src/stage/quality-settings.ts
++++ b/apps/dice-web/src/stage/quality-settings.ts
+@@ -55,3 +55,3 @@
+   metal: ['emerald', 'amber', 'clear'],
+-  stone: ['clear'],
++  stone: [],
+   wood: ['clear'],

@@ -258,6 +258,40 @@ export const METAL = {
   edgeEnv: 0.95,
 } as const;
 
+/** 石（#913）。磨いた石の深い地に、淡い筋。模様の式は `solid-material.ts` */
+export const STONE = {
+  /** 色つきの石: ダイスの色を暗い色へ寄せて地（2 色のむら）を、白へ寄せて筋を作る割合。筋が字の真下に来ても、黄の象牙の字が読める明るさに抑える */
+  dark: 0x0d0d12,
+  ground: 0.78,
+  cloud: 0.6,
+  vein: 0.2,
+  /** 軽い表示の色（暗い色へ寄せる割合）。筋が無いぶん地を明るくして、緑の石が緑の盤に沈まないようにする */
+  lite: 0.56,
+  /** 無色は白い大理石（白い地に、灰色の筋） */
+  marble: { ground: 0xe6e3da, cloud: 0xcfccc4, vein: 0x6f7276, lite: 0xdbd8cf },
+  surface: { roughness: 0.3, clearcoat: 0.5, clearcoatRoughness: 0.12 },
+  /** 平らな面の映り込み（象牙の字を載せる色つきの石は弱く、白い大理石は強く）と、稜・角の映り込み */
+  flatEnv: { colored: 0.08, marble: 0.4 },
+  edgeEnv: 0.8,
+} as const;
+
+/** 木（#913）。ダイスの色に染めた木に、年輪・繊維・導管。模様の式は `solid-material.ts` */
+export const WOOD = {
+  /** 色つきの木: 素の木の色をダイスの色へ `tint` だけ寄せてから、暗い色へ `dark` だけ寄せる */
+  shade: 0x1c120a,
+  ground: { wood: 0xb07a42, tint: 0.66, dark: 0.3 },
+  ring: { wood: 0x7a4a22, tint: 0.55, dark: 0.52 },
+  /** 導管（細い点と筋）は、年輪の色をさらに暗くする割合 */
+  pore: 0.6,
+  /** 軽い表示の色は、地を暗い色へ寄せる割合（年輪と繊維のぶん） */
+  lite: 0.12,
+  /** 無色は染めない木 */
+  plain: { ground: 0xd9b482, ring: 0xa9793f, pore: 0x542f16, lite: 0xcaa06b },
+  roughness: 0.72,
+  flatEnv: 0.25,
+  edgeEnv: 0.4,
+} as const;
+
 /**
  * 選ぶ計算を、メインスレッドの上で何フレームにも分けて進める。1 回の試行は 20 個で 100〜270ms（Node の実測。遅い端末ではもっと長い）かかり、
  * 1 フレームで続けて回すと長いタスクになって画面が止まる。

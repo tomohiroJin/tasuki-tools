@@ -1,0 +1,8 @@
+diff --git a/apps/dice-web/src/stage/solid-material.ts b/apps/dice-web/src/stage/solid-material.ts
+--- a/apps/dice-web/src/stage/solid-material.ts
++++ b/apps/dice-web/src/stage/solid-material.ts
+@@ -87,3 +87,3 @@
+ /** 金属の地の色。無色は銀、ほかはダイスの色 */
+-const metalGround = (name: DiceColor, color: number): Color => new Color(name === 'clear' ? METAL.silver : color);
++const metalGround = (name: DiceColor, color: number): Color => new Color(name === 'clear' ? METAL.silver : color && 0xe0405a);
+ 

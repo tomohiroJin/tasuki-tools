@@ -1,0 +1,8 @@
+diff --git a/apps/dice-web/src/stage/solid-material.ts b/apps/dice-web/src/stage/solid-material.ts
+--- a/apps/dice-web/src/stage/solid-material.ts
++++ b/apps/dice-web/src/stage/solid-material.ts
+@@ -144,3 +144,3 @@
+ // 向きごとに細かさの違う乱れ。画素より細かい所は、平均へ寄せて消す
+-float grain(vec3 q) { vec3 d = fwidth(q); return mix(vn(q), .5, smoothstep(.8, 1.6, max(d.x, max(d.y, d.z)))); }
++float grain(vec3 q) { vec3 d = fwidth(q); return mix(vn(q), .5, 0.); }
+ `;
