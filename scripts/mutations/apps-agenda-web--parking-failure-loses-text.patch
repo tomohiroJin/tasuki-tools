@@ -1,13 +1,12 @@
 diff --git a/apps/agenda-web/src/hooks/use-parking.ts b/apps/agenda-web/src/hooks/use-parking.ts
-index 366043417..805a7fa95 100644
+index 1cb07cd69..8c2d544f0 100644
 --- a/apps/agenda-web/src/hooks/use-parking.ts
 +++ b/apps/agenda-web/src/hooks/use-parking.ts
-@@ -73,7 +73,7 @@ export function useParking({
-     const sent = sentRef.current;
-     if (sent === null) return;
-     setWaiting(false);
--    setTextState((t) => (t === '' ? sent : t));
-+    setTextState((t) => t);
-   };
- 
-   useEffect(() => {
+@@ -100,6 +100,7 @@ export function useParking({
+       // 切れた後の失敗は入り直しのもの。結果は最初の盤で決まる
+       if (pending === null || pending.cut || !REFUSALS.has(reply.code)) return;
+       settle();
++      setText('');
+       setReason(reply.message);
+       return;
+     }

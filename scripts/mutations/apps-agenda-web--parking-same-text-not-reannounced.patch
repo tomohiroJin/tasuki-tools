@@ -1,0 +1,13 @@
+diff --git a/apps/agenda-web/src/hooks/use-announcer.ts b/apps/agenda-web/src/hooks/use-announcer.ts
+index fc65e1af9..31f349ec2 100644
+--- a/apps/agenda-web/src/hooks/use-announcer.ts
++++ b/apps/agenda-web/src/hooks/use-announcer.ts
+@@ -10,7 +10,7 @@ export function useAnnouncer(): { announcement: string; announce: (text: string)
+   const [pending, setPending] = useState<string | null>(null);
+   const announce = useCallback(
+     (text: string): void => {
+-      if (text === announcement) {
++      if (text !== text) {
+         setAnnouncement('');
+         setPending(text);
+       } else {

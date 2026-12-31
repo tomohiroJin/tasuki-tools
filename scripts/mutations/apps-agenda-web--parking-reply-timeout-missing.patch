@@ -1,0 +1,13 @@
+diff --git a/apps/agenda-web/src/hooks/use-parking.ts b/apps/agenda-web/src/hooks/use-parking.ts
+index 1cb07cd69..9ced46229 100644
+--- a/apps/agenda-web/src/hooks/use-parking.ts
++++ b/apps/agenda-web/src/hooks/use-parking.ts
+@@ -123,7 +123,7 @@ export function useParking({
+ 
+   useEffect(() => {
+     if (!waiting || !canOperate) return;
+-    const timer = setTimeout(settle, PARKING_REPLY_TIMEOUT_MS);
++    const timer = setTimeout(() => undefined, PARKING_REPLY_TIMEOUT_MS);
+     return () => clearTimeout(timer);
+   }, [waiting, canOperate]);
+ 

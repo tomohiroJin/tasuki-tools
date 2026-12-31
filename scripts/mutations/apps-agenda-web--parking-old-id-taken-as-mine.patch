@@ -1,0 +1,13 @@
+diff --git a/apps/agenda-web/src/hooks/use-parking.ts b/apps/agenda-web/src/hooks/use-parking.ts
+index 1cb07cd69..a506a6d6f 100644
+--- a/apps/agenda-web/src/hooks/use-parking.ts
++++ b/apps/agenda-web/src/hooks/use-parking.ts
+@@ -104,7 +104,7 @@ export function useParking({
+       return;
+     }
+     if (pending === null) return;
+-    const mine = reply.parking.find((i) => i.text === pending.text && !pending.known.has(i.id));
++    const mine = reply.parking.find((i) => i.text === pending.text);
+     if (mine !== undefined) {
+       mineRef.current = mine.id;
+       settle();
