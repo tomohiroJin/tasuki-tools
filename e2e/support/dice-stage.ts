@@ -213,7 +213,7 @@ export function numbersValues(page: Page): Locator {
   return numbersRegion(page).locator('.dice-card-value');
 }
 
-/** ダイスの見た目（材質）の選択（`select`。ふつう・クリスタル・宝石・金属。3D を描いているときだけ在る）。 */
+/** ダイスの見た目（材質）の選択（`select`。ふつう・クリスタル・宝石・金属・石。3D を描いているときだけ在る）。 */
 export function qualityToggle(page: Page): Locator {
   return page.getByLabel(QUALITY_LABEL, { exact: true });
 }
@@ -656,7 +656,7 @@ export async function expectStageDomHidesValues(page: Page, owners: readonly str
     for (const [name, value] of Object.entries(el.attrs)) {
       expect(ALLOWED_ATTRIBUTES.has(name), `舞台の DOM に許可の無い属性 ${el.tag}[${name}=${value}]`).toBe(true);
       if (name === 'style') expect(value, `style は区画の位置だけ（${el.tag}）`).toMatch(/^left: [\d.]+px; top: [\d.]+px;$/);
-      if (name === 'data-material') expect(value, `data-material は材質の名前だけ（${el.tag}）`).toMatch(/^(standard|crystal|gem|metal)$/);
+      if (name === 'data-material') expect(value, `data-material は材質の名前だけ（${el.tag}）`).toMatch(/^(standard|crystal|gem|metal|stone)$/);
       if (name === 'data-lite') expect(value, `data-lite は true か false だけ（${el.tag}）`).toMatch(/^(true|false)$/);
       // 描き方と描き終えの合図。値は 2 語ずつだけ（出目を含む値は通さない）
       if (name === 'data-renderer') expect(value, `data-renderer は worker か main だけ（${el.tag}）`).toMatch(/^(worker|main)$/);

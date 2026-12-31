@@ -1,0 +1,12 @@
+diff --git a/apps/dice-web/src/stage/solid-material.ts b/apps/dice-web/src/stage/solid-material.ts
+--- a/apps/dice-web/src/stage/solid-material.ts
++++ b/apps/dice-web/src/stage/solid-material.ts
+@@ -126,7 +126,7 @@
+ export function stoneMaterial({ settings, name, color, seed, envMap }: SolidInput, edge: boolean): Material {
+   const { ground, cloud, vein, lite } = stoneColors(name, color);
+   const envMapIntensity = edge ? STONE.edgeEnv : name === 'clear' ? STONE.flatEnv.marble : STONE.flatEnv.colored;
+-  if (!settings.transmission) return new MeshStandardMaterial({ color: lite, envMap, envMapIntensity, metalness: 0, roughness: STONE.surface.roughness });
++  if (settings.transmission === undefined) return new MeshStandardMaterial({ color: lite, envMap, envMapIntensity, metalness: 0, roughness: STONE.surface.roughness });
+   return patterned({ envMap, envMapIntensity, metalness: 0, ...STONE.surface }, seed, {
+     key: 'stone',
+     head: STONE_HEAD,

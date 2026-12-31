@@ -1,0 +1,12 @@
+diff --git a/apps/dice-web/src/stage/solid-material.ts b/apps/dice-web/src/stage/solid-material.ts
+--- a/apps/dice-web/src/stage/solid-material.ts
++++ b/apps/dice-web/src/stage/solid-material.ts
+@@ -54,7 +54,7 @@
+       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSolid = position;');
+     shader.fragmentShader = shader.fragmentShader
+       .replace('#include <common>', `#include <common>${NOISE}${pattern.head}`)
+-      .replace('#include <color_fragment>', `#include <color_fragment>${pattern.color}`)
++      .replace('#include <color_fragment>', '#include <color_fragment>')
+       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>${pattern.rough}`);
+   };
+   material.customProgramCacheKey = () => pattern.key;
