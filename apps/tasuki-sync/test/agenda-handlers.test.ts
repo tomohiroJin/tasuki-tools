@@ -9,6 +9,9 @@ import { createTokenBucketLimiter, DEFAULT_CAPACITY, DEFAULT_REFILL_PER_SEC } fr
 import type { AgendaView } from "@tasuki/agenda-core";
 import { makeAgendaHandlers } from "../src/application/agenda-handlers.js";
 import { makeAgendaBroadcaster } from "../src/application/agenda-broadcast.js";
+import { makeTopicBroadcaster } from "../src/application/topic-broadcast.js";
+import { INITIAL_TOPIC_STATE, addToList, type TopicState } from "@tasuki/topic-core";
+import type { TopicServerMsg } from "../src/ports/topic-server-msg.js";
 import type { AgendaDeadlines } from "../src/application/agenda-deadlines.js";
 import { createRateLimitGate } from "../src/application/rate-limit-gate.js";
 import { createTokenStore } from "../src/application/token-store.js";
@@ -39,6 +42,7 @@ interface Harness {
   handle: (connId: string, msg: unknown) => Promise<void>;
   store: InMemoryRoomStore;
   agendas: InMemoryRoomStateStore<AgendaState>;
+  topics: InMemoryRoomStateStore<TopicState>;
   sent: Sent[];
   advance: (ms: number) => void;
   /** いま張られている期限（無ければ undefined） */
@@ -73,7 +77,15 @@ function setup(): Harness {
     },
   };
   const broadcaster = makeAgendaBroadcaster({ store, agendas, clock: monotonicClock, send: record });
+  const topics = new InMemoryRoomStateStore<TopicState>();
+  // お題の配信も本物を通し、同じ記録で順と宛先を見る
+  const topicBroadcaster = makeTopicBroadcaster({
+    store,
+    topics,
+    send: (ids: string[], msg: TopicServerMsg) => record(ids, msg as unknown as AgendaServerMsg),
+  });
   const handlers = makeAgendaHandlers({
+    topicBroadcaster,
     store,
     timers: new InMemoryTimerStore(),
     clock: new FakeClock(1_000_000),
@@ -95,6 +107,7 @@ function setup(): Harness {
     handle: (connId, msg) => handlers.handleMessage(connId, typeof msg === "string" ? msg : JSON.stringify(msg)),
     store,
     agendas,
+    topics,
     sent,
     advance: (ms) => {
       now += ms;
@@ -154,10 +167,46 @@ describe("進行タイマーの接続でルームへ入る", () => {
     await h.handle("a-1", { command: "room.join", code: ROOM, displayName: "Alice" });
 
     // Then
-    expect(h.sent.map((s) => s.msg.type)).toEqual(["room.joined", "agenda"]);
+    expect(h.sent.map((s) => s.msg.type as string)).toEqual(["room.joined", "agenda", "topic"]);
     expect(viewsTo(h, "a-1")).toHaveLength(1);
     expect(viewsTo(h, "a-1")[0]!.phase).toBe("idle");
     expect(h.agendas.get(ROOM)).toBeDefined();
+  });
+
+  it("参加と入り直しで、agenda の後に今のお題と一覧が本人にだけ届く", async () => {
+    // Given: 一覧に 2 件あり、ほかの接続がいる
+    const h = setup();
+    await joined(h, "a-1", "Alice");
+    const listed = addToList(INITIAL_TOPIC_STATE, ["甲", "乙"]).state;
+    h.topics.put(ROOM, listed);
+
+    // When: 新しく参加する
+    await h.handle("a-2", { command: "room.join", code: ROOM, displayName: "Bob" });
+
+    // Then
+    const types = (connId: string) => h.sent.filter((s) => s.connId === connId).map((s) => s.msg.type as string);
+    const topicTo = (connId: string) =>
+      h.sent.find((s) => s.connId === connId && (s.msg.type as string) === "topic")?.msg as unknown as TopicServerMsg | undefined;
+    expect(types("a-2")).toEqual(["room.joined", "agenda", "topic"]);
+    expect(topicTo("a-2")).toEqual({ type: "topic", state: listed });
+    expect(types("a-1")).not.toContain("topic");
+
+    // When: 入り直す
+    const first = h.sent.find((s) => s.connId === "a-2" && s.msg.type === "room.joined")!.msg as { participantId: string; resumeToken: string };
+    h.sent.length = 0;
+    await h.handle("a-3", { command: "room.join", code: ROOM, displayName: "Bob", participantId: first.participantId, resumeToken: first.resumeToken });
+
+    // Then
+    expect(types("a-3")).toEqual(["room.joined", "agenda", "topic"]);
+    expect(topicTo("a-3")).toEqual({ type: "topic", state: listed });
+  });
+
+  it("agenda.sync と空振りした操作の送り直しには、お題を添えない", async () => {
+    const h = setup();
+    await joined(h, "a-1", "Alice");
+    await h.handle("a-1", { command: "agenda.sync" });
+    await h.handle("a-1", { command: "agenda.reset" });
+    expect(h.sent.map((s) => s.msg.type as string)).toEqual(["agenda", "agenda"]);
   });
 
   it("途中参加（時計を 125_000ms 進めた後）に届く runElapsedMs は 125_000", async () => {

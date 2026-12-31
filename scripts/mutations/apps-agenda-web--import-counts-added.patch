@@ -1,0 +1,12 @@
+diff --git a/apps/agenda-web/src/components/TopicListImport.tsx b/apps/agenda-web/src/components/TopicListImport.tsx
+--- a/apps/agenda-web/src/components/TopicListImport.tsx
++++ b/apps/agenda-web/src/components/TopicListImport.tsx
+@@ -122,7 +122,7 @@
+ 
+   const read = minutesOf({ key: 0, name: '', minutes: minutesText, onTimeout: 'wait' });
+   const minutes = read !== null && read >= MIN_MINUTES && read <= MAX_MINUTES ? read : null;
+-  const block = minutes === null ? null : importBlock(draft, count, minutes);
++  const block = minutes === null ? null : importBlock(draft, items.length, minutes);
+   const reason = minutes === null ? importMinutesRangeText() : block === null ? '' : importBlockText(block, roundsOfDraft(draft) ?? 1);
+   const atMin = minutes !== null && minutes <= MIN_MINUTES;
+   const atMax = minutes !== null && minutes >= MAX_MINUTES;

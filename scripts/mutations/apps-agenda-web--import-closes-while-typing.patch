@@ -1,0 +1,12 @@
+diff --git a/apps/agenda-web/src/components/TopicListImport.tsx b/apps/agenda-web/src/components/TopicListImport.tsx
+--- a/apps/agenda-web/src/components/TopicListImport.tsx
++++ b/apps/agenda-web/src/components/TopicListImport.tsx
+@@ -94,7 +94,7 @@
+     const listChanged = itemsRef.current !== items;
+     itemsRef.current = items;
+     if (!gone) return;
+-    if (listChanged) setOpen(false);
++    setOpen(false);
+     if (!focusWasInside) return;
+     if (listGone) onFocusFallback();
+     else toggleRef.current?.focus();

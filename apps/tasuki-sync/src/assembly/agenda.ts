@@ -6,6 +6,7 @@ import type { AgendaState } from "@tasuki/agenda-core";
 import { makeAgendaBroadcaster } from "../application/agenda-broadcast.js";
 import { makeAgendaDeadlines } from"../application/agenda-deadlines.js";
 import { makeAgendaHandlers, type AgendaHandlers } from "../application/agenda-handlers.js";
+import type { TopicBroadcaster } from "../application/topic-broadcast.js";
 import type { AssemblyBase, TimerSide, ToolPartBase } from "./context.js";
 
 export interface AgendaPart extends ToolPartBase {
@@ -21,7 +22,11 @@ export interface AgendaPart extends ToolPartBase {
  * を渡す。新しく作らない**。期限の予約（timer の `scheduler` とは別のインスタンス）は**単調時計**で測り、
  * ハンドラも同じ単調時計を共有する。
  */
-export function assembleAgenda(base: AssemblyBase, timer: TimerSide): AgendaPart {
+export function assembleAgenda(
+  base: AssemblyBase,
+  timer: TimerSide,
+  topicBroadcaster: Pick<TopicBroadcaster, "sendCurrent">,
+): AgendaPart {
   const { store, timers, clock, codeGen, tokens, monotonicClock, ws } = base;
   const agendas = new InMemoryRoomStateStore<AgendaState>();
   const agendaDeadlines = makeAgendaDeadlines({
@@ -48,6 +53,7 @@ export function assembleAgenda(base: AssemblyBase, timer: TimerSide): AgendaPart
     send: (connId, msg) => ws.get().to.agenda.send(connId, msg),
     monotonicClock,
     deadlines: agendaDeadlines,
+    topicBroadcaster,
   });
   return {
     layer,

@@ -45,6 +45,7 @@ import type { RoomStateStore } from "../ports/room-state-store.js";
 import type { MonotonicClock } from "../ports/monotonic-clock.js";
 import type { AgendaDeadlines } from "./agenda-deadlines.js";
 import type { AgendaBroadcaster } from "./agenda-broadcast.js";
+import type { TopicBroadcaster } from "./topic-broadcast.js";
 import type { JoinRoomDeps } from "./join-room.js";
 import type { SaveRosterDeps } from "./save-roster.js";
 import { findRoomByToolConnection } from "./room-lookup.js";
@@ -58,6 +59,8 @@ export interface AgendaHandlerDeps extends JoinRoomDeps, SaveRosterDeps {
   /** 単調時計。**`JoinRoomDeps.clock`（壁時計）とは別物** */
   monotonicClock: MonotonicClock;
   deadlines: AgendaDeadlines;
+  /** 参加した接続へお題（一覧を含む）を 1 通送る口 */
+  topicBroadcaster: Pick<TopicBroadcaster, "sendCurrent">;
 }
 
 export interface AgendaHandlers {
@@ -68,7 +71,7 @@ export interface AgendaHandlers {
 }
 
 export function makeAgendaHandlers(deps: AgendaHandlerDeps): AgendaHandlers {
-  const { agendas, broadcaster, send, monotonicClock, deadlines } = deps;
+  const { agendas, broadcaster, send, monotonicClock, deadlines, topicBroadcaster } = deps;
 
   /** コマンドの失敗。**文言は agenda-core の文言表から引く**（ここに書かない）。 */
   function fail(connId: string, code: AgendaErrorCode): void {
@@ -173,7 +176,12 @@ export function makeAgendaHandlers(deps: AgendaHandlerDeps): AgendaHandlers {
       commandSchema: AgendaCommandSchema,
       reply: send,
       // 参加の後に、いまの状態を本人へ 1 通。**状態が無ければここで既定の状態を置く**。
-      sendCurrent: (connId, roomCode) => broadcaster.sendCurrent(connId, roomCode),
+      // 続けてお題を送る（poker と同じ。お題の配信は変わった時だけなので、後から開くと一覧が届かない・#423）。
+      // 操作の空振りへの送り直しには添えない。
+      sendCurrent: (connId, roomCode) => {
+        broadcaster.sendCurrent(connId, roomCode);
+        topicBroadcaster.sendCurrent(connId, roomCode);
+      },
       fail,
       handleCommand: handleAgendaCommand,
     }),

@@ -1,0 +1,12 @@
+diff --git a/apps/agenda-web/src/components/TopicListImport.tsx b/apps/agenda-web/src/components/TopicListImport.tsx
+--- a/apps/agenda-web/src/components/TopicListImport.tsx
++++ b/apps/agenda-web/src/components/TopicListImport.tsx
+@@ -113,7 +113,7 @@
+ 
+   // 開いている間に話題が増えたら、増えた行を窓に入れる（減った・並べ替えでは送らない）
+   useLayoutEffect(() => {
+-    const grown = items.find((item) => !seenRef.current.has(item.id));
++    const grown = items.at(-1);
+     seenRef.current = new Set(items.map((item) => item.id));
+     if (grown !== undefined && scrollRef.current !== null) showRow(scrollRef.current, grown.id);
+   }, [items]);

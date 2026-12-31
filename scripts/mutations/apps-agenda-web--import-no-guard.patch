@@ -1,0 +1,12 @@
+diff --git a/apps/agenda-web/src/components/ScenarioBuilder.tsx b/apps/agenda-web/src/components/ScenarioBuilder.tsx
+index bb92c41c3..6537cce1f 100644
+--- a/apps/agenda-web/src/components/ScenarioBuilder.tsx
++++ b/apps/agenda-web/src/components/ScenarioBuilder.tsx
+@@ -200,7 +200,6 @@ export function ScenarioBuilder({ view, canOperate, onLoad, onStart, soundSettin
+     setDraft(next);
+     setAddedKeys(new Set(next.steps.slice(draft.steps.length).map((s) => s.key)));
+     setImportStatus({ kind: 'added', count: titles.length, seq: ++importSeqRef.current, draft: next });
+-    setGuard(true);
+     revealRef.current = true;
+     setFocusRequest({ key: first.key, target: 'name' });
+   };

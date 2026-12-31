@@ -1,0 +1,13 @@
+diff --git a/apps/agenda-web/src/components/ScenarioBuilder.tsx b/apps/agenda-web/src/components/ScenarioBuilder.tsx
+index 899c9717f..38b6c5377 100644
+--- a/apps/agenda-web/src/components/ScenarioBuilder.tsx
++++ b/apps/agenda-web/src/components/ScenarioBuilder.tsx
+@@ -221,7 +221,7 @@ export function ScenarioBuilder({ view, canOperate, onLoad, onStart, soundSettin
+   return (
+     <div className="ui-workspace ui-workspace--side-end builder" data-guard={guard ? '' : undefined}
+       // 止めた押下はここに当たる。既定の動きのままだと、足した行へ移したフォーカスが外れる
+-      onMouseDown={guard ? (event) => event.preventDefault() : undefined}
++      onMouseDown={undefined}
+     >
+       <div className="ui-workspace-main builder-main">
+         <div className={showBack ? 'builder-changed' : 'builder-changed builder-changed--idle'}>

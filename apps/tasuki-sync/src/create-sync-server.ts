@@ -270,7 +270,7 @@ export function createSyncServer(config: SyncConfig): SyncServer {
   const hub = assembleHub(base, timerSide, topicResources.broadcaster, roomCalls, takeaway);
   const topic = assembleTopic(base, timerSide, topicResources, ai);
   const roulette = assembleRoulette(base, timerSide);
-  const agenda = assembleAgenda(base, timerSide);
+  const agenda = assembleAgenda(base, timerSide, topicResources.broadcaster);
   const checkin = assembleCheckin(base, timerSide);
   const track = assembleTrack(base, timerSide);
   const dice = assembleDice(base, timerSide);

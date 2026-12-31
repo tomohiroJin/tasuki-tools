@@ -169,7 +169,8 @@ const SUBJECTS: Record<ToolKey, () => Subject> = {
   },
   agenda: () => {
     const base = makeBase();
-    const part = assembleAgenda(base, timerSide);
+    // ここは状態と予約の後始末を見るので、お題の配信は空にする
+    const part = assembleAgenda(base, timerSide, { sendCurrent: () => {} });
     const planned = replaceScenario(INITIAL_AGENDA_STATE, {
       title: "定例",
       steps: [{ name: "ふりかえり", durationSec: 60, onTimeout: "advance" }],
