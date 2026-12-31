@@ -6,6 +6,6 @@ diff --git a/apps/agenda-web/src/components/TopicListImport.tsx b/apps/agenda-we
      if (!shown || scrollRef.current === null) return;
      fixWindowHeight(scrollRef.current);
 -    showRow(scrollRef.current, firstRestRef.current);
-     // jsdom は scrollIntoView を持たないので ?.
-     panelRef.current?.scrollIntoView?.({ block: 'nearest' });
    }, [shown]);
+
+   // 押して開いた時だけ、画面に収まっていなければ最小限だけ送る。

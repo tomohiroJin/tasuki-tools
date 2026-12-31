@@ -100,16 +100,21 @@ export function TopicListImport({ items, draft, status, toggleRef, onImport, onF
     else toggleRef.current?.focus();
   }, [items, gone, listGone, focusWasInside, toggleRef, onFocusFallback]);
 
-  // 開いた時に窓の高さを決め、まだ足していない最初の行を見せる。パネルが画面に収まっていなければ最小限だけ送る
+  // 開いた時に窓の高さを決め、まだ足していない最初の行を見せる
   const firstRestRef = useRef<string | undefined>(undefined);
   firstRestRef.current = rest[0]?.id;
   useLayoutEffect(() => {
     if (!shown || scrollRef.current === null) return;
     fixWindowHeight(scrollRef.current);
     showRow(scrollRef.current, firstRestRef.current);
-    // jsdom は scrollIntoView を持たないので ?.
-    panelRef.current?.scrollIntoView?.({ block: 'nearest' });
   }, [shown]);
+
+  // 押して開いた時だけ、画面に収まっていなければ最小限だけ送る。
+  // 行の名前を打つ途中で残りが 0 になって戻った時（shown だけの変化）に送ると、打っている欄が画面の外へ出る
+  useLayoutEffect(() => {
+    // jsdom は scrollIntoView を持たないので ?.
+    if (open) panelRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [open]);
 
   // 開いている間に話題が増えたら、増えた行を窓に入れる（減った・並べ替えでは送らない）
   useLayoutEffect(() => {
