@@ -1558,7 +1558,7 @@ test.describe('見た目の選びはその人の端末だけのもので、ほ�
   });
 
   for (const [material, name] of [['crystal', 'クリスタル'], ['gem', '宝石'], ['metal', '金属']] as const) {
-    test(`Given ${name}で開く / When 2D6 を振る / Then 止まるまで描かれ、CSP の違反もコンソールのエラーも無い（透過の描画・自前の環境・差し込んだ式でも本番と同じ CSP のまま）`, async ({ page, consoleWatcher }) => {
+    test(`Given ${name}で開く / When 3D6 を振る / Then 止まるまで描かれ、CSP の違反もコンソールのエラーも無い（透過の描画・自前の環境・差し込んだ式でも本番と同じ CSP のまま）`, async ({ page, consoleWatcher }) => {
       test.setTimeout(120_000);
       await createRoomAndOpenDice(page, NAME_A);
       await expectStage3d(page);
@@ -1567,7 +1567,8 @@ test.describe('見た目の選びはその人の端末だけのもので、ほ�
       await expect(stageRoot(page)).toHaveAttribute('data-material', material);
       await closeSheets(page);
       const empty = await shootBoard(page);
-      await roll(page, '2D6');
+      // 3 個目は緑。金属では暗い字の格子になり、主スレッドと Worker の鍵の食い違いも拾う
+      await roll(page, '3D6');
       await settledEntry(page);
       await expectStage3d(page);
       expect((await shootBoard(page)).equals(empty), '振った後の盤の絵が、空の盤のまま').toBe(false);

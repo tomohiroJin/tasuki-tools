@@ -72,7 +72,7 @@ export interface DieBuild {
   /** 物理のダイスごとの色 */
   readonly colors: readonly DiceColor[];
   readonly labels: TrayLabels;
-  /** 数字の格子のテクスチャ（形・字・色ごとに 1 枚を使い回す。解くのは持ち主） */
+  /** 数字の格子のテクスチャ（形・字・色・字の濃淡ごとに 1 枚を使い回す。解くのは持ち主） */
   atlasFor(kind: ShapeKind, texts: readonly FaceText[], color: TokenColor, ink?: PlateInk): Texture;
 }
 

@@ -4,7 +4,7 @@
  * 数字は canvas の 2D で描いて `CanvasTexture` にする（画像ファイルも取得もしない。CSP を変えない）。
  * - 書体: `document.fonts.load` で `--font-display`（Fraunces 600）を **800 ms まで**待つ。失敗・時間切れなら、並びの次の書体
  *   （読み込み済みのもの）で描き、**後から書体が届いても描き直さない**（止まった後に見た目を変えない。U6）
- * - 形・字・色ごとに 1 枚を使い回す（描くのは 1 度だけ）。解く（`dispose`）のは持ち主（`DiceStage3D`）
+ * - 形・字・色・字の濃淡ごとに 1 枚を使い回す（描くのは 1 度だけ）。解く（`dispose`）のは持ち主（`DiceStage3D`）
  */
 import { useEffect, useState } from 'react';
 import { CanvasTexture, SRGBColorSpace, type Texture } from 'three';
@@ -64,7 +64,7 @@ export function useDisplayFont(fontDisplay: string | null, waitMs: number = FONT
 
 /** 数字の格子のテクスチャの持ち主 */
 export interface FaceTextureStore {
-  /** 形・字・色の格子のテクスチャ（同じものは同じ参照。描くのは最初の 1 度だけ） */
+  /** 形・字・色・字の濃淡の格子のテクスチャ（同じものは同じ参照。描くのは最初の 1 度だけ） */
   atlasFor(kind: ShapeKind, texts: readonly FaceText[], color: TokenColor, ink?: PlateInk): Texture;
   /** 格子の 2D の canvas（鍵は `atlasKeyOf`。同じものは同じ canvas で、描くのは最初の 1 度だけ）。Worker へ送る画像の元（`createImageBitmap`） */
   canvasFor(kind: ShapeKind, texts: readonly FaceText[], color: TokenColor, ink?: PlateInk): { readonly key: string; readonly canvas: HTMLCanvasElement };
@@ -97,7 +97,7 @@ export function createFaceTextureStore(deps: FaceTextureDeps): FaceTextureStore 
       const ctx = canvas.getContext('2d');
       if (ctx === null) throw new Error('2D の描画面を作れない');
       // 地はダイスの色を、数字が読めるコントラストまで濃くする（または淡くする）。字・縁もそれに合わせて選ぶ
-      // 札は地を持たない。字と縁は象牙と暗い色（`--coal`）の組で、どちらを字にするかは材質と色で決まる（`plateInkOf`）
+      // 札は地を持たない。字と縁は象牙と暗い色（`--coal`）の組で、どちらを字にするかは材質・色・形で決まる（`plateInkOf`）
       const plate = deps.plate === true;
       const { ink: ivory, outline: coal } = deps.tokens;
       const [letter, rim] = ink === 'dark' ? [coal, ivory] : [ivory, coal];

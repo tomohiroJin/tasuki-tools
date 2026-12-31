@@ -4634,4 +4634,25 @@ export const PKG_MUTATIONS = [
     tests: ["tests/stage-render-mode.test.ts"],
     note: "#913。同じ字・色で濃淡だけ違う格子が、先に描いたほうの使い回しになる。",
   },
+  {
+    label: "Worker が格子を引く鍵から、字の濃淡を落とす",
+    patch: "apps-dice-web--worker-atlas-key-drops-ink.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/stage-worker-runtime.test.ts"],
+    note: "#913。暗い字の格子を引けず、金属の緑・黄・銀で盤が数字だけの表示へ倒れる。",
+  },
+  {
+    label: "Worker へ送る格子を、字の濃淡を渡さずに描く",
+    patch: "apps-dice-web--offscreen-bitmap-drops-ink.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/stage-offscreen-handle.test.tsx"],
+    note: "#913。暗い字の鍵に象牙の字の絵が載り、金属の緑・黄・銀の数字が読みにくくなる。",
+  },
+  {
+    label: "金属の磨き筋の向きを、D6 の面の法線と平行にする",
+    patch: "apps-dice-web--metal-brush-along-face-normal.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/stage-solid-material.test.ts"],
+    note: "#913。D6 の 2 つの面だけ磨き筋が消える。",
+  },
 ];

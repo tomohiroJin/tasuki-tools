@@ -1,10 +1,10 @@
 diff --git a/apps/dice-web/src/stage/solid-material.ts b/apps/dice-web/src/stage/solid-material.ts
 --- a/apps/dice-web/src/stage/solid-material.ts
 +++ b/apps/dice-web/src/stage/solid-material.ts
-@@ -56,7 +56,7 @@
+@@ -64,7 +64,7 @@
        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSolid = position;');
      shader.fragmentShader = shader.fragmentShader
-       .replace('#include <common>', `#include <common>${NOISE}`)
+       .replace('#include <common>', `#include <common>${NOISE}${METAL_BRUSH}`)
 -      .replace('#include <color_fragment>', `#include <color_fragment>${METAL_COLOR}`)
 +      .replace('#include <color_fragment>', '#include <color_fragment>')
        .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>${METAL_ROUGH}`);

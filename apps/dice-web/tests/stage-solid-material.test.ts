@@ -6,7 +6,9 @@ import { MeshPhysicalMaterial, MeshStandardMaterial, ShaderLib, type Color, type
 import { describe, expect, it } from 'vitest';
 import { lookOf } from '../src/stage/die-looks';
 import { settingsOf } from '../src/stage/quality-settings';
+import { convexShape } from '../src/stage/shapes';
 import { METAL } from '../src/stage/stage-params';
+import { dot, len } from '../src/stage/vec3';
 
 const FULL = settingsOf({ material: 'metal', lite: false });
 const LITE = settingsOf({ material: 'metal', lite: true });
@@ -44,6 +46,11 @@ describe('金属の材質', () => {
     const ground = (name: DiceColor) => compiled(bodies(name)[0]).uniforms['uGround']?.value as Color;
     expect(ground('ruby').r).toBeGreaterThan(ground('ruby').g * 2);
     expect(ground('clear').getHex()).toBe(METAL.silver);
+  });
+
+  it.each(['d4', 'd6', 'd8', 'd10', 'd12', 'd20'] as const)('Given %s / When 磨き筋の向きを見る / Then どの面の法線からも 25° 以上離れている（平行な面は筋が消える）', (kind) => {
+    expect(len(METAL.brushAxis)).toBeCloseTo(1, 2);
+    for (const n of convexShape(kind).faceNormals) expect(Math.abs(dot(n, METAL.brushAxis))).toBeLessThan(Math.cos((25 * Math.PI) / 180));
   });
 
   it('Given 違うダイス / When 模様の種を見る / Then 1 個ずつ違う（同じ磨き筋が並ばない）', () => {

@@ -29,16 +29,24 @@ float vn(vec3 p) {
 }
 `;
 
+/** 磨き筋の素。`brushAxis` の向きにだけ細かく（`fine` 倍）、ほかの向きにはゆっくり（`slow` 倍）変わる乱れ */
+const METAL_BRUSH = /* glsl */ `
+float brushed(vec3 p, float slow, float fine) {
+  const vec3 axis = vec3(${METAL.brushAxis.map((x) => x.toFixed(3)).join(', ')});
+  return vn(p * slow + axis * dot(p, axis) * (fine - slow));
+}
+`;
+
 /** 金属: 大きなむら（周りの映り込みの代わり）と、細い磨き筋 */
 const METAL_COLOR = /* glsl */ `
 {
   vec3 p = vSolid + uSeed;
   float band = smoothstep(.2, .8, vn(vec3(p.x * 1.1 + p.y * .9, p.z * 1.3, p.y) * 1.25));
-  float brush = vn(p * vec3(5., 120., 5.)) * .6 + vn(p * vec3(9., 260., 9.)) * .4;
+  float brush = brushed(p, 5., 120.) * .6 + brushed(p, 9., 260.) * .4;
   diffuseColor.rgb = uGround * mix(${METAL.bandDark}, 1.08, band) * (.72 + .56 * brush);
 }`;
 const METAL_ROUGH = /* glsl */ `
-roughnessFactor += .10 * (vn((vSolid + uSeed) * vec3(4., 110., 4.)) - .5);`;
+roughnessFactor += .10 * (brushed(vSolid + uSeed, 4., 110.) - .5);`;
 
 /** 金属の地の色。無色は銀、ほかはダイスの色 */
 const metalGround = (name: DiceColor, color: number): Color => new Color(name === 'clear' ? METAL.silver : color);
@@ -55,7 +63,7 @@ export function metalMaterial({ settings, name, color, seed, envMap }: SolidInpu
       .replace('#include <common>', '#include <common>\nvarying vec3 vSolid;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSolid = position;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>${NOISE}`)
+      .replace('#include <common>', `#include <common>${NOISE}${METAL_BRUSH}`)
       .replace('#include <color_fragment>', `#include <color_fragment>${METAL_COLOR}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>${METAL_ROUGH}`);
   };
