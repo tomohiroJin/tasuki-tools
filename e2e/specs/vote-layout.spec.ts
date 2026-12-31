@@ -193,6 +193,32 @@ test.describe('投票の板は、段階の間で高さが跳ねない', () => {
     });
   }
 
+  for (const [width, scale] of [[320, '100%'], [390, '100%'], [640, '100%'], [390, '200%']] as const) {
+    test(`Given 入口にフォーカス / When 一覧が 2 件 → 1 件になり一言が出る（幅 ${String(width)}・文字 ${scale}）/ Then 下の並びは動かない`, async ({ page, openPeer }) => {
+      await page.setViewportSize({ width, height: 800 });
+      const url = await openVoteTool(page, NAME_A);
+      const topic = (await openPeer('layout-topic')).page;
+      await joinTopicTool(topic, url, NAME_B);
+      await page.evaluate((v) => {
+        document.documentElement.style.fontSize = v;
+      }, scale);
+      await addTopics(topic, ['甲の話', '乙の話'], 2);
+      await importButtonOf(page).focus();
+      const measure = async (): Promise<number[]> => [
+        (await page.locator('.vote-tabs').boundingBox())!.y,
+        (await templateButton(page, 'はい／いいえ').boundingBox())!.y,
+        (await page.locator('.vote-side').boundingBox())!.y,
+      ];
+      const before = await measure();
+      const panel = topic.getByRole('region', { name: 'お題の一覧', exact: true });
+      await panel.getByRole('button', { name: /^乙の話/ }).click();
+      await panel.getByRole('button', { name: /消す/ }).first().click();
+      await expect(page.getByText('お題が 2 件未満になりました', { exact: true })).toBeVisible();
+      expect(await measure(), '一言が出て下の並びが動いた').toEqual(before);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    });
+  }
+
   test('Given お題の一覧を候補にした持ち票 / When 入れた後 → 開票 → 戻した後 / Then 64rem 未満も高さの差は 48px まで・「戻す」と「新しく始める」は戻しても動かない', async ({ page, openPeer }) => {
     test.setTimeout(600_000);
     const url = await openVoteTool(page, NAME_A);
