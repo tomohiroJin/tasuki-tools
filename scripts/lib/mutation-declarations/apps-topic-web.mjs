@@ -731,4 +731,11 @@ export const PKG_MUTATIONS = [
     tests: ["tests/topic-list.test.tsx"],
     note: "#423。文字 200% の 390 幅で題の幅が無くなった。",
   },
+  {
+    label: "票数の無い一覧でも votes を送り、古い同期サーバーが「元に戻す」を拒む",
+    patch: "apps-topic-web--list-undo-sends-empty-votes.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/topic-list.test.tsx"],
+    note: "#423",
+  },
 ];

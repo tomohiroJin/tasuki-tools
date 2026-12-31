@@ -153,4 +153,11 @@ export const PKG_MUTATIONS = [
     tests: ["tests/apply-list-order.test.ts"],
     note: "#423。違う話題に票数と順が付く。",
   },
+  {
+    label: "足せない行が混じると、後の行に別の行の票数が付く",
+    patch: "packages-topic-core--list-add-votes-shift.patch",
+    pkg: "packages/topic-core",
+    tests: ["tests/topic-list.test.ts"],
+    note: "#423",
+  },
 ];

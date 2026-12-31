@@ -1,13 +1,12 @@
 diff --git a/packages/topic-core/src/topic-list.ts b/packages/topic-core/src/topic-list.ts
-index 8dbb81dbc..d4f3e3f04 100644
 --- a/packages/topic-core/src/topic-list.ts
 +++ b/packages/topic-core/src/topic-list.ts
-@@ -87,7 +87,7 @@ export function addToList(
+@@ -88,7 +88,7 @@ export function addToList(
        rejected.push({ title: raw.trim(), reason: checked.error });
        continue;
      }
--    const item: TopicListItem = { id: `t-${list.nextId}`, title: checked.value, votes: null, raised: false };
-+    const item: TopicListItem = { id: `t-${list.items.length + 1}`, title: checked.value, votes: null, raised: false };
+-    const item: TopicListItem = { id: `t-${list.nextId}`, title: checked.value, votes: votes?.[line] ?? null, raised: false };
++    const item: TopicListItem = { id: `t-${list.items.length + 1}`, title: checked.value, votes: votes?.[line] ?? null, raised: false };
      list = { items: [...list.items.slice(0, at), item, ...list.items.slice(at)], nextId: list.nextId + 1 };
      at += 1;
    }

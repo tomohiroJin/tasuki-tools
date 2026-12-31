@@ -1,0 +1,22 @@
+# 変異 packages-topic-core--list-add-votes-shift
+#
+# 検出を期待するテスト:
+#   - packages/topic-core/tests/topic-list.test.ts
+#
+# #423 足せない行が混じると、後の行に別の行の票数が付く。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/packages-topic-core--list-add-votes-shift.patch
+# 復元: git apply -R scripts/mutations/packages-topic-core--list-add-votes-shift.patch
+diff --git a/packages/topic-core/src/topic-list.ts b/packages/topic-core/src/topic-list.ts
+--- a/packages/topic-core/src/topic-list.ts
++++ b/packages/topic-core/src/topic-list.ts
+@@ -88,7 +88,7 @@ export function addToList(
+       rejected.push({ title: raw.trim(), reason: checked.error });
+       continue;
+     }
+-    const item: TopicListItem = { id: `t-${list.nextId}`, title: checked.value, votes: votes?.[line] ?? null, raised: false };
++    const item: TopicListItem = { id: `t-${list.nextId}`, title: checked.value, votes: votes?.[list.items.length - s.list.items.length] ?? null, raised: false };
+     list = { items: [...list.items.slice(0, at), item, ...list.items.slice(at)], nextId: list.nextId + 1 };
+     at += 1;
+   }

@@ -11,11 +11,11 @@
 diff --git a/apps/vote-web/src/components/OpenForm.tsx b/apps/vote-web/src/components/OpenForm.tsx
 --- a/apps/vote-web/src/components/OpenForm.tsx
 +++ b/apps/vote-web/src/components/OpenForm.tsx
-@@ -174,7 +174,6 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, previousDots,
-     }
-     if (toProblems.current) {
-       toProblems.current = false;
--      alertRef.current?.scrollIntoView?.({ block: 'nearest' });
-     }
-   });
-   const importList = (): void => {
+@@ -171,7 +171,6 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, previousDots,
+    */
+   const [askedProblems, setAskedProblems] = useState(0);
+   useLayoutEffect(() => {
+-    if (askedProblems > 0) alertRef.current?.scrollIntoView?.({ block: 'nearest' });
+   }, [askedProblems]);
+   useLayoutEffect(() => {
+     if (toOwnHeading.current) {

@@ -985,4 +985,11 @@ export const PKG_MUTATIONS = [
     tests: ["tests/topic-room.test.tsx"],
     note: "#423。次の一手が分からない。",
   },
+  {
+    label: "直さずに「始める」をもう一度押しても、理由が画面に入らない",
+    patch: "apps-vote-web--import-problems-scroll-once.patch",
+    pkg: "apps/vote-web",
+    tests: ["tests/topic-import.test.tsx"],
+    note: "#423",
+  },
 ];

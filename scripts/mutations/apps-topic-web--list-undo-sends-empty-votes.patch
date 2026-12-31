@@ -1,0 +1,22 @@
+# 変異 apps-topic-web--list-undo-sends-empty-votes
+#
+# 検出を期待するテスト:
+#   - apps/topic-web/tests/topic-list.test.tsx
+#
+# #423 票数の無い一覧でも votes を送り、古い同期サーバーが「元に戻す」を拒む。
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/apps-topic-web--list-undo-sends-empty-votes.patch
+# 復元: git apply -R scripts/mutations/apps-topic-web--list-undo-sends-empty-votes.patch
+diff --git a/apps/topic-web/src/hooks/use-topic-sync.ts b/apps/topic-web/src/hooks/use-topic-sync.ts
+--- a/apps/topic-web/src/hooks/use-topic-sync.ts
++++ b/apps/topic-web/src/hooks/use-topic-sync.ts
+@@ -140,7 +140,7 @@ export function useTopicSync(roomCode: string): TopicSync {
+           command: 'topic.list.add',
+           titles: [...titles],
+           ...(atIndex === undefined ? {} : { atIndex }),
+-          ...(votes?.some((n) => n !== null) ? { votes: [...votes] } : {}),
++          ...(votes === undefined ? {} : { votes: [...votes] }),
+         }),
+       editTopic: (id: string, title: string, from: string) => sendCommand({ command: 'topic.list.edit', id, title, from }),
+       removeTopic: (id: string) => sendCommand({ command: 'topic.list.remove', id }),
