@@ -789,6 +789,29 @@
 
 /* 1 段目は「場に出す」「直す」と右端の「消す」、2 段目が移動。移動の 3 つは「消す」の左端より手前で終わる
    （行が上下に動いても、移動のボタンを押し続ける指の下に「消す」が来ない） */
+/* 字の大きさに比べて狭い一覧は、票数を題の下の段へ回す（横に並べると題が 1 字ずつに折れ、文字 200% では幅が無くなる） */
+@container topics (width < 18rem) {
+  .topic-list .topic-list-row:has(.topic-list-votes) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    row-gap: 0;
+  }
+  .topic-list-row > .topic-list-number {
+    grid-area: 1 / 1 / 3;
+  }
+  .topic-list-row > .topic-list-title {
+    grid-area: 1 / 2;
+  }
+  .topic-list-row > .topic-list-votes {
+    grid-area: 2 / 2;
+    justify-self: end;
+  }
+  .topic-list-row > .topic-list-chevron {
+    grid-area: 1 / 3 / 3;
+  }
+}
+
 @container topics (width < 30rem) {
   .topic-list-actions-move {
     order: 1;

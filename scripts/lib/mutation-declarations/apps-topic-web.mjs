@@ -724,4 +724,11 @@ export const PKG_MUTATIONS = [
     tests: ["tests/topic-list.test.tsx"],
     note: "#423。縦にずれる。",
   },
+  {
+    label: "狭い一覧でも票数を題の下の段へ回さない",
+    patch: "apps-topic-web--list-votes-squeezes-title.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/topic-list.test.tsx"],
+    note: "#423。文字 200% の 390 幅で題の幅が無くなった。",
+  },
 ];

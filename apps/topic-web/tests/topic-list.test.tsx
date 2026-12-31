@@ -1456,4 +1456,11 @@ describe('票数の列の CSS', () => {
     expect(rule).toMatch(/text-align:\s*end;/);
     expect(rule).not.toMatch(/position:\s*absolute;/);
   });
+
+  it('Given 字の大きさに比べて狭い一覧 / When 規則を読む / Then 票数は題の下の段へ回し、題の幅を潰さない', () => {
+    const narrow = css.match(/@container topics \(width < 18rem\)\s*\{\s*\.topic-list \.topic-list-row:has\(\.topic-list-votes\)([\s\S]*?)\n\}/)?.[0] ?? '';
+    expect(narrow).toMatch(/display:\s*grid;/);
+    expect(narrow).toMatch(/grid-template-columns:\s*auto minmax\(0, 1fr\) auto;/);
+    expect(narrow).toMatch(/\.topic-list-votes\s*\{\s*grid-area:\s*2 \/ 2;/);
+  });
 });
