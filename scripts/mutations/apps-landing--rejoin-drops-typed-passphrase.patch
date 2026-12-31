@@ -1,0 +1,12 @@
+diff --git a/apps/landing/src/hub/use-hub-sync.ts b/apps/landing/src/hub/use-hub-sync.ts
+--- a/apps/landing/src/hub/use-hub-sync.ts
++++ b/apps/landing/src/hub/use-hub-sync.ts
+@@ -340,7 +340,7 @@
+     if (saved === null) return false;
+     askedCodeRef.current = target;
+     resumeAskedRef.current = true;
+-    send(resumeCommand(target, saved, lastJoinRef.current));
++    send(resumeCommand(target, saved));
+     return true;
+   }, [send]);
+ 

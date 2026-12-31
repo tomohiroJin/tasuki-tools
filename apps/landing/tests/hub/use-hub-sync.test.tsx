@@ -583,9 +583,9 @@ describe('ルームの生死の照会', () => {
  * D4 が開けた窓（#290 最終レビュー・取りこぼし A-1）。
  *
  * 「不在 かつ 退出の告知あり → 作成画面」を足したことで、URL 由来の古いコード
- * （`initialCode`）が非 null のまま作成画面に居る状態が新たに到達可能になった。
+ * が残ったまま作成画面に居る状態が新たに到達可能になった。
  * そこで新しいルームを作った後、古いコードについての `ROOM_NOT_FOUND` が遅れて
- * 届く（再接続時の生死の再照会など）と、**尋ねた相手といま映しているルームが
+ * 届くと、**尋ねた相手といま映しているルームが
  * 違う**のに、いま作ったばかりの新しいルームの復帰の組を巻き添えに消してしまう。
  */
 describe('D4 が開けた窓（古いコードの不在が新しいルームを巻き添えにしない）', () => {
@@ -607,7 +607,7 @@ describe('D4 が開けた窓（古いコードの不在が新しいルームを�
     expect(screen.getByRole('button', { name: 'ルームを作る' })).toBeInTheDocument();
 
     // When: 作成画面から新しいルームを作る（codeRef は NEW を指すようになる。
-    // initialCode は URL 由来のまま OLD で変わらない）
+    // 最後に尋ねた相手は OLD のまま）
     act(() => {
       fireEvent.change(screen.getByLabelText('ルーム名'), { target: { value: '朝会モブ' } });
       fireEvent.change(screen.getByLabelText('あなたの名前'), { target: { value: 'あや' } });
@@ -624,7 +624,7 @@ describe('D4 が開けた窓（古いコードの不在が新しいルームを�
     expect(localStorage.getItem('tasuki:resume:NEW')).not.toBeNull();
 
     // When: 古いコード（OLD）についての ROOM_NOT_FOUND が、新しいルームを作った後に
-    // 遅れて届く（再接続時に initialCode=OLD の生死を尋ね直した場合を想定）
+    // 遅れて届く
     act(() =>
       socket().deliver({
         type: 'error',

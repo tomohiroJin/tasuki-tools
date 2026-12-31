@@ -23,7 +23,7 @@ function joinPlan(code: string, message: string): JoinErrorPlan {
 
 const planHubError = (
   err: { code: string; message: string },
-  ctx: { currentCode: string | null; initialCode: string | null },
+  ctx: { currentCode: string | null; askedCode: string | null },
 ) => plan(err, joinPlan(err.code, err.message), ctx);
 
 const topicFrame = (title: string | null) =>
@@ -91,7 +91,7 @@ describe('受信フレームの見分け', () => {
 });
 
 describe('エラーの扱いの決め方', () => {
-  const ctx = (currentCode: string | null, initialCode: string | null) => ({ currentCode, initialCode });
+  const ctx = (currentCode: string | null, askedCode: string | null) => ({ currentCode, askedCode });
 
   it('Given 抜けた・外された / When 決める / Then いまのルームを捨てて戻る', () => {
     expect(planHubError({ code: 'LEFT_ROOM', message: 'm' }, ctx('A-1', 'A-1'))).toEqual({
@@ -125,7 +125,7 @@ describe('エラーの扱いの決め方', () => {
     });
   });
 
-  it('Given URL 由来のルームが無い / When 決める / Then 不在にする', () => {
+  it('Given 尋ねたルームが無い / When 決める / Then 不在にする', () => {
     expect(planHubError({ code: 'ROOM_NOT_FOUND', message: 'm' }, ctx('A-1', 'A-1'))).toEqual({
       kind: 'gone',
       target: 'A-1',

@@ -86,8 +86,8 @@ export type HubErrorIntent =
 export interface HubErrorContext {
   /** いま映しているルーム（作成で進む）。 */
   readonly currentCode: string | null;
-  /** ページ読み込みの時点で URL にあったルーム（以後変わらない）。 */
-  readonly initialCode: string | null;
+  /** 最後に入室か生死の照会を送ったルーム（まだ送っていなければ null）。 */
+  readonly askedCode: string | null;
 }
 
 /**
@@ -101,7 +101,7 @@ export interface HubErrorContext {
 export function planHubError(
   err: { readonly code: string; readonly message: string },
   plan: JoinErrorPlan,
-  { currentCode, initialCode }: HubErrorContext,
+  { currentCode, askedCode }: HubErrorContext,
 ): HubErrorIntent {
   if (plan.kind === 'left') {
     return currentCode === null ? { kind: 'ignore' } : { kind: 'leave', target: currentCode, reason: plan.reason };
@@ -111,10 +111,10 @@ export function planHubError(
   }
   if (err.code === 'JOIN_RATE_LIMITED') return { kind: 'rate-limited', message: err.message };
   if (err.code === 'ROOM_NOT_FOUND' && currentCode !== null) {
-    // **作成でルームが進んだ後は、URL 由来の古いコードの不在で新しいルームを巻き添えに
-    // しない**（#290）。作成後は currentCode が新しいコードを指す一方、尋ねた相手は古い
-    // initialCode のままなので、食い違うときは新しいルームの復帰の組を消してはいけない。
-    if (currentCode !== initialCode) return { kind: 'ignore' };
+    // **作成でルームが進んだ後は、作る前に尋ねた古いルームの不在で新しいルームを巻き添えに
+    // しない**（#290）。作成後は currentCode が新しいコードを指す一方、尋ねた相手は古いルームの
+    // ままなので、食い違うときは新しいルームの復帰の組を消してはいけない。
+    if (currentCode !== askedCode) return { kind: 'ignore' };
     return { kind: 'gone', target: currentCode };
   }
   return { kind: 'show', message: err.message };

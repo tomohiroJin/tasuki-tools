@@ -22,12 +22,18 @@ export function createCommand(roomName: string, displayName: string): HubCommand
   return { command: 'room.create', roomName, displayName };
 }
 
-/** 保存済みの組で入り直す（再接続・読み込み時の復帰）。 */
+/**
+ * 保存済みの組で入り直す（再接続・読み込み時の復帰）。
+ *
+ * 直近の名乗りがあれば、打った名前と合言葉も載せる。サーバーは組を先に見て、失効していれば合言葉を見るので、
+ * 組が古くても打ち直さずに入れる。
+ */
 export function resumeCommand(
   code: string,
   saved: { readonly displayName: string; readonly resumeToken: string },
+  last: LastJoin | null = null,
 ): HubCommand {
-  return { command: 'room.join', code, displayName: saved.displayName, resumeToken: saved.resumeToken };
+  return { ...joinCommand(code, last ?? { displayName: saved.displayName }), resumeToken: saved.resumeToken };
 }
 
 /** ルームの生死だけを尋ねる（#274）。名前を持たない。 */
@@ -36,7 +42,7 @@ export function checkCommand(code: string): HubCommand {
 }
 
 /** 名乗って入る。合言葉が無ければ鍵を載せない。 */
-export function joinCommand(code: string, last: LastJoin): HubCommand {
+export function joinCommand(code: string, last: LastJoin): Extract<HubCommand, { command: 'room.join' }> {
   return {
     command: 'room.join',
     code,
