@@ -194,7 +194,7 @@
   border-block-width: 0;
 }
 .ui-button.memo-see::before {
-  inset-block: calc((100% - 2.75rem) / 2);
+  inset-block: calc((100% - var(--tap-target)) / 2);
 }
 .memo-field {
   display: grid;

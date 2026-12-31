@@ -6,8 +6,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { saveResumeIdentity } from '@tasuki/sync-client';
 import { memoErrorMessageFor, type MemoRejectedOutcome } from '@tasuki/memo-core';
 import { connectionNoticeLine } from '@tasuki/web-kit/room';
-import { retryNoticeLine } from '@tasuki/web-kit/sync';
-import { TOOL_ROOM_SYNC_TEXT } from '../../../packages/web-kit/src/sync/tool-room-sync-copy';
 import { App } from '../src/App';
 import {
   ADD_BUTTON,
@@ -273,7 +271,7 @@ describe('メモのルーム', () => {
   it('Given 入り直しが混雑で断られた / When 待つ / Then 待っていることを出す（「足す」が黙って効かない形にしない）', () => {
     enter();
     deliver({ type: 'error', code: 'JOIN_RATE_LIMITED', message: 'x' });
-    expect(status()).toHaveTextContent(retryNoticeLine(TOOL_ROOM_SYNC_TEXT.retryWaiting));
+    expect(status()).toHaveTextContent('参加を待っています…');
     expect(tray()).toBeEmptyDOMElement();
   });
 
