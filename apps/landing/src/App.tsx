@@ -149,6 +149,7 @@ export function App() {
           onCall={hub.callRoom}
           takeaway={hub.takeaway}
           onOpenTakeaway={openTakeaway}
+          roomNote={hub.roomNote}
         />
       );
     case 'takeaway':

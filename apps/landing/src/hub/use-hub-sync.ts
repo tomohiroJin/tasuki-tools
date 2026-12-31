@@ -31,7 +31,7 @@ import {
   saveDefaultDisplayName,
   saveResumeIdentity,
 } from '@tasuki/sync-client';
-import type { HubCommand, RoomCall, RosterRoom, TakeawayBox } from '@tasuki/room-core';
+import { roomNoteSetCommand, type HubCommand, type RoomCall, type RosterRoom, type TakeawayBox } from '@tasuki/room-core';
 import { readRoomParam } from './room-param.js';
 import { returnPathFor } from './return-to-tool.js';
 import { departureHubPath, redirectTo } from './departure.js';
@@ -52,7 +52,8 @@ import {
 import { useDefaultDisplayName } from './use-default-display-name.js';
 import { useRecentRoomNames } from './use-recent-room-names.js';
 import { useJoinRetry } from '@tasuki/web-kit/sync';
-import { toolDestination } from '@tasuki/web-kit/room';
+import { toolDestination, type RoomNotePort } from '@tasuki/web-kit/room';
+import { useRoomNoteSync } from '@tasuki/web-kit/sync';
 
 /** 「外す」を送ってから、持ち帰りの専用でないエラー（ルームに入っていない等）を持ち帰りのものとみなす時間（ms）。 */
 const TAKEAWAY_ERROR_WINDOW_MS = 5_000;
@@ -107,6 +108,8 @@ export interface HubSync {
    * **null は「まだ受け取っていない」**（古いサーバー・参加の前）で、空の箱（`[]`）とは別（区画を描くかどうかが変わる）。
    */
   readonly takeaway: TakeawayBox | null;
+  /** 「いまどこ」の一行メモ（#941）の口。参加の直後の 1 通が届くまで `note` は null。 */
+  readonly roomNote: RoomNotePort;
   /**
    * 持ち帰りの「外す」へのサーバーのエラー（無ければ null）。**合言葉の欄などへは出さず、持ち帰りの区画の中で知らせる**（#741 の 4 回目）。
    * `seq` は同じ文が続いても読み上げを付け直すための通し番号。次に外す・箱が変わると消える。
@@ -280,6 +283,13 @@ export function useHubSync(): HubSync {
   }, []);
 
   const connRef = useRef<SyncConnection | null>(null);
+  /** 「いまどこ」のメモ（#941）。送れるかは送る時点の接続で決める（溜めない）。 */
+  const sendNoteIfOpen = useCallback(
+    (payload: Record<string, unknown>): boolean => connRef.current?.sendIfOpen(payload) ?? false,
+    [],
+  );
+  const roomNote = useRoomNoteSync({ sendIfOpen: sendNoteIfOpen, encode: roomNoteSetCommand });
+  const { onFrame: onNoteFrame, onReceipt: onNoteReceipt, onClosed: onNoteClosed } = roomNote;
   /**
    * 混雑で弾かれたときの再試行（回数とタイマーは `@tasuki/web-kit/sync` の `useJoinRetry`。#369）。
    * **入室と照会で共有する。** 知らせは持たない（玄関はサーバーの文を `error` で見せる）。
@@ -349,6 +359,14 @@ export function useHubSync(): HubSync {
         if (frame.kind === 'takeaway') {
           setTakeaway(frame.sections);
           setTakeawayError(null);
+          return;
+        }
+        if (frame.kind === 'note') {
+          onNoteFrame({ note: frame.note, mine: frame.mine });
+          return;
+        }
+        if (frame.kind === 'note-receipt') {
+          onNoteReceipt({ result: frame.result });
           return;
         }
         if (frame.kind === 'drop') return;
@@ -495,7 +513,10 @@ export function useHubSync(): HubSync {
         openCountRef.current += 1;
         setConnection('online');
       },
-      onConnectionChange: (state) => setConnection(state),
+      onConnectionChange: (state) => {
+        setConnection(state);
+        if (state !== 'online') onNoteClosed();
+      },
       onReconnected: () => {
         // 作成の待ちの扱い（{@link pendingCreateConnRef}・#642 のレビューと再確認）。`SyncConnection` は
         // 溜めた送信を流してからここを呼ぶ。
@@ -534,7 +555,7 @@ export function useHubSync(): HubSync {
     // **依存は URL 由来の値だけにする。** 入口の URL はページ読み込みで決まり
     // （全ページ読み込みで WS が張り直しになる・D14）、作成で得たコードをここへ混ぜると
     // 作成のたびに接続が張り直る（`tests/hub/use-hub-sync.test.tsx` が固定している）。
-  }, [initialCode, initialHref, resumeIfPossible, checkIfNeeded, send, cancelRetry, rateLimited, resetRetry, rememberRoomName, settleCreate, settleCall, settlePassphrase]);
+  }, [initialCode, initialHref, resumeIfPossible, checkIfNeeded, send, cancelRetry, rateLimited, resetRetry, rememberRoomName, settleCreate, settleCall, settlePassphrase, onNoteFrame, onNoteReceipt, onNoteClosed]);
 
   const createRoom = useCallback(
     (roomName: string, displayName: string) => {
@@ -631,6 +652,7 @@ export function useHubSync(): HubSync {
     settingPassphrase,
     roomCall,
     takeaway,
+    roomNote: roomNote.port,
     takeawayError,
     calling,
     callError,
