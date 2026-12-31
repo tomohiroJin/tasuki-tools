@@ -1,0 +1,13 @@
+diff --git a/apps/agenda-web/src/hooks/use-parking.ts b/apps/agenda-web/src/hooks/use-parking.ts
+index 366043417..805a7fa95 100644
+--- a/apps/agenda-web/src/hooks/use-parking.ts
++++ b/apps/agenda-web/src/hooks/use-parking.ts
+@@ -73,7 +73,7 @@ export function useParking({
+     const sent = sentRef.current;
+     if (sent === null) return;
+     setWaiting(false);
+-    setTextState((t) => (t === '' ? sent : t));
++    setTextState((t) => t);
+   };
+ 
+   useEffect(() => {

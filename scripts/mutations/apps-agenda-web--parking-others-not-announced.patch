@@ -1,0 +1,13 @@
+diff --git a/apps/agenda-web/src/hooks/use-parking.ts b/apps/agenda-web/src/hooks/use-parking.ts
+index 366043417..9efffb4af 100644
+--- a/apps/agenda-web/src/hooks/use-parking.ts
++++ b/apps/agenda-web/src/hooks/use-parking.ts
+@@ -64,7 +64,7 @@ export function useParking({
+       // 切断で戻した字が実は届いていたときは、欄から下ろす
+       setTextState((t) => (t === sent ? '' : t));
+     }
+-    const others = added.filter((i) => i !== mine);
++    const others: typeof added = [];
+     setAnnouncement(others.length === 0 ? PARKING_PLACED_ANNOUNCE : parkingAddedAnnounce(others.map((i) => i.text).join(SUMMARY_SEPARATOR)));
+   }, [items]);
+ 

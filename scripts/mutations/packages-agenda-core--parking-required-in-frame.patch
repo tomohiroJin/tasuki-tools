@@ -1,0 +1,13 @@
+diff --git a/packages/agenda-core/src/schemas.ts b/packages/agenda-core/src/schemas.ts
+index e0c6c19dd..394a54dd9 100644
+--- a/packages/agenda-core/src/schemas.ts
++++ b/packages/agenda-core/src/schemas.ts
+@@ -131,7 +131,7 @@ const AgendaViewSchema = v.object({
+   // 古いサーバー（項目が無い）は 0 として読む（#771）
+   advanceSeq: v.optional(v.number(), 0),
+   // 古いサーバー（項目が無い）は置き場が空として読む（#942）
+-  parking: v.optional(v.array(v.object({ id: v.string(), text: v.string() })), []),
++  parking: v.array(v.object({ id: v.string(), text: v.string() })),
+ });
+ 
+ export const AgendaFrameSchema = v.object({
