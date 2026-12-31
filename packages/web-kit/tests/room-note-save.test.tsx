@@ -116,10 +116,9 @@ describe('保存ごとの結果', () => {
     expect(box()?.value).toBe('B');
   });
 
-  it('Given 切れた後にルームを離れた / When 次のルームで切れて入り直し、同じ文が届く / Then 前の保存と照らさず読み上げる', () => {
+  it('Given 返事の前にルームを離れた / When 次のルームで切れて入り直し、同じ文が届く / Then 前の保存と照らさず読み上げる', () => {
     type('A');
     enter();
-    closed();
     act(() => sync.reset());
     online = true;
     frame('');
