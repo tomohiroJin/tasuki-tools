@@ -13,24 +13,30 @@
  */
 import type { StageQuality } from './types';
 
+/** ダイスの材質の一覧（#913）。材質ごとの見え方は `die-looks.ts` の表が持つ */
+export const DICE_MATERIALS = ['standard', 'crystal'] as const;
+export type DiceMaterial = (typeof DICE_MATERIALS)[number];
+
 export interface RenderSettings {
   readonly antialias: boolean;
   /** 端末の画素比の上限 */
   readonly maxPixelRatio: number;
   readonly shadows: boolean;
-  /** ふつうの材質（透過 0.4）。クリスタルは `crystal` の材質を使うので偽 */
+  /** 透過の描画（重い）を使ってよいか。軽い表示は使わず、半透明の材質で代える（見るのは「ふつう」の材質だけ。クリスタルは常に透過で描く） */
   readonly transmission: boolean;
-  /** クリスタルの作り（透過 1 の材質・ACES のトーン補正・色つきの光・自前の環境・数字の札）。ほかの見た目の描き方は変えない */
-  readonly crystal: boolean;
+  /** ダイスの材質 */
+  readonly material: DiceMaterial;
+  /** 面の数字を、面に貼らず、縁取りの字だけの札に描くか（地の透ける材質・模様のある材質） */
+  readonly plate: boolean;
   /** 影の地図の代わりに、ダイスの下へ暗い丸を置く */
   readonly blobShadow: boolean;
   /** 面の数字のテクスチャ（1 面ぶんの大きさ。px） */
   readonly labelPx: 128 | 256;
 }
 
-const STANDARD: RenderSettings = { antialias: true, maxPixelRatio: 2, shadows: true, transmission: true, crystal: false, blobShadow: false, labelPx: 256 };
-const CRYSTAL: RenderSettings = { ...STANDARD, transmission: false, crystal: true };
-const LITE: RenderSettings = { antialias: false, maxPixelRatio: 1, shadows: false, transmission: false, crystal: false, blobShadow: true, labelPx: 128 };
+const STANDARD: RenderSettings = { antialias: true, maxPixelRatio: 2, shadows: true, transmission: true, material: 'standard', plate: false, blobShadow: false, labelPx: 256 };
+const CRYSTAL: RenderSettings = { ...STANDARD, material: 'crystal', plate: true };
+const LITE: RenderSettings = { antialias: false, maxPixelRatio: 1, shadows: false, transmission: false, material: 'standard', plate: false, blobShadow: true, labelPx: 128 };
 
 export function settingsOf(quality: StageQuality): RenderSettings {
   if (quality === 'lite') return LITE;

@@ -1,11 +1,12 @@
-diff --git a/apps/dice-web/src/stage/stage-scene.ts b/apps/dice-web/src/stage/stage-scene.ts
---- a/apps/dice-web/src/stage/stage-scene.ts
-+++ b/apps/dice-web/src/stage/stage-scene.ts
-@@ -102,7 +102,6 @@ }
-
- /** 描画器へ当てる、見た目ごとのトーン補正（クリスタルだけ ACES。ふつう・軽いは前のまま補正なし） */
- export function applyLook(renderer: { toneMapping: ToneMapping; toneMappingExposure: number }, settings: RenderSettings): void {
--  if (!settings.crystal) return;
-   renderer.toneMapping = ACESFilmicToneMapping;
-   renderer.toneMappingExposure = CRYSTAL.toneMappingExposure;
- }
+diff --git a/apps/dice-web/src/stage/die-looks.ts b/apps/dice-web/src/stage/die-looks.ts
+--- a/apps/dice-web/src/stage/die-looks.ts
++++ b/apps/dice-web/src/stage/die-looks.ts
+@@ -169,7 +169,7 @@
+ const LOOKS: Readonly<Record<DiceMaterial, DieLook>> = {
+   standard: {
+     environment: { build: buildEnvironmentScene, blur: 0.04, onBoard: false },
+-    tone: null,
++    tone: { mapping: ACESFilmicToneMapping, exposure: CRYSTAL.toneMappingExposure },
+     lights: WHITE_LIGHTS,
+     body: ({ settings, color, map, envMap }) => [
+       // 数字の格子はダイスの色を地に持つので、貼る面の材質の色は白にする

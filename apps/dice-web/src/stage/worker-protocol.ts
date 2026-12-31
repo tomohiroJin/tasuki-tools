@@ -9,6 +9,7 @@
  */
 import { DICE_COLORS } from '@tasuki/dice-core';
 import * as v from 'valibot';
+import { DICE_MATERIALS } from './quality-settings';
 
 const Count = v.pipe(v.number(), v.finite());
 const Gen = Count;
@@ -37,7 +38,8 @@ export const RenderSettingsSchema = v.object({
   maxPixelRatio: Count,
   shadows: v.boolean(),
   transmission: v.boolean(),
-  crystal: v.boolean(),
+  material: v.picklist(DICE_MATERIALS),
+  plate: v.boolean(),
   blobShadow: v.boolean(),
   labelPx: v.picklist([128, 256]),
 });

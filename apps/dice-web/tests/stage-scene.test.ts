@@ -22,6 +22,7 @@ import {
 } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { boardFor } from '../src/stage/board';
+import { buildCrystalEnvironmentScene, buildEnvironmentScene } from '../src/stage/die-looks';
 import type { TrayLabels } from '../src/stage/face-labels';
 import { addFaceUv } from '../src/stage/face-uv';
 import { settingsOf } from '../src/stage/quality-settings';
@@ -29,7 +30,7 @@ import { physicalDiceOf } from '../src/stage/simulate';
 import { roundedGeometry, type ShapeKind } from '../src/stage/shapes';
 import { stageTokensFrom, type StageTokens } from '../src/stage/stage-colors';
 import { CRYSTAL, DIE, RECORD } from '../src/stage/stage-params';
-import { applyLook, buildCrystalEnvironmentScene, buildEnvironmentScene, createBlobGeometry, createTrayScene, type DieBuild, type SceneAssets } from '../src/stage/stage-scene';
+import { applyLook, createBlobGeometry, createTrayScene, type DieBuild, type SceneAssets } from '../src/stage/stage-scene';
 
 const VALUES: Record<string, string> = {
   '--felt-800': '#10382a',
