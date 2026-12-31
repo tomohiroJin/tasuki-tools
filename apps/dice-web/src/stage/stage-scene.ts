@@ -178,13 +178,14 @@ export function createTrayScene(assets: SceneAssets, settings: RenderSettings, t
       added = true;
       numbered = hasNumbers;
       build.physical.forEach((die, i) => {
-        const color = tokens.dice[build.colors[i] as DiceColor];
+        const name = build.colors[i] as DiceColor;
+        const color = tokens.dice[name];
         // 数字は `labels` のときだけ貼る。`none`（伏せた札）は色だけで、どの面にも何も貼らない
         const texts = build.labels.kind === 'labels' ? build.labels.perDie[i] : undefined;
         const map = texts === undefined ? null : build.atlasFor(die.kind, texts, color);
         const geometry = assets.geometryFor(die.kind);
         // 面の群は [平らな面, 稜と角]。字を札に描く材質は、本体に字を渡さない
-        const [flat, edge] = look.body({ settings, color: color.value, map: settings.plate ? null : map, envMap: assets.envMap });
+        const [flat, edge] = look.body({ settings, kind: die.kind, name, color: color.value, map: settings.plate ? null : map, envMap: assets.envMap });
         const mesh = new Mesh(geometry, [diceBag.add(flat), diceBag.add(edge)]);
         if (settings.plate && map !== null) {
           // 札は平らな面にだけ重ね、稜と角の群は描かない。表の面だけ（裏の面の数字は描かない）。透過の先に写らない（透明な物）ので、最後に重なる

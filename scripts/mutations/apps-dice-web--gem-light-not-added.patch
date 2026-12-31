@@ -1,0 +1,12 @@
+diff --git a/apps/dice-web/src/stage/gem-material.ts b/apps/dice-web/src/stage/gem-material.ts
+--- a/apps/dice-web/src/stage/gem-material.ts
++++ b/apps/dice-web/src/stage/gem-material.ts
+@@ -115,7 +115,7 @@
+       .replace('#include <begin_vertex>', `#include <begin_vertex>${VERTEX_BODY}`);
+     shader.fragmentShader = shader.fragmentShader
+       .replace('#include <common>', `#include <common>${FRAGMENT_HEAD}`)
+-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += gem();');
++      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>');
+   };
+   // 式は形・色に依らず同じ（違いは uniform だけ）なので、作ったプログラムを使い回す
+   material.customProgramCacheKey = () => 'gem';
