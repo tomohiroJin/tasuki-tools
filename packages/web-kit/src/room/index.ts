@@ -7,7 +7,7 @@
 export { ClampedName } from './clamped-name.js';
 export { isComposingEnter } from './composing-enter.js';
 export { ConnectionBanner } from './connection-banner.js';
-export { connectionNotice, type ConnectionNotice } from './connection-notice.js';
+export { connectionNotice, connectionNoticeLine, type ConnectionNotice } from './connection-notice.js';
 export { CUTIN_DURATION_MS, CutIn, type CutInCue, type CutInTone } from './cut-in.js';
 export { InlineConfirm } from './inline-confirm.js';
 export { LoadingView } from './loading-view.js';
