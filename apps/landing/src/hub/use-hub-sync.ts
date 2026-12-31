@@ -188,6 +188,11 @@ export function useHubSync(): HubSync {
    * （作る前に尋ねた古いルームの不在で、作ったばかりのルームの組を消さない・#290）。
    */
   const askedCodeRef = useRef<string | null>(null);
+  /**
+   * 最後に送ったのが、保存済みの組での入り直しか。混雑の送り直しを同じ形にするために持つ —— 組を落として送り直すと、
+   * サーバーは別の人として入れ、名簿に同じ人が 2 人並ぶ。名乗って送ったものは、打った名前と合言葉のまま送り直す。
+   */
+  const resumeAskedRef = useRef(false);
   const [joined, setJoined] = useState(false);
   /**
    * 復帰の返事待ち。
@@ -324,6 +329,7 @@ export function useHubSync(): HubSync {
     const saved = loadResumeIdentity(target);
     if (saved === null) return false;
     askedCodeRef.current = target;
+    resumeAskedRef.current = true;
     send(resumeCommand(target, saved));
     return true;
   }, [send]);
@@ -339,6 +345,7 @@ export function useHubSync(): HubSync {
     if (target === null) return;
     if (loadResumeIdentity(target) !== null) return;
     askedCodeRef.current = target;
+    resumeAskedRef.current = false;
     send(checkCommand(target));
   }, [send]);
 
@@ -476,6 +483,7 @@ export function useHubSync(): HubSync {
               // （載せ替えの前と同じ）。コードは null から決まるだけで戻らないので、このとき
               // 取り消される予約は無い。
               if (target === null) return;
+              if (resumeAskedRef.current && resumeIfPossible()) return;
               askedCodeRef.current = target;
               send(retryCommand(target, last));
             });
@@ -507,7 +515,12 @@ export function useHubSync(): HubSync {
         openCountRef.current += 1;
         setConnection('online');
       },
-      onConnectionChange: (state) => setConnection(state),
+      onConnectionChange: (state) => {
+        // 待っている入り直しを畳む。切断中に発火すると溜まり、繋ぎ直しの分と合わせて 2 通流れる。
+        // 名乗って送ったものは畳まない（繋ぎ直しでは送り直さないので、畳むと失われる）。
+        if (state === 'reconnecting' && resumeAskedRef.current) cancelRetry();
+        setConnection(state);
+      },
       onReconnected: () => {
         // 作成の待ちの扱い（{@link pendingCreateConnRef}・#642 のレビューと再確認）。`SyncConnection` は
         // 溜めた送信を流してからここを呼ぶ。
@@ -518,7 +531,7 @@ export function useHubSync(): HubSync {
         settleCall();
         settlePassphrase();
         // 切断中に名簿が変わっているので、入り直して新しい名簿を受け取る。
-        resumeIfPossible();
+        if (resumeIfPossible()) resetRetry();
         // **切断中にルームが終わっていることがある。** 名乗りフォームの前で
         // 待っている人はそれを知らないので、尋ね直す（#274）。
         checkIfNeeded();
@@ -580,6 +593,7 @@ export function useHubSync(): HubSync {
       setError(null);
       resetRetry();
       askedCodeRef.current = code;
+      resumeAskedRef.current = false;
       send(joinCommand(code, last));
     },
     [code, send, cancelRetry, resetRetry],

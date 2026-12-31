@@ -12,6 +12,7 @@ import { ScriptedWebSocket, latestSocket } from '@tasuki/test-css/scripted-web-s
 
 vi.mock('../../src/hub/departure.js', async (original) => ({ ...(await original<object>()), redirectTo: vi.fn() }));
 
+const LIMITED = { type: 'error', code: 'JOIN_RATE_LIMITED', message: '試行が多すぎます' };
 const NOT_FOUND = { type: 'error', code: 'ROOM_NOT_FOUND', message: '指定されたルームコードが見つかりません' };
 const savedOf = (code: string): string | null => localStorage.getItem(`tasuki:resume:${code}`);
 /** いまの接続で送った、入室と生死の照会。 */
@@ -33,6 +34,18 @@ function reconnect(): void {
     vi.advanceTimersByTime(60_000);
   });
   act(() => latestSocket().open());
+}
+
+const limited = (): void => act(() => latestSocket().deliver(LIMITED));
+const wait = (): void =>
+  act(() => {
+    vi.advanceTimersByTime(60_000);
+  });
+
+function join(name: string, passphrase?: string): void {
+  fireEvent.change(screen.getByLabelText('あなたの名前'), { target: { value: name } });
+  if (passphrase !== undefined) fireEvent.change(screen.getByLabelText('合言葉'), { target: { value: passphrase } });
+  fireEvent.submit(screen.getByRole('button', { name: '参加する' }).closest('form')!);
 }
 
 function openHub(path: string): void {
@@ -105,5 +118,72 @@ describe('ルームを作った本人の繋ぎ直し', () => {
 
     expect(redirectTo).not.toHaveBeenCalled();
     expect(screen.getByRole('list', { name: 'ツール' })).toBeInTheDocument();
+  });
+});
+
+/** 組を付けずに送り直すと、サーバーは別の人として入れ、名簿に同じ名前が 2 人並ぶ。 */
+describe('入り直しが混雑で弾かれたとき', () => {
+  it('Given 作った人の入り直しが弾かれた / When 待って送り直す / Then 保存済みの組を付けて送る', () => {
+    openHub('/');
+    create();
+    reconnect();
+    limited();
+
+    wait();
+
+    expect(asked()).toHaveLength(2);
+    expect(asked()[1]).toEqual(expect.objectContaining({ command: 'room.join', code: 'NEW', resumeToken: 't1' }));
+  });
+
+  it('Given URL から入った人の入り直しが弾かれた / When 待って送り直す / Then 保存済みの組を付けて送る', () => {
+    openHub('/?room=R1');
+    join('あや');
+    act(() => latestSocket().deliver({ type: 'room.joined', code: 'R1', participantId: 'p1', resumeToken: 't1' }));
+    reconnect();
+    limited();
+
+    wait();
+
+    expect(asked()).toHaveLength(2);
+    expect(asked()[1]).toEqual(expect.objectContaining({ command: 'room.join', code: 'R1', resumeToken: 't1' }));
+  });
+
+  it('Given 送り直しを待っている / When もう一度切れて繋ぎ直る / Then 入り直しは 1 通だけ', () => {
+    openHub('/');
+    create();
+    reconnect();
+    limited();
+
+    reconnect();
+
+    expect(asked()).toEqual([expect.objectContaining({ command: 'room.join', code: 'NEW', resumeToken: 't1' })]);
+  });
+
+  it('Given 送り直しを使い切った / When もう一度切れて繋ぎ直り、また弾かれる / Then 数え直して送り直す', () => {
+    openHub('/');
+    create();
+    reconnect();
+    for (let i = 0; i < 10; i += 1) {
+      limited();
+      wait();
+    }
+
+    reconnect();
+    limited();
+    wait();
+
+    expect(asked()).toHaveLength(2);
+  });
+
+  it('Given 保存済みの組で入れず合言葉を打って入ろうとした / When 弾かれて送り直す / Then 打った合言葉のまま送る', () => {
+    localStorage.setItem('tasuki:resume:R1', JSON.stringify({ code: 'R1', participantId: 'p1', resumeToken: 'old', displayName: 'あや' }));
+    openHub('/?room=R1');
+    act(() => latestSocket().deliver({ type: 'error', code: 'PASSPHRASE_REQUIRED', message: '合言葉が要ります' }));
+    join('あや', 'ひみつ');
+    limited();
+
+    wait();
+
+    expect(asked().at(-1)).toEqual({ command: 'room.join', code: 'R1', displayName: 'あや', passphrase: 'ひみつ' });
   });
 });

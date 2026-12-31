@@ -1,0 +1,12 @@
+diff --git a/apps/landing/src/hub/use-hub-sync.ts b/apps/landing/src/hub/use-hub-sync.ts
+--- a/apps/landing/src/hub/use-hub-sync.ts
++++ b/apps/landing/src/hub/use-hub-sync.ts
+@@ -483,7 +483,7 @@
+               // （載せ替えの前と同じ）。コードは null から決まるだけで戻らないので、このとき
+               // 取り消される予約は無い。
+               if (target === null) return;
+-              if (resumeAskedRef.current && resumeIfPossible()) return;
++              if (resumeIfPossible()) return;
+               askedCodeRef.current = target;
+               send(retryCommand(target, last));
+             });

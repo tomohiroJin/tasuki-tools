@@ -1,11 +1,11 @@
 diff --git a/apps/landing/src/hub/use-hub-sync.ts b/apps/landing/src/hub/use-hub-sync.ts
 --- a/apps/landing/src/hub/use-hub-sync.ts
 +++ b/apps/landing/src/hub/use-hub-sync.ts
-@@ -323,7 +323,6 @@
+@@ -328,7 +328,6 @@
      if (target === null) return false;
      const saved = loadResumeIdentity(target);
      if (saved === null) return false;
 -    askedCodeRef.current = target;
+     resumeAskedRef.current = true;
      send(resumeCommand(target, saved));
      return true;
-   }, [send]);

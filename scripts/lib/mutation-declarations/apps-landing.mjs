@@ -1780,4 +1780,32 @@ export const PKG_MUTATIONS = [
     tests: ["tests/hub/creator-rejoin.test.tsx"],
     note: "道具から送り返された URL で新しいルームを作った人が、繋ぎ直しで道具へ飛ばされる。",
   },
+  {
+    label: "入り直しの混雑の送り直しで、保存済みの組を落とす",
+    patch: "apps-landing--rejoin-retry-drops-identity.patch",
+    pkg: "apps/landing",
+    tests: ["tests/hub/creator-rejoin.test.tsx"],
+    note: "サーバーが別の人として入れ、名簿に同じ人が 2 人並ぶ。合言葉つきのルームでは弾かれたまま止まる。",
+  },
+  {
+    label: "切れても、待っている入り直しを畳まない",
+    patch: "apps-landing--rejoin-retry-kept-on-close.patch",
+    pkg: "apps/landing",
+    tests: ["tests/hub/creator-rejoin.test.tsx"],
+    note: "入り直しが 2 通流れ、2 通目をサーバーが拒む。",
+  },
+  {
+    label: "繋ぎ直しの入り直しで、混雑の試行を数え直さない",
+    patch: "apps-landing--rejoin-retry-count-kept.patch",
+    pkg: "apps/landing",
+    tests: ["tests/hub/creator-rejoin.test.tsx"],
+    note: "前の接続で使い切った人が、次の繋ぎ直しで 1 度弾かれただけで諦める。",
+  },
+  {
+    label: "名乗って送ったものの送り直しを、保存済みの組にすり替える",
+    patch: "apps-landing--typed-join-retry-as-resume.patch",
+    pkg: "apps/landing",
+    tests: ["tests/hub/creator-rejoin.test.tsx"],
+    note: "打った合言葉が落ち、古い組で弾かれ続ける。",
+  },
 ];

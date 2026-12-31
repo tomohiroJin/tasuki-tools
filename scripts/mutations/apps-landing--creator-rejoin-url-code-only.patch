@@ -1,7 +1,7 @@
 diff --git a/apps/landing/src/hub/use-hub-sync.ts b/apps/landing/src/hub/use-hub-sync.ts
 --- a/apps/landing/src/hub/use-hub-sync.ts
 +++ b/apps/landing/src/hub/use-hub-sync.ts
-@@ -319,7 +319,7 @@
+@@ -324,7 +324,7 @@
     * 作った直後に「復帰」が走ることもない（呼ぶのは読み込み時と繋ぎ直しだけ）。
     */
    const resumeIfPossible = useCallback(() => {
