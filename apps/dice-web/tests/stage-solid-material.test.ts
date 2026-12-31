@@ -12,10 +12,11 @@ import { dot, len } from '../src/stage/vec3';
 
 const FULL = settingsOf({ material: 'metal', lite: false });
 const LITE = settingsOf({ material: 'metal', lite: true });
-const RUBY = 0xe0405a;
+/** 色のトークン（`palette.css` の `--dice-*`）と同じ値。名前ごとに違う色を渡さないと、色ごとの試験が 1 色しか見ない */
+const BASE: Readonly<Record<DiceColor, number>> = { ruby: 0xe0405a, sapphire: 0x4a7fe0, emerald: 0x2fbf71, amethyst: 0xa56be0, amber: 0xe8a33a, clear: 0xa7b1a0 };
 
 const bodies = (name: DiceColor, settings = FULL, seed = 1): readonly [Material, Material] =>
-  lookOf(settings).body({ settings, kind: 'd6', name, color: RUBY, seed, map: null, envMap: null }) as [Material, Material];
+  lookOf(settings).body({ settings, kind: 'd6', name, color: BASE[name], seed, map: null, envMap: null }) as [Material, Material];
 
 /** three の本物の元に、材質の差し込みを当てる */
 function compiled(material: Material) {
@@ -84,8 +85,8 @@ describe('石の材質', () => {
 
   it('Given 色つきと無色 / When 地と筋の色を見る / Then 色つきは深い地に淡い筋、無色は白い地に濃い筋', () => {
     const light = (hex: number) => new Color(hex).getHSL({ h: 0, s: 0, l: 0 }).l;
-    expect(light(uniform('ruby', 'uGround'))).toBeLessThan(light(RUBY));
-    expect(light(uniform('ruby', 'uVein'))).toBeGreaterThan(light(RUBY));
+    expect(light(uniform('ruby', 'uGround'))).toBeLessThan(light(BASE.ruby));
+    expect(light(uniform('ruby', 'uVein'))).toBeGreaterThan(light(BASE.ruby));
     expect(uniform('clear', 'uGround')).toBe(STONE.marble.ground);
     expect(uniform('clear', 'uVein')).toBe(STONE.marble.vein);
     expect(light(STONE.marble.ground)).toBeGreaterThan(light(STONE.marble.vein));
@@ -161,5 +162,12 @@ describe('木の材質', () => {
     const flat = light((bodies(name, lite)[0] as MeshStandardMaterial).color.getHex());
     expect(flat).toBeLessThan(light(uniform(name, 'uGround')));
     expect(flat).toBeGreaterThan(light(uniform(name, 'uRing')));
+  });
+});
+
+describe('模様を描く材質の軽い表示', () => {
+  it.each(['metal', 'stone', 'wood'] as const)('Given %s の 6 色 / When 軽い表示の色を見る / Then どれも別の色', (material) => {
+    const plain = settingsOf({ material, lite: true });
+    expect(new Set(DICE_COLORS.map((name) => (bodies(name, plain)[0] as MeshStandardMaterial).color.getHex())).size).toBe(DICE_COLORS.length);
   });
 });
