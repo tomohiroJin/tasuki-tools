@@ -1504,3 +1504,53 @@ describe('元に戻すと票数も戻る（#423）', () => {
     expect(listSends().at(-1)).toEqual({ command: 'topic.list.add', titles: ['a'] });
   });
 });
+
+describe('ほかの票数が変わった後の「元に戻す」は、順だけ戻す（#423）', () => {
+  const voted = (id: string, title: string, votes: number | null) => ({ ...item(id, title), votes });
+  const undoButton = () => within(bar()).getByRole('button', { name: copy.LIST_UNDO_BUTTON });
+  const openVoted = (title: string) => fireEvent.click(within(panel()).getByRole('button', { name: new RegExp(`^${title}、`) }));
+  const before = () => stateItems(voted('t-1', 'a', 3), voted('t-2', 'b', 1), voted('t-3', 'c', 0));
+  function removeA(): void {
+    enterWith(before());
+    openVoted('a');
+    fireEvent.click(act_('a', copy.LIST_REMOVE_BUTTON));
+    topic(stateItems(voted('t-2', 'b', 1), voted('t-3', 'c', 0)));
+  }
+  const sent = () => listSends().at(-1);
+  const orderOnly = { command: 'topic.list.add', titles: ['a'], atIndex: 0 };
+
+  it('Given 1 件を消した / When 残りで次の投票の順が戻されてから「元に戻す」 / Then 票数を添えない', () => {
+    removeA();
+    topic(stateItems(voted('t-3', 'c', 2), voted('t-2', 'b', 1)));
+    fireEvent.click(undoButton());
+    expect(sent()).toEqual(orderOnly);
+  });
+
+  it('Given 1 件を消した / When 残りの票数が外れてから「元に戻す」 / Then 票数を添えない', () => {
+    removeA();
+    topic(stateItems(voted('t-2', 'b', 1), voted('t-3', 'c', null)));
+    fireEvent.click(undoButton());
+    expect(sent()).toEqual(orderOnly);
+  });
+
+  it('Given 全部消した / When ほかの人が足して投票の順を戻してから「元に戻す」 / Then 票数を添えない', () => {
+    enterWith(before());
+    fireEvent.click(within(panel()).getByRole('button', { name: copy.LIST_CLEAR_BUTTON }));
+    fireEvent.click(within(panel()).getByRole('button', { name: copy.LIST_CLEAR_BUTTON }));
+    topic(stateOf());
+    topic(stateItems(voted('t-9', 'z', 2)));
+    fireEvent.click(undoButton());
+    expect(sent()).toEqual({ command: 'topic.list.add', titles: ['a', 'b', 'c'], atIndex: 0 });
+  });
+
+  it.each([
+    ['並べ替えただけ', () => stateItems(voted('t-3', 'c', 0), voted('t-2', 'b', 1))],
+    ['足しただけ', () => stateItems(voted('t-2', 'b', 1), voted('t-3', 'c', 0), voted('t-9', 'z', null))],
+    ['消しただけ', () => stateItems(voted('t-2', 'b', 1))],
+  ])('Given 1 件を消した / When %s の後で「元に戻す」 / Then 票数を添える', (_name, next) => {
+    removeA();
+    topic(next());
+    fireEvent.click(undoButton());
+    expect(sent()).toEqual({ ...orderOnly, votes: [3] });
+  });
+});

@@ -83,7 +83,11 @@ interface Undo {
   readonly atIndex: number;
   /** 消す前の票数（`titles` と同じ並び） */
   readonly votes: readonly (number | null)[];
+  /** 消した時に残った話題の票数（id ごと）。変わっていたら次の順が戻されたので、票数は戻さない */
+  readonly kept: ReadonlyMap<string, number | null>;
 }
+
+const votesById = (items: TopicList['items']): ReadonlyMap<string, number | null> => new Map(items.map((i) => [i.id, i.votes]));
 
 /** 下端の帯の知らせ。`quoted` は長ければ切る題。`undo` のある知らせは、閉じるか次の操作まで残る */
 interface Notice {
@@ -299,13 +303,15 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
 
   // 足した返事を待つ間は戻せない（控える行は 1 組だけ）
   const canUndo = enabled && add.sent === null;
-  const undo = ({ titles, votes, atIndex }: Undo): void => {
+  const undo = ({ titles, votes, kept, atIndex }: Undo): void => {
     if (!canUndo) return;
     focusNear(atIndex);
     setGuard(true);
     sentRef.current = { count: titles.length, undone: true };
     setAdd((s) => ({ ...s, sent: titles, rejected: [], listed: 0 }));
-    sending(null, () => onAdd(titles, atIndex, votes));
+    // 足しただけ・消しただけ・並べ替えただけなら、票数はそのまま。前の投票の票数を今の票数に混ぜない
+    const revoted = list.items.some((i) => i.votes !== (kept.has(i.id) ? kept.get(i.id) : null));
+    sending(null, () => onAdd(titles, atIndex, revoted ? undefined : votes));
   };
 
   const cancelEdit = (target: string): void => {
@@ -334,7 +340,7 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
     // 次の行は閉じているので、続けて押しても操作が開くだけ。開いていた操作を畳んで描いた後に移す
     // （先に移すと、畳んだ分だけ行が上がって、拡大した画面では外へ出る）
     focusRef.current = next === null ? '.topic-list-add textarea' : `[data-row="${next}"]`;
-    const removed: Notice = { quoted: `「${title}」`, text: LIST_REMOVED_SUFFIX, undo: { titles: [title], votes: [list.items[atIndex]?.votes ?? null], atIndex } };
+    const removed: Notice = { quoted: `「${title}」`, text: LIST_REMOVED_SUFFIX, undo: { titles: [title], votes: [list.items[atIndex]?.votes ?? null], kept: votesById(list.items.filter((i) => i.id !== target)), atIndex } };
     sending({ done: (l) => !l.items.some((i) => i.id === target), notice: removed }, () => onRemove(target));
   };
 
@@ -473,7 +479,7 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
                 const ids = list.items.map((i) => i.id);
                 const cleared: Notice = {
                   text: `${count}${LIST_CLEARED_SUFFIX}`,
-                  undo: { titles: list.items.map((i) => i.title), votes: list.items.map((i) => i.votes), atIndex: 0 },
+                  undo: { titles: list.items.map((i) => i.title), votes: list.items.map((i) => i.votes), kept: new Map(), atIndex: 0 },
                   cleared: new Set(ids),
                 };
                 // 空かどうかでなく、消した話題が残っていないかを見る（直後にほかの人が足しても映ったと分かる）
