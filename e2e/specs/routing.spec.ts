@@ -171,13 +171,12 @@ test.describe('@smoke サイトブロックのヘッダ', () => {
    */
   const EXPECTED_HEADERS: Readonly<Record<string, string>> = {
     'strict-transport-security': 'max-age=31536000; includeSubDomains',
-    'x-robots-tag': 'noindex, nofollow',
     'x-content-type-options': 'nosniff',
     'x-frame-options': 'SAMEORIGIN',
     'referrer-policy': 'same-origin',
   };
 
-  test('Given / / When GET する / Then 5 種のヘッダがすべて付いている', async ({ request }) => {
+  test('Given / / When GET する / Then 4 種のヘッダがすべて付いている（X-Robots-Tag は search-indexing.spec.ts）', async ({ request }) => {
     // Given / When
     const headers = (await request.get('/')).headers();
     // Then
