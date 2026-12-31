@@ -1,4 +1,4 @@
-/* エージェント待ち（`AgentWaitPanel.tsx` と、`Session.tsx` の始めるボタン・#938）。色はトークンだけ。動きは持たない。 */
+/* エージェント待ちの区画（`AgentWaitPanel.tsx`・#938）。色はトークンだけ。動きは持たない。 */
 
 .agent-wait {
   display: flex;
@@ -65,16 +65,4 @@
   line-height: 1.4;
   overflow-wrap: anywhere;
   color: var(--bone);
-}
-
-/* 始めるボタンの段。下端の帯（4 つまで・ADR-0036）の外、帯のすぐ上に置く */
-.session-agent-wait-start {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  margin-block: var(--space-3);
-}
-
-.session-agent-wait-start > * + * {
-  margin-top: var(--space-2);
 }

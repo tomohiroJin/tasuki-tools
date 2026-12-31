@@ -12,11 +12,12 @@
  * 持ち時間の減りの軌道を引く。交代待ちでは残りの `00:00` を出さず、過ぎた時間（`+1:24`）を主役の大きさで出す。
  * 一時停止で字を薄くしない（札の字と形〔❚❚・点線の軌道〕で示す）。
  *
- * **押せるのは一時停止・再開とスキップだけ**（休憩・時間リセット・延長は置かない。誤操作を増やさない。#768 でスキップを足した。
+ * **押せるのは一時停止・再開とスキップだけ**（待ちの間は一時停止の場所が「待ちを終える」。休憩・時間リセット・延長は置かない。誤操作を増やさない。#768 でスキップを足した。
  * timer の ADR 0013 の追記・Proposed）。送るものはメインの画面と同じ `onPause`（PAUSE）・`onResume`（RESUME）・`onSkip`（SWITCH）で、
  * 出し分けと押せる条件もメインの画面と同じ（`isPaused || !running` なら再開、そうでなければ一時停止。スキップは `!running` で押せない）。
  * 休憩中はどれも押せない（休憩の終わりはメインの画面の覆いで行う）。
- * エージェント待ち（#938）の間は、一時停止の場所が「待ちを終える」になり、数字は待ちの経過になる。
+ * エージェント待ち（#938）の間は、一時停止の場所が「待ちを終える」になり、数字は待ちの経過になる
+ * （timer の ADR 0013 の追記）。終わった直後は、入れ替わった「一時停止」の押下を少しの間受けない。
  *
  * 残り時間は、**窓のタイマー**（`container.ownerDocument.defaultView`）で、表示の秒が変わる境目に描き直す
  * （元のタブが裏にあると、元のページのタイマーは間引かれる。窓は表に出ている。うちわけの `MiniView` と同じ考え）。
@@ -30,6 +31,7 @@ import { AGENT_WAIT_TEXT, agentWaitSince } from "../agent-wait-view.js";
 import { DISPLAY_TEXT } from "../display-text.js";
 import { glanceOf } from "../glance-view.js";
 import { MINI_TEXT } from "../mini-text.js";
+import { usePressGuard } from "../use-press-guard.js";
 
 /** 窓の描画先のクラス名（窓の中の見た目は `styles/mini.css` の `.timer-mini-root`） */
 const MINI_ROOT_CLASS_NAME = "timer-mini-root";
@@ -93,6 +95,7 @@ function MiniBody({ container, room, clockOffset, onSkip, onPause, onResume, onE
   const sinceText = g.overtimeText ?? g.agentWaitText;
   const sinceHeading = g.overtimeText !== null ? DISPLAY_TEXT.overtime : DISPLAY_TEXT.agentWait;
   const bigText = sinceText ?? g.remainingText;
+  const guardPress = usePressGuard(waitSince !== null);
 
   useEffect(() => {
     if (!running && waitSince === null) return;
@@ -173,16 +176,16 @@ function MiniBody({ container, room, clockOffset, onSkip, onPause, onResume, onE
       </dl>
       <div className="timer-mini-actions">
         {waitSince !== null ? (
-          <button type="button" className="ui-button timer-mini-button" onClick={onEndAgentWait}>
+          <button type="button" className="ui-button timer-mini-button" onClick={guardPress(onEndAgentWait)}>
             {AGENT_WAIT_TEXT.endButton}
           </button>
         ) : isPaused || !running ? (
-          <button type="button" className="ui-button timer-mini-button" onClick={onResume} disabled={!isPaused || onBreak}>
+          <button type="button" className="ui-button timer-mini-button" onClick={guardPress(onResume)} disabled={!isPaused || onBreak}>
             <Play className="timer-mini-icon" aria-hidden="true" />
             {MINI_TEXT.resume}
           </button>
         ) : (
-          <button type="button" className="ui-button timer-mini-button" onClick={onPause} disabled={onBreak}>
+          <button type="button" className="ui-button timer-mini-button" onClick={guardPress(onPause)} disabled={onBreak}>
             <Pause className="timer-mini-icon" aria-hidden="true" />
             {MINI_TEXT.pause}
           </button>

@@ -24,4 +24,8 @@ describe('timer のセッションの帯', () => {
     expect(only(narrow, 'html')).toMatch(/scroll-padding-block-end:\s*6rem;/);
     expect(only(narrow, 'html:has(.session-actions)')).toMatch(/scroll-padding-block-end:\s*calc\(var\(--dock-max-height\) \+ env\(safe-area-inset-bottom\)\);/);
   });
+
+  it('Given 40rem 未満の帯の「エージェント待ち」（8 字） / When 字間を見る / Then 字間を詰めて 320px の 1 列に収める', () => {
+    expect(only(rules(css), '.session-driver-card > .session-actions > .session-agent-wait-button')).toMatch(/letter-spacing:\s*0;/);
+  });
 });

@@ -9,6 +9,9 @@ import { breakElapsedMs } from "./break-view.js";
 /** 待ちが長いと知らせるまでの時間(ms)。サーバーに予定は足さず、画面が開始時刻から導く */
 export const AGENT_WAIT_LONG_MS = 5 * 60 * 1000;
 
+/** 待ちに入る・終わるで操作が入れ替わった直後、その位置の押下を受けない時間(ms)。続けて押した指が、別の操作を動かさないようにする */
+export const AGENT_WAIT_PRESS_GUARD_MS = 700;
+
 export const AGENT_WAIT_TEXT = {
   label: "エージェント待ち",
   startButton: "エージェント待ち",

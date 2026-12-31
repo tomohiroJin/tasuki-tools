@@ -4,7 +4,7 @@
  * いまの構成は `docs/plans/tdd-mob-pro-timer-v2-experience/spec.md` の FR-022・FR-026・FR-028・FR-030・FR-060（T038 で焦点ゾーン隔離へ再構成）
  */
 
-import React, { useMemo, useState } from "react";
+import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   Crown, ArrowRight, Play, Pause, SkipForward, TimerReset,
 } from "lucide-react";
@@ -35,6 +35,7 @@ import { BREAK_TEXT, breakElapsedMs, isBreakEnabled, isOnBreakRoom, isSuggestBan
 import { useBreakAlert } from "./use-break-alert.js";
 import { AGENT_WAIT_LONG_MS, AGENT_WAIT_TEXT, agentWaitElapsedMs, agentWaitSince } from "./agent-wait-view.js";
 import { AgentWaitPanel, AGENT_WAIT_FROZEN_ID } from "./components/AgentWaitPanel.js";
+import { usePressGuard } from "./use-press-guard.js";
 import { useLastOneGuard } from "./use-last-one-guard.js";
 import { SharedMemo } from "./components/SharedMemo.js";
 import { BREAK_TICK_MS, RUNNING_TICK_MS, useNowTick } from "./use-now-tick.js";
@@ -54,6 +55,9 @@ import { EXTENSION_TEXT } from "./extension-text.js";
 import { extendOffer, overtimeBand, restartAllowed } from "./extension-view.js";
 import { useExtensionAlert } from "./use-extension-alert.js";
 import { loadNotifyHintSeen, saveNotifyHintSeen } from "../prefs/local-prefs.js";
+
+/** 「エージェント待ち」を押してから、この時間内に始まった待ちなら、フォーカスを追わせる(ms)。拒まれた押下を後の待ちに持ち越さない */
+const FOCUS_FOLLOW_MS = 5000;
 
 interface SessionProps {
   room: Room;
@@ -210,8 +214,24 @@ export function Session({
     driverName: currentDriverName,
     onBreak,
     agentWaiting: waiting,
-    agentWaitLong: waitElapsed !== null && waitElapsed >= AGENT_WAIT_LONG_MS,
+    agentWaitLongSince: waitElapsed !== null && waitElapsed >= AGENT_WAIT_LONG_MS ? waitSince : null,
   });
+
+  // エージェント待ち（#938）の始まりと終わりで、下端の帯の操作が入れ替わる
+  const guardPress = usePressGuard(waiting);
+  // 主の操作（帯の最後）。待ちの間は「待ちを終える」
+  const primaryRef = useRef<HTMLButtonElement>(null);
+  // 「エージェント待ち」を自分で押した時刻。押した本人の画面だけ、フォーカスを「待ちを終える」へ移す
+  const startPressedAt = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    if (!waiting) return;
+    const pressedAt = startPressedAt.current;
+    startPressedAt.current = null;
+    if (pressedAt !== null && Date.now() - pressedAt < FOCUS_FOLLOW_MS) primaryRef.current?.focus();
+  }, [waiting]);
+  // サーバーが状態を配らなければ、待ちの操作は出さない（古いサーバーは命令を受けない）
+  const waitSupported = room.session.agentWait !== undefined && onStartAgentWait !== undefined;
+  const startWaitUnavailable = !room.clock.running || room.session.isPaused;
 
 
   // 強い交代通知（§9.1 assertiveSwitch）はカスタムフックに集約。reduced-motion は
@@ -272,6 +292,16 @@ export function Session({
   const progress = progressPercent(room.clock.intervalSeconds, displayRemaining, extraSeconds);
   const isPaused = room.session.isPaused;
   const running = room.clock.running;
+  const breakButton = (
+    <button
+      type="button"
+      className="ui-button ui-button--secondary"
+      onClick={onStartBreak}
+      title={BREAK_TEXT.startHint}
+    >
+      <span className="session-action-label">{BREAK_TEXT.startButton}</span>
+    </button>
+  );
 
   // 交代前カウントダウン予告音（Issue #2）。個人設定でON/OFF・予告秒数を制御。
   useCountdownTick(displayRemaining, running, {
@@ -397,7 +427,7 @@ export function Session({
               nextIndex={nextIndex}
               intervalSeconds={room.clock.intervalSeconds || 1}
               selfIndex={currentParticipant ? room.session.rotation.indexOf(currentParticipant.participantId) : -1}
-              isPaused={room.session.isPaused}
+              isPaused={room.session.isPaused || waiting}
               random={randomRotation}
               navigatorIndex={navigatorIndex}
             />
@@ -410,26 +440,16 @@ export function Session({
           </div>
         </div>
 
-        {/* エージェント待ちを始める（#938）。帯は 4 つまで（ADR-0036）なので、帯の外の一時停止のすぐ上に置く。
-            サーバーが状態を配らなければ出さない（古いサーバーは命令を受けない） */}
-        {room.session.agentWait !== undefined && !waiting && onStartAgentWait && (
-          <div className="session-agent-wait-start">
-            <button
-              type="button"
-              className="ui-button ui-button--secondary"
-              onClick={onStartAgentWait}
-              disabled={!running || isPaused}
-              aria-describedby={!running || isPaused ? "agent-wait-unavailable" : undefined}
-            >
-              {AGENT_WAIT_TEXT.startButton}
-            </button>
-            {(!running || isPaused) && (
-              <p id="agent-wait-unavailable" className="session-config-hint">{AGENT_WAIT_TEXT.startUnavailable}</p>
-            )}
+        {/* 休憩する（条件を設定したルームだけ・#402 D5）。帯は 4 つまで（ADR-0036）なので、「エージェント待ち」が出るルームでは
+            1 回の会で数回しか押さないこちらを帯の外へ出す。待ちの間も場所は変えない */}
+        {waitSupported && isBreakEnabled(room.config) && (
+          <div className="session-break-start">
+            {breakButton}
+            <p className="session-config-hint">{BREAK_TEXT.startHint}</p>
           </div>
         )}
 
-        {/* 操作（時間リセット／スキップ／一時停止・再開）。誰でも操作できる（#95 S3）。
+        {/* 操作（時間リセット／スキップ／エージェント待ち／一時停止・再開）。誰でも操作できる（#95 S3）。
             40rem 未満は画面の下端の帯（`.ui-actions--dock`）。帯は計器のカードの最後の子なので、
             カードの範囲の中でだけ留まり、次のカード（終える区画）には被らない。主は最後（ADR 0025 決定 5）。 */}
         <div className="ui-actions ui-actions--dock session-actions boot-reveal" style={{ animationDelay: "230ms" }}>
@@ -457,32 +477,41 @@ export function Session({
           >
             <span className="session-action-label"><SkipForward className="session-action-icon" aria-hidden="true" /> スキップ</span>
           </button>
-          {/* 休憩する（条件を設定したルームだけ・#402 D5）。休憩のあいだは覆いが出るので、ここには出ない */}
-          {isBreakEnabled(room.config) && (
+          {/* 待ちを扱わないルーム（古いサーバー）では、休憩は帯の中のまま。休憩のあいだは覆いが出るので、ここには出ない */}
+          {!waitSupported && isBreakEnabled(room.config) && breakButton}
+          {/* エージェント待ちを始める（#938）。8 字なのでアイコンは付けない。待ちの間は出さない */}
+          {waitSupported && !waiting && (
             <button
               type="button"
-              className="ui-button ui-button--secondary"
-              onClick={onStartBreak}
-              title={BREAK_TEXT.startHint}
+              className="ui-button ui-button--secondary session-agent-wait-button"
+              onClick={guardPress(() => {
+                startPressedAt.current = Date.now();
+                onStartAgentWait?.();
+              })}
+              disabled={startWaitUnavailable}
+              aria-describedby={startWaitUnavailable ? "agent-wait-unavailable" : undefined}
             >
-              <span className="session-action-label">{BREAK_TEXT.startButton}</span>
+              <span className="session-action-label">{AGENT_WAIT_TEXT.startButton}</span>
             </button>
           )}
           {waiting ? (
-            <button type="button" className="ui-button" onClick={onEndAgentWait}>
+            <button ref={primaryRef} type="button" className="ui-button" onClick={guardPress(onEndAgentWait)}>
               <span className="session-action-label">{AGENT_WAIT_TEXT.endButton}</span>
             </button>
           ) : isPaused || !running ? (
-            <button type="button" className="ui-button" onClick={onResume} disabled={!isPaused}>
+            <button ref={primaryRef} type="button" className="ui-button" onClick={guardPress(onResume)} disabled={!isPaused}>
               <span className="session-action-label"><Play className="session-action-icon-lg" aria-hidden="true" /> 再開</span>
             </button>
           ) : (
-            <button type="button" className="ui-button" onClick={onPause}>
+            <button ref={primaryRef} type="button" className="ui-button" onClick={guardPress(onPause)}>
               <span className="session-action-label"><Pause className="session-action-icon" aria-hidden="true" /> 一時停止</span>
             </button>
           )}
         </div>
-        {isBreakEnabled(room.config) && <p className="session-config-hint">{BREAK_TEXT.startHint}</p>}
+        {waitSupported && !waiting && startWaitUnavailable && (
+          <p id="agent-wait-unavailable" className="session-config-hint">{AGENT_WAIT_TEXT.startUnavailable}</p>
+        )}
+        {!waitSupported && isBreakEnabled(room.config) && <p className="session-config-hint">{BREAK_TEXT.startHint}</p>}
         {!restartOk && <p id="extension-restart-hint" className="session-config-hint">{EXTENSION_TEXT.restartDisabled}</p>}
       </Card>
 
