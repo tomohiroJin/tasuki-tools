@@ -1,0 +1,8 @@
+diff --git a/apps/dice-web/src/stage/use-tray-rolls.ts b/apps/dice-web/src/stage/use-tray-rolls.ts
+--- a/apps/dice-web/src/stage/use-tray-rolls.ts
++++ b/apps/dice-web/src/stage/use-tray-rolls.ts
+@@ -175,3 +175,3 @@
+       power: tray.power,
+-      material: started.material,
++      material,
+       random: deps.random,

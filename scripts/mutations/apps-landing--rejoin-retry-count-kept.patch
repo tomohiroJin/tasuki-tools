@@ -1,0 +1,12 @@
+diff --git a/apps/landing/src/hub/use-hub-sync.ts b/apps/landing/src/hub/use-hub-sync.ts
+--- a/apps/landing/src/hub/use-hub-sync.ts
++++ b/apps/landing/src/hub/use-hub-sync.ts
+@@ -559,7 +559,7 @@
+         settleCall();
+         settlePassphrase();
+         // 切断中に名簿が変わっているので、入り直して新しい名簿を受け取る。
+-        if (resumeIfPossible()) resetRetry();
++        resumeIfPossible();
+         // **切断中にルームが終わっていることがある。** 名乗りフォームの前で
+         // 待っている人はそれを知らないので、尋ね直す（#274）。
+         checkIfNeeded();

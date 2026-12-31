@@ -97,6 +97,7 @@ export default function DiceStage3D({ trays, quality, layout, onContextLost, onL
   const atlasFor = faces === null ? null : mode === 'worker' ? workerAtlasMarker : faces.atlasFor;
   const { requestFrame, composeNow } = useTrayRolls({
     trays,
+    material: quality.material,
     draw,
     atlasFor,
     onLabelFailed,

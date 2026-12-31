@@ -1,0 +1,8 @@
+diff --git a/apps/dice-web/src/stage/simulate.ts b/apps/dice-web/src/stage/simulate.ts
+--- a/apps/dice-web/src/stage/simulate.ts
++++ b/apps/dice-web/src/stage/simulate.ts
+@@ -175,3 +175,3 @@
+   const feel = feelOf(power, material);
+-  const world = new World({ gravity: new CannonVec3(0, -feel.gravity, 0) });
++  const world = new World({ gravity: new CannonVec3(0, -PHYSICS.gravity, 0) });
+   const dieMaterial = new Material('die');

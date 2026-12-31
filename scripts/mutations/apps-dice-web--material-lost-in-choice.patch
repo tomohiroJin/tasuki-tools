@@ -1,0 +1,8 @@
+diff --git a/apps/dice-web/src/stage/choose-roll.ts b/apps/dice-web/src/stage/choose-roll.ts
+--- a/apps/dice-web/src/stage/choose-roll.ts
++++ b/apps/dice-web/src/stage/choose-roll.ts
+@@ -63,3 +63,3 @@
+   const { dice, durationMs, power, material, random, measureMs } = input;
+-  const simulation = progress.running ?? createSimulation(dice, random, PHYSICS.limitMs, power, material);
++  const simulation = progress.running ?? createSimulation(dice, random, PHYSICS.limitMs, power);
+   const { recording, ms } = measureMs(() => (simulation.advance(COMPUTE.sliceSteps) ? simulation.finish() : null));

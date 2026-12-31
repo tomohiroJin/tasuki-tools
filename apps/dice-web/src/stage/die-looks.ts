@@ -3,7 +3,7 @@
  *
  * 材質ごとに違うもの（ダイスの材質・光・環境の映り込み・トーン補正）を `LOOKS` の 1 行に集める。
  * 材質を足すとき、**見え方**はここの `LOOKS` に 1 行を足す（描画器・場面の組み立ては触らない）。ほかに要るのは、材質の名前
- * （`types.ts` の `DICE_MATERIALS`）・描画の設定（`quality-settings.ts` の `SETTINGS`）・表示名（`copy-stage.ts`）。どれも足し忘れは型検査が止める。
+ * （`types.ts` の `DICE_MATERIALS`）・描画の設定（`quality-settings.ts` の `SETTINGS`）・転がりの重さ（`stage-params.ts` の `MATERIAL_WEIGHT`）・表示名（`copy-stage.ts`）。どれも足し忘れは型検査が止める。
  * どの材質も、軽い表示（`settings.transmission` が偽）では透過の描画を使わない。
  * 字を面に貼るか札に描くか（`plate`）だけは、three を読まない側（格子の鍵・主スレッドの 2D）も使うので `quality-settings.ts` が持つ。
  */

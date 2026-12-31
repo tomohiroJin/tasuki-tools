@@ -1,0 +1,8 @@
+diff --git a/apps/dice-web/src/stage/simulate.ts b/apps/dice-web/src/stage/simulate.ts
+--- a/apps/dice-web/src/stage/simulate.ts
++++ b/apps/dice-web/src/stage/simulate.ts
+@@ -182,3 +182,3 @@
+   ] as const) {
+-    world.addContactMaterial(new ContactMaterial(pair[0], pair[1], { friction: feel.friction, restitution: feel.restitution }));
++    world.addContactMaterial(new ContactMaterial(pair[0], pair[1], { friction: PHYSICS.friction, restitution: feel.restitution }));
+   }

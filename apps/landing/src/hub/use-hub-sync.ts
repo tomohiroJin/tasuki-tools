@@ -12,7 +12,7 @@
  * 3. `room.created` / `room.joined` を受けたら、復帰の組と既定の表示名を端末へ保存する。
  *    `room.created` ではルーム名も覚える（#633。次に作るときの候補）
  * 4. 読み込み時、URL の `?room=` に対応する組があれば**名乗らずに復帰する**（R16）
- * 5. 再接続したら、保存済みの組で入り直す
+ * 5. 再接続したら、いま映しているルームへ保存済みの組で入り直す（作った人も同じ）
  * 6. 合言葉を求められたら、画面に入力を促す
  * 7. 入室が混雑で弾かれたら、`joinRetryDelayMs` の間隔で自動的に試み直す
  * 8. 道具の入口から送り返された人（URL の `?from=`）が入れたら、選択画面へ進まず元の道具へ戻す（#638）
@@ -186,6 +186,16 @@ export function useHubSync(): HubSync {
    * **作成前の値（`null`）を見続ける**。接続を張り直さずに現在値を知るために置く。
    */
   const codeRef = useRef<string | null>(initialCode);
+  /**
+   * 最後に入室か生死の照会を送ったルーム。`ROOM_NOT_FOUND` はコードを持たないので、どのルームの不在かをこれで見分ける
+   * （作る前に尋ねた古いルームの不在で、作ったばかりのルームの組を消さない・#290）。
+   */
+  const askedCodeRef = useRef<string | null>(null);
+  /**
+   * 最後に送ったのが、保存済みの組での入り直しか。混雑の送り直しを同じ形にするために持つ —— 組を落として送り直すと、
+   * サーバーは別の人として入れ、名簿に同じ人が 2 人並ぶ。名乗って送ったものは、打った名前と合言葉のまま送り直す。
+   */
+  const resumeAskedRef = useRef(false);
   const [joined, setJoined] = useState(false);
   /**
    * 復帰の返事待ち。
@@ -319,16 +329,20 @@ export function useHubSync(): HubSync {
   /**
    * 保存済みの組で入り直す（再接続・読み込み時の復帰）。
    *
-   * **見るのは URL 由来の {@link initialCode} である。** 作成で得たコードを見ると、
-   * 作った直後に「復帰」が走って `room.join` を送ってしまう（作成の応答で既に入っている）。
+   * **見るのは、いま映しているルーム（{@link codeRef}）である。** URL 由来のコードを見ると、ルームを作った人は
+   * 繋ぎ直しても入り直さず、古い名簿と通らない操作が残る。ref で読むので、作成でコードが進んでも接続は張り直らず、
+   * 作った直後に「復帰」が走ることもない（呼ぶのは読み込み時と繋ぎ直しだけ）。
    */
   const resumeIfPossible = useCallback(() => {
-    if (initialCode === null) return false;
-    const saved = loadResumeIdentity(initialCode);
+    const target = codeRef.current;
+    if (target === null) return false;
+    const saved = loadResumeIdentity(target);
     if (saved === null) return false;
-    send(resumeCommand(initialCode, saved));
+    askedCodeRef.current = target;
+    resumeAskedRef.current = true;
+    send(resumeCommand(target, saved, lastJoinRef.current));
     return true;
-  }, [initialCode, send]);
+  }, [send]);
 
   /**
    * ルームの生死だけを尋ねる（#274）。**復帰の組を持たない人にだけ送る。**
@@ -337,10 +351,13 @@ export function useHubSync(): HubSync {
    * （レート制限は IP 単位で、同じ NAT の利用者が枠を共有する）。
    */
   const checkIfNeeded = useCallback(() => {
-    if (initialCode === null) return;
-    if (loadResumeIdentity(initialCode) !== null) return;
-    send(checkCommand(initialCode));
-  }, [initialCode, send]);
+    const target = codeRef.current;
+    if (target === null) return;
+    if (loadResumeIdentity(target) !== null) return;
+    askedCodeRef.current = target;
+    resumeAskedRef.current = false;
+    send(checkCommand(target));
+  }, [send]);
 
   useEffect(() => {
     const conn = new SyncConnection({
@@ -398,7 +415,8 @@ export function useHubSync(): HubSync {
           // 道具から送り返された人は、通ったら元の道具へ戻す（#638）。**選択画面へ進めない**
           // （一瞬映ると、戻る先を持つ人に別の画面を見せる）。復帰の組は置いてあるので、道具が復帰できる。
           // 作成（`room.created`）は戻る理由を持たない。
-          const returnPath = msg.type === 'room.joined' ? returnPathFor(initialHref, msg.code) : null;
+          // 既に入っている人の入り直しでも戻さない（送り返された URL で新しいルームを作った人が、繋ぎ直しで道具へ飛ばされる）。
+          const returnPath = msg.type === 'room.joined' && !joinedRef.current ? returnPathFor(initialHref, msg.code) : null;
           if (returnPath !== null) {
             // 退出の道と同じく、先に閉じてから戻る（道具の復帰の接続と、このハブの接続が重ならないように）。
             cancelRetry();
@@ -412,6 +430,7 @@ export function useHubSync(): HubSync {
           setGone(false);
           setError(null);
           setNeedsPassphrase(false);
+          cancelRetry();
           resetRetry();
           // 作成したときは URL に `?room=` が無いので、履歴を汚さず差し替える。
           // **画面の側も同時に進める**（URL を書き換えても状態は追随しない）。
@@ -455,7 +474,7 @@ export function useHubSync(): HubSync {
         // 次の一手の決め方は `hub-frames.ts` の `planHubError`。ここは実行だけを受け持つ。
         const intent = planHubError(msg, planForJoinError(msg.code, msg.message, msg.message), {
           currentCode: codeRef.current,
-          initialCode,
+          askedCode: askedCodeRef.current,
         });
         switch (intent.kind) {
           case 'leave':
@@ -478,11 +497,20 @@ export function useHubSync(): HubSync {
             const target = codeRef.current;
             // 前の予約は `rateLimited` が捨ててから積む（消さずに上書きすると、消えた側は取り消せない
             // まま生き残る。最終レビュー I1）。使い切ったら送らない。
+            // 送り直しの形は、弾かれた時点で決める（待つ間に別のものを送っても替わらない）。
+            const resumed = resumeAskedRef.current;
             rateLimited(() => {
               // **コードが無い（作成が弾かれた）ときは送り直す先が無い。** 回数だけは数える
               // （載せ替えの前と同じ）。コードは null から決まるだけで戻らないので、このとき
               // 取り消される予約は無い。
               if (target === null) return;
+              if (resumed) {
+                // 組が消えていたら送らない（別のタブで抜けた人を、新しい人として入れ直さない）。
+                resumeIfPossible();
+                return;
+              }
+              resumeAskedRef.current = false;
+              askedCodeRef.current = target;
               send(retryCommand(target, last));
             });
             return;
@@ -514,6 +542,10 @@ export function useHubSync(): HubSync {
         setConnection('online');
       },
       onConnectionChange: (state) => {
+        // 待っている送り直しを畳む。切断中に発火すると溜まり、繋ぎ直しの入り直しと合わせて 2 通流れる
+        // （打った名前と合言葉は入り直しに載るので、畳んでも失われない）。
+        // 組の無い人の名乗りは畳まない（繋ぎ直しでは生死を尋ねるだけなので、畳むと失われる）。
+        if (state === 'reconnecting' && (resumeAskedRef.current || (codeRef.current !== null && loadResumeIdentity(codeRef.current) !== null))) cancelRetry();
         setConnection(state);
         if (state !== 'online') onNoteClosed();
       },
@@ -527,7 +559,7 @@ export function useHubSync(): HubSync {
         settleCall();
         settlePassphrase();
         // 切断中に名簿が変わっているので、入り直して新しい名簿を受け取る。
-        resumeIfPossible();
+        if (resumeIfPossible()) resetRetry();
         // **切断中にルームが終わっていることがある。** 名乗りフォームの前で
         // 待っている人はそれを知らないので、尋ね直す（#274）。
         checkIfNeeded();
@@ -588,6 +620,8 @@ export function useHubSync(): HubSync {
       lastJoinRef.current = last;
       setError(null);
       resetRetry();
+      askedCodeRef.current = code;
+      resumeAskedRef.current = false;
       send(joinCommand(code, last));
     },
     [code, send, cancelRetry, resetRetry],
