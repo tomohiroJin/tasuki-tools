@@ -1,0 +1,22 @@
+# 変異 packages-vote-core--dots-limit-off-by-one
+#
+# 検出を期待するテスト:
+#   - packages/vote-core/tests/dots.test.ts
+#
+# #423 持ち票より 1 票多い選び方を受ける。1 人が決めた票数を超えて入れられる
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/packages-vote-core--dots-limit-off-by-one.patch
+# 復元: git apply -R scripts/mutations/packages-vote-core--dots-limit-off-by-one.patch
+diff --git a/packages/vote-core/src/vote.ts b/packages/vote-core/src/vote.ts
+--- a/packages/vote-core/src/vote.ts
++++ b/packages/vote-core/src/vote.ts
+@@ -85,7 +85,7 @@
+   if (poll.dots === undefined) {
+     if (!poll.multiple && choices.length !== 1) return null;
+     if (new Set(choices).size !== choices.length) return null;
+-  } else if (choices.length > poll.dots) {
++  } else if (choices.length > poll.dots + 1) {
+     return null;
+   }
+   if (!choices.every((c) => Number.isInteger(c) && c >= 0 && c < poll.options.length)) return null;

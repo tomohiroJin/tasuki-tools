@@ -1,0 +1,22 @@
+# 変異 packages-vote-core--dots-tally-counts-people
+#
+# 検出を期待するテスト:
+#   - packages/vote-core/tests/dots.test.ts
+#
+# #423 持ち票の票数を、個数でなく入れた人の数で数える。同じ候補に重ねた票が 1 票になる
+#
+# 適用: リポジトリルートから
+#       git apply scripts/mutations/packages-vote-core--dots-tally-counts-people.patch
+# 復元: git apply -R scripts/mutations/packages-vote-core--dots-tally-counts-people.patch
+diff --git a/packages/vote-core/src/projection.ts b/packages/vote-core/src/projection.ts
+--- a/packages/vote-core/src/projection.ts
++++ b/packages/vote-core/src/projection.ts
+@@ -60,7 +60,7 @@
+   /** その人が選択肢 i に入れた票の数（持ち票でなければ 0 か 1） */
+   const given = (id: string, i: number): number => (poll.ballots.get(id) ?? []).filter((c) => c === i).length;
+   const tallies = poll.options.map((_, i): TallyView => {
+-    const count = [...poll.ballots.keys()].reduce((sum, id) => sum + given(id, i), 0);
++    const count = [...poll.ballots.keys()].reduce((sum, id) => sum + Math.min(given(id, i), 1), 0);
+     if (poll.visibility === "anonymous") return { count };
+     const holders = [...(poll.closedNames ?? [])].filter(([id]) => given(id, i) > 0);
+     const names = holders.map(([, name]) => name);

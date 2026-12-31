@@ -19,4 +19,4 @@ index 4a89c5914..7fd48d672 100644
 -    if (from === 'none') return;
      const active = document.activeElement;
      if (active === null || active === document.body) targetRef.current?.focus({ preventScroll: true });
-   }, [key]);
+     // 長い始める形の下で「始める」を押すと、スクロールの位置が残り、新しい板の頭（問いと最初の候補）が上へ外れて見えない。

@@ -28,9 +28,9 @@ describe('余白の持ち主の約束（画面の CSS）', () => {
 });
 
 describe('幅の段とトークンの約束', () => {
-  it('Given 投票の CSS / When @media を探す / Then 幅の境目を自前で持たない（書くなら範囲構文の 3 つの境目だけ）', () => {
+  it('Given 投票の CSS / When @media を探す / Then 幅の境目を自前で持たない（書くなら範囲構文の 3 つの境目だけ。高さは、留めた帯を外す 1 つだけ）', () => {
     const queries = [...code.matchAll(/@media\s*([^{]+)\{/g)].map((m) => m[1]!.trim());
-    expect(queries.filter((q) => !/^\(width (>=|<) (40|64|90)rem\)$/.test(q))).toEqual([]);
+    expect(queries.filter((q) => q !== '(height < 24rem)' && !/^\(width (>=|<) (40|64|90)rem\)$/.test(q))).toEqual([]);
   });
 
   it('Given 投票の CSS / When 色と字の大きさを探す / Then 生の色（#・rgb・hsl）と px・rem の字の大きさを書かない', () => {

@@ -9,15 +9,14 @@
 #       git apply scripts/mutations/m4950-*.patch
 # 復元: git apply -R scripts/mutations/m4950-*.patch
 diff --git a/packages/vote-core/src/vote.ts b/packages/vote-core/src/vote.ts
-index 44900f315..27fd784a5 100644
 --- a/packages/vote-core/src/vote.ts
 +++ b/packages/vote-core/src/vote.ts
-@@ -38,7 +38,7 @@ export function openPoll(
+@@ -49,7 +49,7 @@
    if (s.poll?.status === "open") return fail("VOTE_ALREADY_OPEN");
    const question = input.question.trim();
    // 問いは空でもよい（#765: 問い無しでひな形を押すだけで始められる）。上限だけを守る
 -  if (question.length > MAX_QUESTION_LENGTH) return fail("VOTE_INVALID_QUESTION");
 +  if (question.length >= MAX_QUESTION_LENGTH) return fail("VOTE_INVALID_QUESTION");
-   const options = input.options.map((o) => o.trim());
-   if (!validOptions(options)) return fail("VOTE_INVALID_OPTIONS");
-   const seq = s.lastSeq + 1;
+   const { dots } = input;
+   if (dots !== undefined && (input.multiple || !Number.isInteger(dots) || dots < 1 || dots > MAX_DOTS)) {
+     return fail("VOTE_INVALID_DOTS");

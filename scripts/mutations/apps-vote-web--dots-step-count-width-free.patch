@@ -1,0 +1,11 @@
+diff --git a/apps/vote-web/src/index.css b/apps/vote-web/src/index.css
+--- a/apps/vote-web/src/index.css
++++ b/apps/vote-web/src/index.css
+@@ -1243,7 +1243,6 @@
+ /* 数の幅は 2 桁ぶん固定（押しても [−] [+] が動かない） */
+ .vote-step-n {
+   display: inline-block;
+-  min-inline-size: 2.2ch;
+   text-align: end;
+   font-family: var(--font-display);
+   font-size: var(--font-size-lg);

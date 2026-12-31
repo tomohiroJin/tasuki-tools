@@ -10,10 +10,14 @@ import { App } from '../src/App';
 import {
   BACK_TO_RESULT,
   CAST_BUTTON,
+  DONE_BADGE,
+  DOTS_KIND,
+  addDotLabel,
   CLOSE_BUTTON,
   CLOSE_POLL_BUTTON,
   NEW_POLL_BUTTON,
   MODE_OWN,
+  MODE_TEMPLATE,
   OPEN_BUTTON,
   QUESTION_LABEL,
   RESULT_LABEL,
@@ -220,6 +224,44 @@ describe('投票のルーム', () => {
     expect(screen.getByRole('button', { name: CAST_BUTTON })).toBeDisabled();
   });
 
+  it.each([
+    { top: -900, times: 1, then: '新しい段階の見出しを見える所へ送る（候補が多いと、一覧の末尾を見たままになる）' },
+    { top: 160, times: 0, then: '見えているので動かさない' },
+  ])('Given 長い始める形から投票が始まる / When 見出しの上端が $top / Then $then', ({ top, times }) => {
+    renderRoom(null);
+    const scrollIntoView = vi.fn();
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ top } as DOMRect);
+    Element.prototype.scrollIntoView = scrollIntoView;
+    try {
+      deliver(voteFrame(openPoll({ openedByName: 'あや' })));
+      expect(scrollIntoView).toHaveBeenCalledTimes(times);
+      // 同じ段階のまま届いたフレーム（ほかの人が入れた）では動かさない
+      deliver(voteFrame(openPoll({ openedByName: 'あや', votedCount: 1 })));
+      expect(scrollIntoView).toHaveBeenCalledTimes(times);
+    } finally {
+      vi.restoreAllMocks();
+      Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+    }
+  });
+
+  it.each([
+    ['1 つ選ぶの開票', openPoll(), closedPoll()],
+    ['持ち票の開票', openPoll({ dots: 3 }), closedPoll({ dots: 3 })],
+    ['開票の後に次の投票が始まる', closedPoll(), openPoll({ seq: 2 })],
+  ])('Given %s / When 板の頭が上へ外れている / Then 勝手に動かさない（送るのは始める形から投票中へ移った時だけ）', (_what, before, after) => {
+    renderRoom(before);
+    const scrollIntoView = vi.fn();
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ top: -200 } as DOMRect);
+    Element.prototype.scrollIntoView = scrollIntoView;
+    try {
+      deliver(voteFrame(after));
+      expect(scrollIntoView).not.toHaveBeenCalled();
+    } finally {
+      vi.restoreAllMocks();
+      Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+    }
+  });
+
   it('Given ルームへ入った直後 / When 始める形が最初に出る / Then 見出しにフォーカスを移さない（輪が入力欄に見えるため）。段階が替わってフォーカスが落ちたときだけ見出しへ移す', () => {
     renderRoom(null);
     expect(screen.getByRole('heading', { level: 2, name: '問いを出す' })).not.toHaveFocus();
@@ -239,6 +281,71 @@ describe('投票のルーム', () => {
     window.history.replaceState(null, '', '/vote/');
     render(<App />);
     expect(redirectTo).toHaveBeenCalledWith('/');
+  });
+});
+
+describe('持ち票', () => {
+  const chooseDotsAndOpen = (): void => {
+    fireEvent.click(screen.getByRole('radio', { name: DOTS_KIND }));
+    fillForm();
+    fireEvent.click(screen.getByRole('button', { name: OPEN_BUTTON }));
+  };
+
+  it('Given 持ち票を選ぶ / When 始める / Then dots を付けた vote.open を送る', () => {
+    renderRoom(null);
+    chooseDotsAndOpen();
+    expect(sent('vote.open')).toEqual([expect.objectContaining({ dots: 3, multiple: false })]);
+  });
+
+  it('Given 持ち票を知らない古いサーバー / When 始めて失敗が返る / Then 理由が出て、書いた内容は残り、もう一度押せる', () => {
+    renderRoom(null);
+    chooseDotsAndOpen();
+    expect(screen.getByRole('button', { name: OPEN_BUTTON })).toBeDisabled();
+    deliver({ type: 'error', code: 'INVALID_COMMAND', message: 'コマンドの形式が不正です' });
+    expect(screen.getByRole('alert')).toHaveTextContent('コマンドの形式が不正です');
+    expect(screen.getByLabelText(optionLabel(1))).toHaveValue('そば');
+    expect(screen.getByRole('button', { name: OPEN_BUTTON })).toBeEnabled();
+  });
+
+  it('Given dots を落とす古いサーバー / When dots の無い投票が返る / Then 今までの画面で、送信中のまま固まらない', () => {
+    renderRoom(null);
+    chooseDotsAndOpen();
+    deliver(voteFrame(openPoll()));
+    expect(screen.getByRole('radio', { name: 'そば' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: CLOSE_POLL_BUTTON })).toBeEnabled();
+  });
+
+  it('Given 持ち票の投票 / When 票を入れて返事が来る / Then 繰り返しの並びを送り、「入れました」になる', () => {
+    renderRoom(openPoll({ dots: 3 }));
+    fireEvent.click(screen.getByRole('button', { name: addDotLabel('そば') }));
+    fireEvent.click(screen.getByRole('button', { name: addDotLabel('そば') }));
+    fireEvent.click(screen.getByRole('button', { name: CAST_BUTTON }));
+    expect(sent('vote.cast')).toEqual([expect.objectContaining({ choices: [0, 0] })]);
+    deliver(voteFrame(openPoll({ dots: 3, yourChoices: [0, 0] })));
+    expect(document.querySelector('.vote-done')).toHaveTextContent(DONE_BADGE);
+  });
+
+  it('Given 記名の持ち票 5 の開票 / When 新しく始める / Then 持ち票 5 を引き継ぎ「自分で書く」で開き、見え方は匿名に戻る', () => {
+    renderRoom(closedPoll({ dots: 5, visibility: 'named' }));
+    fireEvent.click(screen.getByRole('button', { name: NEW_POLL_BUTTON }));
+    expect(screen.getByRole('radio', { name: DOTS_KIND })).toBeChecked();
+    expect(screen.getByRole('radio', { name: MODE_OWN })).toBeChecked();
+    expect(screen.getByRole('radio', { name: '匿名' })).toBeChecked();
+    expect(document.querySelector('.vote-dots-count')).toHaveTextContent('5');
+    fillForm();
+    fireEvent.click(screen.getByRole('button', { name: OPEN_BUTTON }));
+    expect(sent('vote.open')).toEqual([expect.objectContaining({ dots: 5, visibility: 'anonymous', multiple: false })]);
+  });
+
+  it.each([
+    ['1 つ選ぶ', {}],
+    ['いくつでも選ぶ・記名', { multiple: true, visibility: 'named' as const }],
+  ])('Given %s の開票 / When 新しく始める / Then 今と同じ（1 つ選ぶ・匿名・ひな形で始める）', (_what, over) => {
+    renderRoom(closedPoll(over));
+    fireEvent.click(screen.getByRole('button', { name: NEW_POLL_BUTTON }));
+    expect(screen.getByRole('radio', { name: '1 つ選ぶ' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: MODE_TEMPLATE })).toBeChecked();
+    expect(screen.getByRole('radio', { name: '匿名' })).toBeChecked();
   });
 });
 
