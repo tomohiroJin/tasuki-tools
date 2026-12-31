@@ -1,12 +1,8 @@
 diff --git a/apps/dice-web/src/stage/quality-settings.ts b/apps/dice-web/src/stage/quality-settings.ts
 --- a/apps/dice-web/src/stage/quality-settings.ts
 +++ b/apps/dice-web/src/stage/quality-settings.ts
-@@ -52,7 +52,7 @@
- /** 札に暗い字で描く色（地が明るく、象牙の字が埋もれる組）。載っていない組は象牙の字 */
- const DARK_INK: Readonly<Partial<Record<DiceMaterial, readonly DiceColor[]>>> = {
+@@ -55,3 +55,3 @@
    metal: ['emerald', 'amber', 'clear'],
 -  stone: ['clear'],
 +  stone: [],
- };
- 
- /** 札の字の濃淡（縁は字と反対）。主スレッドの 2D と Worker の格子の鍵が、同じこの関数で決める */
+   wood: ['clear'],

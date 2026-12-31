@@ -1,5 +1,5 @@
 /**
- * 模様を計算で描く不透明の材質（#913。金属・石）。文字列のシェーダーへの差し込みと、色ごとの値を見る（絵は実画面で確かめる）。
+ * 模様を計算で描く不透明の材質（#913。金属・石・木）。文字列のシェーダーへの差し込みと、色ごとの値を見る（絵は実画面で確かめる）。
  */
 import { DICE_COLORS, type DiceColor } from '@tasuki/dice-core';
 import { Color, MeshPhysicalMaterial, MeshStandardMaterial, ShaderLib, type Material, type Vector3 } from 'three';
@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { lookOf } from '../src/stage/die-looks';
 import { settingsOf } from '../src/stage/quality-settings';
 import { convexShape } from '../src/stage/shapes';
-import { METAL, STONE } from '../src/stage/stage-params';
+import { METAL, STONE, WOOD } from '../src/stage/stage-params';
 import { dot, len } from '../src/stage/vec3';
 
 const FULL = settingsOf({ material: 'metal', lite: false });
@@ -113,5 +113,45 @@ describe('石の材質', () => {
     const light = (hex: number) => new Color(hex).getHSL({ h: 0, s: 0, l: 0 }).l;
     const flat = bodies('emerald', lite)[0] as MeshStandardMaterial;
     expect(light(flat.color.getHex())).toBeGreaterThan(light(uniform('emerald', 'uCloud')));
+  });
+});
+
+describe('木の材質', () => {
+  const full = settingsOf({ material: 'wood', lite: false });
+  const lite = settingsOf({ material: 'wood', lite: true });
+  const light = (hex: number) => new Color(hex).getHSL({ h: 0, s: 0, l: 0 }).l;
+  const uniform = (name: DiceColor, key: string) => (compiled(bodies(name, full)[0]).uniforms[key]?.value as Color).getHex();
+
+  it('Given three の物理材質の元 / When 差し込む / Then 年輪と繊維を、立体の中の位置から描く', () => {
+    const shader = compiled(bodies('ruby', full)[0]);
+    expect(shader.vertexShader).toContain('vSolid = position;');
+    expect(shader.fragmentShader).toContain('diffuseColor.rgb = mix(uGround, uRing');
+    expect(shader.fragmentShader).toContain('roughnessFactor += .16 * (grain(');
+    expect(shader.fragmentShader, '画素より細かい木目は消す（転がる間のちらつき）').toContain('mix(vn(q), .5, smoothstep(.8, 1.6, max(d.x, max(d.y, d.z))))');
+  });
+
+  it.each(DICE_COLORS)('Given %s / When 地・年輪・導管の色を見る / Then この順に暗い', (name) => {
+    expect(light(uniform(name, 'uRing'))).toBeLessThan(light(uniform(name, 'uGround')));
+    expect(light(uniform(name, 'uPore'))).toBeLessThan(light(uniform(name, 'uRing')));
+  });
+
+  it.each(DICE_COLORS)('Given %s / When 材質を作る / Then 金属でなく艶を抑え、稜は平らな面より強く映り込む（並びは [平らな面, 稜]）', (name) => {
+    const [flat, edge] = bodies(name, full) as [MeshPhysicalMaterial, MeshPhysicalMaterial];
+    expect(flat.metalness).toBe(0);
+    expect(flat.clearcoat).toBe(0);
+    expect(edge.envMapIntensity).toBe(WOOD.edgeEnv);
+    expect(edge.envMapIntensity).toBeGreaterThan(flat.envMapIntensity);
+  });
+
+  it('Given 金属・石・木 / When プログラムの鍵を見る / Then どれも別（式が違うので使い回さない）', () => {
+    const keys = [bodies('ruby'), bodies('ruby', settingsOf({ material: 'stone', lite: false })), bodies('ruby', full)].map(([flat]) => flat.customProgramCacheKey());
+    expect(new Set(keys).size).toBe(3);
+  });
+
+  it('Given 軽い表示 / When 材質を作る / Then 模様を描かず、軽い表示の色の材質で代える', () => {
+    const material = bodies('clear', lite)[0] as MeshStandardMaterial;
+    expect(material).not.toBeInstanceOf(MeshPhysicalMaterial);
+    expect(material.color.getHex()).toBe(WOOD.plain.lite);
+    expect(compiled(material).fragmentShader).toBe(ShaderLib.physical.fragmentShader);
   });
 });
