@@ -73,7 +73,7 @@ describe('描画器', () => {
   it('Given 数字なしで描いた盤 / When 同じ鍵を数字つきの組み立てで描く / Then 描く場面に数字が貼られ、姿も当たる', () => {
     // Given
     const canvas = document.createElement('canvas');
-    const renderer = createDiceRenderer(canvas, settingsOf('standard'), tokens, vi.fn())!;
+    const renderer = createDiceRenderer(canvas, settingsOf({ material: 'standard', lite: false }), tokens, vi.fn())!;
     const rects = [{ slot: 0 as const, x: 0, y: 0, width: 100, height: 100 }];
     const atlas = new Texture();
     renderer.draw([frame({ kind: 'none' }, atlas)], rects);

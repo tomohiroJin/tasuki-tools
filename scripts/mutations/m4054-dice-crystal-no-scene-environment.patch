@@ -1,10 +1,12 @@
-diff --git a/apps/dice-web/src/stage/stage-scene.ts b/apps/dice-web/src/stage/stage-scene.ts
---- a/apps/dice-web/src/stage/stage-scene.ts
-+++ b/apps/dice-web/src/stage/stage-scene.ts
-@@ -185,6 +185,5 @@ export function createTrayScene(assets: SceneAssets, settings: RenderSettings, t
-   const camera = new PerspectiveCamera(CAMERA.fovDeg, 1, 0.1, 200);
-   // クリスタルは試作と同じく、環境の光を盤（床・縁）にも当てる（光の板が床を照らす。無いと床が沈んで暗い）。ふつう・軽いは前のまま
--  if (settings.crystal) scene.environment = assets.envMap;
-
-   // 盤（床と 4 方の縁）
-   const floor = new Mesh(
+diff --git a/apps/dice-web/src/stage/die-looks.ts b/apps/dice-web/src/stage/die-looks.ts
+--- a/apps/dice-web/src/stage/die-looks.ts
++++ b/apps/dice-web/src/stage/die-looks.ts
+@@ -179,7 +179,7 @@
+   },
+   // 色ガラス（試作の移植）。光は暖色のキーと、暖色・寒色の点光源で、環境光は無い。環境の光を盤にも当てる（光の板が床を照らす。無いと床が沈んで暗い）
+   crystal: {
+-    environment: { build: buildCrystalEnvironmentScene, blur: 0, onBoard: true },
++    environment: { build: buildCrystalEnvironmentScene, blur: 0, onBoard: false },
+     tone: { mapping: ACESFilmicToneMapping, exposure: CRYSTAL.toneMappingExposure },
+     lights: { ambient: null, key: CRYSTAL.light.key, points: [CRYSTAL.light.warm, CRYSTAL.light.cool] },
+     // 平らな面だけ映り込みを弱める

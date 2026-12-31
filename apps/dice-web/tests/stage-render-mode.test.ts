@@ -59,7 +59,7 @@ describe('格子の鍵（atlasKeyOf）', () => {
 // ---- 送り方 ----
 
 const RED: TokenColor = { css: '#aa0000', value: 0xaa0000 };
-const SETTINGS = { labelPx: 256, crystal: false } as const;
+const SETTINGS = { labelPx: 256, plate: false } as const;
 
 function dieBuild(texts: string): DieBuild {
   return {
@@ -487,7 +487,7 @@ describe('主スレッドで描く道の data-painted（createMainPaint）', () 
 
 describe('atlasRequestsOf', () => {
   it('Given 数字を貼る組み立て / When 要る格子を引く / Then ダイスごとの形・字・色・マスの大きさ・札かどうかの鍵を返す', () => {
-    const requests = atlasRequestsOf(dieBuild('3'), { labelPx: 128, crystal: true }, () => RED);
+    const requests = atlasRequestsOf(dieBuild('3'), { labelPx: 128, plate: true }, () => RED);
     expect(requests).toEqual([
       {
         key: atlasKeyOf({ kind: 'd6', texts: [{ text: '3', underline: false }], color: RED, cellPx: 128, plate: true }),

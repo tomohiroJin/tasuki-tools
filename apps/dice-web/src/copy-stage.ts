@@ -5,16 +5,17 @@
  * 3D を出せない理由の文は、「応・描・絵」を足さず、今の言い回しのまま（足す字は実際に使う分だけ）。
  */
 
-import type { StageQuality } from './stage/types';
+import type { DiceMaterial } from './stage/types';
 
-/** ダイスの見た目の選択（3 つ。`select`）。「ふつう」は前の既定の見た目・「クリスタル」は透きとおったダイス・「軽い」は前の軽い表示 */
+/** ダイスの材質の選択（`select`）。「ふつう」は初めからの見た目・「クリスタル」は透きとおった色ガラス */
 export const QUALITY_LABEL = 'ダイスの見た目';
-export const QUALITY_OPTION_LABELS: Readonly<Record<StageQuality, string>> = {
+export const MATERIAL_LABELS: Readonly<Record<DiceMaterial, string>> = {
   standard: 'ふつう',
   crystal: 'クリスタル',
-  lite: '軽い',
 };
-export const QUALITY_HINT = '動きが重いときは「軽い」に。透明感と影を省きます';
+/** 軽い表示の入り切り。どの見た目とも組める（#913） */
+export const LITE_LABEL = '軽い表示にする';
+export const LITE_HINT = '動きが重いときに。透明感と影を省きます';
 
 /** 数字の盤でも出目は 3D の盤と変わらないことを、どの理由の知らせにも添える（#898） */
 const SAME_RESULT = '出目はほかの人と同じです';

@@ -400,6 +400,20 @@ describe('お題の一覧から時間割を作る', () => {
     expect(openButton(1)).toHaveAttribute('aria-expanded', 'true');
   });
 
+  it('Given 残り 1 件で開いている / When 行の名前を打つ途中で閉じてまた開く / Then ページは送らない（打っている欄が画面の外へ出る）', () => {
+    const reveal = vi.fn();
+    Element.prototype.scrollIntoView = reveal;
+    joinedRoom();
+    fireEvent.click(screen.getByRole('button', { name: ADD_STEP_BUTTON }));
+    deliverList(['甲の話']);
+    open(1);
+    reveal.mockClear();
+    fireEvent.change(nameInput(1), { target: { value: '甲の話' } });
+    fireEvent.change(nameInput(1), { target: { value: '甲の話と、その続き' } });
+    expect(openButton(1)).toHaveAttribute('aria-expanded', 'true');
+    expect(reveal).not.toHaveBeenCalled();
+  });
+
   it('Given 前からある行の後ろに足した / When 知らせの行を見る / Then 最初に足した行の直前にある', () => {
     joinedRoom();
     fireEvent.click(screen.getByRole('button', { name: ADD_STEP_BUTTON }));

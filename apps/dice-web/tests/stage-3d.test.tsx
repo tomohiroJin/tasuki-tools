@@ -10,11 +10,12 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import * as chooseRoll from '../src/stage/choose-roll';
 import { STAGE_EMPTY, STAGE_LABEL, HIDDEN_VALUE } from '../src/copy-result';
 import DiceStage3D from '../src/stage/DiceStage3D';
-import { buildCrystalEnvironmentScene, buildEnvironmentScene } from '../src/stage/stage-scene';
+import { buildCrystalEnvironmentScene, buildEnvironmentScene } from '../src/stage/die-looks';
 import { preloadDiceRenderer } from '../src/stage/use-dice-renderer';
 import type { StageTray } from '../src/stage/types';
 import { fakeContext } from './support/stage-canvas';
 import { hiddenStageTray, stageTray } from './support/stage-states';
+import { LOOKS, type LookName } from './support/looks';
 
 const fake = vi.hoisted(() => ({
   renderers: [] as { calls: string[]; viewports: number[][]; rendered: number; disposed: number; lost: number; sizes: number[][] }[],
@@ -159,9 +160,9 @@ afterEach(() => {
 
 const handlers = () => ({ onContextLost: vi.fn(), onLabelFailed: vi.fn(), onRenderFailed: vi.fn(), onRendererUnavailable: vi.fn() });
 
-function stage(trays: readonly StageTray[], over: Partial<{ quality: 'standard' | 'crystal' | 'lite'; layout: 'single' | 'pair' | 'quad' }> = {}, h = handlers()) {
+function stage(trays: readonly StageTray[], over: Partial<{ quality: LookName; layout: 'single' | 'pair' | 'quad' }> = {}, h = handlers()) {
   const element = (
-    <DiceStage3D trays={trays} quality={over.quality ?? 'standard'} layout={over.layout ?? 'single'} onContextLost={h.onContextLost} onLabelFailed={h.onLabelFailed} onRenderFailed={h.onRenderFailed} onRendererUnavailable={h.onRendererUnavailable} />
+    <DiceStage3D trays={trays} quality={LOOKS[over.quality ?? 'standard']} layout={over.layout ?? 'single'} onContextLost={h.onContextLost} onLabelFailed={h.onLabelFailed} onRenderFailed={h.onRenderFailed} onRendererUnavailable={h.onRendererUnavailable} />
   );
   return { element, h };
 }
@@ -424,6 +425,7 @@ describe('環境の地図の作り分け', () => {
     ['standard', standardMeshes, 0.04],
     ['lite', standardMeshes, 0.04],
     ['crystal', crystalMeshes, 0],
+    ['crystalLite', crystalMeshes, 0],
   ] as const)('Given 見た目 %s / When 描画器を作る / Then 環境の地図は、その見た目の場面と sigma 1 回だけで作る', (quality, meshes, sigma) => {
     const { element } = stage([stageTray({ durationMs: 60000 })], { quality });
     render(element);

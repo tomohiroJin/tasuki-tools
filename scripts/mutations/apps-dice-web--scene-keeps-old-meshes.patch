@@ -1,8 +1,7 @@
 diff --git a/apps/dice-web/src/stage/stage-scene.ts b/apps/dice-web/src/stage/stage-scene.ts
-index 72c9c7a87..8d9c1ad0b 100644
 --- a/apps/dice-web/src/stage/stage-scene.ts
 +++ b/apps/dice-web/src/stage/stage-scene.ts
-@@ -271,7 +271,6 @@ export function createTrayScene(assets: SceneAssets, settings: RenderSettings, t
+@@ -170,7 +170,6 @@
        if (added) {
          if (numbered || !hasNumbers) return;
          dice.clear();

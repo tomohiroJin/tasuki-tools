@@ -2053,6 +2053,13 @@ export const PKG_MUTATIONS = [
     note: "#423。二度押しの 2 回目が、行が減ってずれて来た操作に当たる。",
   },
   {
+    label: "取り込みの窓が開き直すたびに、ページを窓まで送る",
+    patch: "apps-agenda-web--import-reopen-scrolls-page.patch",
+    pkg: "apps/agenda-web",
+    tests: ["tests/topic-list-import.test.tsx"],
+    note: "#423。行の名前を打つ途中で題と一致すると、打っている欄が画面の外へ出る。",
+  },
+  {
     label: "まとめて足した後に、知らせの行を画面へ入れない",
     patch: "apps-agenda-web--import-no-reveal.patch",
     pkg: "apps/agenda-web",

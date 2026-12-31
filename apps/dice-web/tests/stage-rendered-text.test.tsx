@@ -55,13 +55,13 @@ describe('描いた舞台の文字は書体の常用の層に収まる', () => {
   });
 
   it.each(SCENES)('Given %s / When 3D の部品を描く / Then 外れる字は無く、描けている', (_label, trays) => {
-    const { container } = render(<DiceStage3D trays={trays} quality="crystal" layout={trays.length > 2 ? 'quad' : 'single'} onContextLost={vi.fn()} onLabelFailed={vi.fn()} onRenderFailed={vi.fn()} onRendererUnavailable={vi.fn()} />);
+    const { container } = render(<DiceStage3D trays={trays} quality={{ material: 'crystal', lite: false }} layout={trays.length > 2 ? 'quad' : 'single'} onContextLost={vi.fn()} onLabelFailed={vi.fn()} onRenderFailed={vi.fn()} onRendererUnavailable={vi.fn()} />);
     expect(renderedText(container).length).toBeGreaterThan(3);
     expect(outsideBase([renderedText(container)])).toEqual([]);
   });
 
-  it.each([['standard' as const], ['crystal' as const], ['lite' as const]])('Given 見た目 %s / When 選択を描く / Then 外れる字は無い', (quality) => {
-    const { container } = render(<QualityToggle quality={quality} onChange={vi.fn()} />);
+  it.each([true, false])('Given 軽い表示 %s / When 選択を描く / Then 外れる字は無い', (lite) => {
+    const { container } = render(<QualityToggle quality={{ material: 'standard', lite }} onChange={vi.fn()} />);
     expect(renderedText(container).length).toBeGreaterThan(5);
     expect(outsideBase([renderedText(container)])).toEqual([]);
   });

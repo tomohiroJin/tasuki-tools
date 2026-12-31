@@ -1,0 +1,11 @@
+/** 試験で使う見た目の組（材質 × 軽い表示）。`lite` は前の「軽い」（ふつう＋軽い表示） */
+import type { StageQuality } from '../../src/stage/types';
+
+export const LOOKS = {
+  standard: { material: 'standard', lite: false },
+  crystal: { material: 'crystal', lite: false },
+  lite: { material: 'standard', lite: true },
+  crystalLite: { material: 'crystal', lite: true },
+} as const satisfies Record<string, StageQuality>;
+
+export type LookName = keyof typeof LOOKS;
