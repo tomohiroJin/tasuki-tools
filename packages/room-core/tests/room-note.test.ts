@@ -43,13 +43,21 @@ describe("Given wire / When 境界で検める", () => {
   const set = (value: unknown) => v.safeParse(RoomNoteSetCommandSchema, value).success;
 
   it("命令は strict で、余剰の項目を拒む", () => {
-    expect(set({ command: "room.note.set", note: "" })).toBe(true);
-    expect(set({ command: "room.note.set", note: "a", code: "x" })).toBe(false);
+    expect(set({ command: "room.note.set", id: 1, note: "" })).toBe(true);
+    expect(set({ command: "room.note.set", id: 1, note: "a", code: "x" })).toBe(false);
   });
 
   it("命令の長さは境界でも頭打ちにする（前後の空白のぶんの余りを持つ）", () => {
-    expect(set({ command: "room.note.set", note: "a".repeat(200) })).toBe(true);
-    expect(set({ command: "room.note.set", note: "a".repeat(201) })).toBe(false);
+    expect(set({ command: "room.note.set", id: 1, note: "a".repeat(200) })).toBe(true);
+    expect(set({ command: "room.note.set", id: 1, note: "a".repeat(201) })).toBe(false);
+  });
+
+  it.each([1, 1_000_000_000])("保存の番号 %d は通る", (id) => {
+    expect(set({ command: "room.note.set", note: "a", id })).toBe(true);
+  });
+
+  it.each([undefined, 0, -1, 1.5, 1_000_000_001, "1"])("保存の番号 %s は拒む", (id) => {
+    expect(set({ command: "room.note.set", note: "a", id })).toBe(false);
   });
 
   it("画面へのフレームは非 strict で受ける", () => {

@@ -58,9 +58,9 @@ describe('玄関の「いまどこ」', () => {
     fireEvent.click(startButton()!);
     fireEvent.change(screen.getByRole('textbox', { name: 'いまどこ' }), { target: { value: '文言' } });
     fireEvent.click(screen.getByRole('button', { name: '保存' }));
-    expect(sentNotes()).toEqual([{ command: 'room.note.set', note: '文言' }]);
+    expect(sentNotes()).toEqual([{ command: 'room.note.set', note: '文言', id: 1 }]);
 
-    deliver({ type: 'room.note.receipt', result: 'stored' });
+    deliver({ type: 'room.note.receipt', result: 'stored', id: 1 });
     deliver({ type: 'room.note', note: '文言', mine: true });
 
     expect(screen.queryByRole('textbox', { name: 'いまどこ' })).toBeNull();

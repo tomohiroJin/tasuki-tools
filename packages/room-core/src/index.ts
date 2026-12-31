@@ -65,6 +65,8 @@ export {
   MAX_ROOM_NOTE_LENGTH,
   checkRoomNote,
   roomNoteSetCommand,
+  RoomNoteSaveIdSchema,
+  MAX_ROOM_NOTE_SAVE_ID,
   RoomNoteSetCommandSchema,
   RoomNoteFrameSchema,
   RoomNoteReceiptFrameSchema,

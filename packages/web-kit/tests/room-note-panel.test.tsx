@@ -8,8 +8,20 @@ import type { RoomNotePort } from '../src/room/index.js';
 
 afterEach(cleanup);
 
+/** 送れた保存として番号を 1 から返す。 */
+function saveFn() {
+  let id = 0;
+  return vi.fn((_note: string) => ({ id: ++id, sent: true }));
+}
+
+/** 1 回目の保存の状態。 */
+const at = (status: NonNullable<RoomNotePort['result']>['status']): Partial<RoomNotePort> => ({
+  saving: status === 'saving',
+  result: { id: 1, status },
+});
+
 function port(over: Partial<RoomNotePort> = {}): RoomNotePort {
-  return { note: '', remoteChange: null, status: 'idle', save: vi.fn(), clearStatus: vi.fn(), ...over };
+  return { note: '', remoteChange: null, saving: false, result: null, save: saveFn(), ...over };
 }
 
 function Harness({ value }: { value: RoomNotePort }) {
@@ -76,7 +88,7 @@ describe('読み上げ', () => {
 
 describe('直す', () => {
   it('Given 書き始める / When 打って Enter / Then 保存を 1 回呼び、欄には上限がある', () => {
-    const save = vi.fn();
+    const save = saveFn();
     renderWith(port({ save }));
     fireEvent.click(start());
     expect(document.activeElement).toBe(input());
@@ -87,7 +99,7 @@ describe('直す', () => {
   });
 
   it('Given 日本語入力の確定の Enter / When 押す / Then 保存しない', () => {
-    const save = vi.fn();
+    const save = saveFn();
     renderWith(port({ save }));
     fireEvent.click(start());
     fireEvent.keyDown(input(), { key: 'Enter', isComposing: true });
@@ -96,10 +108,10 @@ describe('直す', () => {
   });
 
   it('Given 返事を待っている / When 描く / Then 保存は押せない', () => {
-    const save = vi.fn();
+    const save = saveFn();
     const r = renderWith(port({ save }));
     fireEvent.click(start());
-    r.update(port({ save, status: 'saving' }));
+    r.update(port({ save, ...at('saving') }));
     expect((screen.getByRole('button', { name: '保存中' }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.keyDown(input(), { key: 'Enter' });
     expect(save).not.toHaveBeenCalled();
@@ -110,7 +122,7 @@ describe('直す', () => {
     fireEvent.click(start());
     fireEvent.change(input(), { target: { value: 'x' } });
     fireEvent.keyDown(input(), { key: 'Enter' });
-    r.update(port({ note: 'x', status: 'stored' }));
+    r.update(port({ note: 'x', ...at('stored') }));
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'いまどこを直す' }));
   });
@@ -124,7 +136,8 @@ describe('直す', () => {
     const r = renderWith(port());
     fireEvent.click(start());
     fireEvent.change(input(), { target: { value: '書きかけ' } });
-    r.update(port({ status }));
+    fireEvent.keyDown(input(), { key: 'Enter' });
+    r.update(port(at(status)));
     expect(input().value).toBe('書きかけ');
     expect(screen.getByText(message)).toBeTruthy();
   });
@@ -140,7 +153,7 @@ describe('直す', () => {
   });
 
   it('Given 直している最中 / When Esc か「やめる」 / Then 保存せず閉じる', () => {
-    const save = vi.fn();
+    const save = saveFn();
     renderWith(port({ note: 'a', save }));
     fireEvent.click(screen.getByRole('button', { name: 'いまどこを直す' }));
     fireEvent.keyDown(input(), { key: 'Escape' });
@@ -158,17 +171,15 @@ const enter = () => fireEvent.keyDown(input(), { key: 'Enter' });
 
 describe('返事を待つ間', () => {
   it('Given 保存の後に打ち足した / When stored になる / Then 欄と下書きを残す', () => {
-    const clearStatus = vi.fn();
-    const r = renderWith(port({ clearStatus }));
+    const r = renderWith(port());
     fireEvent.click(start());
     type('テスト');
     enter();
-    r.update(port({ clearStatus, status: 'saving' }));
+    r.update(port({ ...at('saving') }));
     type('テストの続き');
-    r.update(port({ clearStatus, note: 'テスト', status: 'saving' }));
-    r.update(port({ clearStatus, note: 'テスト', status: 'stored' }));
+    r.update(port({ note: 'テスト', ...at('saving') }));
+    r.update(port({ note: 'テスト', ...at('stored') }));
     expect(input().value).toBe('テストの続き');
-    expect(clearStatus).toHaveBeenCalled();
     expect(screen.queryByText(/いまの内容が/)).toBeNull();
   });
 
@@ -177,11 +188,11 @@ describe('返事を待つ間', () => {
     fireEvent.click(edit());
     type('b');
     enter();
-    r.update(port({ note: 'a', status: 'saving' }));
+    r.update(port({ note: 'a', ...at('saving') }));
     fireEvent.keyDown(input(), { key: 'Escape' });
     fireEvent.click(edit());
     type('別の下書き');
-    r.update(port({ note: 'b', status: 'stored' }));
+    r.update(port({ note: 'b', ...at('stored') }));
     expect(input().value).toBe('別の下書き');
   });
 
@@ -190,7 +201,7 @@ describe('返事を待つ間', () => {
     fireEvent.click(start());
     type(' 文言 ');
     enter();
-    r.update(port({ note: '文言', status: 'saving' }));
+    r.update(port({ note: '文言', ...at('saving') }));
     expect(screen.queryByText(/いまの内容が/)).toBeNull();
   });
 });
@@ -204,9 +215,9 @@ describe('保存した後のフォーカス', () => {
     fireEvent.click(from === '' ? start() : edit());
     type(to);
     enter();
-    r.update(port({ note: from, status: 'saving' }));
-    r.update(port({ note: to, status: 'saving' }));
-    r.update(port({ note: to, status: 'stored' }));
+    r.update(port({ note: from, ...at('saving') }));
+    r.update(port({ note: to, ...at('saving') }));
+    r.update(port({ note: to, ...at('stored') }));
     r.update(port({ note: to }));
     expect(document.activeElement).toBe(screen.getByRole('button', { name }));
   });
@@ -219,7 +230,7 @@ describe('保存した後のフォーカス', () => {
     fireEvent.click(from === '' ? start() : edit());
     type(to);
     enter();
-    r.update(port({ note: from, status: 'stored' }));
+    r.update(port({ note: from, ...at('stored') }));
     r.update(port({ note: from }));
     r.update(port({ note: to }));
     expect(document.activeElement).toBe(screen.getByRole('button', { name }));

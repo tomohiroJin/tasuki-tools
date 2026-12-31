@@ -92,8 +92,8 @@ describe("timer の「いまどこ」", () => {
     const input = screen.getByRole("textbox", { name: "いまどこ" });
     fireEvent.change(input, { target: { value: "文言" } });
     fireEvent.keyDown(input, { key: "Enter" });
-    expect(sentNotes(spy)).toEqual([{ command: "room.note.set", note: "文言" }]);
-    sendServer(ws, { type: "room.note.receipt", result: "stored" });
+    expect(sentNotes(spy)).toEqual([{ command: "room.note.set", note: "文言", id: 1 }]);
+    sendServer(ws, { type: "room.note.receipt", result: "stored", id: 1 });
     sendServer(ws, { type: "room.note", note: "文言", mine: true });
 
     expect(screen.queryByRole("textbox", { name: "いまどこ" })).toBeNull();

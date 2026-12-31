@@ -25,6 +25,11 @@ const MAX_ROOM_NOTE_RAW_LENGTH = 200;
 // eslint-disable-next-line no-control-regex -- 制御文字を拒むのが目的
 const CONTROL_CHARS = /[\u0000-\u001F\u007F-\u009F\u2028\u2029]/;
 
+/** 保存の番号の上限。番号は画面が 1 から数え、返事を取り違えないためだけに使う。 */
+export const MAX_ROOM_NOTE_SAVE_ID = 1_000_000_000;
+
+export const RoomNoteSaveIdSchema = v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(MAX_ROOM_NOTE_SAVE_ID));
+
 export type RoomNoteRejectReason = "control" | "too-long";
 
 /**
@@ -42,16 +47,19 @@ export function checkRoomNote(raw: string): Result<string, RoomNoteRejectReason>
 export type RoomNoteSetCommand = {
   command: "room.note.set";
   note: string;
+  /** 保存の番号。返事がそのまま返す。 */
+  id: number;
 };
 
 export const RoomNoteSetCommandSchema: v.GenericSchema<RoomNoteSetCommand> = v.strictObject({
   command: v.literal("room.note.set"),
   note: v.pipe(v.string(), v.maxLength(MAX_ROOM_NOTE_RAW_LENGTH)),
+  id: RoomNoteSaveIdSchema,
 });
 
 /** 命令を作る。画面の側で 1 か所に集めるための関数。 */
-export function roomNoteSetCommand(note: string): RoomNoteSetCommand {
-  return { command: "room.note.set", note };
+export function roomNoteSetCommand(note: string, id: number): RoomNoteSetCommand {
+  return { command: "room.note.set", note, id };
 }
 
 /**
@@ -77,9 +85,12 @@ export const RoomNoteFrameSchema: v.GenericSchema<RoomNoteFrame> = v.object({
 export interface RoomNoteReceiptFrame {
   type: "room.note.receipt";
   result: string;
+  /** 命令の番号。命令の番号が読めなかったときは無い。 */
+  id?: number | undefined;
 }
 
 export const RoomNoteReceiptFrameSchema: v.GenericSchema<RoomNoteReceiptFrame> = v.object({
   type: v.literal("room.note.receipt"),
   result: v.string(),
+  id: v.optional(v.number()),
 });

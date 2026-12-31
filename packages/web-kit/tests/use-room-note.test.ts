@@ -7,7 +7,7 @@ import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ROOM_NOTE_RECEIPT_TIMEOUT_MS, useRoomNoteSync } from '../src/sync/use-room-note.js';
 
-const encode = (note: string): Record<string, unknown> => ({ command: 'room.note.set', note });
+const encode = (note: string, id: number): Record<string, unknown> => ({ command: 'room.note.set', note, id });
 
 function setup(open = true) {
   const sendIfOpen = vi.fn((_payload: Record<string, unknown>) => open);
@@ -66,10 +66,10 @@ describe('保存', () => {
   it('Given 保存 / When 送れた / Then sending になり、stored の返事で stored', () => {
     const h = setup();
     act(() => h.port().save('x'));
-    expect(h.sendIfOpen).toHaveBeenCalledWith({ command: 'room.note.set', note: 'x' });
-    expect(h.port().status).toBe('saving');
-    act(() => h.hook.result.current.onReceipt({ result: 'stored' }));
-    expect(h.port().status).toBe('stored');
+    expect(h.sendIfOpen).toHaveBeenCalledWith({ command: 'room.note.set', note: 'x', id: 1 });
+    expect(h.port().result?.status).toBe('saving');
+    act(() => h.hook.result.current.onReceipt({ id: 1, result: 'stored' }));
+    expect(h.port().result?.status).toBe('stored');
   });
 
   it('Given 返事を待っている / When もう一度押す / Then 2 通目を送らない', () => {
@@ -91,7 +91,7 @@ describe('保存', () => {
   it('Given 送れない（再接続中） / When 保存 / Then failed で、次は送れる', () => {
     const h = setup(false);
     act(() => h.port().save('x'));
-    expect(h.port().status).toBe('failed');
+    expect(h.port().result?.status).toBe('failed');
     act(() => h.port().save('x'));
     expect(h.sendIfOpen).toHaveBeenCalledTimes(2);
   });
@@ -105,15 +105,15 @@ describe('保存', () => {
   ])('Given 返事 %s / When 受ける / Then %s', (result, status) => {
     const h = setup();
     act(() => h.port().save('x'));
-    act(() => h.hook.result.current.onReceipt({ result }));
-    expect(h.port().status).toBe(status);
+    act(() => h.hook.result.current.onReceipt({ id: 1, result }));
+    expect(h.port().result?.status).toBe(status);
   });
 
   it('Given 返事を待っている / When 接続が閉じる / Then failed', () => {
     const h = setup();
     act(() => h.port().save('x'));
     act(() => h.hook.result.current.onClosed());
-    expect(h.port().status).toBe('failed');
+    expect(h.port().result?.status).toBe('failed');
   });
 
   it('Given 返事が来ない / When 期限が過ぎる / Then failed', () => {
@@ -121,21 +121,15 @@ describe('保存', () => {
     const h = setup();
     act(() => h.port().save('x'));
     act(() => vi.advanceTimersByTime(ROOM_NOTE_RECEIPT_TIMEOUT_MS));
-    expect(h.port().status).toBe('failed');
+    expect(h.port().result?.status).toBe('failed');
   });
 
   it('Given 頼んでいない返事 / When 受ける / Then 何も変えない', () => {
     const h = setup();
-    act(() => h.hook.result.current.onReceipt({ result: 'too-soon' }));
-    expect(h.port().status).toBe('idle');
+    act(() => h.hook.result.current.onReceipt({ id: 1, result: 'too-soon' }));
+    expect(h.port().result).toBeNull();
   });
 
-  it('Given 結果の状態 / When clearStatus / Then idle', () => {
-    const h = setup(false);
-    act(() => h.port().save('x'));
-    act(() => h.port().clearStatus());
-    expect(h.port().status).toBe('idle');
-  });
 });
 
 describe('返事の前に切れて入り直す', () => {
@@ -151,7 +145,7 @@ describe('返事の前に切れて入り直す', () => {
   it('Given 入り直しの 1 通が送った文と同じ / When 届く / Then 保存できた扱いで、読み上げない', () => {
     const h = lose();
     act(() => h.hook.result.current.onFrame({ note: '自分の文' }));
-    expect(h.port().status).toBe('stored');
+    expect(h.port().result?.status).toBe('stored');
     expect(h.port().note).toBe('自分の文');
     expect(h.port().remoteChange).toBeNull();
   });
@@ -160,7 +154,7 @@ describe('返事の前に切れて入り直す', () => {
     const h = lose();
     act(() => h.hook.result.current.onFrame({ note: 'ほかの文' }));
     act(() => h.hook.result.current.onFrame({ note: '自分の文' }));
-    expect(h.port().status).toBe('failed');
+    expect(h.port().result?.status).toBe('failed');
     expect(h.port().remoteChange).toEqual({ seq: 2, note: '自分の文' });
   });
 });

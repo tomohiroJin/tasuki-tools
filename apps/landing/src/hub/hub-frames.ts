@@ -24,7 +24,7 @@ export type HubFrame =
   | { readonly kind: 'call'; readonly call: RoomCall }
   | { readonly kind: 'takeaway'; readonly sections: TakeawayFrame['sections'] }
   | { readonly kind: 'note'; readonly note: string; readonly mine: boolean }
-  | { readonly kind: 'note-receipt'; readonly result: string }
+  | { readonly kind: 'note-receipt'; readonly result: string; readonly id: number | undefined }
   | { readonly kind: 'hub'; readonly msg: HubServerMsg }
   | { readonly kind: 'drop' };
 
@@ -45,7 +45,7 @@ export function classifyHubFrame(raw: string): HubFrame {
   const note = parseBoundaryMessage(RoomNoteFrameSchema, raw);
   if (note.isOk()) return { kind: 'note', note: note.value.note, mine: note.value.mine === true };
   const receipt = parseBoundaryMessage(RoomNoteReceiptFrameSchema, raw);
-  if (receipt.isOk()) return { kind: 'note-receipt', result: receipt.value.result };
+  if (receipt.isOk()) return { kind: 'note-receipt', result: receipt.value.result, id: receipt.value.id };
   const parsed = parseBoundaryMessage(HubServerMsgSchema, raw);
   if (parsed.isErr()) return { kind: 'drop' };
   return { kind: 'hub', msg: parsed.value };

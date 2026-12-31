@@ -22,7 +22,7 @@ function person(id: string, displayName: string, conns: Record<string, string | 
 }
 
 const set = (note: unknown, extra: Record<string, unknown> = {}): string =>
-  JSON.stringify({ command: "room.note.set", note, ...extra });
+  JSON.stringify({ command: "room.note.set", note, id: 7, ...extra });
 
 /** アリス（ハブ・timer・poker）・ボブ（ハブ・timer・お題）の部屋と、別の部屋。 */
 function setup() {
@@ -107,6 +107,22 @@ describe("room.note.set を受ける", () => {
     h.handlers.claim("a-hub", null, set("文言"));
     const toAuthor = h.sent.filter((s) => s.connIds.includes("a-hub")).map((s) => (s.frame as { type: string }).type);
     expect(toAuthor).toEqual(["room.note", "room.note.receipt"]);
+  });
+
+  it.each([
+    ["受け付けた", "文言", "stored"],
+    ["拒んだ", "a\nb", "control"],
+    ["境界で落とした", "a".repeat(201), "too-long"],
+  ])("Given %s命令 / When 返事を見る / Then 命令の番号をそのまま返す", (_label, note, result) => {
+    const h = setup();
+    h.handlers.claim("a-hub", null, set(note, { id: 42 }));
+    expect(h.sent.map((s) => s.frame)).toContainEqual({ type: "room.note.receipt", result, id: 42 });
+  });
+
+  it("Given 番号が読めない命令 / When 返事を見る / Then invalid で、番号を付けない", () => {
+    const h = setup();
+    h.handlers.claim("a-hub", null, set("x", { id: "1" }));
+    expect(h.sent.map((s) => s.frame)).toEqual([{ type: "room.note.receipt", result: "invalid" }]);
   });
 
   it("Given 中身が同じ / When 書き換える / Then stored だけを返して配らない", () => {

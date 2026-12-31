@@ -17,6 +17,7 @@
  */
 import * as v from "valibot";
 import {
+  RoomNoteSaveIdSchema,
   RoomNoteSetCommandSchema,
   checkRoomNote,
   findParticipantByConnId,
@@ -83,7 +84,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export function makeRoomNoteHandlers(deps: RoomNoteHandlerDeps): RoomNoteHandlers {
   const { store, notes, monotonicClock, limiter, send } = deps;
 
-  const receipt = (connId: string, result: string): void => send([connId], { type: "room.note.receipt", result });
 
   return {
     claim(connId, tool, text) {
@@ -95,6 +95,11 @@ export function makeRoomNoteHandlers(deps: RoomNoteHandlerDeps): RoomNoteHandler
         return false;
       }
       if (!isRecord(raw) || raw["command"] !== COMMAND_NAME) return false;
+
+      // 番号は覚えず、返事にそのまま返す（読めなければ付けない）
+      const id = v.safeParse(RoomNoteSaveIdSchema, raw["id"]);
+      const receipt = (to: string, result: string): void =>
+        send([to], { type: "room.note.receipt", result, ...(id.success ? { id: id.output } : {}) });
 
       const parsed = v.safeParse(RoomNoteSetCommandSchema, raw);
       if (!parsed.success) {

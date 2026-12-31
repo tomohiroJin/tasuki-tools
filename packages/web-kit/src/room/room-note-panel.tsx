@@ -9,7 +9,8 @@
  *   必要があるので、常に返す。自分の変更では読まない
  *
  * 直している最中にいまのメモが変わっても（自分の別の画面の変更も）、書きかけは消さず、変わった中身を欄の下に出す。保存は後勝ち。
- * 保存できて閉じるのは、下書きが送った文のままのときだけ（返事を待つ間に打った字と、開き直した欄は残す）。
+ * 欄は、開いてから自分が押した保存の番号を覚え、その番号の結果にだけ反応する。保存できて閉じるのは、下書きが送った文の
+ * ままのときだけ（返事を待つ間に打った字は残す）。閉じるときにフォーカスが欄の中か body にあれば、開くボタンへ移す。
  * 見た目は部品層の `.ui-room-note`（`packages/ui/src/components/room-note.css`）。
  */
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
@@ -30,7 +31,7 @@ export interface RoomNoteOptions {
 }
 
 /** 失敗の字。成功・待ちは出さない。 */
-function errorText(status: RoomNoteSaveStatus, maxLength: number): string {
+function errorText(status: RoomNoteSaveStatus | null, maxLength: number): string {
   switch (status) {
     case 'failed':
       return ROOM_NOTE_TEXT.failed;
@@ -46,9 +47,10 @@ function errorText(status: RoomNoteSaveStatus, maxLength: number): string {
 }
 
 export function useRoomNotePanel(port: RoomNotePort, { maxLength, shortStarter = false }: RoomNoteOptions): RoomNoteView {
-  const { note, remoteChange, status, save, clearStatus } = port;
-  /** 直している欄。`base` は直し始めたときの中身、`sent` はこの欄から保存に出した文。null は閉じている。 */
-  const [editing, setEditing] = useState<{ draft: string; base: string; sent: string | null } | null>(null);
+  const { note, remoteChange, saving, result, save } = port;
+  /** 直している欄。`base` は直し始めたときの中身、`pending` はこの欄から最後に押した保存。null は閉じている。 */
+  const [editing, setEditing] = useState<{ draft: string; base: string; pending: { id: number; text: string } | null } | null>(null);
+  const editorRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   /** 次に現れる開くボタンへフォーカスを移すか。 */
   const refocus = useRef(false);
@@ -72,23 +74,22 @@ export function useRoomNotePanel(port: RoomNotePort, { maxLength, shortStarter =
     inputRef.current?.focus();
   }, [open]);
 
-  const close = (): void => {
-    refocus.current = true;
+  /** 欄を閉じる。よそへ移ったフォーカスは奪わない。 */
+  const close = useCallback((): void => {
+    const active = document.activeElement;
+    refocus.current = active === null || active === document.body || editorRef.current?.contains(active) === true;
     setEditing(null);
-    clearStatus();
-  };
+  }, []);
+
+  /** この欄から押した保存の状態。ほかの保存の結果は見ない。 */
+  const status = editing?.pending != null && result?.id === editing.pending.id ? result.status : null;
 
   // 保存できたら、下書きが送った文のままなら閉じる。
   useEffect(() => {
-    if (status !== 'stored' || editing === null) return;
-    clearStatus();
-    if (editing.sent === editing.draft) {
-      refocus.current = true;
-      setEditing(null);
-    } else if (editing.sent !== null) {
-      setEditing({ draft: editing.draft, base: editing.sent.trim(), sent: null });
-    }
-  }, [status, editing, clearStatus]);
+    if (status !== 'stored' || editing?.pending == null) return;
+    if (editing.pending.text === editing.draft) close();
+    else setEditing({ draft: editing.draft, base: editing.pending.text.trim(), pending: null });
+  }, [status, editing, close]);
 
   // ルームを離れたら（まだ分からないに戻ったら）書きかけも畳む。
   useEffect(() => {
@@ -108,8 +109,7 @@ export function useRoomNotePanel(port: RoomNotePort, { maxLength, shortStarter =
   if (note === null) return { starter: null, body: null, announcer };
 
   const begin = (): void => {
-    clearStatus();
-    setEditing({ draft: note, base: note, sent: null });
+    setEditing({ draft: note, base: note, pending: null });
   };
 
   const starter =
@@ -147,11 +147,9 @@ export function useRoomNotePanel(port: RoomNotePort, { maxLength, shortStarter =
     return { starter, body, announcer };
   }
 
-  const saving = status === 'saving';
   const submit = (): void => {
-    if (saving) return;
-    setEditing({ ...editing, sent: editing.draft });
-    save(editing.draft);
+    const pressed = saving ? null : save(editing.draft);
+    if (pressed !== null) setEditing({ ...editing, pending: { id: pressed.id, text: editing.draft } });
   };
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
     // かな漢字変換の確定の Enter と、取り消しの Esc は、欄の操作にしない。
@@ -165,10 +163,10 @@ export function useRoomNotePanel(port: RoomNotePort, { maxLength, shortStarter =
       close();
     }
   };
-  const changedElsewhere = note !== editing.base && note !== editing.draft.trim() && note !== editing.sent?.trim();
+  const changedElsewhere = note !== editing.base && note !== editing.draft.trim() && note !== editing.pending?.text.trim();
 
   const body = (
-    <div className="ui-room-note ui-room-note--editing">
+    <div ref={editorRef} className="ui-room-note ui-room-note--editing">
       <input
         ref={inputRef}
         className="ui-input ui-room-note-input"

@@ -26,7 +26,7 @@ type Frame = { type: string; note?: string; mine?: boolean; result?: string; cod
 
 const notesOf = (received: readonly unknown[]): Frame[] => (received as Frame[]).filter((m) => m.type === "room.note");
 
-const setText = (note: string): string => JSON.stringify({ command: "room.note.set", note });
+const setText = (note: string): string => JSON.stringify({ command: "room.note.set", note, id: 1 });
 
 async function hubRoom(): Promise<{ alice: LiveHubClient; code: string }> {
   const alice = await server.connectHub("alice");

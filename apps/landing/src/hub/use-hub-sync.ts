@@ -366,7 +366,7 @@ export function useHubSync(): HubSync {
           return;
         }
         if (frame.kind === 'note-receipt') {
-          onNoteReceipt({ result: frame.result });
+          onNoteReceipt({ result: frame.result, id: frame.id });
           return;
         }
         if (frame.kind === 'drop') return;
