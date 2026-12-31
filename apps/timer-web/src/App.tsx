@@ -18,7 +18,8 @@ import { History } from "./ui/History.js";
 import { Loading } from "./ui/Loading.js";
 import { Display } from "./ui/Display.js";
 import { RoomHeader } from "@tasuki/invite-ui";
-import { RoomCallNotice } from "@tasuki/web-kit/room";
+import { RoomCallNotice, useRoomNotePanel } from "@tasuki/web-kit/room";
+import { MAX_ROOM_NOTE_LENGTH } from "@tasuki/room-core";
 import { ROOM_HEADING, roomChoiceHref } from "./ui/room-heading.js";
 import { StatusStrip } from "./ui/components/StatusStrip.js";
 import { deriveConnectionStatus } from "./ui/connection-status.js";
@@ -71,6 +72,9 @@ export default function App() {
     joinTimedOut,
     commands,
   } = sync;
+
+  // 「いまどこ」の一行メモ（#941）。書きかけは画面の段階（ロビー → セッション）をまたいで残す
+  const note = useRoomNotePanel(sync.roomNote, { maxLength: MAX_ROOM_NOTE_LENGTH });
 
   // 画面遷移時は先頭へスクロールする（ロビー→セッションでタイマーが最上部に来るように・⑨）。
   useEffect(() => {
@@ -289,9 +293,13 @@ export default function App() {
             roomCode={room.code}
             inviteUrl={sync.inviteUrl ?? ""}
             compact={compactHeader}
+            titleExtras={note.starter}
           />
+          {note.body}
         </div>
       )}
+      {/* 読み上げは見出しの外に置く。休憩中の見出しは `inert` で、中の読み上げは届かない */}
+      {note.announcer}
 
       {renderBody()}
     </Stage>

@@ -1,7 +1,9 @@
 /** 「いまどこ」の一行メモ（#941）の画面の文言。書体の常用の層（base）の字だけを使う（`room-note-copy-fits-font-base.test.ts`）。 */
 export const ROOM_NOTE_TEXT = {
   label: 'いまどこ',
-  start: 'いまどこを書く',
+  // 見える字は短くする（timer の 320px の詰めた見出しの行に収める）。読み上げの名前は見える字を含む。
+  start: 'いまどこ',
+  startLabel: 'いまどこを書く',
   edit: '直す',
   editLabel: 'いまどこを直す',
   placeholder: '例: 失敗時のテストを書いている',

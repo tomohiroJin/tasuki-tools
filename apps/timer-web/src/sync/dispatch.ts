@@ -8,7 +8,16 @@
 import * as v from "valibot";
 import { ServerMsgSchema } from "@tasuki/timer-core";
 import type { Room } from "@tasuki/timer-core";
-import { RoomCallFrameSchema, TakeawayReceiptFrameSchema, type RoomCall, type TakeawayReceiptFrame } from "@tasuki/room-core";
+import {
+  RoomCallFrameSchema,
+  RoomNoteFrameSchema,
+  RoomNoteReceiptFrameSchema,
+  TakeawayReceiptFrameSchema,
+  type RoomCall,
+  type RoomNoteFrame,
+  type RoomNoteReceiptFrame,
+  type TakeawayReceiptFrame,
+} from "@tasuki/room-core";
 import { TopicFrameSchema, type TopicState } from "@tasuki/topic-core";
 import type { NoticeSignal } from "./notice-message.js";
 
@@ -47,6 +56,9 @@ export interface ServerMessageCallbacks {
    * 下の振り分けがそれより先に見分ける（順を逆にすると未知の type として落とし、「同期できていません」を出す）。
    */
   onRoomCall?: (call: RoomCall) => void;
+  /** 「いまどこ」のメモの知らせと、保存の返事（#941）。timer の契約には無い。 */
+  onRoomNote?: (frame: RoomNoteFrame) => void;
+  onRoomNoteReceipt?: (receipt: RoomNoteReceiptFrame) => void;
   /**
    * 持ち帰りの受け取り（#741）。**これもツールをまたぐフレームで、timer の契約には無い。**
    * 下の振り分けがそれより先に見分ける（順を逆にすると未知の type として落とし、「同期できていません」を出す）。
@@ -103,6 +115,18 @@ export function dispatchServerMessage(
   const takeawayReceipt = v.safeParse(TakeawayReceiptFrameSchema, json);
   if (takeawayReceipt.success) {
     cb.onTakeawayReceipt?.(takeawayReceipt.output);
+    return;
+  }
+
+  // **「いまどこ」のメモと保存の返事（#941）も timer の契約より先に見分ける。** 呼びかけと同じ置き方。
+  const note = v.safeParse(RoomNoteFrameSchema, json);
+  if (note.success) {
+    cb.onRoomNote?.(note.output);
+    return;
+  }
+  const noteReceipt = v.safeParse(RoomNoteReceiptFrameSchema, json);
+  if (noteReceipt.success) {
+    cb.onRoomNoteReceipt?.(noteReceipt.output);
     return;
   }
 

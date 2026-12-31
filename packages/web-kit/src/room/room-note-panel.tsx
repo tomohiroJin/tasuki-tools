@@ -100,7 +100,13 @@ export function useRoomNotePanel(port: RoomNotePort, { maxLength }: RoomNoteOpti
 
   const starter =
     note === '' && editing === null ? (
-      <button ref={triggerRef} type="button" className="ui-button ui-button--quiet ui-button--sm" onClick={begin}>
+      <button
+        ref={triggerRef}
+        type="button"
+        className="ui-button ui-button--quiet ui-button--sm ui-room-note-start"
+        aria-label={ROOM_NOTE_TEXT.startLabel}
+        onClick={begin}
+      >
         {ROOM_NOTE_TEXT.start}
       </button>
     ) : null;
