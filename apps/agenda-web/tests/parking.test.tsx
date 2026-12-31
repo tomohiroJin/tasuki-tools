@@ -66,6 +66,10 @@ const pressEnter = (init: object = {}): void => {
 };
 const sent = (command: string) => latestSocket().sentJson().filter((m) => m.command === command);
 const panel = () => toggle().closest('section')!;
+/** 返事を待っているか（「置く」が押せない） */
+const waiting = (): boolean => within(panel()).getByRole('button', { name: '置く' }).getAttribute('aria-disabled') === 'true';
+const reason = (): string => panel().querySelector('.parking-reason')!.textContent!;
+const UNCONFIRMED = '置けたか確かめられません。一覧を見てください';
 
 describe('置き場の開閉と件数', () => {
   it('Given 狭い幅 / When 画面を開く / Then たたんだ形で件数が見え、押すと中身が出る', () => {
@@ -131,13 +135,13 @@ describe('置く', () => {
     expect(field().value).toBe('さいよう');
   });
 
-  it('Given 返事を待つ間 / When 打とうとする・Enter を重ねる / Then 欄は読み取り専用で変わらず、1 度しか送らない', () => {
+  it('Given 返事を待つ間 / When 打とうとする・Enter を重ねる / Then 字は変わらず 1 度しか送らない。欄は readOnly にしない', () => {
     joinedRoom(running());
     openPanel();
     type('a');
     pressEnter();
-    expect(field().readOnly).toBe(true);
-    // フォーカスを失わないよう disabled にはしない
+    // readOnly はモバイルのキーボードを閉じ、disabled はフォーカスを失う
+    expect(field().readOnly).toBe(false);
     expect(field().disabled).toBe(false);
     const button = within(panel()).getByRole('button', { name: '置く' });
     expect(button.getAttribute('aria-disabled')).toBe('true');
@@ -147,7 +151,6 @@ describe('置く', () => {
     pressEnter();
     expect(sent('agenda.parking.add')).toHaveLength(1);
     deliver(state(running(), items('a')));
-    expect(field().readOnly).toBe(false);
     expect(button.getAttribute('aria-disabled')).toBe('false');
     type('b');
     pressEnter();
@@ -161,7 +164,7 @@ describe('置く', () => {
     pressEnter();
     deliver(state(running(), items('a')));
     expect(field().value).toBe('a');
-    expect(field().readOnly).toBe(true);
+    expect(waiting()).toBe(true);
     deliver(state(running(), items('a', 'a')));
     expect(field().value).toBe('');
   });
@@ -215,7 +218,7 @@ describe('置く', () => {
     pressEnter();
     deliver({ type: 'error', code, message });
     expect(field().value).toBe('a');
-    expect(field().readOnly).toBe(false);
+    expect(waiting()).toBe(false);
     expect(panel().querySelector('.parking-reason')!.textContent).toBe(message);
     pressEnter();
     expect(sent('agenda.parking.add')).toHaveLength(2);
@@ -228,23 +231,10 @@ describe('置く', () => {
     type('a');
     pressEnter();
     deliver({ type: 'error', code: 'STEP_BUDGET_EXCEEDED', message: 'x' });
-    expect(field().readOnly).toBe(true);
+    expect(waiting()).toBe(true);
     expect(panel().querySelector('.parking-reason')!.textContent).toBe('');
     deliver(state(running(), items('a')));
     expect(field().value).toBe('');
-  });
-
-  it('Given 何も返らない / When 10 秒たつ / Then 待ちを解き、字は残る', () => {
-    vi.useFakeTimers();
-    joinedRoom(running());
-    openPanel();
-    type('a');
-    pressEnter();
-    act(() => vi.advanceTimersByTime(9_999));
-    expect(field().readOnly).toBe(true);
-    act(() => vi.advanceTimersByTime(1));
-    expect(field().readOnly).toBe(false);
-    expect(field().value).toBe('a');
   });
 
   it('Given 打ちかけ / When 別の人が開始する / Then 打った字と開閉は残る', () => {
@@ -253,6 +243,71 @@ describe('置く', () => {
     type('打ちかけ');
     deliver(state(running()));
     expect(field().value).toBe('打ちかけ');
+  });
+});
+
+describe('打ち切りの後', () => {
+  const live = () => document.querySelector('.parking-live')!;
+
+  function timedOut(value = 'a'): void {
+    vi.useFakeTimers();
+    joinedRoom(running());
+    openPanel();
+    type(value);
+    pressEnter();
+    act(() => vi.advanceTimersByTime(10_000));
+  }
+
+  it('Given 何も返らない / When 10 秒たつ / Then 待ちを解き、字は残り、確かめられないと知らせる', () => {
+    vi.useFakeTimers();
+    joinedRoom(running());
+    openPanel();
+    type('a');
+    pressEnter();
+    act(() => vi.advanceTimersByTime(9_999));
+    expect(waiting()).toBe(true);
+    expect(reason()).toBe('');
+    act(() => vi.advanceTimersByTime(1));
+    expect(waiting()).toBe(false);
+    expect(field().value).toBe('a');
+    expect(reason()).toBe(UNCONFIRMED);
+  });
+
+  it('Given 打ち切った / When 自分の 1 件が遅れて届く / Then 送ったままの字を空にし、理由を消し、ほかの人の追加とは読まない', () => {
+    timedOut('  a ');
+    deliver(state(running(), items('a')));
+    expect(field().value).toBe('');
+    expect(reason()).toBe('');
+    expect(live().textContent).toBe('置きました');
+  });
+
+  it('Given 打ち切った後に書き換えた / When 自分の 1 件が遅れて届く / Then 書き換えた字は残り、ほかの人の追加とは読まない', () => {
+    timedOut();
+    type('a と b');
+    deliver(state(running(), items('a')));
+    expect(field().value).toBe('a と b');
+    expect(reason()).toBe('');
+    expect(live().textContent).toBe('置きました');
+  });
+
+  it('Given 打ち切った / When 切れて入り直した最初の盤に自分の 1 件がある / Then 欄を空にする', () => {
+    timedOut();
+    act(() => latestSocket().drop());
+    act(() => vi.advanceTimersByTime(60_000));
+    act(() => latestSocket().open());
+    deliver({ type: 'room.joined', code: 'R1', participantId: 'p1', resumeToken: 't1' });
+    deliver(state(running(), items('a')));
+    expect(field().value).toBe('');
+    expect(reason()).toBe('');
+    expect(live().textContent).toBe('置きました');
+  });
+
+  it('Given 打ち切った / When もう一度送る / Then 新しい送信を待ち、理由は消える', () => {
+    timedOut();
+    pressEnter();
+    expect(sent('agenda.parking.add')).toHaveLength(2);
+    expect(waiting()).toBe(true);
+    expect(reason()).toBe('');
   });
 });
 
@@ -278,11 +333,11 @@ describe('切断をまたぐ', () => {
   it('Given 届いていた / When 入り直して最初の盤が届く / Then 欄を空にする（待つ間に上限の時間は進めない）', () => {
     sentThenReconnected();
     expect(field().value).toBe('a');
-    expect(field().readOnly).toBe(true);
+    expect(waiting()).toBe(true);
     deliver(rejoined);
     deliver(state(running(), items('a')));
     expect(field().value).toBe('');
-    expect(field().readOnly).toBe(false);
+    expect(waiting()).toBe(false);
   });
 
   it('Given 届いていなかった / When 入り直して最初の盤が届く / Then 字を残して待ちを解く', () => {
@@ -290,7 +345,7 @@ describe('切断をまたぐ', () => {
     deliver(rejoined);
     deliver(state(running()));
     expect(field().value).toBe('a');
-    expect(field().readOnly).toBe(false);
+    expect(waiting()).toBe(false);
     pressEnter();
     expect(latestSocket().sentJson().filter((m) => m.command === 'agenda.parking.add')).toHaveLength(1);
   });
@@ -298,7 +353,7 @@ describe('切断をまたぐ', () => {
   it('Given 入り直しが混雑で 1 度断られる / When その後の盤に自分の 1 件がある / Then 欄を空にする', () => {
     sentThenReconnected();
     deliver({ type: 'error', code: 'RATE_LIMITED', message: 'x' });
-    expect(field().readOnly).toBe(true);
+    expect(waiting()).toBe(true);
     deliver(rejoined);
     deliver(state(running(), items('a')));
     expect(field().value).toBe('');

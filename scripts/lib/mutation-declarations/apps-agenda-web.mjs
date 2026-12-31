@@ -2158,7 +2158,7 @@ export const PKG_MUTATIONS = [
     note: "#942。返事の見分けが崩れ、失敗した字が戻らない。",
   },
   {
-    label: "失敗しても送った字を欄に戻さない",
+    label: "置くのを断られたら欄の字を消す",
     patch: "apps-agenda-web--parking-failure-loses-text.patch",
     pkg: "apps/agenda-web",
     tests: ["tests/parking.test.tsx"],

@@ -5,19 +5,21 @@
  *
  * ## 返事の待ち
  *
- * 送っても欄の字は消さず、返事を待つ間は読み取り専用にする（字を「戻す」処理を持たないため）。待ちが終わるのは次のどれか。
+ * 送っても欄の字は消さず、返事を待つ間の入力は捨てる（字を「戻す」処理を持たないため）。欄を `readOnly` にはしない
+ * （フォーカスのある欄を読み取り専用にすると、モバイルのブラウザがキーボードを閉じるおそれがある）。待ちが終わるのは次のどれか。
  *
  * - 自分の 1 件（送った字と同じ字の、送る前に無かった id）が盤に現れた → 欄を空にする
  * - 置く命令に返りうる失敗が届いた → 字を残し、理由を欄のそばに出す。ほかの失敗では終えない
  * - 切断した → 待ったまま、入り直した後の**最初の盤**で決める（あれば空に、無ければ字を残す）
- * - `PARKING_REPLY_TIMEOUT_MS` のあいだ何も来ない（切れている間は数えない） → 字を残す
+ * - `PARKING_REPLY_TIMEOUT_MS` のあいだ何も来ない（切れている間は数えない） → 字を残し、確かめられないと知らせる。
+ *   送ったことは忘れない（打ち切り）。後から自分の 1 件が届いたら、欄が送ったままなら空にする
  *
  * 盤と失敗は `watchReplies` で 1 通ずつ読む（描画の値だと、1 度に届いた 2 通の先の 1 通が見えない）。
  */
 import { useEffect, useRef, useState } from 'react';
 import { checkParkingText, agendaErrorMessageFor, type ParkedItem } from '@tasuki/agenda-core';
 import { useMediaQuery } from '@tasuki/web-kit/room';
-import { PARKING_PLACED_ANNOUNCE, parkingAddedAnnounce, SUMMARY_SEPARATOR } from '../copy';
+import { PARKING_PLACED_ANNOUNCE, PARKING_UNCONFIRMED, parkingAddedAnnounce, SUMMARY_SEPARATOR } from '../copy';
 import type { AgendaReply } from './use-agenda-sync';
 import { useAnnouncer } from './use-announcer';
 
@@ -42,13 +44,20 @@ const REFUSALS = new Set([
 ]);
 
 interface Pending {
-  /** 送った字 */
+  /** 送った字（前後の空白を落とした形） */
   readonly text: string;
+  /** 送った時の欄の字 */
+  readonly typed: string;
   /** 送る前からあった id */
   readonly known: ReadonlySet<string>;
   /** 送った後に切れた（次に届く盤で決める） */
   readonly cut: boolean;
+  /** 打ち切った（欄は打てる。届いたら受け取る） */
+  readonly expired: boolean;
 }
+
+/** 返事を待っている（打ち切った後は待たない） */
+const inFlight = (pending: Pending | null): boolean => pending !== null && !pending.expired;
 
 export interface ParkingState {
   readonly open: boolean;
@@ -93,6 +102,13 @@ export function useParking({
     setWaiting(false);
   };
 
+  const expire = (): void => {
+    if (pendingRef.current === null) return;
+    pendingRef.current = { ...pendingRef.current, expired: true };
+    setWaiting(false);
+    setReason(PARKING_UNCONFIRMED);
+  };
+
   const onReplyRef = useRef<(reply: AgendaReply) => void>(() => undefined);
   onReplyRef.current = (reply) => {
     const pending = pendingRef.current;
@@ -108,7 +124,9 @@ export function useParking({
     if (mine !== undefined) {
       mineRef.current = mine.id;
       settle();
-      setText('');
+      // 打ち切った後に書き換えた字は残す（待っている間の欄は送ったままなので、空になる）
+      setText((current) => (current === pending.typed ? '' : current));
+      setReason('');
       announceRef.current(PARKING_PLACED_ANNOUNCE);
     } else if (pending.cut) {
       settle();
@@ -123,7 +141,7 @@ export function useParking({
 
   useEffect(() => {
     if (!waiting || !canOperate) return;
-    const timer = setTimeout(settle, PARKING_REPLY_TIMEOUT_MS);
+    const timer = setTimeout(expire, PARKING_REPLY_TIMEOUT_MS);
     return () => clearTimeout(timer);
   }, [waiting, canOperate]);
 
@@ -141,21 +159,21 @@ export function useParking({
     toggle: () => setOpen((o) => !o),
     text,
     setText: (next) => {
-      // 待つ間の欄は読み取り専用。送った字と欄の字を揃えておく
-      if (pendingRef.current !== null) return;
+      // 待つ間の入力は捨てる。送った字と欄の字を揃えておく
+      if (inFlight(pendingRef.current)) return;
       setText(next);
       setReason('');
     },
     reason,
     waiting,
     submit: () => {
-      if (!canOperate || pendingRef.current !== null) return;
+      if (!canOperate || inFlight(pendingRef.current)) return;
       const checked = checkParkingText(items.length, text);
       if (checked.isErr()) {
         setReason(agendaErrorMessageFor(checked.error));
         return;
       }
-      pendingRef.current = { text: checked.value, known: new Set(items.map((i) => i.id)), cut: false };
+      pendingRef.current = { text: checked.value, typed: text, known: new Set(items.map((i) => i.id)), cut: false, expired: false };
       setWaiting(true);
       setReason('');
       onPark(checked.value);
