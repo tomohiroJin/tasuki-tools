@@ -1,13 +1,13 @@
 diff --git a/apps/timer-web/src/ui/Session.tsx b/apps/timer-web/src/ui/Session.tsx
-index 8337a22ef..da32db243 100644
+index 84f0544d0..944111712 100644
 --- a/apps/timer-web/src/ui/Session.tsx
 +++ b/apps/timer-web/src/ui/Session.tsx
-@@ -210,7 +210,7 @@ export function Session({
+@@ -214,7 +214,7 @@ export function Session({
      driverName: currentDriverName,
      onBreak,
      agentWaiting: waiting,
--    agentWaitLong: waitElapsed !== null && waitElapsed >= AGENT_WAIT_LONG_MS,
-+    agentWaitLong: waitElapsed !== null && waitElapsed >= AGENT_WAIT_LONG_MS * 2,
+-    agentWaitLongSince: waitElapsed !== null && waitElapsed >= AGENT_WAIT_LONG_MS ? waitSince : null,
++    agentWaitLongSince: waitElapsed !== null && waitElapsed >= AGENT_WAIT_LONG_MS * 2 ? waitSince : null,
    });
  
- 
+   // エージェント待ち（#938）の始まりと終わりで、下端の帯の操作が入れ替わる
