@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MAX_DOT_OPTIONS } from '@tasuki/vote-core';
 import { OpenForm } from '../src/components/OpenForm';
 import {
@@ -396,5 +396,34 @@ describe('帯を留めた形の理由と、取り込みの後の理由', () => {
     click(button(importName()));
     click(button(ADD_OPTION));
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+describe('直すところがあるまま「始める」を繰り返し押す', () => {
+  const scrollIntoView = vi.fn();
+  beforeEach(() => {
+    scrollIntoView.mockClear();
+    HTMLElement.prototype.scrollIntoView = scrollIntoView;
+  });
+  afterEach(() => {
+    delete (HTMLElement.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+  });
+
+  it('Given 1 回押した / When 何も直さずもう一度押す / Then 2 回目も理由を画面に入れる', () => {
+    renderForm();
+    own();
+    click(button(OPEN_BUTTON));
+    click(button(OPEN_BUTTON));
+    expect(scrollIntoView).toHaveBeenCalledTimes(2);
+  });
+
+  it('Given 2 回押した / When 欄に 1 字打つ / Then 打っている欄から理由へ飛ばさない', () => {
+    renderForm();
+    own();
+    click(button(OPEN_BUTTON));
+    click(button(OPEN_BUTTON));
+    scrollIntoView.mockClear();
+    fireEvent.change(screen.getByRole('textbox', { name: '候補 1' }), { target: { value: 'あ' } });
+    expect(scrollIntoView).not.toHaveBeenCalled();
   });
 });

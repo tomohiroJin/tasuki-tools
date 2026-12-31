@@ -165,16 +165,18 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, previousDots, 
   /** 次の描画の後に、候補の見出しへフォーカスを移す */
   const toOwnHeading = useRef(false);
   const alertRef = useRef<HTMLDivElement>(null);
-  /** 次の描画の後に、直すところを画面に入れる（帯を留めていると、理由が画面の外に出る） */
-  const toProblems = useRef(false);
+  /**
+   * 直すところがあるまま「始める」を押した回数。押すたびに理由を画面に入れる（帯を留めていると、理由が画面の外に出る）。
+   * 合図を ref に残すと、描き直しの無い 2 回目の分が、後の無関係な描画で実行される
+   */
+  const [askedProblems, setAskedProblems] = useState(0);
+  useLayoutEffect(() => {
+    if (askedProblems > 0) alertRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [askedProblems]);
   useLayoutEffect(() => {
     if (toOwnHeading.current) {
       toOwnHeading.current = false;
       ownHeadingRef.current?.focus();
-    }
-    if (toProblems.current) {
-      toProblems.current = false;
-      alertRef.current?.scrollIntoView?.({ block: 'nearest' });
     }
   });
   const importList = (): void => {
@@ -224,7 +226,7 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, previousDots, 
     }
     setTried(true);
     if (problems.length > 0) {
-      toProblems.current = true;
+      setAskedProblems((n) => n + 1);
       return;
     }
     onOpen(openInputOf(draft));
