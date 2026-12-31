@@ -9,7 +9,7 @@ import type { DiceColor } from '@tasuki/dice-core';
 import { Color, MeshPhysicalMaterial, MeshStandardMaterial, Vector3, type Material, type MeshPhysicalMaterialParameters, type Texture } from 'three';
 import type { RenderSettings } from './quality-settings';
 import { mixColor } from './stage-colors';
-import { METAL, STONE } from './stage-params';
+import { METAL, STONE, WOOD } from './stage-params';
 
 export interface SolidInput {
   readonly settings: RenderSettings;
@@ -96,13 +96,16 @@ export function metalMaterial({ settings, name, color, seed, envMap }: SolidInpu
 }
 
 /** 粗い乱れに、細かい乱れを重ねたもの（0〜1 弱）。画素より細かい段は、平均へ寄せて消す（転がる間のちらつき） */
-const STONE_HEAD = /* glsl */ `
-uniform vec3 uCloud; uniform vec3 uVein;
+const FBM = /* glsl */ `
 float fbm(vec3 p) {
   vec3 d = fwidth(p); float cells = max(d.x, max(d.y, d.z)), a = .5, s = 0.;
   for (int i = 0; i < 4; i++) { s += a * mix(vn(p), .5, smoothstep(.8, 1.6, cells)); p = p * 2.03 + 7.1; cells *= 2.03; a *= .5; }
   return s;
 }
+`;
+
+const STONE_HEAD = /* glsl */ `${FBM}
+uniform vec3 uCloud; uniform vec3 uVein;
 // 乱れが中ほどの値になる所だけを、細い筋として取り出す
 float vein(vec3 p, float sharp) { return pow(max(0., 1. - abs(2. * fbm(p) - .94)), sharp); }
 `;
@@ -133,5 +136,49 @@ export function stoneMaterial({ settings, name, color, seed, envMap }: SolidInpu
     color: STONE_COLOR,
     rough: '',
     colors: { uGround: new Color(ground), uCloud: new Color(cloud), uVein: new Color(vein) },
+  });
+}
+
+const WOOD_HEAD = /* glsl */ `${FBM}
+uniform vec3 uRing; uniform vec3 uPore;
+// 向きごとに細かさの違う乱れ。画素より細かい所は、平均へ寄せて消す
+float grain(vec3 q) { vec3 d = fwidth(q); return mix(vn(q), .5, smoothstep(.8, 1.6, max(d.x, max(d.y, d.z)))); }
+`;
+
+/** 木: y 軸に沿って育った木から切り出した形。軸からの距離で年輪を、軸に沿って長い乱れで繊維と導管を描く */
+const WOOD_COLOR = /* glsl */ `
+{
+  vec3 p = vSolid + uSeed;
+  vec3 q = p + .16 * vec3(fbm(p * 1.3), 0., fbm(p * 1.3 + 4.));
+  float r = length(q.xz - vec2(1.7, .9)) * 5.2 + .9 * fbm(p * vec3(2., .5, 2.));
+  float ring = smoothstep(0., .72, fract(r)) * (1. - smoothstep(.86, 1., fract(r)));
+  diffuseColor.rgb = mix(uGround, uRing, ring * .8) * (.88 + .24 * grain(p * vec3(46., 2.6, 46.)));
+  diffuseColor.rgb = mix(diffuseColor.rgb, uPore, .45 * smoothstep(.72, .92, grain(p * vec3(60., 5., 60.) + 13.)));
+}`;
+const WOOD_ROUGH = /* glsl */ `
+roughnessFactor += .16 * (grain((vSolid + uSeed) * vec3(46., 2.6, 46.)) - .5);`;
+
+/** 素の木の色を、ダイスの色で染めて暗くする */
+const stained = (color: number, { wood, tint, dark }: { readonly wood: number; readonly tint: number; readonly dark: number }): number =>
+  mixColor(mixColor(wood, color, tint), WOOD.shade, dark);
+
+/** 木の地・年輪・導管の色と、軽い表示の色。無色は染めない木 */
+function woodColors(name: DiceColor, color: number): { readonly ground: number; readonly ring: number; readonly pore: number; readonly lite: number } {
+  if (name === 'clear') return WOOD.plain;
+  const [ground, ring] = [stained(color, WOOD.ground), stained(color, WOOD.ring)];
+  return { ground, ring, pore: mixColor(ring, WOOD.shade, WOOD.pore), lite: mixColor(ground, WOOD.shade, WOOD.lite) };
+}
+
+/** 木の材質。`edge` は稜と角（すれて艶の出た縁） */
+export function woodMaterial({ settings, name, color, seed, envMap }: SolidInput, edge: boolean): Material {
+  const { ground, ring, pore, lite } = woodColors(name, color);
+  const surface = { envMap, envMapIntensity: edge ? WOOD.edgeEnv : WOOD.flatEnv, metalness: 0, roughness: WOOD.roughness };
+  if (!settings.transmission) return new MeshStandardMaterial({ color: lite, ...surface });
+  return patterned(surface, seed, {
+    key: 'wood',
+    head: WOOD_HEAD,
+    color: WOOD_COLOR,
+    rough: WOOD_ROUGH,
+    colors: { uGround: new Color(ground), uRing: new Color(ring), uPore: new Color(pore) },
   });
 }

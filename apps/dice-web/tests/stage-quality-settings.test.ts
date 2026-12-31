@@ -10,8 +10,8 @@ const FULL = { antialias: true, maxPixelRatio: 2, shadows: true, transmission: t
 const LITE = { antialias: false, maxPixelRatio: 1, shadows: false, transmission: false, blobShadow: true, labelPx: 128 };
 
 describe('settingsOf', () => {
-  it('Given 材質の一覧 / When 見る / Then ふつう・クリスタル・宝石・金属・石', () => {
-    expect([...DICE_MATERIALS]).toEqual(['standard', 'crystal', 'gem', 'metal', 'stone']);
+  it('Given 材質の一覧 / When 見る / Then ふつう・クリスタル・宝石・金属・石・木', () => {
+    expect([...DICE_MATERIALS]).toEqual(['standard', 'crystal', 'gem', 'metal', 'stone', 'wood']);
   });
 
   it('Given ふつう / When settingsOf / Then アンチエイリアスあり・画素比 2 まで・影と透過あり・数字は面に貼る', () => {
@@ -32,6 +32,10 @@ describe('settingsOf', () => {
 
   it('Given 石 / When settingsOf / Then ふつうと同じ描画の質で、数字は札に描く', () => {
     expect(settingsOf({ material: 'stone', lite: false })).toEqual({ ...FULL, material: 'stone', plate: true });
+  });
+
+  it('Given 木 / When settingsOf / Then ふつうと同じ描画の質で、数字は札に描く', () => {
+    expect(settingsOf({ material: 'wood', lite: false })).toEqual({ ...FULL, material: 'wood', plate: true });
   });
 
   it('Given ふつう＋軽い表示 / When settingsOf / Then アンチエイリアスなし・画素比 1・影の地図なし・透過なし・暗い丸・テクスチャ 128（前の「軽い」と同じ）', () => {
@@ -60,6 +64,10 @@ describe('plateInkOf（札の字の濃淡）', () => {
 
   it.each(['d4', 'd6'] as const)('Given 石の %s / When 札の字を決める / Then 白い大理石（無色）だけ暗い字', (kind) => {
     expect(DICE_COLORS.filter((color) => plateInkOf('stone', color, kind) === 'dark')).toEqual(['clear']);
+  });
+
+  it.each(['d4', 'd6'] as const)('Given 木の %s / When 札の字を決める / Then 染めない木（無色）だけ暗い字', (kind) => {
+    expect(DICE_COLORS.filter((color) => plateInkOf('wood', color, kind) === 'dark')).toEqual(['clear']);
   });
 
   it('Given 金属の D4 / When 札の字を決める / Then どの色も象牙の字（出目を読む側面は暗く沈む）', () => {

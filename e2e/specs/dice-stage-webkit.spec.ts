@@ -2,7 +2,7 @@
  * ダイスの 3D の舞台を WebKit（iPhone 15）で描く短い確かめ（ADR 0044。`@webkit`）。
  *
  * `dice-stage.spec.ts` は `@core`・`@webkit` に入れない（Chromium のソフトウェア描画の WebGL2 と Worker の包みを前提にする）。
- * ここは WebKit で、**主な流れ 1 本**だけを、「ふつう」と、宝石・金属・石で見る（どれも式をシェーダーへ差し込むので、組み立てに失敗すると three がコンソールへエラーを出す。#913）: 開いて 2D6 を振ると 3D の舞台が出て、ログの行の出目と隠した数字の盤が同じで、
+ * ここは WebKit で、**主な流れ 1 本**だけを、「ふつう」と、宝石・金属・石・木で見る（どれも式をシェーダーへ差し込むので、組み立てに失敗すると three がコンソールへエラーを出す。#913）: 開いて 2D6 を振ると 3D の舞台が出て、ログの行の出目と隠した数字の盤が同じで、
  * CSP の違反も、余計なコンソールのエラーも無い。
  *
  * - **描き方の期待は、その場の Worker の中で WebGL2 の文脈が作れるかで分ける**（緩めない）。
@@ -44,7 +44,7 @@ async function workerCanCreateWebgl2(page: Page): Promise<boolean> {
 }
 
 test.describe('3D の舞台は WebKit（iPhone）でも、Worker で描けるなら Worker で、描けないなら主スレッドで描かれる', () => {
-  for (const [material, name] of [['standard', 'ふつう'], ['gem', '宝石'], ['metal', '金属'], ['stone', '石']] as const) {
+  for (const [material, name] of [['standard', 'ふつう'], ['gem', '宝石'], ['metal', '金属'], ['stone', '石'], ['wood', '木']] as const) {
     test(`@webkit Given ${name}で開いたダイス / When 2D6 を振る / Then 3D の舞台がその場で描ける道（Worker か主スレッド）で出て、出目がログと同じで、CSP の違反も余計なエラーも無い`, async ({
       page,
       consoleWatcher,

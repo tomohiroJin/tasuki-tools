@@ -28,7 +28,7 @@ import { gemMaterial } from './gem-material';
 import type { RenderSettings } from './quality-settings';
 import { createResourceBag } from './resource-bag';
 import type { ShapeKind } from './shapes';
-import { metalMaterial, stoneMaterial } from './solid-material';
+import { metalMaterial, stoneMaterial, woodMaterial } from './solid-material';
 import { CRYSTAL, RENDER } from './stage-params';
 import type { DiceMaterial } from './types';
 
@@ -223,6 +223,13 @@ const LOOKS: Readonly<Record<DiceMaterial, DieLook>> = {
     tone: null,
     lights: WHITE_LIGHTS,
     body: (input) => [stoneMaterial(input, false), stoneMaterial(input, true)],
+  },
+  // 光と環境は「ふつう」と同じ（木目は材質の式が描く）
+  wood: {
+    environment: { build: buildEnvironmentScene, blur: 0.04, onBoard: false },
+    tone: null,
+    lights: WHITE_LIGHTS,
+    body: (input) => [woodMaterial(input, false), woodMaterial(input, true)],
   },
 };
 

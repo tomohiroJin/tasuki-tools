@@ -1,5 +1,5 @@
 /**
- * 模様を計算で描く不透明の材質（#913。金属・石）。文字列のシェーダーへの差し込みと、色ごとの値を見る（絵は実画面で確かめる）。
+ * 模様を計算で描く不透明の材質（#913。金属・石・木）。文字列のシェーダーへの差し込みと、色ごとの値を見る（絵は実画面で確かめる）。
  */
 import { DICE_COLORS, type DiceColor } from '@tasuki/dice-core';
 import { Color, MeshPhysicalMaterial, MeshStandardMaterial, ShaderLib, type Material, type Vector3 } from 'three';
@@ -7,15 +7,16 @@ import { describe, expect, it } from 'vitest';
 import { lookOf } from '../src/stage/die-looks';
 import { settingsOf } from '../src/stage/quality-settings';
 import { convexShape } from '../src/stage/shapes';
-import { METAL, STONE } from '../src/stage/stage-params';
+import { METAL, STONE, WOOD } from '../src/stage/stage-params';
 import { dot, len } from '../src/stage/vec3';
 
 const FULL = settingsOf({ material: 'metal', lite: false });
 const LITE = settingsOf({ material: 'metal', lite: true });
-const RUBY = 0xe0405a;
+/** 色のトークン（`palette.css` の `--dice-*`）と同じ値。名前ごとに違う色を渡さないと、色ごとの試験が 1 色しか見ない */
+const BASE: Readonly<Record<DiceColor, number>> = { ruby: 0xe0405a, sapphire: 0x4a7fe0, emerald: 0x2fbf71, amethyst: 0xa56be0, amber: 0xe8a33a, clear: 0xa7b1a0 };
 
 const bodies = (name: DiceColor, settings = FULL, seed = 1): readonly [Material, Material] =>
-  lookOf(settings).body({ settings, kind: 'd6', name, color: RUBY, seed, map: null, envMap: null }) as [Material, Material];
+  lookOf(settings).body({ settings, kind: 'd6', name, color: BASE[name], seed, map: null, envMap: null }) as [Material, Material];
 
 /** three の本物の元に、材質の差し込みを当てる */
 function compiled(material: Material) {
@@ -84,8 +85,8 @@ describe('石の材質', () => {
 
   it('Given 色つきと無色 / When 地と筋の色を見る / Then 色つきは深い地に淡い筋、無色は白い地に濃い筋', () => {
     const light = (hex: number) => new Color(hex).getHSL({ h: 0, s: 0, l: 0 }).l;
-    expect(light(uniform('ruby', 'uGround'))).toBeLessThan(light(RUBY));
-    expect(light(uniform('ruby', 'uVein'))).toBeGreaterThan(light(RUBY));
+    expect(light(uniform('ruby', 'uGround'))).toBeLessThan(light(BASE.ruby));
+    expect(light(uniform('ruby', 'uVein'))).toBeGreaterThan(light(BASE.ruby));
     expect(uniform('clear', 'uGround')).toBe(STONE.marble.ground);
     expect(uniform('clear', 'uVein')).toBe(STONE.marble.vein);
     expect(light(STONE.marble.ground)).toBeGreaterThan(light(STONE.marble.vein));
@@ -113,5 +114,65 @@ describe('石の材質', () => {
     const light = (hex: number) => new Color(hex).getHSL({ h: 0, s: 0, l: 0 }).l;
     const flat = bodies('emerald', lite)[0] as MeshStandardMaterial;
     expect(light(flat.color.getHex())).toBeGreaterThan(light(uniform('emerald', 'uCloud')));
+  });
+});
+
+describe('木の材質', () => {
+  const full = settingsOf({ material: 'wood', lite: false });
+  const lite = settingsOf({ material: 'wood', lite: true });
+  const light = (hex: number) => new Color(hex).getHSL({ h: 0, s: 0, l: 0 }).l;
+  const uniform = (name: DiceColor, key: string) => (compiled(bodies(name, full)[0]).uniforms[key]?.value as Color).getHex();
+
+  it('Given three の物理材質の元 / When 差し込む / Then 年輪と繊維を、立体の中の位置から描く', () => {
+    const shader = compiled(bodies('ruby', full)[0]);
+    expect(shader.vertexShader).toContain('vSolid = position;');
+    expect(shader.fragmentShader).toContain('diffuseColor.rgb = mix(uGround, uRing');
+    expect(shader.fragmentShader, '年輪').toContain('fract(r)');
+    expect(shader.fragmentShader, '導管').toContain('mix(diffuseColor.rgb, uPore, .45');
+    expect(shader.fragmentShader).toContain('roughnessFactor += .16 * (grain(');
+    expect(shader.fragmentShader, '画素より細かい木目は消す（転がる間のちらつき）').toContain('mix(vn(q), .5, smoothstep(.8, 1.6, max(d.x, max(d.y, d.z))))');
+  });
+
+  it.each(DICE_COLORS)('Given %s / When 地・年輪・導管の色を見る / Then この順に暗い', (name) => {
+    expect(light(uniform(name, 'uRing'))).toBeLessThan(light(uniform(name, 'uGround')));
+    expect(light(uniform(name, 'uPore'))).toBeLessThan(light(uniform(name, 'uRing')));
+  });
+
+  it.each(DICE_COLORS)('Given %s / When 材質を作る / Then 金属でなく艶を抑え、稜は平らな面より強く映り込む（並びは [平らな面, 稜]）', (name) => {
+    const [flat, edge] = bodies(name, full) as [MeshPhysicalMaterial, MeshPhysicalMaterial];
+    expect(flat.metalness).toBe(0);
+    expect(flat.clearcoat).toBe(0);
+    expect(edge.envMapIntensity).toBe(WOOD.edgeEnv);
+    expect(edge.envMapIntensity).toBeGreaterThan(flat.envMapIntensity);
+  });
+
+  it('Given 金属・石・木 / When プログラムの鍵を見る / Then どれも別（式が違うので使い回さない）', () => {
+    const keys = [bodies('ruby'), bodies('ruby', settingsOf({ material: 'stone', lite: false })), bodies('ruby', full)].map(([flat]) => flat.customProgramCacheKey());
+    expect(new Set(keys).size).toBe(3);
+  });
+
+  it('Given 軽い表示 / When 材質を作る / Then 模様を描かず、軽い表示の色の材質で代える', () => {
+    const material = bodies('clear', lite)[0] as MeshStandardMaterial;
+    expect(material).not.toBeInstanceOf(MeshPhysicalMaterial);
+    expect(material.color.getHex()).toBe(WOOD.plain.lite);
+    expect(compiled(material).fragmentShader).toBe(ShaderLib.physical.fragmentShader);
+  });
+
+  it.each(DICE_COLORS)('Given %s / When 軽い表示の色を見る / Then その色の木の地より暗く、年輪より明るい', (name) => {
+    const flat = light((bodies(name, lite)[0] as MeshStandardMaterial).color.getHex());
+    expect(flat).toBeLessThan(light(uniform(name, 'uGround')));
+    expect(flat).toBeGreaterThan(light(uniform(name, 'uRing')));
+  });
+});
+
+describe('模様を描く材質の 6 色', () => {
+  it.each(['metal', 'stone', 'wood'] as const)('Given %s の 6 色 / When 通常の表示の地の色を見る / Then どれも別の色', (material) => {
+    const full = settingsOf({ material, lite: false });
+    expect(new Set(DICE_COLORS.map((name) => (compiled(bodies(name, full)[0]).uniforms['uGround']?.value as Color).getHex())).size).toBe(DICE_COLORS.length);
+  });
+
+  it.each(['metal', 'stone', 'wood'] as const)('Given %s の 6 色 / When 軽い表示の色を見る / Then どれも別の色', (material) => {
+    const plain = settingsOf({ material, lite: true });
+    expect(new Set(DICE_COLORS.map((name) => (bodies(name, plain)[0] as MeshStandardMaterial).color.getHex())).size).toBe(DICE_COLORS.length);
   });
 });

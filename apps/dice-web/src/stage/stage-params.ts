@@ -275,6 +275,23 @@ export const STONE = {
   edgeEnv: 0.8,
 } as const;
 
+/** 木（#913）。ダイスの色に染めた木に、年輪・繊維・導管。模様の式は `solid-material.ts` */
+export const WOOD = {
+  /** 色つきの木: 素の木の色をダイスの色へ `tint` だけ寄せてから、暗い色へ `dark` だけ寄せる */
+  shade: 0x1c120a,
+  ground: { wood: 0xb07a42, tint: 0.66, dark: 0.3 },
+  ring: { wood: 0x7a4a22, tint: 0.55, dark: 0.52 },
+  /** 導管（細い点と筋）は、年輪の色をさらに暗くする割合 */
+  pore: 0.6,
+  /** 軽い表示の色は、地を暗い色へ寄せる割合（年輪と繊維のぶん） */
+  lite: 0.12,
+  /** 無色は染めない木 */
+  plain: { ground: 0xd9b482, ring: 0xa9793f, pore: 0x542f16, lite: 0xcaa06b },
+  roughness: 0.72,
+  flatEnv: 0.25,
+  edgeEnv: 0.4,
+} as const;
+
 /**
  * 選ぶ計算を、メインスレッドの上で何フレームにも分けて進める。1 回の試行は 20 個で 100〜270ms（Node の実測。遅い端末ではもっと長い）かかり、
  * 1 フレームで続けて回すと長いタスクになって画面が止まる。

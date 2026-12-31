@@ -12,6 +12,8 @@ export const LOOKS = {
   metalLite: { material: 'metal', lite: true },
   stone: { material: 'stone', lite: false },
   stoneLite: { material: 'stone', lite: true },
+  wood: { material: 'wood', lite: false },
+  woodLite: { material: 'wood', lite: true },
 } as const satisfies Record<string, StageQuality>;
 
 export type LookName = keyof typeof LOOKS;

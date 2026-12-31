@@ -429,6 +429,7 @@ describe('環境の地図の作り分け', () => {
     ['gem', standardMeshes, 0.04],
     ['metal', standardMeshes, 0.04],
     ['stone', standardMeshes, 0.04],
+    ['wood', standardMeshes, 0.04],
   ] as const)('Given 見た目 %s / When 描画器を作る / Then 環境の地図は、その見た目の場面と sigma 1 回だけで作る', (quality, meshes, sigma) => {
     const { element } = stage([stageTray({ durationMs: 60000 })], { quality });
     render(element);
