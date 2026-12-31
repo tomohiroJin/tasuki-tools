@@ -31,6 +31,8 @@ describe("ルーレットのエラーの文言", () => {
     expect(rouletteErrorMessageFor("ROULETTE_TOO_FEW_FOR_PICK")).toBe("選ぶ人数の人より、入る人が要ります");
     expect(rouletteErrorMessageFor("ROULETTE_ROUND_IN_PROGRESS")).toBe("この回の途中は決め方を変えられません");
     expect(rouletteErrorMessageFor("ROULETTE_STOP_INVALID")).toBe("ここでは止められません");
+    expect(rouletteErrorMessageFor("INVALID_GROUPING")).toBe("この分け方は選べません");
+    expect(rouletteErrorMessageFor("ROULETTE_TOO_FEW_FOR_GROUPS")).toBe("この人数は 2 つの組に分けられません");
   });
 
   it("MESSAGE_TOO_LARGE / INTERNAL_ERROR は接続層（ws-adapter）と同じ文を返す", () => {

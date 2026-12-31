@@ -166,6 +166,18 @@ export function spinDurationMs(pickCount: number, style?: string | null, motions
   return pickStopsMs(pickCount, style, motions).at(-1) ?? SPIN_DURATION_MS + firstExtraMs(style, motions);
 }
 
+/** 組の人数の下限・上限（#940） */
+export const GROUP_SIZE_MIN = 2;
+export const GROUP_SIZE_MAX = 5;
+/** グループの数の下限・上限（#940） */
+export const GROUP_COUNT_MIN = 2;
+export const GROUP_COUNT_MAX = 6;
+/**
+ * 組を分けた直後、次を引けない長さ（ms・#940）。回転の間に回せないのと同じ守りで、2 人がほぼ同時に押しても
+ * 出たばかりの結果が入れ替わらないようにする。
+ */
+export const GROUP_HOLD_MS = 1200;
+
 /** 押して止めるときの回る速さ（1 秒に指し針を通る席の数・#401 押して止める P2）。利用者がモック 3 版で決めた */
 export const PRESS_SEATS_PER_SEC = 20;
 /** 押して止めるときに、誰も押さなければ止まる時刻（回し始めからの ms・P5） */
