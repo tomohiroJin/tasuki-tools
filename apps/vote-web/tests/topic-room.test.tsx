@@ -219,12 +219,11 @@ describe('一覧に無かった候補を伝える・戻した後の行き先', (
     expect(shownLinks()).toEqual([APPLY_TOPIC_LINK]);
   });
 
-  it('Given 戻せる投票 / When 見る / Then 見えない写しが、入れない候補が最も長い名前だった時の文の大きさを持つ', () => {
+  it('Given 戻せる投票 / When 見る / Then 見えない写しが、全部結べた形の大きさを持つ（入れない候補の名前の分は取らない）', () => {
     renderRoom(dotsClosed({ options: ['あ', 'いいいい', 'うう'] }));
     const sizer = document.querySelector('.vote-apply-sizer')!;
     expect(sizer).toHaveAttribute('aria-hidden', 'true');
-    // 1 つは結べた形が最大（全部結べなければ短い文になる）
-    expect([...sizer.children].map((p) => p.getAttribute('data-text'))).toEqual([APPLY_DONE, skippedNotice(['いいいい', 'うう']), APPLY_AGAIN]);
+    expect([...sizer.children].map((p) => p.getAttribute('data-text'))).toEqual([APPLY_DONE, APPLY_AGAIN]);
     expect(sizer.textContent).toBe('');
   });
 

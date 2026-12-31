@@ -2,7 +2,8 @@
  * 開票の「この順をお題の一覧に戻す」と、戻した結果（#423）。ほかの人が戻しても同じ表示になる。
  *
  * - 一覧に無くて入れなかった候補は名前で伝える。1 つも結べなければ「この順にしました」と言わない
- * - 結果と行き先の場所は、戻す前から取る（戻した後に下の並びや操作が動かない）。大きさは、見えない写し（いちばん長くなる形）が持つ
+ * - 結果と行き先の場所は、戻す前から取る（戻した後に下の並びや操作が動かない）。大きさは、見えない写し（全部結べた形）が持つ。
+ *   入れなかった候補の名前の分は取らない（まれな形のために、狭い幅で大きな空きがいつも見える）。その時だけ下へ伸びる
  */
 import type { PollView } from '@tasuki/vote-core';
 import {
@@ -31,8 +32,6 @@ export function ApplyBlock({ poll, apply }: { poll: PollView; apply: ApplyOrder 
   const skipped = applied ? (poll.skipped ?? []) : [];
   const none = applied && skipped.length === poll.options.length;
   const ordered = applied && !none;
-  // いちばん長くなるのは、1 つだけ結べて、残り（長い名前から）が入らない時
-  const longest = [...poll.options].sort((a, b) => b.length - a.length).slice(0, poll.options.length - 1);
   const link = (href: string, label: string, shown: boolean) => (
     <a className="ui-button ui-button--quiet" href={href} data-hidden={shown ? undefined : ''}>
       {label}
@@ -58,7 +57,7 @@ export function ApplyBlock({ poll, apply }: { poll: PollView; apply: ApplyOrder 
           </div>
           {/* 字は CSS が描く（文字ノードにすると、同じ文が画面に 2 つあることになる） */}
           <div className="vote-apply-sizer" aria-hidden="true">
-            {[APPLY_DONE, skippedNotice(longest), APPLY_AGAIN].map((text, i) => (
+            {[APPLY_DONE, APPLY_AGAIN].map((text, i) => (
               <p key={i} className="vote-hint" data-text={text} />
             ))}
           </div>
