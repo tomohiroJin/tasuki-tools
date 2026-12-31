@@ -60,6 +60,22 @@ export type { RosterParticipant, RosterRoom, HubCommand, HubServerMsg } from "./
 export { MAX_CALL_TOOL_LENGTH, RoomCallFrameSchema } from "./wire.js";
 export type { RoomCall, RoomCallFrame } from "./wire.js";
 
+// ./room-note —— ルームの「いまどこ」の一行メモ（#941）。命令はハブと timer の接続だけが送る。
+export {
+  MAX_ROOM_NOTE_LENGTH,
+  checkRoomNote,
+  roomNoteSetCommand,
+  RoomNoteSetCommandSchema,
+  RoomNoteFrameSchema,
+  RoomNoteReceiptFrameSchema,
+} from "./room-note.js";
+export type {
+  RoomNoteRejectReason,
+  RoomNoteSetCommand,
+  RoomNoteFrame,
+  RoomNoteReceiptFrame,
+} from "./room-note.js";
+
 // ./takeaway —— 持ち帰り箱（#741）: 会で使った道具の結果をルームの揮発の箱へ入れ、玄関で 1 本にまとめる。
 export {
   MAX_TAKEAWAY_SECTIONS,
