@@ -241,15 +241,15 @@ describe('見えない写しの CSS', () => {
 });
 
 describe('切断中は順を戻さない', () => {
-  it('Given 戻せる投票 / When 接続が切れた間に押す / Then 何も送らず、aria-disabled', () => {
+  it('Given 戻せる投票 / When 接続が切れる / Then 押す前から aria-disabled で、押しても何も送らない', () => {
     renderRoom(dotsClosed());
+    expect(applyButton()).toHaveAttribute('aria-disabled', 'false');
     act(() => {
       latestSocket().drop();
     });
-    const before = applySends().length;
-    fireEvent.click(applyButton());
-    expect(applySends()).toHaveLength(before);
+    // 押した後に見ると「送信中」でも true になるので、押す前に見る
     expect(applyButton()).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(applyButton());
     expect(ScriptedWebSocket.instances.flatMap((ws) => ws.sentJson()).filter((m) => m.command === 'vote.applyOrder')).toEqual([]);
   });
 });
