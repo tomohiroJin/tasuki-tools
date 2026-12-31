@@ -1,7 +1,7 @@
 /**
  * サイトのルートに置く公開テキストファイルを固定する（#434・設計 §4.4–§4.6）。
  *
- * - robots.txt は全面拒否の 1 本だけ（正本はルート。ツール別に重ねて置かない）
+ * - robots.txt は取得を許す 1 本だけ（正本はルート。ツール別に重ねて置かない）
  * - site.webmanifest の色は palette.css の --felt-900 と揃える（生の色を書かない規約）
  * - security.txt の Expires は期限切れを放置すると RFC 9116 上「無効」になるため、
  *   30 日前から赤にして更新を促す
@@ -45,8 +45,8 @@ function significantLines(text: string): string[] {
 }
 
 describe('robots.txt', () => {
-  it('User-agent: * と Disallow: / の 2 行だけ（全面拒否）', () => {
-    expect(significantLines(readPublic('robots.txt'))).toEqual(['User-agent: *', 'Disallow: /']);
+  it('User-agent: * と空の Disallow: の 2 行だけ（取りに行くことは許す。塞ぐと noindex が読まれない。#943）', () => {
+    expect(significantLines(readPublic('robots.txt'))).toEqual(['User-agent: *', 'Disallow:']);
   });
 
   it('timer-web に重ねて置かない（正本はルートの 1 本）', () => {

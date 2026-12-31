@@ -1,0 +1,19 @@
+# 変異: scripts--verify-prod-robots-tag-dropped
+#
+# 検出を期待するテスト:
+#   - scripts/verify-prod.test.mjs
+#
+# #943。本番の見出しを見ないまま判定する。
+diff --git a/scripts/verify-prod.mjs b/scripts/verify-prod.mjs
+index 6d57c7cb8..dbe8cc756 100644
+--- a/scripts/verify-prod.mjs
++++ b/scripts/verify-prod.mjs
+@@ -39,7 +39,7 @@ const TAG = "[verify-prod]";
+ /** リダイレクトは追わない（別の場所の 200 を、公開パスの 200 と取り違えない）。 */
+ async function fetchText(url) {
+   const res = await fetchImpl(url, { redirect: "manual", signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+-  return { status: res.status, contentType: res.headers.get("content-type"), body: await res.text(), robotsTag: res.headers.get("x-robots-tag") };
++  return { status: res.status, contentType: res.headers.get("content-type"), body: await res.text(), robotsTag: "noindex" };
+ }
+ 
+ function readLocalIndex(webDist) {

@@ -14,6 +14,8 @@
  *     手元の `dist/assets/` に前のビルドの js が残っていても、入口から辿れないものは取りに行かない。
  *     手元の一覧が読めない・空・入口の本文が読めない・入口が名指しする塊が手元に無いなら「一致」と言わず NG。入口が塊を指さない道具は、塊 0 本で OK
  * - **`/ws` が 426**（唯一の WebSocket の入口。200 なら SPA のフォールバックに吸われている）
+ * - **検索の扱い**（#943）: 玄関と説明のページ（{@link INDEXABLE_PATHS}）が 200 で、`X-Robots-Tag` に noindex が無い。
+ *   参加用 URL（`/?room=`）と道具の入口には noindex がある
  *
  * ## 「一致」と言わない形（過去に、空どうしの比較で偽の「一致」が出た）
  *
@@ -33,6 +35,12 @@
 const LOCAL_HOST_PATTERNS = [/^localhost$/i, /^127\./, /^\[?::1\]?$/, /^10\./, /^192\.168\./, /^172\.(1[6-9]|2\d|3[01])\./];
 
 const ENV_NAME = "TASUKI_E2E_BASE_URL";
+
+/**
+ * 検索エンジンに出す経路（#943）。玄関と説明のページ。
+ * 正本は `packages/web-kit/src/room/site-pages.ts` の `SITE_PAGES`（一致は自己テストが守る）と `deploy/caddy/tasuki.conf`。
+ */
+export const INDEXABLE_PATHS = ["/", "/about/", "/guide/", "/privacy/", "/contact/"];
 
 /**
  * 接続先を環境変数から決める。**既定値を持たせない**（`pnpm e2e:prod` と同じ変数・同じ拒み方）。
@@ -254,6 +262,39 @@ async function checkWs(baseUrl, fetchText) {
   return { label: "/ws", ok: true, detail: "426" };
 }
 
+/** 参加用 URL の形（`/?room=CODE`）を読むための値。静的な配信を読むだけで、同期サーバーには届かない。 */
+const PROBE_ROOM_PATH = "/?room=VERIFY";
+
+/** `X-Robots-Tag` の値が、検索から外す指定か（`none` は `noindex, nofollow` と同じ）。 */
+const isNoindex = (value) => /\b(?:noindex|none)\b/i.test(value ?? "");
+
+/** 1 つの URL の `X-Robots-Tag` を読み、`indexable` のとおりでなければ理由を返す。 */
+async function checkRobots(baseUrl, path, indexable, fetchText) {
+  let res;
+  try {
+    res = await fetchText(`${baseUrl}${path}`);
+  } catch (e) {
+    return `${path} の取得に失敗しました（${errorText(e)}）`;
+  }
+  // 出るはずの道が 404 や 503 でも見出しは無いので、状態コードを先に見る
+  if (res.status !== 200) return `${path} が ${res.status} を返しました（200 を期待）`;
+  if (indexable && isNoindex(res.robotsTag)) return `${path} に noindex が付いています（検索に出すページ）`;
+  if (!indexable && !isNoindex(res.robotsTag)) return `${path} に noindex がありません（検索に出してはいけない URL）`;
+  return null;
+}
+
+/** 検索に出る範囲が、玄関と説明のページだけになっているか（#943）。 */
+async function checkIndexing(baseUrl, targets, fetchText) {
+  const toolPaths = targets.map((t) => t.publicPath).filter((p) => !INDEXABLE_PATHS.includes(p));
+  const results = await Promise.all([
+    ...INDEXABLE_PATHS.map((path) => checkRobots(baseUrl, path, true, fetchText)),
+    ...[PROBE_ROOM_PATH, ...toolPaths].map((path) => checkRobots(baseUrl, path, false, fetchText)),
+  ]);
+  const problems = results.filter((p) => p !== null);
+  if (problems.length > 0) return { label: "検索", ok: false, detail: problems.join(" / ") };
+  return { label: "検索", ok: true, detail: `出るのは ${INDEXABLE_PATHS.join(" ")} だけ（参加用 URL と道具の入口 ${toolPaths.length} 本は noindex）` };
+}
+
 /**
  * 本番を読んで確かめる。投げない（取得の失敗も、その行の NG にする）。
  * @param {{
@@ -261,14 +302,14 @@ async function checkWs(baseUrl, fetchText) {
  *   targets: { app: string, publicPath: string, webDist: string }[],
  *   readLocalIndex: (webDist: string) => string | null,
  *   listLocalAssets: (webDist: string) => string[] | null,
- *   fetchText: (url: string) => Promise<{ status: number, contentType: string | null, body: string }>,
+ *   fetchText: (url: string) => Promise<{ status: number, contentType: string | null, body: string, robotsTag?: string | null }>,
  * }} deps `readLocalIndex` は `<webDist>/index.html` の中身（無ければ null）。
  *   `listLocalAssets` は `<webDist>/assets/` の下のファイル名（index.html に載らない塊も含む。読めなければ null）。
  *   `readLocalAsset` は `<webDist>/assets/<名前>` の本文（読めなければ null）。入口の js から塊を辿るのに使う
  * @returns {Promise<{ ok: boolean, baseUrl: string, checks: { label: string, ok: boolean, detail: string }[] }>}
  */
 export async function verifyProd({ baseUrl, targets, readLocalIndex, listLocalAssets, readLocalAsset, fetchText }) {
-  const checks = await Promise.all([...targets.map((t) => checkApp(baseUrl, t, readLocalIndex, listLocalAssets, readLocalAsset, fetchText)), checkWs(baseUrl, fetchText)]);
+  const checks = await Promise.all([...targets.map((t) => checkApp(baseUrl, t, readLocalIndex, listLocalAssets, readLocalAsset, fetchText)), checkWs(baseUrl, fetchText), checkIndexing(baseUrl, targets, fetchText)]);
   return { ok: targets.length > 0 && checks.every((c) => c.ok), baseUrl, checks };
 }
 
@@ -277,7 +318,8 @@ export function formatReport({ ok, checks }) {
   const width = Math.max(...checks.map((c) => c.label.length));
   const lines = checks.map((c) => `  ${c.ok ? "OK" : "NG"}  ${c.label.padEnd(width)}  ${c.detail}`);
   const failed = checks.filter((c) => !c.ok).length;
-  const apps = checks.length - 1;
-  lines.push(ok ? `OK: ${apps} 本の道具と /ws が揃っています` : failed > 0 ? `NG: ${failed} 件が揃っていません` : "NG: 確かめる道具が 0 本です");
+  // 道具の行のほかは、/ws と検索の扱いの 2 行
+  const apps = checks.length - 2;
+  lines.push(ok ? `OK: ${apps} 本の道具と /ws・検索の扱いが揃っています` : failed > 0 ? `NG: ${failed} 件が揃っていません` : "NG: 確かめる道具が 0 本です");
   return lines.join("\n");
 }

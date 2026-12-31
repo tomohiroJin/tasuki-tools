@@ -26,6 +26,7 @@ const E2E_COMMAND = 'const E2E_COMMAND = ["pnpm", ["e2e:prod"]];';
 const BASE = "https://tasuki.example.com";
 const JS = "assets/index-AAAA1111.js";
 const OTHER_JS = "assets/index-ZZZZ9999.js";
+const NOINDEX = "noindex, nofollow";
 const html = (js) => `<!doctype html><script type="module" src="/x/${js}"></script>`;
 
 const APPS = [
@@ -42,7 +43,9 @@ export const fetchImpl = async (url, init) => {
   if (init?.redirect !== "manual") throw new Error("redirect: manual が渡されていません");
   if (!(init?.signal instanceof AbortSignal)) throw new Error("時間切れの signal が渡されていません");
   const hit = pages[String(url)] ?? { status: 404, contentType: "text/plain", body: "" };
-  return new Response(hit.body, { status: hit.status, headers: { "content-type": hit.contentType } });
+  const headers = { "content-type": hit.contentType };
+  if (hit.robots !== undefined) headers["x-robots-tag"] = hit.robots;
+  return new Response(hit.body, { status: hit.status, headers });
 };
 `;
 
@@ -66,10 +69,12 @@ function runFixture({ tweak = () => {}, args = [], env = { TASUKI_E2E_BASE_URL: 
       fs.mkdirSync(path.join(root, dist, "assets"), { recursive: true });
       fs.writeFileSync(path.join(root, dist, JS), "export {}");
       if (a.state.startsWith("公開中")) {
-        pages[`${BASE}${a.publicPath}`] = { status: 200, contentType: "text/html", body: html(JS) };
+        pages[`${BASE}${a.publicPath}`] = { status: 200, contentType: "text/html", body: html(JS), ...(a.publicPath === "/" ? {} : { robots: NOINDEX }) };
         pages[`${BASE}${a.publicPath}${JS}`] = { status: 200, contentType: "text/javascript", body: "export {}" };
       }
     }
+    for (const p of ["/about/", "/guide/", "/privacy/", "/contact/"]) pages[`${BASE}${p}`] = { status: 200, contentType: "text/html", body: html(JS) };
+    pages[`${BASE}/?room=VERIFY`] = { status: 200, contentType: "text/html", body: html(JS), robots: NOINDEX };
     // app.env の無いディレクトリ（caddy・lib ほか）は道具でない
     fs.mkdirSync(path.join(root, "deploy", "caddy"));
     tweak({ root, pages });
@@ -218,6 +223,17 @@ describe("verify-prod の確かめ", () => {
     assert.equal(r.status, 1, r.stdout + r.stderr);
     assert.match(r.stderr, /poker/);
     assert.doesNotMatch(r.stdout, /OK\s+landing/);
+  });
+
+  test("参加用 URL に noindex が無ければ、名指しして exit 1（応答の見出しを読んでいる）", () => {
+    const r = runFixture({
+      tweak: ({ pages }) => {
+        delete pages[`${BASE}/?room=VERIFY`].robots;
+      },
+    });
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stdout, /NG\s+検索/);
+    assert.match(r.stdout, /\/\?room=VERIFY/);
   });
 
   test("/ws が 426 でなければ exit 1", () => {

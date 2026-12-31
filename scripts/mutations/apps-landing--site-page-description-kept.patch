@@ -1,0 +1,18 @@
+# 変異: apps-landing--site-page-description-kept
+#
+# 検出を期待するテスト:
+#   - apps/landing/tests/site/site-description.test.tsx
+#
+# #943。検索の結果で、4 ページとも玄関の紹介の一行になる。
+diff --git a/apps/landing/src/site/SitePage.tsx b/apps/landing/src/site/SitePage.tsx
+index ebb259153..b983b2fb4 100644
+--- a/apps/landing/src/site/SitePage.tsx
++++ b/apps/landing/src/site/SitePage.tsx
+@@ -76,7 +76,6 @@ export function SitePage({ id, children }: SitePageProps) {
+ 
+   useEffect(() => {
+     document.title = `${page.title} | Tasuki`;
+-    setDescription(SITE_DESCRIPTIONS[id]);
+   }, [id, page.title]);
+ 
+   return (
