@@ -3,9 +3,11 @@
  */
 import { Color, MeshPhysicalMaterial, MeshStandardMaterial, ShaderLib, type Vector4 } from 'three';
 import { describe, expect, it } from 'vitest';
+import { lookOf } from '../src/stage/die-looks';
 import { gemMaterial } from '../src/stage/gem-material';
 import { settingsOf } from '../src/stage/quality-settings';
 import { convexShape, type ShapeKind } from '../src/stage/shapes';
+import { GEM } from '../src/stage/stage-params';
 import { dot } from '../src/stage/vec3';
 
 const FULL = settingsOf({ material: 'gem', lite: false });
@@ -28,6 +30,7 @@ describe('宝石の材質', () => {
     expect(shader.vertexShader).toContain('varying vec3 vSolid;');
     expect(shader.fragmentShader).toContain('vec3 gem()');
     expect(shader.fragmentShader).toContain('totalEmissiveRadiance += gem();');
+    expect(shader.vertexShader, '灯りは部屋に置く（ダイスと一緒に回さない）').toContain('vRot = mat3(modelMatrix);');
   });
 
   it.each(['d4', 'd6', 'd8', 'd10', 'd12', 'd20'] as const)('Given %s / When 面の式を作る / Then 面の数だけあり、どの頂点も全部の面の内側か上にある（光を中で追える）', (kind) => {
@@ -49,6 +52,19 @@ describe('宝石の材質', () => {
     expect(b).toBeGreaterThan(r * 3);
     const clear = (compiled('d6', { name: 'clear', color: 0xbcc7c0 }).shader.uniforms['uAbsorb']?.value as { toArray(): number[] }).toArray();
     expect(Math.max(...clear)).toBeLessThan(0.5);
+  });
+
+  it('Given 赤と無色 / When 明るさを見る / Then どちらも光り、無色は白い数字が埋もれないよう赤より暗い', () => {
+    const ruby = compiled('d6').shader.uniforms['uGain']?.value as number;
+    const clear = compiled('d6', { name: 'clear', color: 0xbcc7c0 }).shader.uniforms['uGain']?.value as number;
+    expect(clear).toBeGreaterThan(0);
+    expect(ruby).toBeGreaterThan(clear);
+  });
+
+  it('Given 材質の表の宝石 / When ダイス 1 個の材質を作る / Then 並びは [平らな面, 稜]（逆だと数字の載る面に強く映り込む）', () => {
+    const [flat, edge] = lookOf(FULL).body({ settings: FULL, kind: 'd6', ...RUBY, map: null, envMap: null }) as [MeshPhysicalMaterial, MeshPhysicalMaterial];
+    expect(flat.envMapIntensity).toBe(GEM.flatEnv);
+    expect(edge.envMapIntensity).toBe(GEM.edgeEnv);
   });
 
   it('Given 平らな面と稜 / When 映り込みを見る / Then 稜のほうが強い', () => {

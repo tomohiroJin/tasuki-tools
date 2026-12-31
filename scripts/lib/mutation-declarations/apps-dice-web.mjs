@@ -4585,4 +4585,18 @@ export const PKG_MUTATIONS = [
     tests: ["tests/stage-gem-material.test.ts"],
     note: "#913。光が中心の 1 点ではね返り、カット面のきらめきが消える。",
   },
+  {
+    label: "宝石の平らな面と稜の材質を入れ替える",
+    patch: "apps-dice-web--gem-flat-edge-swapped.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/stage-gem-material.test.ts"],
+    note: "#913。数字の載る面に強く映り込み、数字が読みにくくなる。",
+  },
+  {
+    label: "宝石の中の光の明るさを 0 にする",
+    patch: "apps-dice-web--gem-gain-zero.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/stage-gem-material.test.ts"],
+    note: "#913。式は差し込まれたまま、宝石が 6 色とも真っ黒になる。",
+  },
 ];

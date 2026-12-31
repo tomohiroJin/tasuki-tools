@@ -1,7 +1,7 @@
 diff --git a/apps/dice-web/src/stage/gem-material.ts b/apps/dice-web/src/stage/gem-material.ts
 --- a/apps/dice-web/src/stage/gem-material.ts
 +++ b/apps/dice-web/src/stage/gem-material.ts
-@@ -88,7 +88,7 @@
+@@ -91,7 +91,7 @@
      const n = faceNormals[i];
      const face = faces[i];
      if (n === undefined || face === undefined) return new Vector4(0, 0, 0, 1);

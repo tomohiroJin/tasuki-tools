@@ -1,7 +1,7 @@
 diff --git a/apps/dice-web/src/stage/gem-material.ts b/apps/dice-web/src/stage/gem-material.ts
 --- a/apps/dice-web/src/stage/gem-material.ts
 +++ b/apps/dice-web/src/stage/gem-material.ts
-@@ -94,7 +94,7 @@
+@@ -97,7 +97,7 @@
  
  /** 宝石の材質。`edge` は稜と角（平らな面より外の映り込みを強くして、輪郭を光らせる） */
  export function gemMaterial({ settings, kind, name, color, envMap }: GemInput, edge: boolean): Material {

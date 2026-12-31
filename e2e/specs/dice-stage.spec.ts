@@ -629,7 +629,7 @@ test.describe('3D のダイスの材質と軽い表示は別々に選べ、端�
     await expect(liteToggle(page)).not.toBeChecked();
 
     // When / Then: 選んで再読み込みしても、選んだ組のまま
-    for (const [value, lite] of [['standard', true], ['crystal', true], ['gem', false]] as const) {
+    for (const [value, lite] of [['standard', true], ['crystal', true], ['crystal', false], ['gem', false]] as const) {
       await qualityToggle(page).selectOption(value);
       await liteToggle(page).setChecked(lite);
       await page.reload();
@@ -1558,23 +1558,23 @@ test.describe('見た目の選びはその人の端末だけのもので、ほ�
   });
 
   for (const [material, name] of [['crystal', 'クリスタル'], ['gem', '宝石']] as const) {
-  test(`Given ${name}で開く / When 2D6 を振る / Then 止まるまで描かれ、CSP の違反もコンソールのエラーも無い（透過の描画・自前の環境・差し込んだ式でも本番と同じ CSP のまま）`, async ({ page, consoleWatcher }) => {
-    test.setTimeout(120_000);
-    await createRoomAndOpenDice(page, NAME_A);
-    await expectStage3d(page);
-    await openPanel(page);
-    await qualityToggle(page).selectOption(material);
-    await expect(stageRoot(page)).toHaveAttribute('data-material', material);
-    await closeSheets(page);
-    const empty = await shootBoard(page);
-    await roll(page, '2D6');
-    await settledEntry(page);
-    await expectStage3d(page);
-    expect((await shootBoard(page)).equals(empty), '振った後の盤の絵が、空の盤のまま').toBe(false);
-    await expect(fallbackNote(page, FALLBACK_NOTE.contextLost)).toHaveCount(0);
-    expect(consoleWatcher.messages.filter((line) => /content security policy|\bcsp\b/i.test(line)), 'CSP の違反').toEqual([]);
-    expect(consoleWatcher.errors, 'コンソールのエラー').toEqual([]);
-  });
+    test(`Given ${name}で開く / When 2D6 を振る / Then 止まるまで描かれ、CSP の違反もコンソールのエラーも無い（透過の描画・自前の環境・差し込んだ式でも本番と同じ CSP のまま）`, async ({ page, consoleWatcher }) => {
+      test.setTimeout(120_000);
+      await createRoomAndOpenDice(page, NAME_A);
+      await expectStage3d(page);
+      await openPanel(page);
+      await qualityToggle(page).selectOption(material);
+      await expect(stageRoot(page)).toHaveAttribute('data-material', material);
+      await closeSheets(page);
+      const empty = await shootBoard(page);
+      await roll(page, '2D6');
+      await settledEntry(page);
+      await expectStage3d(page);
+      expect((await shootBoard(page)).equals(empty), '振った後の盤の絵が、空の盤のまま').toBe(false);
+      await expect(fallbackNote(page, FALLBACK_NOTE.contextLost)).toHaveCount(0);
+      expect(consoleWatcher.messages.filter((line) => /content security policy|\bcsp\b/i.test(line)), 'CSP の違反').toEqual([]);
+      expect(consoleWatcher.errors, 'コンソールのエラー').toEqual([]);
+    });
   }
 });
 

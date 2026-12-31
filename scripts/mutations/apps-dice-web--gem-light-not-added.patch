@@ -1,7 +1,7 @@
 diff --git a/apps/dice-web/src/stage/gem-material.ts b/apps/dice-web/src/stage/gem-material.ts
 --- a/apps/dice-web/src/stage/gem-material.ts
 +++ b/apps/dice-web/src/stage/gem-material.ts
-@@ -115,7 +115,7 @@
+@@ -118,7 +118,7 @@
        .replace('#include <begin_vertex>', `#include <begin_vertex>${VERTEX_BODY}`);
      shader.fragmentShader = shader.fragmentShader
        .replace('#include <common>', `#include <common>${FRAGMENT_HEAD}`)

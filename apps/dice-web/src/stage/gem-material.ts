@@ -61,9 +61,12 @@ vec3 gem() {
     vec3 u = normalize(abs(n.y) < .9 ? cross(n, vec3(0, 1, 0)) : cross(n, vec3(1, 0, 0))), v = cross(n, u);
     vec3 q = ro - n * dist; float rad = length(q);
     float ring = rad < .2 ? 0. : (rad < .4 ? 1. : 2.);
-    float cuts = ring < .5 ? 1. : 8.;
-    float a = (floor((atan(dot(q, v), dot(q, u)) / 6.28318 + .5 * mod(ring, 2.) / 8.) * cuts) + .5) / cuts * 6.28318;
-    vec3 nn = normalize(n + (ring < .5 ? 0. : .20 + .16 * ring) * (cos(a) * u + sin(a) * v));
+    vec3 nn = n;
+    // 中心では角度を求めない（atan(0, 0) は GLSL で未定義。非数を返す GPU があると画素が抜ける）
+    if (ring > .5) {
+      float a = (floor((atan(dot(q, v), dot(q, u)) / 6.28318 + .5 * mod(ring, 2.) / 8.) * 8.) + .5) / 8. * 6.28318;
+      nn = normalize(n + (.20 + .16 * ring) * (cos(a) * u + sin(a) * v));
+    }
     // 外へ出る分を足し、残りをはね返す
     vec3 o = refract(rd, -nn, ${GEM.ior});
     float f = 1.;
