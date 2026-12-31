@@ -1,0 +1,13 @@
+diff --git a/apps/agenda-web/src/components/ScenarioBuilder.tsx b/apps/agenda-web/src/components/ScenarioBuilder.tsx
+index a576a08fd..befab88c8 100644
+--- a/apps/agenda-web/src/components/ScenarioBuilder.tsx
++++ b/apps/agenda-web/src/components/ScenarioBuilder.tsx
+@@ -303,7 +303,7 @@ export function ScenarioBuilder({ view, canOperate, onLoad, onStart, soundSettin
+                     </button>
+                     {/* 脇が下に積まれる幅では、主の操作が何画面も下になる。足した所で次の一手を出す */}
+                     {stacked && !check.ok && <span className="ui-note ui-note--error builder-added-reason">{check.reason}</span>}
+-                    {stacked && check.ok && !sameAsRoom && (
++                    {!stacked && check.ok && !sameAsRoom && (
+                       <button
+                         type="button"
+                         className="ui-button builder-added-load"

@@ -992,4 +992,32 @@ export const PKG_MUTATIONS = [
     tests: ["tests/topic-import.test.tsx"],
     note: "#423",
   },
+  {
+    label: "開票しても結果の先頭へ画面を送らず、押した位置（下の帯）のまま結果に替わる",
+    patch: "apps-vote-web--closed-result-not-revealed.patch",
+    pkg: "apps/vote-web",
+    tests: ["tests/vote-room.test.tsx"],
+    note: "#423。狭い幅で開票すると、1 位も票数も画面の外にある。",
+  },
+  {
+    label: "開票で最多の行でなく先頭の行だけを見て、画面の下の 1 位へ送らない",
+    patch: "apps-vote-web--closed-result-first-row-not-top.patch",
+    pkg: "apps/vote-web",
+    tests: ["tests/vote-room.test.tsx"],
+    note: "#423。1 つ選ぶは候補の順に並ぶので、背の低い画面で 1 位が見えない。",
+  },
+  {
+    label: "「候補を足す」の後、足した欄へ移らない",
+    patch: "apps-vote-web--added-option-not-focused.patch",
+    pkg: "apps/vote-web",
+    tests: ["tests/open-form.test.tsx"],
+    note: "#423。打った字がどこにも入らず、足した欄は画面の外。",
+  },
+  {
+    label: "足した欄へ画面を送った直後も押下を受け付ける",
+    patch: "apps-vote-web--added-option-no-press-guard.patch",
+    pkg: "apps/vote-web",
+    tests: ["tests/open-form.test.tsx"],
+    note: "#423。二度押しの 2 回目が、ずれて来た操作に当たる。",
+  },
 ];

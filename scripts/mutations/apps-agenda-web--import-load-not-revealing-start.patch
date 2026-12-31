@@ -1,0 +1,12 @@
+diff --git a/apps/agenda-web/src/components/ScenarioBuilder.tsx b/apps/agenda-web/src/components/ScenarioBuilder.tsx
+index a576a08fd..d45a83528 100644
+--- a/apps/agenda-web/src/components/ScenarioBuilder.tsx
++++ b/apps/agenda-web/src/components/ScenarioBuilder.tsx
+@@ -311,7 +311,6 @@ export function ScenarioBuilder({ view, canOperate, onLoad, onStart, soundSettin
+                         onClick={() => {
+                           load();
+                           setGuard(true);
+-                          toActionsRef.current = true;
+                         }}
+                       >
+                         {LOAD_TO_ROOM_BUTTON}

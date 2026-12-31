@@ -1,0 +1,14 @@
+diff --git a/apps/vote-web/src/components/OpenForm.tsx b/apps/vote-web/src/components/OpenForm.tsx
+index a5c37c359..4ad2fdcbd 100644
+--- a/apps/vote-web/src/components/OpenForm.tsx
++++ b/apps/vote-web/src/components/OpenForm.tsx
+@@ -191,9 +191,6 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, previousDots,
+     toNewOption.current = false;
+     const field = optionsRef.current?.querySelector<HTMLInputElement>('li:last-child input');
+     const before = window.scrollY;
+-    field?.focus({ preventScroll: true });
+-    // jsdom は scrollIntoView を持たないので ?.
+-    field?.scrollIntoView?.({ block: 'nearest' });
+     if (window.scrollY !== before) setGuard(true);
+   }, [draft.options.length]);
+   useEffect(() => {

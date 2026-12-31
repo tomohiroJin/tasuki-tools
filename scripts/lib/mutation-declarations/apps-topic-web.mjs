@@ -752,4 +752,11 @@ export const PKG_MUTATIONS = [
     tests: ["tests/topic-list.test.tsx"],
     note: "#423",
   },
+  {
+    label: "理由の行を出す時も「N 件を足しました」を下端の帯に出し、理由の上に重ねる",
+    patch: "apps-topic-web--added-count-over-reasons.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/topic-list.test.tsx"],
+    note: "#448。足せなかった理由が帯に隠れて読めない。",
+  },
 ];

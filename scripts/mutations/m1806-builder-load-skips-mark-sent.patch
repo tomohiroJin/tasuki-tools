@@ -1,12 +1,12 @@
 diff --git a/apps/agenda-web/src/components/ScenarioBuilder.tsx b/apps/agenda-web/src/components/ScenarioBuilder.tsx
-index bb92c41c3..dd295b5ca 100644
+index a576a08fd..cd9c92d6f 100644
 --- a/apps/agenda-web/src/components/ScenarioBuilder.tsx
 +++ b/apps/agenda-web/src/components/ScenarioBuilder.tsx
-@@ -404,7 +404,6 @@ export function ScenarioBuilder({ view, canOperate, onLoad, onStart, soundSettin
-               aria-describedby={describedBy}
-               onClick={() => {
-                 if (!check.ok) return;
--                markSent(check.input);
-                 setAddedKeys(null);
-                 onLoad(check.input);
-               }}
+@@ -235,7 +235,6 @@ export function ScenarioBuilder({ view, canOperate, onLoad, onStart, soundSettin
+   };
+   const load = (): void => {
+     if (!check.ok) return;
+-    markSent(check.input);
+     setAddedKeys(null);
+     onLoad(check.input);
+   };

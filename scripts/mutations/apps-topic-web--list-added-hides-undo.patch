@@ -1,13 +1,13 @@
 diff --git a/apps/topic-web/src/components/TopicListPanel.tsx b/apps/topic-web/src/components/TopicListPanel.tsx
-index 6702a6f6b..674d1fffe 100644
+index a348deb76..cec211edd 100644
 --- a/apps/topic-web/src/components/TopicListPanel.tsx
 +++ b/apps/topic-web/src/components/TopicListPanel.tsx
-@@ -229,7 +229,7 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
-     setAdd((s) => settleAdd(s, addReply.refused, addReply.list));
-     // 「元に戻す」の帯は上書きしない（足した後に続けて消すと、2 つの返事が重なる）
+@@ -248,7 +248,7 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
      const told: Notice = { text: undone ? LIST_UNDONE_STATUS : `${added}${LIST_ADDED_SUFFIX}` };
--    if (added > 0) setNotice((current) => (current?.undo === undefined ? told : current));
-+    if (added > 0) setNotice(told);
+     if (added === 0) return;
+     if (beside || addReply.refused.length > 0) setAddedBeside(told.text);
+-    else setNotice((current) => (current?.undo === undefined ? told : current));
++    else setNotice(told);
    }, [addReply]);
  
    /** 受け終えた直しの返事（同じ返事で、後から送った直しを畳まない） */

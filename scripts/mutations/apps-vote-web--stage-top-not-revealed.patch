@@ -1,11 +1,12 @@
 diff --git a/apps/vote-web/src/screens/VoteRoom.tsx b/apps/vote-web/src/screens/VoteRoom.tsx
+index 4140b1748..7efaea835 100644
 --- a/apps/vote-web/src/screens/VoteRoom.tsx
 +++ b/apps/vote-web/src/screens/VoteRoom.tsx
-@@ -40,7 +40,6 @@ function useLandingFocus(key: string) {
-     // 始める形から投票中へ移り、外れているときだけ板の頭へ送る（開票や次の投票では、読んでいる所を動かさない）
+@@ -53,7 +53,6 @@ function useLandingFocus(key: string) {
+     // 長い始める形の下で「始める」を押すと、スクロールの位置が残り、新しい板の頭（問いと最初の候補）が上へ外れて見えない。
+     // 始める形から投票中へ移り、外れているときだけ板の頭へ送る（次の投票では、読んでいる所を動かさない）
      if (from !== 'open-form' || !key.endsWith(':open')) return;
-     const board = targetRef.current?.closest('.vote-board');
--    if (board && board.getBoundingClientRect().top < 0) board.scrollIntoView({ block: 'start' });
+-    if (board.getBoundingClientRect().top < 0) board.scrollIntoView({ block: 'start' });
    }, [key]);
    return targetRef;
  }

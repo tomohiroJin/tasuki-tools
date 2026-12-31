@@ -1,0 +1,13 @@
+diff --git a/apps/vote-web/src/screens/VoteRoom.tsx b/apps/vote-web/src/screens/VoteRoom.tsx
+index 4140b1748..2b2b3d78e 100644
+--- a/apps/vote-web/src/screens/VoteRoom.tsx
++++ b/apps/vote-web/src/screens/VoteRoom.tsx
+@@ -43,7 +43,7 @@ function useLandingFocus(key: string) {
+     // 1 位も票数も画面の外へ外れる。見出しと 1 位の行が入っていないときだけ板の頭へ送り、背の低い画面で行が下へ残れば行まで送る
+     if (from.endsWith(':open') && key === from.replace(/open$/, 'closed')) {
+       // 1 位の行。持ち票は票の順なので先頭、ほかは候補の順なので最多の印で引く（0 票ばかりなら先頭）
+-      const top = board.querySelector('.vote-tally[data-top="true"]') ?? board.querySelector('.vote-tally');
++      const top = board.querySelector('.vote-tally');
+       const below = (): boolean => (top?.getBoundingClientRect().bottom ?? 0) > window.innerHeight;
+       if (heading.getBoundingClientRect().top >= 0 && !below()) return;
+       board.scrollIntoView({ block: 'start' });
