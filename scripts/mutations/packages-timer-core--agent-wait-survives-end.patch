@@ -1,0 +1,13 @@
+diff --git a/packages/timer-core/src/evolve.ts b/packages/timer-core/src/evolve.ts
+index d413fef39..475a0198f 100644
+--- a/packages/timer-core/src/evolve.ts
++++ b/packages/timer-core/src/evolve.ts
+@@ -448,7 +448,7 @@ function evolveSessionEnded(agg: Aggregate, now: number): Aggregate {
+   // 一時停止も解く（残すと、完成・ロビーのあとも「止まっているが一時停止」に見え、足す命令が通る。#742）
+   // エージェント待ちは締めて、回数と合計は残す（完成記録が読む・#938）
+   return {
+-    session: { ...closeAgentWait(agg.session, now), break: INITIAL_BREAK_STATE, isPaused: false },
++    session: { ...agg.session, break: INITIAL_BREAK_STATE, isPaused: false },
+     clock: freezeRunningClock(agg.clock, now),
+   };
+ }

@@ -42,6 +42,10 @@ export interface TimerCommands {
   startBreak(): void;
   /** 休憩を終える（#402）。 */
   endBreak(): void;
+  /** エージェント待ちに入る（#938） */
+  startAgentWait(): void;
+  /** エージェント待ちを終える（#938） */
+  endAgentWait(): void;
   /**
    * 時間を足す（#742）。`driverId` は**いまの運転者の席**（押した人ではない）。
    * サーバーは番が変わっていれば断る（行き違いで次の人の番を延ばさない）。
@@ -77,6 +81,8 @@ export function createCommands(send: SendFn, getRoom: () => Room | null): TimerC
     setHandoffNote: (text) => send({ command: "handoff.note.set", text }),
     startBreak: () => send({ command: "break.start" }),
     endBreak: () => send({ command: "break.end" }),
+    startAgentWait: () => send({ command: "agentWait.start" }),
+    endAgentWait: () => send({ command: "agentWait.end" }),
     extendTime: (driverId) => send({ command: "session.extend", driverId }),
   };
 }

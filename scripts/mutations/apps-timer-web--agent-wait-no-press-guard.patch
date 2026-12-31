@@ -1,0 +1,12 @@
+diff --git a/apps/timer-web/src/ui/use-press-guard.ts b/apps/timer-web/src/ui/use-press-guard.ts
+index c926bba5a..7852dfe3a 100644
+--- a/apps/timer-web/src/ui/use-press-guard.ts
++++ b/apps/timer-web/src/ui/use-press-guard.ts
+@@ -19,6 +19,6 @@ export function usePressGuard(waiting: boolean): (action: (() => void) | undefin
+     ignoreUntil.current = Date.now() + AGENT_WAIT_PRESS_GUARD_MS;
+   }, [waiting]);
+   return (action) => () => {
+-    if (Date.now() >= ignoreUntil.current) action?.();
++    action?.();
+   };
+ }

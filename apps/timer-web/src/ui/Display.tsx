@@ -24,6 +24,7 @@ import type { Room } from "@tasuki/timer-core";
 import type { StatusStripState } from "./connection-status.js";
 import { DISPLAY_TEXT } from "./display-text.js";
 import { hubRoomPath } from "./entry.js";
+import { agentWaitSince } from "./agent-wait-view.js";
 import { glanceOf } from "./glance-view.js";
 import { nameExtent } from "./name-fit.js";
 import { ROOM_HEADING } from "./room-heading.js";
@@ -159,11 +160,15 @@ function CrownMark() {
 
 function DisplayBody({ room, clockOffset }: { room: Room; clockOffset: number }) {
   // 走っている間だけ時刻を進める（交代待ちの過ぎた時間も、時計が走っている間に増える）
-  const now = useNowTick(room.clock.running, room.clock.anchorServerTime, RUNNING_TICK_MS);
+  // エージェント待ち（#938）の間は時計が止まるが、経過を数えるので時刻を進める
+  const waitSince = agentWaitSince(room);
+  const now = useNowTick(room.clock.running || waitSince !== null, waitSince ?? room.clock.anchorServerTime, RUNNING_TICK_MS);
   const g = glanceOf(room, now, clockOffset);
-  // 交代待ちでは、残りの 00:00 を出さず、過ぎた時間（+1:24）を主役にする
-  const bigText = g.overtimeText ?? g.remainingText;
+  // 交代待ちとエージェント待ちでは、残りの代わりに、過ぎた時間（+1:24）・待ちの経過を主役にする
+  const bigText = g.overtimeText ?? g.agentWaitText ?? g.remainingText;
   const overtime = g.overtimeText !== null;
+  const agentWait = g.agentWaitText !== null;
+  const heading = overtime ? DISPLAY_TEXT.overtime : agentWait ? DISPLAY_TEXT.agentWait : DISPLAY_TEXT.remaining;
   return (
     // 上の行と器を 1 つのまとまり（`.timer-display-group`）にし、縦長で余る高さはまとまりの上下へ空ける（題字が札から離れない。#768 のレビュー 7）
     <div className="timer-display-group">
@@ -180,7 +185,7 @@ function DisplayBody({ room, clockOffset }: { room: Room; clockOffset: number })
         <div className="timer-display-table">
           <section
             className="timer-display-body timer-display-card"
-            aria-label={overtime ? DISPLAY_TEXT.overtime : DISPLAY_TEXT.remaining}
+            aria-label={heading}
             data-state={g.state}
             data-urgent={g.urgent ? "" : undefined}
             data-over={overtime ? "" : undefined}
@@ -197,8 +202,8 @@ function DisplayBody({ room, clockOffset }: { room: Room; clockOffset: number })
               <SpadeMark />
             </span>
             {/* 数字の上の 1 行（常に 1 行ぶんの高さを持つ。字が出入りしても数字が動かない）。交代待ちは「交代の時刻から」、急ぎは「残りわずか」 */}
-            <p className="timer-display-overlabel" aria-hidden={overtime ? "true" : undefined}>
-              {overtime ? DISPLAY_TEXT.overtime : (g.urgentLabel ?? "")}
+            <p className="timer-display-overlabel" aria-hidden={overtime || agentWait ? "true" : undefined}>
+              {overtime || agentWait ? heading : (g.urgentLabel ?? "")}
             </p>
             {/* 読み上げは 1 つの文字列（桁は `aria-hidden` の見た目だけ）。軌道（持ち時間の減り・装飾）は疑似要素が `--ratio` で描く */}
             <p
@@ -210,8 +215,12 @@ function DisplayBody({ room, clockOffset }: { room: Room; clockOffset: number })
               data-paused={g.state === "paused" ? "" : undefined}
               style={{ "--ratio": g.remainingRatio } as React.CSSProperties}
             >
-              <span className="ui-visually-hidden">{`${overtime ? DISPLAY_TEXT.overtime : DISPLAY_TEXT.remaining} ${bigText}`}</span>
-              <span className="timer-display-digits" aria-hidden="true" data-testid={overtime ? "display-overtime" : undefined}>
+              <span className="ui-visually-hidden">{`${heading} ${bigText}`}</span>
+              <span
+                className="timer-display-digits"
+                aria-hidden="true"
+                data-testid={overtime ? "display-overtime" : agentWait ? "display-agent-wait" : undefined}
+              >
                 <FixedGlyphs text={bigText} />
               </span>
             </p>

@@ -1,12 +1,12 @@
 diff --git a/apps/timer-web/src/ui/Display.tsx b/apps/timer-web/src/ui/Display.tsx
+index 92bbd93eb..631fbecf9 100644
 --- a/apps/timer-web/src/ui/Display.tsx
 +++ b/apps/timer-web/src/ui/Display.tsx
-@@ -204,7 +204,7 @@
-               style={{ "--ratio": g.remainingRatio } as React.CSSProperties}
-             >
-               <span className="ui-visually-hidden">{`${overtime ? DISPLAY_TEXT.overtime : DISPLAY_TEXT.remaining} ${bigText}`}</span>
--              <span className="timer-display-digits" aria-hidden="true" data-testid={overtime ? "display-overtime" : undefined}>
-+              <span className="timer-display-digits" data-testid={overtime ? "display-overtime" : undefined}>
+@@ -218,7 +218,6 @@ function DisplayBody({ room, clockOffset }: { room: Room; clockOffset: number })
+               <span className="ui-visually-hidden">{`${heading} ${bigText}`}</span>
+               <span
+                 className="timer-display-digits"
+-                aria-hidden="true"
+                 data-testid={overtime ? "display-overtime" : agentWait ? "display-agent-wait" : undefined}
+               >
                  <FixedGlyphs text={bigText} />
-               </span>
-             </p>

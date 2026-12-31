@@ -8,6 +8,12 @@ export function formatDuration(seconds: number): string {
   return `${minutes}分${String(seconds % 60).padStart(2, "0")}秒`;
 }
 
+/** エージェント待ちの 1 行（#938）。項目の無い記録（待たなかった会・古い記録）は null */
+export function agentWaitLine(record: CompletionRecord): string | null {
+  const wait = record.agentWait;
+  return wait === undefined ? null : `エージェント待ち：${wait.count}回（合計${formatDuration(wait.totalSeconds)}）`;
+}
+
 function escapeMarkdownText(text: string): string {
   return text
     // 単語中の下線は強調にならない。表示名や URL をそのまま保つ。
@@ -62,6 +68,7 @@ export function formatRecordMarkdown(record: CompletionRecord): string {
   const ext = extensionSummary(record);
   const extensionLines = ext === null ? [] : [ext.rule, ext.extended, ext.overtime].filter((l): l is string => l !== null).map((l) => `- ${l}`);
 
+  const waitLine = agentWaitLine(record);
   return [
     "セッションまとめ",
     "",
@@ -70,6 +77,7 @@ export function formatRecordMarkdown(record: CompletionRecord): string {
     `- 交代回数：${record.totalSwitches}回`,
     `- 周回数：${rounds}`,
     ...extensionLines,
+    ...(waitLine === null ? [] : [`- ${waitLine}`]),
     `- 参加者（${record.members.length}人）`,
     ...participants,
   ].join("\n");

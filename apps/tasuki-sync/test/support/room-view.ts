@@ -16,7 +16,7 @@ import {
   type ToolId,
 } from "@tasuki/room-core";
 import { initialAggregate, type Participant, type Room } from "@tasuki/timer-core";
-import { INITIAL_BREAK_STATE } from "@tasuki/timer-core/aggregate";
+import { INITIAL_AGENT_WAIT, INITIAL_BREAK_STATE } from "@tasuki/timer-core/aggregate";
 import { TOOL_TIMER } from "../../src/application/tool-id.js";
 import type { RoomStore } from "../../src/ports/room-store.js";
 import type { TimerStore } from "../../src/ports/timer-store.js";
@@ -137,6 +137,7 @@ export function putRoomView(
       ...room.session,
       // 時間切れのルールは設定から写す（回数・積み上げは wire に載らないので空で埋める・#742）
       extension: initialAggregate(room.config, []).session.extension,
+      agentWait: room.session.agentWait ?? INITIAL_AGENT_WAIT,
       // wire の休憩の要約を集約の形へ戻す（#402）。基準は wire に載らないので初期値で埋める。
       break: {
         ...INITIAL_BREAK_STATE,

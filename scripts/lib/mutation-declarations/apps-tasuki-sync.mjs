@@ -2479,6 +2479,20 @@ export const PKG_MUTATIONS = [
     note: "#423。番号の替わった話題と手で書いた候補が結べない。",
   },
   {
+    label: "待ちを終えても、番を外れた運転者を繰り上げない",
+    patch: "apps-tasuki-sync--agent-wait-end-no-advance.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/timer-agent-wait.test.ts"],
+    note: "#938。抜けた人の番のまま時計が走る。",
+  },
+  {
+    label: "ロビーでもエージェント待ちの命令を通す",
+    patch: "apps-tasuki-sync--agent-wait-outside-session.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/timer-agent-wait.test.ts"],
+    note: "#938。ロビーで送ると、理由の違う断り方になる。",
+  },
+  {
     label: "組の分け方を保管も配信もしない",
     patch: "apps-tasuki-sync--roulette-group-set-not-published.patch",
     pkg: "apps/tasuki-sync",

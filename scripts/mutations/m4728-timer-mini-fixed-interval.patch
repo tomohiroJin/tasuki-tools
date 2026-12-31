@@ -1,12 +1,12 @@
 diff --git a/apps/timer-web/src/ui/components/MiniView.tsx b/apps/timer-web/src/ui/components/MiniView.tsx
-index 338ea89..84c6558 100644
+index f976b4136..5e2a09cf9 100644
 --- a/apps/timer-web/src/ui/components/MiniView.tsx
 +++ b/apps/timer-web/src/ui/components/MiniView.tsx
-@@ -79,7 +79,7 @@ function MiniBody({ container, room, clockOffset, onPause, onResume }: MiniViewP
-     if (!running) return;
-     // 窓のタイマーを使う（元のページが裏でも、窓は表に出ている）。次に表示の秒が変わる境目まで待つ
-     const win = container.ownerDocument.defaultView ?? window;
--    const id = win.setTimeout(() => setTick((n) => n + 1), msToNextSecond(room.clock, Date.now(), clockOffset) + MARGIN_MS);
+@@ -102,7 +102,7 @@ function MiniBody({ container, room, clockOffset, onSkip, onPause, onResume, onE
+       waitSince === null
+         ? msToNextSecond(room.clock, Date.now(), clockOffset)
+         : MS_PER_SEC - (Math.max(0, Date.now() + clockOffset - waitSince) % MS_PER_SEC);
+-    const id = win.setTimeout(() => setTick((n) => n + 1), delay + MARGIN_MS);
 +    const id = win.setTimeout(() => setTick((n) => n + 1), MS_PER_SEC);
      return () => win.clearTimeout(id);
      // 描くたびに（`tick` が進むたびに・写しが届くたびに）次の境目を組み直す

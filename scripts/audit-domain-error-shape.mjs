@@ -167,6 +167,8 @@ export const DOMAIN_ERROR_TARGETS = [
   { file: "packages/timer-core/src/errors.ts", type: "InvalidIndex" },
   { file: "packages/timer-core/src/errors.ts", type: "OnBreak" },
   { file: "packages/timer-core/src/errors.ts", type: "NotOnBreak" },
+  { file: "packages/timer-core/src/errors.ts", type: "AgentWaiting" },
+  { file: "packages/timer-core/src/errors.ts", type: "NotAgentWaiting" },
   { file: "packages/timer-core/src/errors.ts", type: "ExtensionNotAllowed" },
   { file: "packages/timer-core/src/errors.ts", type: "ExtensionLimitReached" },
   { file: "packages/timer-core/src/errors.ts", type: "ExtensionTurnChanged" },

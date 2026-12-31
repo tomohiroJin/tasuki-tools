@@ -83,6 +83,8 @@ const TRANSLATIONS: Record<RoomScopedCommand["command"], readonly Case[]> = {
   ],
   "break.start": [{ input: { command: "break.start" }, expected: { command: "break.start" } }],
   "break.end": [{ input: { command: "break.end" }, expected: { command: "break.end" } }],
+  "agentWait.start": [{ input: { command: "agentWait.start" }, expected: { command: "agentWait.start" } }],
+  "agentWait.end": [{ input: { command: "agentWait.end" }, expected: { command: "agentWait.end" } }],
   "participant.addProxy": [
     {
       input: { command: "participant.addProxy", participantId: "x1", displayName: "代理" },

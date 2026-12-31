@@ -10,7 +10,8 @@
 import { secondsLeft } from "@tasuki/timer-core/aggregate";
 import { extensionPolicyOf, overtimeSeconds, type Room } from "@tasuki/timer-core";
 import { isOnBreakRoom } from "./break-view.js";
-import { formatRemaining } from "./format-time.js";
+import { agentWaitElapsedMs } from "./agent-wait-view.js";
+import { formatElapsed, formatRemaining } from "./format-time.js";
 import { overtimeBand, formatOvertime } from "./extension-view.js";
 import { rotationMembers } from "./rotation-names.js";
 import { displayRemainingSeconds, driverNames, isUrgent, progressPercent } from "./session-view.js";
@@ -20,6 +21,7 @@ export const GLANCE_TEXT = {
   running: "進行中",
   paused: "一時停止中",
   onBreak: "休憩中",
+  agentWait: "エージェント待ち",
   waitingSwitch: "交代待ち",
   stopped: "停止中",
   urgent: "残りわずか",
@@ -27,7 +29,7 @@ export const GLANCE_TEXT = {
   timeUp: "時間切れ",
 } as const;
 
-export type GlanceState = "running" | "paused" | "break" | "waiting-switch" | "stopped";
+export type GlanceState = "running" | "paused" | "break" | "agent-wait" | "waiting-switch" | "stopped";
 
 export interface Glance {
   /** 表示用の残り（秒。セッション画面と同じ上限で抑えた値） */
@@ -51,12 +53,14 @@ export interface Glance {
   readonly urgentLabel: string | null;
   /** 交代待ちのときの過ぎた時間（「+m:ss」）。交代待ちでなければ null */
   readonly overtimeText: string | null;
+  /** エージェント待ちの経過（mm:ss・#938）。待っていなければ null */
+  readonly agentWaitText: string | null;
 }
 
 /**
  * いまの部屋を、横目で見る 1 枚に畳む。
  *
- * 状態の優先は 休憩 → 一時停止 → 交代待ち → 進行中 → 停止中。休憩中は時計が止まり一時停止も立ちうるが、
+ * 状態の優先は 休憩 → エージェント待ち → 一時停止 → 交代待ち → 進行中 → 停止中。休憩中は時計が止まり一時停止も立ちうるが、
  * 覆いが出ている間の意味は休憩である（`Session.tsx` と同じ）。
  */
 export function glanceOf(room: Room, now: number, clockOffset: number): Glance {
@@ -80,7 +84,8 @@ export function glanceOf(room: Room, now: number, clockOffset: number): Glance {
     overtime,
     running,
   });
-  const state = stateOf(isOnBreakRoom(room), room.session.isPaused, band.visible, running);
+  const waitElapsed = agentWaitElapsedMs(room, now, clockOffset);
+  const state = stateOf(isOnBreakRoom(room), waitElapsed !== null, room.session.isPaused, band.visible, running);
   const urgent = state === "running" && isUrgent(running, remaining);
   const timeUp = state === "running" && remaining <= 0;
   const ratio = 1 - progressPercent(room.clock.intervalSeconds, remaining, extraSeconds) / 100;
@@ -97,6 +102,7 @@ export function glanceOf(room: Room, now: number, clockOffset: number): Glance {
     timeUp,
     urgentLabel: urgent && !timeUp ? GLANCE_TEXT.urgent : null,
     overtimeText: state === "waiting-switch" ? formatOvertime(overtime) : null,
+    agentWaitText: waitElapsed === null ? null : formatElapsed(waitElapsed),
   };
 }
 
@@ -104,12 +110,14 @@ const LABEL_OF: Record<GlanceState, string> = {
   running: GLANCE_TEXT.running,
   paused: GLANCE_TEXT.paused,
   break: GLANCE_TEXT.onBreak,
+  "agent-wait": GLANCE_TEXT.agentWait,
   "waiting-switch": GLANCE_TEXT.waitingSwitch,
   stopped: GLANCE_TEXT.stopped,
 };
 
-function stateOf(onBreak: boolean, paused: boolean, waitingSwitch: boolean, running: boolean): GlanceState {
+function stateOf(onBreak: boolean, agentWaiting: boolean, paused: boolean, waitingSwitch: boolean, running: boolean): GlanceState {
   if (onBreak) return "break";
+  if (agentWaiting) return "agent-wait";
   if (paused) return "paused";
   if (waitingSwitch) return "waiting-switch";
   return running ? "running" : "stopped";

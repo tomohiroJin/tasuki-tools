@@ -127,6 +127,14 @@
  *    無ければ 0。画面は残りと同じく時計から過ぎた時間を導く。完成記録の `extension?` も任意（旧記録には無い）。
  *    新しい命令 `session.extend` は旧サーバーでは `INVALID_COMMAND` になる（画面は旧サーバーには送らない）。
  *
+ * ★ **#938 で wire が変わった点も、この台帳に続けて書く。** 配る順はどちらが先でもよい
+ *（`deploy/README.md` の「#938 の wire」）。
+ *
+ * 18. **`session.agentWait?: { since, count, totalMs }`（エージェント待ち）を任意項目として足した。**
+ *    これが無い snapshot（旧サーバー）では、新画面は待ちの操作も表示も出さない。旧画面は未知の項目を捨て、
+ *    待ちの間は止まった時計として見える。完成記録の `agentWait?` も任意。新しい命令
+ *    `agentWait.start`・`agentWait.end` は旧サーバーでは `INVALID_COMMAND` になる。
+ *
  * 代理（`isPlaceholder`）はここで**合成される**。名簿には居らず、輪の上の席
  * （`RotationEntry` の `kind: "proxy"`）としてだけ存在するためである。
  */
@@ -282,6 +290,8 @@ export function buildTimerSnapshotRoom(membership: MembershipRoom, timer: TimerS
         // 知らせの検知に要る（PR #416 の再レビュー）
         suggestedAtElapsedMs: timer.session.break.suggestedAt?.elapsedMs ?? null,
       },
+      // #938: エージェント待ち。集約の形のまま写す
+      agentWait: { ...timer.session.agentWait },
       // #742: 延長のルールの回数。**方針（`config.extension` が運ぶ）と積み上げ（席ごと・過ぎた時間）は載せない**。
       // 画面が要るのは「この番の分」と「会の合計」だけ（合計は輪から外れた人の分も含む）。
       extension: {

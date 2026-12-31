@@ -53,6 +53,8 @@ export type {
   IntervalMinutes,
   BreakState,
   BreakMark,
+  AgentWaitState,
+  AgentWaitRecord,
   // #660: `TimerState.session.randomRotation` と `TimerConfig.rotationMode` から到達する
   RandomRotation,
   RotationMode,

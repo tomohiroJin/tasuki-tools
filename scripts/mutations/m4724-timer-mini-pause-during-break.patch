@@ -1,12 +1,13 @@
 diff --git a/apps/timer-web/src/ui/components/MiniView.tsx b/apps/timer-web/src/ui/components/MiniView.tsx
+index 69bd784af..8ca9b0344 100644
 --- a/apps/timer-web/src/ui/components/MiniView.tsx
 +++ b/apps/timer-web/src/ui/components/MiniView.tsx
-@@ -157,7 +157,7 @@
+@@ -185,7 +185,7 @@ function MiniBody({ container, room, clockOffset, onSkip, onPause, onResume, onE
              {MINI_TEXT.resume}
            </button>
          ) : (
--          <button type="button" className="ui-button timer-mini-button" onClick={onPause} disabled={onBreak}>
-+          <button type="button" className="ui-button timer-mini-button" onClick={onPause}>
+-          <button type="button" className="ui-button timer-mini-button" onClick={guardPress(onPause)} disabled={onBreak}>
++          <button type="button" className="ui-button timer-mini-button" onClick={guardPress(onPause)}>
              <Pause className="timer-mini-icon" aria-hidden="true" />
              {MINI_TEXT.pause}
            </button>

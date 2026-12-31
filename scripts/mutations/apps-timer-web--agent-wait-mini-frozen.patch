@@ -1,0 +1,13 @@
+diff --git a/apps/timer-web/src/ui/components/MiniView.tsx b/apps/timer-web/src/ui/components/MiniView.tsx
+index 69bd784af..e9cda19a8 100644
+--- a/apps/timer-web/src/ui/components/MiniView.tsx
++++ b/apps/timer-web/src/ui/components/MiniView.tsx
+@@ -98,7 +98,7 @@ function MiniBody({ container, room, clockOffset, onSkip, onPause, onResume, onE
+   const guardPress = usePressGuard(waitSince !== null);
+ 
+   useEffect(() => {
+-    if (!running && waitSince === null) return;
++    if (!running) return;
+     // 窓のタイマーを使う（元のページが裏でも、窓は表に出ている）。次に表示の秒が変わる境目まで待つ
+     const win = container.ownerDocument.defaultView ?? window;
+     const delay =

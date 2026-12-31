@@ -1,0 +1,13 @@
+diff --git a/packages/timer-core/src/decide.ts b/packages/timer-core/src/decide.ts
+index 318b1f36f..0ee2b5575 100644
+--- a/packages/timer-core/src/decide.ts
++++ b/packages/timer-core/src/decide.ts
+@@ -163,7 +163,7 @@ export function decide(
+     case "agentWait.start":
+       if (agg.session.rotation.length === 0) return err({ type: "EmptyRotation" });
+       // 止める時計が走っているときだけ（開始前・一時停止中には始めない）
+-      if (!agg.clock.running || agg.session.isPaused) {
++      if (agg.session.isPaused) {
+         return err({ type: "PhaseConflict", currentPhase: agg.session.isPaused ? "paused" : "stopped", requiredPhase: "running" });
+       }
+       return ok([{ type: "AgentWaitStarted", now }]);

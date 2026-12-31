@@ -91,6 +91,10 @@ export function buildDomainCommand(cmd: RoomScopedCommand) {
       return { command: "break.start" as const };
     case "break.end":
       return { command: "break.end" as const };
+    case "agentWait.start":
+      return { command: "agentWait.start" as const };
+    case "agentWait.end":
+      return { command: "agentWait.end" as const };
     default:
       // 翻訳の対象外（member.shuffle・participant.remove は前段の専用処理）。UNKNOWN_COMMAND になる。
       return null;

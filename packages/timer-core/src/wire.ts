@@ -122,6 +122,12 @@ export interface Room {
      */
     break?: { since: number | null; suggestedAtSwitches: number | null; suggestedAtElapsedMs?: number | null };
     /**
+     * エージェント待ち（#938）。`since` は待っている間だけ始めた時刻、そうでなければ `null`。
+     * `count`・`totalMs` は終えた待ちの回数と合計（待っている最中の分は含まない）。
+     * **任意項目**（古いサーバーの snapshot には無い。無いときの画面は、待ちの操作も表示も出さない）。
+     */
+    agentWait?: { since: number | null; count: number; totalMs: number };
+    /**
      * 延長のルールの回数（#742）。`usedThisTurn`・`secondsThisTurn` はいまの番で足した回数・秒、
      * `totalCount`・`totalSeconds` は会の合計。方針は `config.extension`、過ぎた時間は `clock.overtimeSecondsAtAnchor`。
      *

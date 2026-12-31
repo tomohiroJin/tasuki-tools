@@ -1,0 +1,13 @@
+diff --git a/packages/timer-core/src/evolve.ts b/packages/timer-core/src/evolve.ts
+index d413fef39..e283795ac 100644
+--- a/packages/timer-core/src/evolve.ts
++++ b/packages/timer-core/src/evolve.ts
+@@ -418,7 +418,7 @@ function evolveBreakEnded(agg: Aggregate, now: number): Aggregate {
+ function closeAgentWait(session: Aggregate["session"], now: number): Aggregate["session"] {
+   const { since, count, totalMs } = session.agentWait;
+   if (since === null) return session;
+-  return { ...session, agentWait: { since: null, count: count + 1, totalMs: totalMs + Math.max(0, now - since) } };
++  return { ...session, agentWait: { since: null, count: count + 1, totalMs: Math.max(0, now - since) } };
+ }
+ 
+ /** 待ちに入る（#938）。走っている時計だけを凍結する（開始前・一時停止中・休憩中には何もしない） */
