@@ -6,9 +6,10 @@
  * `tests/stage-solid-material.test.ts` が本物の元で確かめる。
  */
 import type { DiceColor } from '@tasuki/dice-core';
-import { Color, MeshPhysicalMaterial, MeshStandardMaterial, Vector3, type Material, type Texture } from 'three';
+import { Color, MeshPhysicalMaterial, MeshStandardMaterial, Vector3, type Material, type MeshPhysicalMaterialParameters, type Texture } from 'three';
 import type { RenderSettings } from './quality-settings';
-import { METAL } from './stage-params';
+import { mixColor } from './stage-colors';
+import { METAL, STONE } from './stage-params';
 
 export interface SolidInput {
   readonly settings: RenderSettings;
@@ -28,6 +29,37 @@ float vn(vec3 p) {
              mix(mix(h31(i + vec3(0, 0, 1)), h31(i + vec3(1, 0, 1)), f.x), mix(h31(i + vec3(0, 1, 1)), h31(i + vec3(1, 1, 1)), f.x), f.y), f.z);
 }
 `;
+
+/** 1 つの材質の、差し込む式と値 */
+interface Pattern {
+  /** 式の名前。同じ名前の材質は、作ったプログラムを使い回す（違いは uniform だけにする） */
+  readonly key: string;
+  /** 式が使う関数と uniform の宣言 */
+  readonly head: string;
+  /** 地の色（`diffuseColor.rgb`）を決める式 */
+  readonly color: string;
+  /** ざらつき（`roughnessFactor`）を揺らす式 */
+  readonly rough: string;
+  readonly colors: Readonly<Record<string, Color>>;
+}
+
+/** 物理材質に、模様の式を差し込む */
+function patterned(parameters: MeshPhysicalMaterialParameters, seed: number, pattern: Pattern): Material {
+  const material = new MeshPhysicalMaterial(parameters);
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, { uSeed: { value: new Vector3(seed * 3.7, seed * 1.9, seed * 5.3) } });
+    for (const [name, value] of Object.entries(pattern.colors)) shader.uniforms[name] = { value };
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vSolid;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSolid = position;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>${NOISE}${pattern.head}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>${pattern.color}`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>${pattern.rough}`);
+  };
+  material.customProgramCacheKey = () => pattern.key;
+  return material;
+}
 
 /**
  * 磨き筋の素。`brushAxis` の向きにだけ細かく（`fine` 倍）、ほかの向きにはゆっくり（`slow` 倍）変わる乱れ。
@@ -60,18 +92,46 @@ export function metalMaterial({ settings, name, color, seed, envMap }: SolidInpu
   const ground = metalGround(name, color);
   const envMapIntensity = edge ? METAL.edgeEnv : METAL.flatEnv[name];
   if (!settings.transmission) return new MeshStandardMaterial({ color: ground, envMap, envMapIntensity, metalness: 1, roughness: METAL.roughness });
-  const material = new MeshPhysicalMaterial({ envMap, envMapIntensity, metalness: 1, roughness: METAL.roughness });
-  material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, { uSeed: { value: new Vector3(seed * 3.7, seed * 1.9, seed * 5.3) }, uGround: { value: ground } });
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vSolid;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSolid = position;');
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>${NOISE}${METAL_BRUSH}`)
-      .replace('#include <color_fragment>', `#include <color_fragment>${METAL_COLOR}`)
-      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>${METAL_ROUGH}`);
-  };
-  // 式は色・ダイスに依らず同じ（違いは uniform だけ）なので、作ったプログラムを使い回す
-  material.customProgramCacheKey = () => 'metal';
-  return material;
+  return patterned({ envMap, envMapIntensity, metalness: 1, roughness: METAL.roughness }, seed, { key: 'metal', head: METAL_BRUSH, color: METAL_COLOR, rough: METAL_ROUGH, colors: { uGround: ground } });
+}
+
+/** 粗い乱れに、細かい乱れを重ねたもの（0〜1 弱）。画素より細かい段は、平均へ寄せて消す（転がる間のちらつき） */
+const STONE_HEAD = /* glsl */ `
+uniform vec3 uCloud; uniform vec3 uVein;
+float fbm(vec3 p) {
+  vec3 d = fwidth(p); float cells = max(d.x, max(d.y, d.z)), a = .5, s = 0.;
+  for (int i = 0; i < 4; i++) { s += a * mix(vn(p), .5, smoothstep(.8, 1.6, cells)); p = p * 2.03 + 7.1; cells *= 2.03; a *= .5; }
+  return s;
+}
+// 乱れが中ほどの値になる所だけを、細い筋として取り出す
+float vein(vec3 p, float sharp) { return pow(max(0., 1. - abs(2. * fbm(p) - .94)), sharp); }
+`;
+
+/** 石: 位置を乱れでゆがめてから、2 色の地のむらと、太い筋・細い筋を描く */
+const STONE_COLOR = /* glsl */ `
+{
+  vec3 p = vSolid + uSeed;
+  vec3 w = p * 1.5 + 1.9 * vec3(fbm(p * 1.4), fbm(p * 1.4 + 5.2), fbm(p * 1.4 + 9.7));
+  float veins = clamp(vein(w * 1.15 + 3., 20.) * .55 + vein(w * 2.3 + 11., 22.) * .14, 0., .62);
+  diffuseColor.rgb = mix(mix(uGround, uCloud, smoothstep(.25, .75, fbm(w))), uVein, veins);
+}`;
+
+/** 石の地の 2 色と筋の色。無色は白い大理石、ほかはダイスの色を深くした石 */
+function stoneColors(name: DiceColor, color: number): { readonly ground: number; readonly cloud: number; readonly vein: number } {
+  if (name === 'clear') return STONE.marble;
+  return { ground: mixColor(color, STONE.dark, STONE.ground), cloud: mixColor(color, STONE.dark, STONE.cloud), vein: mixColor(color, 0xffffff, STONE.vein) };
+}
+
+/** 石の材質。`edge` は稜と角（映り込みを強くして、磨いた艶を出す） */
+export function stoneMaterial({ settings, name, color, seed, envMap }: SolidInput, edge: boolean): Material {
+  const { ground, cloud, vein } = stoneColors(name, color);
+  const envMapIntensity = edge ? STONE.edgeEnv : name === 'clear' ? STONE.flatEnv.marble : STONE.flatEnv.colored;
+  if (!settings.transmission) return new MeshStandardMaterial({ color: mixColor(ground, cloud, 0.5), envMap, envMapIntensity, metalness: 0, roughness: STONE.surface.roughness });
+  return patterned({ envMap, envMapIntensity, metalness: 0, ...STONE.surface }, seed, {
+    key: 'stone',
+    head: STONE_HEAD,
+    color: STONE_COLOR,
+    rough: '',
+    colors: { uGround: new Color(ground), uCloud: new Color(cloud), uVein: new Color(vein) },
+  });
 }
