@@ -237,8 +237,7 @@ describe('createTrayScene', () => {
       for (const [mesh, color] of [[meshes[0]!, 0xe0405a], [meshes[1]!, 0x4a7fe0]] as const) {
         for (const material of matsOf(mesh)) {
           expect(material.emissive.getHex()).toBe(color);
-          expect(material.emissiveIntensity).toBeGreaterThan(0.05);
-          expect(material.emissiveIntensity, '強すぎると透けて見えない').toBeLessThan(0.25);
+          expect(material.emissiveIntensity, 'ADR 0039 の追記の値').toBe(0.12);
         }
       }
     });
