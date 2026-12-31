@@ -41,6 +41,30 @@ describe('描いたルーレットの文字は書体の常用の層に収まる'
     ['ゲストを足した・お題あり', { ...IDLE_ROULETTE, guests: GUESTS }, true],
     ['回している', spinState(1, 0), true],
     ['止まった', spinState(1, 4000), true],
+    ['組に分ける前', { ...IDLE_ROULETTE, mode: 'once', grouping: { by: 'size', value: 3, result: null } }, true],
+    [
+      '組に分けた（前回と同じ組が残った）',
+      {
+        ...IDLE_ROULETTE,
+        mode: 'once',
+        grouping: {
+          by: 'count',
+          value: 2,
+          result: {
+            seq: 1,
+            groups: [
+              [{ id: 'p1', name: 'Aya' }, { id: 'p2', name: 'Yu' }],
+              [{ id: 'g-1', name: 'Hana' }, { id: 'g-2', name: 'Ken' }],
+            ],
+            repeated: 1,
+            spunBy: 'Aya',
+            durationMs: 1200,
+            elapsedMs: 1200,
+          },
+        },
+      },
+      true,
+    ],
   ])('Given %s / When 画面を描く / Then 外れる字は無い', (_label, state, withTopic) => {
     // Given
     saveResumeIdentity(RESUME);

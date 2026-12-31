@@ -4,7 +4,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { RouletteView } from '@tasuki/roulette-core';
-import { recentContentOf, startedSpinSeq } from '../recent-view';
+import { recentContentOf, startedGroupSeq, startedSpinSeq } from '../recent-view';
 import {
   RECENT_KEY,
   deleteAllRecent,
@@ -64,23 +64,37 @@ export function useRecent(): UseRecent {
   return { groups, unavailable, remember, remove, removeAll };
 }
 
+/** 始まりを見た回の通し番号（回転と、組に分けるは別々に数える） */
+export interface StartedSeqs {
+  readonly spins: ReadonlySet<number>;
+  readonly groups: ReadonlySet<number>;
+}
+
 /**
  * 新しい回転が始まったのを見たとき、その場の名前・決め方・選ぶ人数を残す。**回した端末に限らず、その場にいた各端末が残す**
  * （次にその場を組み直すのは誰でもありうる）。入った直後にもう終わっている回転は残さない（`startedSpinSeq`）。
  *
+ * 組に分ける（#940）も同じ扱いにする（回転の代わりに、新しく分けた組を見たとき）。
+ *
  * 戻り値は、この端末が**始まりを見た**回転の通し番号の集まり。結果の記録（#671）も、始まりを見ていた回だけ残す
  * （入った時点でもう結果が出揃っている回は残さない。消した記録が、同じ回へ入り直す・再読み込みすると戻らない）。
  */
-export function useRememberSpin(view: RouletteView | null, remember: UseRecent['remember']): ReadonlySet<number> {
+export function useRememberSpin(view: RouletteView | null, remember: UseRecent['remember']): StartedSeqs {
   const handled = useRef<number | null | undefined>(undefined);
-  const [started, setStarted] = useState<ReadonlySet<number>>(() => new Set());
+  const handledGroup = useRef<number | null>(null);
+  const [started, setStarted] = useState<StartedSeqs>(() => ({ spins: new Set(), groups: new Set() }));
   useEffect(() => {
     if (view === null) return;
     const seq = startedSpinSeq(view, handled.current);
     // 最初の状態を見たら、残す・残さないにかかわらず「見た」ことにする
     handled.current = seq ?? view.spin?.seq ?? null;
-    if (seq === null) return;
-    setStarted((prev) => new Set(prev).add(seq));
+    const groupSeq = startedGroupSeq(view, handledGroup.current);
+    handledGroup.current = view.grouping?.result?.seq ?? handledGroup.current;
+    if (seq === null && groupSeq === null) return;
+    setStarted((prev) => ({
+      spins: seq === null ? prev.spins : new Set(prev.spins).add(seq),
+      groups: groupSeq === null ? prev.groups : new Set(prev.groups).add(groupSeq),
+    }));
     const content = recentContentOf(view);
     if (content !== null) remember(content);
   }, [view, remember]);

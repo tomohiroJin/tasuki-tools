@@ -446,6 +446,61 @@
   white-space: nowrap;
 }
 
+/* ── 組に分ける（#940）──────────────────────────────────
+   盤の代わりに組ごとの札を並べる。札の地は結果の札の表と同じ象牙。幅が足りなければ 1 列になる。 */
+.roulette-groups {
+  min-width: 0;
+  align-items: stretch;
+  text-align: center;
+}
+.roulette-groups .roulette-controls {
+  align-self: center;
+}
+.roulette-groups-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: var(--space-3);
+  text-align: left;
+}
+.roulette-groups-card {
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--card-edge);
+  border-radius: var(--card-radius);
+  background: linear-gradient(160deg, var(--card-sheen), var(--card-shade));
+  box-shadow: var(--shadow-lift-near);
+  color: var(--coal);
+}
+.roulette-groups-card h3 {
+  margin: 0;
+  color: var(--coal);
+  font-size: var(--font-size-sm);
+}
+.roulette-groups-card ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-wrap: anywhere;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--font-size-lg);
+  line-height: var(--line-tight);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .roulette-groups-card {
+    animation: roulette-groups-in 420ms ease both;
+  }
+}
+@keyframes roulette-groups-in {
+  from {
+    opacity: 0;
+    translate: 0 0.5rem;
+  }
+}
+
 /* ---------- 脇（決め方・ルーレットに入る人） ---------- */
 /* 決め方の面（#401 順番に回す T9）: 見出し → 2 つのボタン（等分で 1 行）→ 選んだ決め方の説明・設定・進み具合 */
 .roulette-mode {
@@ -488,6 +543,10 @@
 .roulette-pick-options .ui-button {
   min-width: 0;
   padding-inline: var(--space-2);
+}
+/* グループの数（2〜6）は 5 つを 1 行に（#940） */
+.roulette-pick-options.roulette-pick-options--five {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 /* 選んだボタン（決め方・選ぶ人数・#401 順番に回す T10）。topic-web の「書く / プレビュー」と同じ: 金の薄い敷きと内側の線。
    部品（副のボタン）は aria-pressed を飾らないので、画面が当てる */
