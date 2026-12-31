@@ -7,6 +7,6 @@ diff --git a/apps/dice-web/src/stage/quality-settings.ts b/apps/dice-web/src/sta
    standard: settingsPair('standard', false),
 -  crystal: settingsPair('crystal', true),
 +  crystal: settingsPair('standard', false),
+   gem: settingsPair('gem', true),
  };
  
- export function settingsOf({ material, lite }: StageQuality): RenderSettings {

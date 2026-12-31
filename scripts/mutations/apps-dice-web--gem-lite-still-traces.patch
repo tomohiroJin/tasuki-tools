@@ -1,0 +1,12 @@
+diff --git a/apps/dice-web/src/stage/gem-material.ts b/apps/dice-web/src/stage/gem-material.ts
+--- a/apps/dice-web/src/stage/gem-material.ts
++++ b/apps/dice-web/src/stage/gem-material.ts
+@@ -97,7 +97,7 @@
+ 
+ /** 宝石の材質。`edge` は稜と角（平らな面より外の映り込みを強くして、輪郭を光らせる） */
+ export function gemMaterial({ settings, kind, name, color, envMap }: GemInput, edge: boolean): Material {
+-  if (!settings.transmission) {
++  if (settings.transmission === undefined) {
+     return new MeshStandardMaterial({ color: new Color(color).multiplyScalar(GEM.lite.shade), envMap, envMapIntensity: edge ? GEM.lite.edgeEnv : GEM.lite.flatEnv, roughness: GEM.lite.roughness, metalness: 0 });
+   }
+   const clear = name === 'clear';

@@ -79,12 +79,12 @@ describe('3D が出る場面', () => {
     expect(document.body.textContent).not.toContain('数字だけで表示');
   });
 
-  it('Given 3D が出ている / When 描く / Then 材質の選択（ふつう・クリスタル）は「ふつう」、「軽い表示にする」は切', async () => {
+  it('Given 3D が出ている / When 描く / Then 材質の選択（ふつう・クリスタル・宝石）は「ふつう」、「軽い表示にする」は切', async () => {
     render(<StageHost {...props()} />);
     await screen.findByTestId('stage3d');
     const select = screen.getByLabelText(QUALITY_LABEL) as HTMLSelectElement;
     expect(select.value).toBe('standard');
-    expect([...select.options].map((option) => option.textContent)).toEqual(['ふつう', 'クリスタル']);
+    expect([...select.options].map((option) => option.textContent)).toEqual(['ふつう', 'クリスタル', '宝石']);
     const lite = screen.getByRole('checkbox', { name: LITE_LABEL });
     expect(lite).not.toBeChecked();
     expect(lite).toHaveAccessibleDescription(LITE_HINT);

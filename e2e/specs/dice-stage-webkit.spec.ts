@@ -2,7 +2,7 @@
  * ダイスの 3D の舞台を WebKit（iPhone 15）で描く短い確かめ（ADR 0044。`@webkit`）。
  *
  * `dice-stage.spec.ts` は `@core`・`@webkit` に入れない（Chromium のソフトウェア描画の WebGL2 と Worker の包みを前提にする）。
- * ここは WebKit で、**主な流れ 1 本**だけを見る: 開いて 2D6 を振ると 3D の舞台が出て、ログの行の出目と隠した数字の盤が同じで、
+ * ここは WebKit で、**主な流れ 1 本**だけを、「ふつう」と「宝石」で見る（宝石は式をシェーダーへ差し込むので、組み立てに失敗すると three がコンソールへエラーを出す。#913）: 開いて 2D6 を振ると 3D の舞台が出て、ログの行の出目と隠した数字の盤が同じで、
  * CSP の違反も、余計なコンソールのエラーも無い。
  *
  * - **描き方の期待は、その場の Worker の中で WebGL2 の文脈が作れるかで分ける**（緩めない）。
@@ -18,7 +18,7 @@
  */
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
-import { closeSheets, createRoomAndOpenDice, logEntries, openLog, readEntry, roll } from '../support/dice';
+import { closeSheets, createRoomAndOpenDice, logEntries, openLog, openPanel, readEntry, roll } from '../support/dice';
 import { SETTLE_TIMEOUT_MS } from '../support/dice-result';
 import { expectNumbersValues, expectPainted, expectStage3d, stageRoot } from '../support/dice-stage';
 
@@ -44,36 +44,42 @@ async function workerCanCreateWebgl2(page: Page): Promise<boolean> {
 }
 
 test.describe('3D の舞台は WebKit（iPhone）でも、Worker で描けるなら Worker で、描けないなら主スレッドで描かれる', () => {
-  test('@webkit Given 開いたダイス / When 2D6 を振る / Then 3D の舞台がその場で描ける道（Worker か主スレッド）で出て、出目がログと同じで、CSP の違反も余計なエラーも無い', async ({
-    page,
-    consoleWatcher,
-  }) => {
-    // Given / When
-    await createRoomAndOpenDice(page, NAME);
-    await expectStage3d(page);
-    await roll(page, '2D6');
-    await openLog(page);
-    const entry = logEntries(page).first();
-    await expect(entry).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
-    const reading = await readEntry(entry);
-    await closeSheets(page);
+  for (const [material, name] of [['standard', 'ふつう'], ['gem', '宝石']] as const) {
+    test(`@webkit Given ${name}で開いたダイス / When 2D6 を振る / Then 3D の舞台がその場で描ける道（Worker か主スレッド）で出て、出目がログと同じで、CSP の違反も余計なエラーも無い`, async ({
+      page,
+      consoleWatcher,
+    }) => {
+      // Given / When
+      await createRoomAndOpenDice(page, NAME);
+      await expectStage3d(page);
+      await openPanel(page);
+      await page.getByLabel('ダイスの見た目').selectOption(material);
+      await expect(stageRoot(page)).toHaveAttribute('data-material', material);
+      await closeSheets(page);
+      await roll(page, '2D6');
+      await openLog(page);
+      const entry = logEntries(page).first();
+      await expect(entry).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
+      const reading = await readEntry(entry);
+      await closeSheets(page);
 
-    // Then: 3D のまま描き終える。描き方は、Worker の中で WebGL2 が作れるかで決まる
-    await expectStage3d(page);
-    await expectPainted(page);
-    const workerWebgl2 = await workerCanCreateWebgl2(page);
-    test.info().annotations.push({ type: 'worker-webgl2', description: String(workerWebgl2) });
-    await expect(stageRoot(page)).toHaveAttribute('data-renderer', workerWebgl2 ? 'worker' : 'main');
+      // Then: 3D のまま描き終える。描き方は、Worker の中で WebGL2 が作れるかで決まる
+      await expectStage3d(page);
+      await expectPainted(page);
+      const workerWebgl2 = await workerCanCreateWebgl2(page);
+      test.info().annotations.push({ type: 'worker-webgl2', description: String(workerWebgl2) });
+      await expect(stageRoot(page)).toHaveAttribute('data-renderer', workerWebgl2 ? 'worker' : 'main');
 
-    expect(reading.values, '2D6 の出目が 2 つ').toHaveLength(2);
-    await expectNumbersValues(page, reading.values);
-    expect(consoleWatcher.messages.filter((line) => /content security policy|\bcsp\b/i.test(line)), 'CSP の違反').toEqual([]);
-    if (workerWebgl2) {
-      expect(consoleWatcher.errors, 'コンソールのエラー').toEqual([]);
-    } else {
-      // 倒れた理由の知らせは、少なくとも 1 つ出ている。それ以外のエラーは無い
-      expect(consoleWatcher.errors.some((line) => WORKER_CONTEXT_FAILURE.test(line)), 'Worker の中で文脈を作れなかった知らせ').toBe(true);
-      expect(consoleWatcher.errors.filter((line) => !WORKER_CONTEXT_FAILURE.test(line)), 'ほかのコンソールのエラー').toEqual([]);
-    }
-  });
+      expect(reading.values, '2D6 の出目が 2 つ').toHaveLength(2);
+      await expectNumbersValues(page, reading.values);
+      expect(consoleWatcher.messages.filter((line) => /content security policy|\bcsp\b/i.test(line)), 'CSP の違反').toEqual([]);
+      if (workerWebgl2) {
+        expect(consoleWatcher.errors, 'コンソールのエラー').toEqual([]);
+      } else {
+        // 倒れた理由の知らせは、少なくとも 1 つ出ている。それ以外のエラーは無い
+        expect(consoleWatcher.errors.some((line) => WORKER_CONTEXT_FAILURE.test(line)), 'Worker の中で文脈を作れなかった知らせ').toBe(true);
+        expect(consoleWatcher.errors.filter((line) => !WORKER_CONTEXT_FAILURE.test(line)), 'ほかのコンソールのエラー').toEqual([]);
+      }
+    });
+  }
 });

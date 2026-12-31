@@ -134,7 +134,7 @@ describe('createTrayScene', () => {
     expect(scene.hasDice).toBe(true);
   });
 
-  it.each(['standard', 'crystal', 'lite', 'crystalLite'] as const)(
+  it.each(['standard', 'crystal', 'lite', 'crystalLite', 'gem', 'gemLite'] as const)(
     'Given 数字なしで足した場面（%s） / When 数字つきで足し直す / Then ダイスは増えず数字が貼られ、前の材質は解かれる',
     (quality) => {
       // Given
@@ -159,7 +159,7 @@ describe('createTrayScene', () => {
     },
   );
 
-  it.each(['standard', 'crystal', 'lite', 'crystalLite'] as const)(
+  it.each(['standard', 'crystal', 'lite', 'crystalLite', 'gem', 'gemLite'] as const)(
     'Given 数字なしで足した 2 個（%s） / When 数字つきで足し直して姿を当てる / Then 新しいダイスと影が、それぞれの位置と向きになる',
     (quality) => {
       // Given

@@ -1,0 +1,12 @@
+diff --git a/apps/dice-web/src/stage/gem-material.ts b/apps/dice-web/src/stage/gem-material.ts
+--- a/apps/dice-web/src/stage/gem-material.ts
++++ b/apps/dice-web/src/stage/gem-material.ts
+@@ -111,7 +111,7 @@
+       uPlanes: { value: planesOf(kind) },
+       uCount: { value: convexShape(kind).faces.length },
+       uAbsorb: { value: new Vector3(...absorb) },
+-      uGain: { value: clear ? GEM.clear.gain : GEM.gain },
++      uGain: { value: 0 * (clear ? GEM.clear.gain : GEM.gain) },
+     });
+     shader.vertexShader = shader.vertexShader
+       .replace('#include <common>', `#include <common>${VERTEX_HEAD}`)

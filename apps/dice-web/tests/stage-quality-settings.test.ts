@@ -9,8 +9,8 @@ const FULL = { antialias: true, maxPixelRatio: 2, shadows: true, transmission: t
 const LITE = { antialias: false, maxPixelRatio: 1, shadows: false, transmission: false, blobShadow: true, labelPx: 128 };
 
 describe('settingsOf', () => {
-  it('Given 材質の一覧 / When 見る / Then ふつう・クリスタル', () => {
-    expect([...DICE_MATERIALS]).toEqual(['standard', 'crystal']);
+  it('Given 材質の一覧 / When 見る / Then ふつう・クリスタル・宝石', () => {
+    expect([...DICE_MATERIALS]).toEqual(['standard', 'crystal', 'gem']);
   });
 
   it('Given ふつう / When settingsOf / Then アンチエイリアスあり・画素比 2 まで・影と透過あり・数字は面に貼る', () => {
@@ -19,6 +19,10 @@ describe('settingsOf', () => {
 
   it('Given クリスタル / When settingsOf / Then ふつうと同じ描画の質で、数字は札に描く', () => {
     expect(settingsOf({ material: 'crystal', lite: false })).toEqual({ ...FULL, material: 'crystal', plate: true });
+  });
+
+  it('Given 宝石 / When settingsOf / Then ふつうと同じ描画の質で、数字は札に描く', () => {
+    expect(settingsOf({ material: 'gem', lite: false })).toEqual({ ...FULL, material: 'gem', plate: true });
   });
 
   it('Given ふつう＋軽い表示 / When settingsOf / Then アンチエイリアスなし・画素比 1・影の地図なし・透過なし・暗い丸・テクスチャ 128（前の「軽い」と同じ）', () => {

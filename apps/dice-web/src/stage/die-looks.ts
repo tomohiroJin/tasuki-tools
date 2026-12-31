@@ -7,6 +7,7 @@
  * どの材質も、軽い表示（`settings.transmission` が偽）では透過の描画を使わない。
  * 字を面に貼るか札に描くか（`plate`）だけは、three を読まない側（格子の鍵・主スレッドの 2D）も使うので `quality-settings.ts` が持つ。
  */
+import type { DiceColor } from '@tasuki/dice-core';
 import {
   ACESFilmicToneMapping,
   BackSide,
@@ -23,8 +24,10 @@ import {
   type Texture,
   type ToneMapping,
 } from 'three';
+import { gemMaterial } from './gem-material';
 import type { RenderSettings } from './quality-settings';
 import { createResourceBag } from './resource-bag';
+import type { ShapeKind } from './shapes';
 import { CRYSTAL, RENDER } from './stage-params';
 import type { DiceMaterial } from './types';
 
@@ -54,6 +57,9 @@ interface LightRig {
 /** ダイス 1 個の材質を作る入力。`map` は面に貼る字の格子（札に描く材質・数字の無い札では null） */
 export interface BodyInput {
   readonly settings: RenderSettings;
+  readonly kind: ShapeKind;
+  /** ダイスの色の名前と、その値 */
+  readonly name: DiceColor;
   readonly color: number;
   readonly map: Texture | null;
   readonly envMap: Texture | null;
@@ -193,6 +199,13 @@ const LOOKS: Readonly<Record<DiceMaterial, DieLook>> = {
     lights: { ambient: null, key: CRYSTAL.light.key, points: [CRYSTAL.light.warm, CRYSTAL.light.cool] },
     // 平らな面だけ映り込みを弱める
     body: ({ settings, color, envMap }) => [crystalMaterial(settings, color, envMap, CRYSTAL.flatShine), crystalMaterial(settings, color, envMap, 1)],
+  },
+  // 光と環境は「ふつう」と同じ（きらめきは材質の式が中で作る）
+  gem: {
+    environment: { build: buildEnvironmentScene, blur: 0.04, onBoard: false },
+    tone: null,
+    lights: WHITE_LIGHTS,
+    body: (input) => [gemMaterial(input, false), gemMaterial(input, true)],
   },
 };
 

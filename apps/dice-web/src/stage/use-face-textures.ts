@@ -77,9 +77,9 @@ export interface FaceTextureDeps {
   readonly createCanvas: (width: number, height: number) => HTMLCanvasElement;
   readonly tokens: Pick<StageTokens, 'ink' | 'outline'>;
   readonly fontFamily: string;
-  /** マス 1 つの大きさ（px。ふつう・クリスタル 256・軽い 128） */
+  /** マス 1 つの大きさ（px。ふだん 256・軽い表示 128） */
   readonly cellPx: number;
-  /** 数字を縁取りの札として描く（クリスタル。地も下地も塗らず透明。字は象牙）。省けば、地をダイスの色で塗る */
+  /** 数字を縁取りの札として描く（クリスタル・宝石。地も下地も塗らず透明。字は象牙）。省けば、地をダイスの色で塗る */
   readonly plate?: boolean;
 }
 
@@ -97,7 +97,7 @@ export function createFaceTextureStore(deps: FaceTextureDeps): FaceTextureStore 
       const ctx = canvas.getContext('2d');
       if (ctx === null) throw new Error('2D の描画面を作れない');
       // 地はダイスの色を、数字が読めるコントラストまで濃くする（または淡くする）。字・縁もそれに合わせて選ぶ
-      // 札（クリスタル）は地を持たない。字は常に象牙・縁は暗い色（`--coal`）で、ガラス越しの色に依らず読ませる
+      // 札（クリスタル・宝石）は地を持たない。字は常に象牙・縁は暗い色（`--coal`）で、下の色に依らず読ませる
       const plate = deps.plate === true;
       const paint = plate ? { face: color.value, ink: deps.tokens.ink.value, outline: deps.tokens.outline.value } : facePaintFor(color.value, deps.tokens.ink.value, deps.tokens.outline.value);
       drawAtlas(ctx as unknown as AtlasContext, kind, texts, deps.cellPx, {
