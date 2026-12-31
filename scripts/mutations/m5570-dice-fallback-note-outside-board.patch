@@ -10,17 +10,16 @@
 #       git apply scripts/mutations/m5570-*.patch
 # 復元: git apply -R scripts/mutations/m5570-*.patch
 diff --git a/apps/dice-web/src/stage/StageHost.tsx b/apps/dice-web/src/stage/StageHost.tsx
-index 50f88bb21..38acef43c 100644
 --- a/apps/dice-web/src/stage/StageHost.tsx
 +++ b/apps/dice-web/src/stage/StageHost.tsx
-@@ -85,7 +85,12 @@ export function StageHost({ trays, layout, qualityTarget, noteDismissals }: Stag
+@@ -82,7 +82,12 @@
    if (reason !== null) {
      // 知らせは盤の中に置く（盤の外に足すと盤の区画を分け合って、知らせが遅れて出たとき盤の箱が縮む。#785）
      const note = dismissed.has(reason) ? undefined : { text: FALLBACK_NOTES[reason], onClose: () => dismiss(reason) };
--    return <NumbersStage trays={trays} layout={layout} quality="lite" note={note} />;
+-    return <NumbersStage trays={trays} layout={layout} note={note} />;
 +    return (
 +      <>
-+        <NumbersStage trays={trays} layout={layout} quality="lite" />
++        <NumbersStage trays={trays} layout={layout} />
 +        {note === undefined ? null : <p className="dice-hint ui-note">{note.text}</p>}
 +      </>
 +    );

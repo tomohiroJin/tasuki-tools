@@ -1,40 +1,53 @@
 /**
- * 見た目（ふつう・クリスタル・軽い）ごとの描画の設定（#725 3D の Task 4・2026-12-07 に 3 つへ）。
+ * 見た目（材質 × 軽い表示）ごとの描画の設定（#725 3D の Task 4・#913 で「軽い」を材質と分けた）。
  */
 import { describe, expect, it } from 'vitest';
 import { pixelRatioFor, settingsOf } from '../src/stage/quality-settings';
-import { STAGE_QUALITIES } from '../src/stage/types';
+import { DICE_MATERIALS } from '../src/stage/types';
+
+const FULL = { antialias: true, maxPixelRatio: 2, shadows: true, transmission: true, blobShadow: false, labelPx: 256 };
+const LITE = { antialias: false, maxPixelRatio: 1, shadows: false, transmission: false, blobShadow: true, labelPx: 128 };
 
 describe('settingsOf', () => {
-  it('Given 見た目は 3 つ / When 一覧を見る / Then ふつう・クリスタル・軽い', () => {
-    expect([...STAGE_QUALITIES]).toEqual(['standard', 'crystal', 'lite']);
+  it('Given 材質の一覧 / When 見る / Then ふつう・クリスタル', () => {
+    expect([...DICE_MATERIALS]).toEqual(['standard', 'crystal']);
   });
 
-  it('Given standard / When settingsOf / Then アンチエイリアスあり・画素比 2 まで・影と透過 0.4 あり・クリスタルの作りは無い・テクスチャ 256（前の既定と同じ）', () => {
-    expect(settingsOf('standard')).toEqual({ antialias: true, maxPixelRatio: 2, shadows: true, transmission: true, material: 'standard', plate: false, blobShadow: false, labelPx: 256 });
+  it('Given ふつう / When settingsOf / Then アンチエイリアスあり・画素比 2 まで・影と透過あり・数字は面に貼る', () => {
+    expect(settingsOf({ material: 'standard', lite: false })).toEqual({ ...FULL, material: 'standard', plate: false });
   });
 
-  it('Given crystal / When settingsOf / Then ふつうと同じ描画の質（アンチエイリアス・画素比 2・影）で、試作の作り（material crystal: 透過の描画・トーン補正・色つきの光・自前の環境）を使う', () => {
-    expect(settingsOf('crystal')).toEqual({ antialias: true, maxPixelRatio: 2, shadows: true, transmission: true, material: 'crystal', plate: true, blobShadow: false, labelPx: 256 });
+  it('Given クリスタル / When settingsOf / Then ふつうと同じ描画の質で、数字は札に描く', () => {
+    expect(settingsOf({ material: 'crystal', lite: false })).toEqual({ ...FULL, material: 'crystal', plate: true });
   });
 
-  it('Given lite / When settingsOf / Then antialias 偽・画素比 1・影の地図なし・透過なし・暗い丸あり・テクスチャ 128・クリスタルの作りは無い', () => {
-    expect(settingsOf('lite')).toEqual({ antialias: false, maxPixelRatio: 1, shadows: false, transmission: false, material: 'standard', plate: false, blobShadow: true, labelPx: 128 });
+  it('Given ふつう＋軽い表示 / When settingsOf / Then アンチエイリアスなし・画素比 1・影の地図なし・透過なし・暗い丸・テクスチャ 128（前の「軽い」と同じ）', () => {
+    expect(settingsOf({ material: 'standard', lite: true })).toEqual({ ...LITE, material: 'standard', plate: false });
+  });
+
+  it.each(DICE_MATERIALS)('Given 材質 %s / When 軽い表示を入れる / Then 重い描き方（影の地図・透過・アンチエイリアス）を全部やめ、材質と数字の描き方は変えない', (material) => {
+    const full = settingsOf({ material, lite: false });
+    expect(settingsOf({ material, lite: true })).toEqual({ ...LITE, material, plate: full.plate });
+  });
+
+  it.each(DICE_MATERIALS)('Given 材質 %s / When 同じ見た目で 2 回引く / Then 同じ参照（描画器を作り直さない）', (material) => {
+    expect(settingsOf({ material, lite: true })).toBe(settingsOf({ material, lite: true }));
+    expect(settingsOf({ material, lite: false })).toBe(settingsOf({ material, lite: false }));
   });
 });
 
 describe('pixelRatioFor', () => {
-  it('Given 端末の画素比 3 / When standard・crystal と lite / Then 2・2 と 1 に抑える', () => {
-    expect(pixelRatioFor(3, settingsOf('standard'))).toBe(2);
-    expect(pixelRatioFor(3, settingsOf('crystal'))).toBe(2);
-    expect(pixelRatioFor(3, settingsOf('lite'))).toBe(1);
+  it('Given 端末の画素比 3 / When ふつう・クリスタルと軽い表示 / Then 2・2 と 1 に抑える', () => {
+    expect(pixelRatioFor(3, settingsOf({ material: 'standard', lite: false }))).toBe(2);
+    expect(pixelRatioFor(3, settingsOf({ material: 'crystal', lite: false }))).toBe(2);
+    expect(pixelRatioFor(3, settingsOf({ material: 'crystal', lite: true }))).toBe(1);
   });
 
-  it('Given 端末の画素比 1.5 / When standard / Then そのまま', () => {
-    expect(pixelRatioFor(1.5, settingsOf('standard'))).toBe(1.5);
+  it('Given 端末の画素比 1.5 / When ふつう / Then そのまま', () => {
+    expect(pixelRatioFor(1.5, settingsOf({ material: 'standard', lite: false }))).toBe(1.5);
   });
 
   it.each([0, -1, Number.NaN, Number.POSITIVE_INFINITY])('Given 端末の画素比 %s / When 抑える / Then 1', (value) => {
-    expect(pixelRatioFor(value, settingsOf('standard'))).toBe(1);
+    expect(pixelRatioFor(value, settingsOf({ material: 'standard', lite: false }))).toBe(1);
   });
 });

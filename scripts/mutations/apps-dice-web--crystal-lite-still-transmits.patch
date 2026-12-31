@@ -1,0 +1,12 @@
+diff --git a/apps/dice-web/src/stage/die-looks.ts b/apps/dice-web/src/stage/die-looks.ts
+--- a/apps/dice-web/src/stage/die-looks.ts
++++ b/apps/dice-web/src/stage/die-looks.ts
+@@ -134,7 +134,7 @@
+  */
+ function crystalMaterial(settings: RenderSettings, color: number, envMap: Texture | null, shine: number): Material {
+   const m = CRYSTAL.material;
+-  if (!settings.transmission) {
++  if (settings.transmission === undefined) {
+     return new MeshStandardMaterial({ color, envMap, envMapIntensity: CRYSTAL.lite.envMapIntensity * shine, roughness: CRYSTAL.lite.roughness, metalness: 0, transparent: true, opacity: CRYSTAL.lite.opacity });
+   }
+   return new MeshPhysicalMaterial({

@@ -7,7 +7,7 @@
  */
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { FALLBACK_NOTES, QUALITY_LABEL } from '../src/copy-stage';
+import { FALLBACK_NOTES, LITE_HINT, LITE_LABEL, QUALITY_LABEL } from '../src/copy-stage';
 import { STAGE_LABEL } from '../src/copy-result';
 import { STAGE_QUALITY_KEY } from '../src/storage/stage-quality';
 import { StageHost } from '../src/stage/StageHost';
@@ -23,7 +23,8 @@ vi.mock('../src/stage/DiceStage3D', () => {
       spy.renders += 1;
       spy.last = { props };
       if (spy.throwOnRender) throw new Error('描画の例外');
-      return <div data-testid="stage3d" data-quality={(props as { quality: string }).quality} />;
+      const { quality } = props as { quality: { material: string; lite: boolean } };
+      return <div data-testid="stage3d" data-quality={`${quality.material}${quality.lite ? ' lite' : ''}`} />;
     },
   };
 });
@@ -73,24 +74,28 @@ describe('3D が出る場面', () => {
     expect(spy.imports).toBe(1);
     expect(threeDProps().trays).toBe(p.trays);
     expect(threeDProps().layout).toBe('pair');
-    expect(threeDProps().quality).toBe('standard');
+    expect(threeDProps().quality).toEqual({ material: 'standard', lite: false });
     // 数字の盤の理由は出さない
     expect(document.body.textContent).not.toContain('数字だけで表示');
   });
 
-  it('Given 3D が出ている / When 描く / Then 見た目の選択は 3 つ（ふつう・クリスタル・軽い）で、「ふつう」を選んでいる', async () => {
+  it('Given 3D が出ている / When 描く / Then 材質の選択（ふつう・クリスタル）は「ふつう」、「軽い表示にする」は切', async () => {
     render(<StageHost {...props()} />);
     await screen.findByTestId('stage3d');
     const select = screen.getByLabelText(QUALITY_LABEL) as HTMLSelectElement;
     expect(select.value).toBe('standard');
-    expect([...select.options].map((option) => option.textContent)).toEqual(['ふつう', 'クリスタル', '軽い']);
+    expect([...select.options].map((option) => option.textContent)).toEqual(['ふつう', 'クリスタル']);
+    const lite = screen.getByRole('checkbox', { name: LITE_LABEL });
+    expect(lite).not.toBeChecked();
+    expect(lite).toHaveAccessibleDescription(LITE_HINT);
   });
 
-  it("Given 保存が 'lite' / When 描く / Then DiceStage3D は quality 'lite' を受け、選択も「軽い」", async () => {
-    localStorage.setItem(STAGE_QUALITY_KEY, JSON.stringify({ version: 2, items: ['lite'] }));
+  it('Given 材質と軽い表示の両方の保存 / When 描く / Then 3D も選びもその組で出る', async () => {
+    localStorage.setItem(STAGE_QUALITY_KEY, JSON.stringify({ version: 3, items: ['crystal', 'lite'] }));
     render(<StageHost {...props()} />);
-    expect((await screen.findByTestId('stage3d')).getAttribute('data-quality')).toBe('lite');
-    expect((screen.getByLabelText(QUALITY_LABEL) as HTMLSelectElement).value).toBe('lite');
+    expect((await screen.findByTestId('stage3d')).getAttribute('data-quality')).toBe('crystal lite');
+    expect((screen.getByLabelText(QUALITY_LABEL) as HTMLSelectElement).value).toBe('crystal');
+    expect(screen.getByRole('checkbox', { name: LITE_LABEL })).toBeChecked();
   });
 
   it("Given 版 1 の保存（'crystal' = 前の既定） / When 描く / Then 「ふつう」で出る（新しいクリスタルにはならない）", async () => {
@@ -99,19 +104,21 @@ describe('3D が出る場面', () => {
     expect((await screen.findByTestId('stage3d')).getAttribute('data-quality')).toBe('standard');
   });
 
-  it('Given 見た目を選ぶ / When クリスタル・軽い・ふつうへ変える / Then そのつど保存に書き、3D は新しい見た目を受ける', async () => {
+  it('Given 見た目を選ぶ / When 材質と軽い表示を順に変える / Then 片方を変えても他方は残り、そのつど保存に書き、3D は新しい見た目を受ける', async () => {
     render(<StageHost {...props()} />);
     await screen.findByTestId('stage3d');
     const select = screen.getByLabelText(QUALITY_LABEL);
+    const lite = screen.getByRole('checkbox', { name: LITE_LABEL });
+    const saved = (): unknown => JSON.parse(localStorage.getItem(STAGE_QUALITY_KEY) as string);
+    const shown = (): string | null => screen.getByTestId('stage3d').getAttribute('data-quality');
+    fireEvent.click(lite);
+    expect([saved(), shown()]).toEqual([{ version: 3, items: ['standard', 'lite'] }, 'standard lite']);
     fireEvent.change(select, { target: { value: 'crystal' } });
-    expect(JSON.parse(localStorage.getItem(STAGE_QUALITY_KEY) as string)).toEqual({ version: 2, items: ['crystal'] });
-    expect(screen.getByTestId('stage3d').getAttribute('data-quality')).toBe('crystal');
-    fireEvent.change(select, { target: { value: 'lite' } });
-    expect(JSON.parse(localStorage.getItem(STAGE_QUALITY_KEY) as string)).toEqual({ version: 2, items: ['lite'] });
-    expect(screen.getByTestId('stage3d').getAttribute('data-quality')).toBe('lite');
+    expect([saved(), shown()]).toEqual([{ version: 3, items: ['crystal', 'lite'] }, 'crystal lite']);
+    fireEvent.click(lite);
+    expect([saved(), shown()]).toEqual([{ version: 3, items: ['crystal'] }, 'crystal']);
     fireEvent.change(select, { target: { value: 'standard' } });
-    expect(JSON.parse(localStorage.getItem(STAGE_QUALITY_KEY) as string)).toEqual({ version: 2, items: ['standard'] });
-    expect(screen.getByTestId('stage3d').getAttribute('data-quality')).toBe('standard');
+    expect([saved(), shown()]).toEqual([{ version: 3, items: ['standard'] }, 'standard']);
   });
 
   it('Given 知らない値が選ばれた / When 変える / Then 見た目も保存も変えない', async () => {
@@ -124,12 +131,6 @@ describe('3D が出る場面', () => {
     fireEvent.change(select, { target: { value: 'gold' } });
     expect(screen.getByTestId('stage3d').getAttribute('data-quality')).toBe('standard');
     expect(localStorage.getItem(STAGE_QUALITY_KEY)).toBeNull();
-  });
-
-  it('Given 選択の説明 / When aria-describedby を辿る / Then 説明の文', async () => {
-    render(<StageHost {...props()} />);
-    await screen.findByTestId('stage3d');
-    expect(screen.getByLabelText(QUALITY_LABEL)).toHaveAccessibleDescription(/動きが重いとき/);
   });
 
   it('Given 3D が出ている / When 文脈の喪失を知らせる / Then NumbersStage に戻り、理由を出し、切り替えは消える', async () => {

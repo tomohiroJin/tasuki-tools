@@ -103,7 +103,7 @@ function stage(trays: readonly StageTray[]) {
   return (
     <DiceStage3D
       trays={trays}
-      quality="standard"
+      quality={{ material: 'standard', lite: false }}
       layout="single"
       onContextLost={vi.fn()}
       onLabelFailed={vi.fn()}

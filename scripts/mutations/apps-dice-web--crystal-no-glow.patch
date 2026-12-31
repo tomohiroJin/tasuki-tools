@@ -1,0 +1,12 @@
+diff --git a/apps/dice-web/src/stage/die-looks.ts b/apps/dice-web/src/stage/die-looks.ts
+--- a/apps/dice-web/src/stage/die-looks.ts
++++ b/apps/dice-web/src/stage/die-looks.ts
+@@ -147,7 +147,7 @@
+     roughness: m.roughness,
+     attenuationColor: new Color(color),
+     emissive: color,
+-    emissiveIntensity: m.glow,
++    emissiveIntensity: 0,
+     attenuationDistance: m.attenuationDistance,
+     clearcoat: m.clearcoat * shine,
+     clearcoatRoughness: m.clearcoatRoughness,

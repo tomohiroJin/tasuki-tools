@@ -10,6 +10,7 @@ import { settingsOf } from '../src/stage/quality-settings';
 import type { StageTokens } from '../src/stage/stage-colors';
 
 import type { RendererHandle } from '../src/stage/use-dice-renderer';
+import { LOOKS } from './support/looks';
 
 // 描画器の塊は 1 度読めたら覚える。「まだ覚えていない」を試験の並びに依らず作るため、試験ごとにモジュールを読み直す（React も同じ組で読み直す）
 let rtl: Rtl;
@@ -63,7 +64,7 @@ const tokens: StageTokens = {
 
 function options() {
   return {
-    surface: { canvas: document.createElement('canvas'), settings: settingsOf('standard') },
+    surface: { canvas: document.createElement('canvas'), settings: settingsOf(LOOKS.standard) },
     tokens,
     size: { width: 100, height: 100 },
     handleRef: { current: null as RendererHandle | null },
