@@ -1028,4 +1028,12 @@ export const PKG_MUTATIONS = [
     tests: ["tests/open-form.test.tsx"],
     note: "#423。Enter の二度押しで「候補 N が空です」が出る。",
   },
+
+  {
+    label: "Enter の押し続けの繰り返しで送る",
+    patch: "apps-vote-web--enter-repeat-submits.patch",
+    pkg: "apps/vote-web",
+    tests: ["tests/open-form.test.tsx"],
+    note: "#423。「候補を足す」で押し続けると、足した空の欄から送る。",
+  },
 ];

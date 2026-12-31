@@ -148,6 +148,30 @@ test.describe('狭い画面で次の一手と結果が画面に入る', () => {
     });
   }
 
+  for (const width of [390, 1280]) {
+    for (const [kept, line] of [['もうある題', '話題 3'], ['長い行の理由', 'あ'.repeat(50)]] as const) {
+      test(`Given 幅 ${String(width)} の 28 件の一覧で${kept}が残っている / When 消す / Then 「元に戻す」が画面の中に見えて、戻せる`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await openTopicTool(page, 'e2e-small-k');
+        await addTopics(page, Array.from({ length: 28 }, (_, i) => `話題 ${String(i + 1)}`));
+        const panel = page.getByRole('region', { name: 'お題の一覧', exact: true });
+        await expect(panel.locator('.topic-list-items > li')).toHaveCount(28);
+        const field = panel.getByLabel('足す話題');
+        await field.fill(['足す題', line].join('\n'));
+        await field.press('Enter');
+        await expect(panel.locator('.topic-list-items > li')).toHaveCount(29);
+
+        await page.getByRole('button', { name: '話題 2', exact: true }).click();
+        await page.getByRole('group', { name: /話題 2/ }).getByRole('button', { name: '消す', exact: true }).click();
+
+        const undo = page.locator('.topic-list-bar').getByRole('button', { name: '元に戻す', exact: true });
+        await expect(undo).toBeInViewport(WHOLE);
+        await undo.click();
+        await expect(page.getByRole('button', { name: '話題 2', exact: true })).toBeVisible();
+      });
+    }
+  }
+
   for (const width of [390, 320]) {
     test(`Given 幅 ${String(width)} でお題を時間割に足した / When 行を直して読み込めなくする / Then 打っている欄は上下に動かない`, async ({ page, openPeer }) => {
       await page.setViewportSize({ width, height: 800 });

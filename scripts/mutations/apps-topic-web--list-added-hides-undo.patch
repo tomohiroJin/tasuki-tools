@@ -1,11 +1,10 @@
 diff --git a/apps/topic-web/src/components/TopicListPanel.tsx b/apps/topic-web/src/components/TopicListPanel.tsx
-index a348deb76..cec211edd 100644
 --- a/apps/topic-web/src/components/TopicListPanel.tsx
 +++ b/apps/topic-web/src/components/TopicListPanel.tsx
-@@ -248,7 +248,7 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
-     const told: Notice = { text: undone ? LIST_UNDONE_STATUS : `${added}${LIST_ADDED_SUFFIX}` };
+@@ -262,7 +262,7 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
      if (added === 0) return;
-     if (beside || addReply.refused.length > 0) setAddedBeside(told.text);
+     // 戻した知らせは後から出る帯。足した件数は、理由が出ていれば同じ所に出す
+     if (refused || (!undone && besideRef.current)) setAddedBeside(told.text);
 -    else setNotice((current) => (current?.undo === undefined ? told : current));
 +    else setNotice(told);
    }, [addReply]);

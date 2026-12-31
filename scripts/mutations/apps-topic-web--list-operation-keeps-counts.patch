@@ -1,0 +1,13 @@
+diff --git a/apps/topic-web/src/components/TopicListPanel.tsx b/apps/topic-web/src/components/TopicListPanel.tsx
+index c3ea0de15..55b34cbbf 100644
+--- a/apps/topic-web/src/components/TopicListPanel.tsx
++++ b/apps/topic-web/src/components/TopicListPanel.tsx
+@@ -306,8 +306,6 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
+ 
+   /** 一覧の操作を送る。欄のそばの件数は古くなるので下ろす（欄に残した行の理由は、直す手がかりなので残す） */
+   const operating = (expected: Expected | null, run: () => void): void => {
+-    setAddedBeside(null);
+-    setAdd((s) => (s.listed === 0 ? s : { ...s, listed: 0 }));
+     sending(expected, run);
+   };
+ 

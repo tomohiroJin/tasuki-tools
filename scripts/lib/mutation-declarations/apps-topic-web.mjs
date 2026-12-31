@@ -775,4 +775,20 @@ export const PKG_MUTATIONS = [
     tests: ["tests/topic-list.test.tsx"],
     note: "#448。帯が理由の行に重なる。",
   },
+
+  {
+    label: "理由が残っている間に出た帯まで、面の末尾へ移す",
+    patch: "apps-topic-web--list-new-bar-goes-below.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/topic-list.test.tsx"],
+    note: "#448。消した直後の「元に戻す」が画面の外に出る。",
+  },
+
+  {
+    label: "一覧の操作をしても、欄のそばの件数が残る",
+    patch: "apps-topic-web--list-operation-keeps-counts.patch",
+    pkg: "apps/topic-web",
+    tests: ["tests/topic-list.test.tsx"],
+    note: "#448。古い「足しました」「もう一覧にあります」が残る。",
+  },
 ];

@@ -1,9 +1,8 @@
 diff --git a/apps/vote-web/src/components/OpenForm.tsx b/apps/vote-web/src/components/OpenForm.tsx
-index c5cc717e5..83c69aa98 100644
 --- a/apps/vote-web/src/components/OpenForm.tsx
 +++ b/apps/vote-web/src/components/OpenForm.tsx
 @@ -194,9 +194,6 @@ export function OpenForm({ canOperate, sending, onOpen, onCancel, previousDots,
-     addedAt.current = Date.now();
+     addedAt.current = performance.now();
      const field = optionsRef.current?.querySelector<HTMLInputElement>('li:last-child input');
      const before = window.scrollY;
 -    field?.focus({ preventScroll: true });
