@@ -1,0 +1,12 @@
+diff --git a/apps/memo-web/src/hooks/use-memo-sync.ts b/apps/memo-web/src/hooks/use-memo-sync.ts
+index d478ae3cc..bca96d47f 100644
+--- a/apps/memo-web/src/hooks/use-memo-sync.ts
++++ b/apps/memo-web/src/hooks/use-memo-sync.ts
+@@ -81,7 +81,6 @@ export function useMemoSync(roomCode: string, takeBack: TakeBack): MemoSync {
+           } else {
+             const item = unsentRef.current.find((u) => u.seq === msg.seq);
+             if (item !== undefined && takeBack(item, memoErrorMessageFor(msg.outcome))) {
+-              setUnsent((list) => without(list, msg.seq));
+               return;
+             }
+           }
