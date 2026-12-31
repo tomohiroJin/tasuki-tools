@@ -183,6 +183,8 @@ export const CRYSTAL = {
     roughness: 0.015,
     /** 色が乗る厚み。小さいほど濃い（#913 で 3 から濃くした。淡いと赤と青を見分けにくい） */
     attenuationDistance: 0.9,
+    /** ダイス自身の色でわずかに光らせる強さ。濃い色ガラスは緑の盤の光をほとんど通さず、これが無いと D4〜D10 がどの色も黒く沈む */
+    glow: 0.12,
     clearcoat: 1,
     clearcoatRoughness: 0.01,
     iridescence: 0.25,

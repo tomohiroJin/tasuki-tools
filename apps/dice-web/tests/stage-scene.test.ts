@@ -234,6 +234,14 @@ describe('createTrayScene', () => {
       // 厚みで乗る色はダイスの色（ダイスの色ごとに変わる）
       expect(matsOf(meshes[0]!)[0]!.attenuationColor.getHex()).toBe(0xe0405a);
       expect(matsOf(meshes[1]!)[1]!.attenuationColor.getHex()).toBe(0x4a7fe0);
+      // 自分の色でわずかに光る（濃い色ガラスは緑の盤の光をほとんど通さず、光らないと D4〜D10 がどの色も黒く沈む）
+      for (const [mesh, color] of [[meshes[0]!, 0xe0405a], [meshes[1]!, 0x4a7fe0]] as const) {
+        for (const material of matsOf(mesh)) {
+          expect(material.emissive.getHex()).toBe(color);
+          expect(material.emissiveIntensity).toBeGreaterThan(0.05);
+          expect(material.emissiveIntensity, '強すぎると透けて見えない').toBeLessThan(0.25);
+        }
+      }
     });
 
     it('Given 値つきの札 / When ダイスを足す / Then ガラスには数字を貼らず、ダイスの子の札（表の面だけ・トーン補正なし）に数字の格子を貼る。稜と角の群は見えない', () => {

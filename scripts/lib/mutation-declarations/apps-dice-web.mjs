@@ -4557,4 +4557,11 @@ export const PKG_MUTATIONS = [
     tests: ["tests/stage-host.test.tsx"],
     note: "#913。重い端末の人が材質を試すたびに、重い描き方へ戻る。",
   },
+  {
+    label: "クリスタルの材質を、自分の色で光らせない",
+    patch: "apps-dice-web--crystal-no-glow.patch",
+    pkg: "apps/dice-web",
+    tests: ["tests/stage-scene.test.ts"],
+    note: "#913。色を濃くしたクリスタルの D4〜D10 が黒く沈み、6 色を見分けられない。",
+  },
 ];

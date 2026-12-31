@@ -146,6 +146,8 @@ function crystalMaterial(settings: RenderSettings, color: number, envMap: Textur
     dispersion: m.dispersion,
     roughness: m.roughness,
     attenuationColor: new Color(color),
+    emissive: color,
+    emissiveIntensity: m.glow,
     attenuationDistance: m.attenuationDistance,
     clearcoat: m.clearcoat * shine,
     clearcoatRoughness: m.clearcoatRoughness,
