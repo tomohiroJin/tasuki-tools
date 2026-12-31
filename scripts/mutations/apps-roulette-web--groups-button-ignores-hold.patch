@@ -1,0 +1,13 @@
+diff --git a/apps/roulette-web/src/groups-view.ts b/apps/roulette-web/src/groups-view.ts
+index fde405188..e486f22ee 100644
+--- a/apps/roulette-web/src/groups-view.ts
++++ b/apps/roulette-web/src/groups-view.ts
+@@ -44,7 +44,7 @@ export function groupsStageOf(input: {
+   const result = grouping.result;
+   const tooFew = groupSizesOf(poolCount, grouping) === null;
+   const tooMany = poolCount > MAX_WHEEL;
+-  const button = { label: result === null ? GROUPS_BUTTON : GROUPS_AGAIN_BUTTON, disabled: !operable || holding || tooFew || tooMany };
++  const button = { label: result === null ? GROUPS_BUTTON : GROUPS_AGAIN_BUTTON, disabled: !operable || tooFew || tooMany };
+   if (result === null) {
+     const caption = tooMany ? GROUPS_TOO_MANY_TEXT : tooFew ? groupsTooFewText(minPeopleFor(grouping)) : GROUPS_IDLE;
+     return { button, caption, captionHidden: '', result };

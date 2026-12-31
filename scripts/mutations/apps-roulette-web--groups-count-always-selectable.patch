@@ -1,0 +1,13 @@
+diff --git a/apps/roulette-web/src/components/GroupingPicker.tsx b/apps/roulette-web/src/components/GroupingPicker.tsx
+index d25a9d192..a11d4eec2 100644
+--- a/apps/roulette-web/src/components/GroupingPicker.tsx
++++ b/apps/roulette-web/src/components/GroupingPicker.tsx
+@@ -42,7 +42,7 @@ export function GroupingPicker({ value, poolCount, disabled, onPick }: Props) {
+                 type="button"
+                 className="ui-button ui-button--secondary ui-button--sm"
+                 aria-pressed={value.by === row.by && value.value === n}
+-                disabled={disabled || (row.by === 'count' && groupSizesOf(poolCount, { by: 'count', value: n }) === null)}
++                disabled={disabled}
+                 onClick={() => onPick({ by: row.by, value: n })}
+               >
+                 {row.text(n)}

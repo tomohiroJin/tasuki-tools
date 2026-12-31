@@ -1,0 +1,13 @@
+diff --git a/packages/roulette-core/src/grouping.ts b/packages/roulette-core/src/grouping.ts
+index 9952519be..fb20456a4 100644
+--- a/packages/roulette-core/src/grouping.ts
++++ b/packages/roulette-core/src/grouping.ts
+@@ -20,7 +20,7 @@ import type { Entry, Grouping } from "./types.js";
+  * 人数はできるだけ均等に配る（差は 1 まで）。
+  */
+ export function groupSizesOf(n: number, { by, value }: Grouping): number[] | null {
+-  let k = by === "count" ? value : Math.ceil(n / value - 0.5);
++  let k = by === "count" ? value : Math.round(n / value);
+   if (by === "size") while (k > 1 && Math.floor(n / k) < 2) k--;
+   if (k < 2 || Math.floor(n / k) < 2) return null;
+   const base = Math.floor(n / k);

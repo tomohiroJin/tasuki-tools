@@ -1,0 +1,12 @@
+diff --git a/packages/roulette-core/src/grouping.ts b/packages/roulette-core/src/grouping.ts
+index 9952519be..8876fb653 100644
+--- a/packages/roulette-core/src/grouping.ts
++++ b/packages/roulette-core/src/grouping.ts
+@@ -107,7 +107,6 @@ export function drawGroups(
+       const seat = seats[at]!;
+       if (seat < SEAT) continue;
+       const child = solve(i + 1, place(seats, at, i));
+-      if ((seat % SEAT) + child.cost !== target.cost) continue;
+       chosen = at;
+       left -= child.ways;
+       if (left < 0) break;
