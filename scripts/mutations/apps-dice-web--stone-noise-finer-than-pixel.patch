@@ -1,0 +1,8 @@
+diff --git a/apps/dice-web/src/stage/solid-material.ts b/apps/dice-web/src/stage/solid-material.ts
+--- a/apps/dice-web/src/stage/solid-material.ts
++++ b/apps/dice-web/src/stage/solid-material.ts
+@@ -101,3 +101,3 @@
+   vec3 d = fwidth(p); float cells = max(d.x, max(d.y, d.z)), a = .5, s = 0.;
+-  for (int i = 0; i < 4; i++) { s += a * mix(vn(p), .5, smoothstep(.8, 1.6, cells)); p = p * 2.03 + 7.1; cells *= 2.03; a *= .5; }
++  for (int i = 0; i < 4; i++) { s += a * mix(vn(p), .5, 0.); p = p * 2.03 + 7.1; cells *= 2.03; a *= .5; }
+   return s;

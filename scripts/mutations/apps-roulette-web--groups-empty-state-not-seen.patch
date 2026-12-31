@@ -1,0 +1,13 @@
+diff --git a/apps/roulette-web/src/hooks/use-recent.ts b/apps/roulette-web/src/hooks/use-recent.ts
+index 12f1ff7ea..47f40efc4 100644
+--- a/apps/roulette-web/src/hooks/use-recent.ts
++++ b/apps/roulette-web/src/hooks/use-recent.ts
+@@ -89,7 +89,7 @@ export function useRememberSpin(view: RouletteView | null, remember: UseRecent['
+     // 最初の状態を見たら、残す・残さないにかかわらず「見た」ことにする
+     handled.current = seq ?? view.spin?.seq ?? null;
+     const groupSeq = startedGroupSeq(view, handledGroup.current);
+-    if (view.grouping !== undefined) handledGroup.current = view.grouping.result?.seq ?? handledGroup.current ?? null;
++    if (view.grouping !== undefined) handledGroup.current = view.grouping.result?.seq ?? handledGroup.current;
+     if (seq === null && groupSeq === null) return;
+     setStarted((prev) => ({
+       spins: seq === null ? prev.spins : new Set(prev.spins).add(seq),

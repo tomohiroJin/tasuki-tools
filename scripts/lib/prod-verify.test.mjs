@@ -1,5 +1,6 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import {
   resolveBaseUrl,
   parseAppEnv,
@@ -8,6 +9,7 @@ import {
   extractAssets,
   verifyProd as verifyProdWith,
   formatReport,
+  INDEXABLE_PATHS,
 } from "./prod-verify.mjs";
 
 /** 手元の js の本文を渡さない試験は、塊を指さない本文（空）を読めたことにする。 */
@@ -44,11 +46,24 @@ function fakeFetch(pages) {
   return { fetchText, calls };
 }
 
+const NOINDEX = "noindex, nofollow";
+const SITE_PATHS = ["/", "/about/", "/guide/", "/privacy/", "/contact/"];
+const ROOM_URL = `${BASE}/?room=VERIFY`;
+
+/** 検索の扱いの確かめが読む、揃っている応答（5 つの道は見出し無し・参加用 URL は noindex）。 */
+function indexingPages(assets) {
+  const page = { status: 200, contentType: "text/html", body: html(...assets) };
+  const pages = { [ROOM_URL]: { ...page, robotsTag: NOINDEX } };
+  for (const p of SITE_PATHS) pages[`${BASE}${p}`] = { ...page, robotsTag: null };
+  return pages;
+}
+
 /** 道具 1 つぶんの、揃っている本番の応答。 */
 function healthyPages(apps, assets = [JS, CSS]) {
-  const pages = { [`${BASE}/ws`]: { status: 426, contentType: "text/plain", body: "Upgrade Required" } };
+  const pages = { [`${BASE}/ws`]: { status: 426, contentType: "text/plain", body: "Upgrade Required" }, ...indexingPages(assets) };
   for (const t of apps) {
-    pages[`${BASE}${t.publicPath}`] = { status: 200, contentType: "text/html; charset=utf-8", body: html(...assets) };
+    const robotsTag = t.publicPath === "/" ? null : NOINDEX;
+    pages[`${BASE}${t.publicPath}`] = { status: 200, contentType: "text/html; charset=utf-8", body: html(...assets), robotsTag };
     for (const a of assets) {
       pages[`${BASE}${t.publicPath}${a}`] = { status: 200, contentType: a.endsWith(".js") ? "text/javascript; charset=utf-8" : "text/css; charset=utf-8", body: "x" };
     }
@@ -189,9 +204,11 @@ describe("verifyProd", () => {
     const { fetchText, calls } = fakeFetch(healthyPages(apps));
     const report = await verifyProd({ baseUrl: BASE, targets: apps, readLocalIndex: healthyLocal(apps), listLocalAssets: healthyList(apps), fetchText });
     assert.equal(report.ok, true, formatReport(report));
-    assert.deepEqual(report.checks.map((c) => [c.label, c.ok]), [["landing", true], ["timer", true], ["/ws", true]]);
+    assert.deepEqual(report.checks.map((c) => [c.label, c.ok]), [["landing", true], ["timer", true], ["/ws", true], ["検索", true]]);
     // 公開パスの応答・js と css の 1 本ずつ・/ws を、道具ごとに実際に取りに行っている
     const expected = [`${BASE}/`, `${BASE}/${JS}`, `${BASE}/${CSS}`, `${BASE}/timer/`, `${BASE}/timer/${JS}`, `${BASE}/timer/${CSS}`, `${BASE}/ws`];
+    // 検索の扱い: 5 つの道・参加用 URL・道具の入口
+    expected.push(...SITE_PATHS.map((p) => `${BASE}${p}`), ROOM_URL, `${BASE}/timer/`);
     assert.deepEqual(calls.sort(), expected.sort());
   });
 
@@ -288,7 +305,7 @@ describe("verifyProd", () => {
     pages[`${BASE}/timer/`] = new Error("fetch failed");
     pages[`${BASE}/ws`] = new Error("timeout");
     const report = await verifyProd({ baseUrl: BASE, targets: apps, readLocalIndex: healthyLocal(apps), listLocalAssets: healthyList(apps), fetchText: fakeFetch(pages).fetchText });
-    assert.deepEqual(report.checks.map((c) => [c.label, c.ok]), [["landing", true], ["timer", false], ["/ws", false]]);
+    assert.deepEqual(report.checks.map((c) => [c.label, c.ok]), [["landing", true], ["timer", false], ["/ws", false], ["検索", false]]);
     assert.match(report.checks[1].detail, /fetch failed/);
   });
 
@@ -441,5 +458,58 @@ describe("formatReport", () => {
     assert.match(text, /OK\s+timer/);
     assert.match(text, /NG\s+\/ws/);
     assert.match(text, /1 件/);
+  });
+});
+
+describe("検索の扱い（#943）", () => {
+  const apps = [target("landing", "/"), target("timer")];
+  const run = (pages) => verifyProd({ baseUrl: BASE, targets: apps, readLocalIndex: healthyLocal(apps), listLocalAssets: healthyList(apps), fetchText: fakeFetch(pages).fetchText });
+  const row = (report) => report.checks.find((c) => c.label === "検索");
+
+  test("Given 揃っている応答 / Then OK で、本数の数え方は道具の数のまま", async () => {
+    const report = await run(healthyPages(apps));
+    assert.equal(row(report).ok, true, formatReport(report));
+    assert.match(formatReport(report), /OK: 2 本の道具と \/ws/);
+  });
+
+  test("Given 5 つの道のどれかに noindex が残る / Then NG で、その道を名指しする", async () => {
+    for (const p of SITE_PATHS) {
+      for (const robotsTag of [NOINDEX, "none"]) {
+        const pages = healthyPages(apps);
+        pages[`${BASE}${p}`] = { ...pages[`${BASE}${p}`], robotsTag };
+        const report = await run(pages);
+        assert.equal(report.ok, false, p);
+        assert.ok(row(report).detail.includes(`${p} に noindex`), `${p}: ${row(report).detail}`);
+      }
+    }
+  });
+
+  test("Given 参加用 URL か道具の入口に noindex が無い / Then NG で、その URL を名指しする", async () => {
+    for (const path of ["/?room=VERIFY", "/timer/"]) {
+      for (const robotsTag of [null, "nofollow"]) {
+        const pages = healthyPages(apps);
+        pages[`${BASE}${path}`] = { ...pages[`${BASE}${path}`], robotsTag };
+        const report = await run(pages);
+        assert.equal(row(report).ok, false, path);
+        assert.ok(row(report).detail.includes(`${path} に noindex がありません`), row(report).detail);
+      }
+    }
+  });
+
+  test("Given 5 つの道が 200 でない・取得に失敗する / Then 「noindex が無い」で通さず NG", async () => {
+    for (const broken of [{ status: 404, contentType: "text/plain", body: "", robotsTag: null }, new Error("reset")]) {
+      const pages = healthyPages(apps);
+      pages[`${BASE}/about/`] = broken;
+      const report = await run(pages);
+      assert.equal(row(report).ok, false);
+      assert.match(row(report).detail, /\/about\//);
+    }
+  });
+
+  test("5 つの道は、説明のページの正本（web-kit の SITE_PAGES）と玄関に一致する", () => {
+    const source = fs.readFileSync(new URL("../../packages/web-kit/src/room/site-pages.ts", import.meta.url), "utf8");
+    const hrefs = [...source.matchAll(/href: '([^']+)' \}/g)].map((m) => m[1]);
+    assert.equal(hrefs.length, 4, "SITE_PAGES の読み取りが空振りしています");
+    assert.deepEqual([...INDEXABLE_PATHS], ["/", ...hrefs]);
   });
 });

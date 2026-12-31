@@ -501,7 +501,7 @@ describe('組む画面', () => {
 describe('サンプルから選ぶ', () => {
   const rowNames = () => screen.queryAllByRole('button', { name: /^サンプル：/ });
 
-  it('Given 空のルーム / When 一覧を開く / Then 13 件が会の種類でまとまっている', () => {
+  it('Given 空のルーム / When 一覧を開く / Then 15 件が会の種類でまとまっている', () => {
     joinedRoom();
     expect(screen.getAllByRole('button', { name: SAMPLE_MENU_BUTTON })).toHaveLength(1);
     expect(menuButton().getAttribute('aria-expanded')).toBe('false');
@@ -509,8 +509,8 @@ describe('サンプルから選ぶ', () => {
     fireEvent.click(menuButton());
     const groups = [
       ['ミーティング', ['1 時間の定例', '30 分の定例', '1on1']],
-      ['スクラム', ['リファインメント（PBR）', 'スプリントプランニング', 'スプリントレビュー', '朝会', 'KPT のふりかえり']],
-      ['学ぶ・作る', ['モブの学習会', '読書会', 'LT 会', 'ポモドーロ', 'ワークショップ（アイデアを出してまとめる）']],
+      ['スクラム', ['リファインメント（PBR）', 'スプリントプランニング', 'スプリントレビュー', '朝会', 'KPT のふりかえり', 'シンキングハットのふりかえり']],
+      ['学ぶ・作る', ['モブの学習会', '読書会', '仕様レビュー会', 'LT 会', 'ポモドーロ', 'ワークショップ（アイデアを出してまとめる）']],
     ] as const;
     for (const [heading, titles] of groups) {
       const list = screen.getByRole('list', { name: heading });
@@ -518,7 +518,7 @@ describe('サンプルから選ぶ', () => {
         titles.map((title) => expect.stringContaining(`サンプル：${title}`)),
       );
     }
-    expect(rowNames()).toHaveLength(13);
+    expect(rowNames()).toHaveLength(15);
   });
 
   const refine = [['説明', 3, 'wait'], ['質問', 5, 'wait'], ['見積もり', 2, 'wait']] as const;
@@ -646,7 +646,7 @@ describe('サンプルから選ぶ', () => {
     expect(menuButton().getAttribute('aria-expanded')).toBe('true');
     const target = document.getElementById(menuButton().getAttribute('aria-controls') ?? '');
     expect(target).not.toBeNull();
-    expect(rowNames()).toHaveLength(13);
+    expect(rowNames()).toHaveLength(15);
     fireEvent.click(menuButton());
     expect(menuButton().getAttribute('aria-expanded')).toBe('false');
     expect(rowNames()).toHaveLength(0);
@@ -656,7 +656,7 @@ describe('サンプルから選ぶ', () => {
     joinedRoom(idleAgenda('Retro', [['Check', 5]]));
     expect(screen.getAllByRole('button', { name: SAMPLE_MENU_BUTTON })).toHaveLength(1);
     fireEvent.click(menuButton());
-    expect(rowNames()).toHaveLength(13);
+    expect(rowNames()).toHaveLength(15);
   });
 
   it('Given 下書きに中身がある / When 描く / Then 「サンプルから選ぶ」がある', () => {
@@ -813,7 +813,7 @@ describe('サンプルから選ぶ', () => {
     openSamples();
     deliverAgenda(idleAgenda('Other', [['Theirs', 10]]));
     expect(menuButton().getAttribute('aria-expanded')).toBe('true');
-    expect(rowNames()).toHaveLength(13);
+    expect(rowNames()).toHaveLength(15);
     expect(screen.getAllByRole('status').some((el) => el.textContent?.includes(SCENARIO_CHANGED_NOTE))).toBe(true);
   });
 });

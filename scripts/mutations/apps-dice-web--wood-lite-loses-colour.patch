@@ -1,0 +1,8 @@
+diff --git a/apps/dice-web/src/stage/solid-material.ts b/apps/dice-web/src/stage/solid-material.ts
+--- a/apps/dice-web/src/stage/solid-material.ts
++++ b/apps/dice-web/src/stage/solid-material.ts
+@@ -168,3 +168,3 @@
+   const [ground, ring] = [stained(color, WOOD.ground), stained(color, WOOD.ring)];
+-  return { ground, ring, pore: mixColor(ring, WOOD.shade, WOOD.pore), lite: mixColor(ground, WOOD.shade, WOOD.lite) };
++  return { ground, ring, pore: mixColor(ring, WOOD.shade, WOOD.pore), lite: WOOD.plain.lite };
+ }

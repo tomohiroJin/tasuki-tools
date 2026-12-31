@@ -1,12 +1,12 @@
 diff --git a/apps/dice-web/src/stage/solid-material.ts b/apps/dice-web/src/stage/solid-material.ts
 --- a/apps/dice-web/src/stage/solid-material.ts
 +++ b/apps/dice-web/src/stage/solid-material.ts
-@@ -59,7 +59,7 @@
+@@ -91,7 +91,7 @@
  export function metalMaterial({ settings, name, color, seed, envMap }: SolidInput, edge: boolean): Material {
    const ground = metalGround(name, color);
    const envMapIntensity = edge ? METAL.edgeEnv : METAL.flatEnv[name];
 -  if (!settings.transmission) return new MeshStandardMaterial({ color: ground, envMap, envMapIntensity, metalness: 1, roughness: METAL.roughness });
 +  if (settings.transmission === undefined) return new MeshStandardMaterial({ color: ground, envMap, envMapIntensity, metalness: 1, roughness: METAL.roughness });
-   const material = new MeshPhysicalMaterial({ envMap, envMapIntensity, metalness: 1, roughness: METAL.roughness });
-   material.onBeforeCompile = (shader) => {
-     Object.assign(shader.uniforms, { uSeed: { value: new Vector3(seed * 3.7, seed * 1.9, seed * 5.3) }, uGround: { value: ground } });
+   return patterned({ envMap, envMapIntensity, metalness: 1, roughness: METAL.roughness }, seed, { key: 'metal', head: METAL_BRUSH, color: METAL_COLOR, rough: METAL_ROUGH, colors: { uGround: ground } });
+ }
+ 

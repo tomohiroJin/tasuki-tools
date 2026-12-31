@@ -78,9 +78,36 @@ export interface Spin {
 
 /**
  * 決め方（#401 順番に回す T1）。`once` は 1 回で選ぶ人数ぶんを決める・`order` は回すたびに 1 人ずつ順番を決める・
- * `press` は回っている円盤を押した瞬間に止めて 1 人を決める（#401 押して止める）
+ * `press` は回っている円盤を押した瞬間に止めて 1 人を決める（#401 押して止める）・
+ * `groups` は入る人全員を組に分ける（#940・盤は回さない）
  */
-export type RouletteMode = "once" | "order" | "press";
+export type RouletteMode = "once" | "order" | "press" | "groups";
+
+/**
+ * wire の `mode` に載る値。**`groups` は載せない**（古い画面は知らない決め方のフレームを丸ごと捨てる）。
+ * 組に分ける間は `once` を載せ、`grouping` があることで見分ける（#940）
+ */
+export type WireMode = Exclude<RouletteMode, "groups">;
+
+/** 組の分け方（#940）。`size` は組の人数、`count` はグループの数 */
+export interface Grouping {
+  by: "size" | "count";
+  value: number;
+}
+
+/** 組に分けた結果（#940）。**直前の 1 回だけ覚える**（次に引くとき、同じ組を避ける相手。揮発） */
+export interface GroupResult {
+  /** 引いた通し番号（ルームごと・1 から） */
+  seq: number;
+  /** 引いた時点の名前で固めた組 */
+  groups: Entry[][];
+  /** その前の回と同じ組の 2 人の並びの数（避けきれれば 0） */
+  repeated: number;
+  /** 引いた人の表示名 */
+  spunBy: string;
+  /** サーバーの単調時計（ms）。wire には載せない */
+  startedAt: number;
+}
 
 /** 順番に回す回（#401 順番に回す T5）。複数の回転にまたがる */
 export interface OrderRound {
@@ -104,6 +131,10 @@ export interface RouletteState {
   mode: RouletteMode;
   /** 順番に回す回。回していない・やり直した・決め方を変えたら null */
   order: OrderRound | null;
+  /** 組の分け方（#940）。ルームで共有する */
+  grouping: Grouping;
+  /** 直前に分けた組（#940）。まだ分けていなければ null。**決め方を変えても残す** */
+  grouped: GroupResult | null;
 }
 
 /**
@@ -130,4 +161,6 @@ export const INITIAL_ROULETTE_STATE: RouletteState = Object.freeze({
   pickCount: 1,
   mode: "once",
   order: null,
+  grouping: Object.freeze({ by: "size", value: 2 }),
+  grouped: null,
 });

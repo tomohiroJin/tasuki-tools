@@ -1,0 +1,13 @@
+diff --git a/apps/roulette-web/src/groups-view.ts b/apps/roulette-web/src/groups-view.ts
+index fde405188..bde544f25 100644
+--- a/apps/roulette-web/src/groups-view.ts
++++ b/apps/roulette-web/src/groups-view.ts
+@@ -55,7 +55,7 @@ export function groupsStageOf(input: {
+   return {
+     button,
+     caption,
+-    captionHidden: `。${[groupsSpunByText(result.spunBy), ...spoken].join('。')}`,
++    captionHidden: '',
+     result: { seq: result.seq, groups: result.groups },
+   };
+ }

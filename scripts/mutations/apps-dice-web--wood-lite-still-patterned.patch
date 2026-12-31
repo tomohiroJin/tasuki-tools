@@ -1,0 +1,8 @@
+diff --git a/apps/dice-web/src/stage/solid-material.ts b/apps/dice-web/src/stage/solid-material.ts
+--- a/apps/dice-web/src/stage/solid-material.ts
++++ b/apps/dice-web/src/stage/solid-material.ts
+@@ -175,3 +175,3 @@
+   const surface = { envMap, envMapIntensity: edge ? WOOD.edgeEnv : WOOD.flatEnv, metalness: 0, roughness: WOOD.roughness };
+-  if (!settings.transmission) return new MeshStandardMaterial({ color: lite, ...surface });
++  if (settings.transmission === undefined) return new MeshStandardMaterial({ color: lite, ...surface });
+   return patterned(surface, seed, {

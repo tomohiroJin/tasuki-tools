@@ -30,7 +30,7 @@ test.describe('@smoke サイトの外側', () => {
     expect(await response.text()).toContain('SIL OPEN FONT LICENSE');
   });
 
-  test('Given 稼働中のサイト / When /robots.txt を GET / Then 200・text/plain で Disallow: / を含む', async ({
+  test('Given 稼働中のサイト / When /robots.txt を GET / Then 200・text/plain で、取得を塞がない（Disallow: が空・#943）', async ({
     request,
   }) => {
     // When
@@ -38,7 +38,7 @@ test.describe('@smoke サイトの外側', () => {
     // Then
     expect(response.status()).toBe(200);
     expect(response.headers()['content-type']).toContain('text/plain');
-    expect(await response.text()).toContain('Disallow: /');
+    expect((await response.text()).split('\n')).toContain('Disallow:');
   });
 
   test('Given 稼働中のサイト / When /og.png を GET / Then 200・image/png', async ({ request }) => {

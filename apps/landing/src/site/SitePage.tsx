@@ -29,6 +29,27 @@ export function sitePath(id: SitePageId): string {
   return page.href;
 }
 
+/**
+ * 検索の結果に出る一行（#943）。`index.html` は 1 枚で玄関の紹介を持つので、説明のページは描くときに差し替える。
+ * 画面には出ない字なので、書体の base 層の決まりは掛からない。
+ */
+const SITE_DESCRIPTIONS: Record<SitePageId, string> = {
+  about: 'Tasuki は、チームで集まって進める作業のための、ブラウザで使う道具の集まりです。登録は要りません。',
+  guide: 'Tasuki の使い方。ルームを作り、参加用 URL を送り、道具の札を押すまでの手順と、道具ごとの使い方です。',
+  privacy: 'Tasuki がどこに何を置き、いつ消えるかをまとめた、データの扱いの説明です。',
+  contact: 'Tasuki への要望や困りごとを送る、お問い合わせの案内です。',
+};
+
+function setDescription(content: string): void {
+  let meta = document.head.querySelector<HTMLMetaElement>('meta[name="description"]');
+  if (meta === null) {
+    meta = document.createElement('meta');
+    meta.name = 'description';
+    document.head.append(meta);
+  }
+  meta.content = content;
+}
+
 export interface SitePageProps {
   readonly id: SitePageId;
   /** 本文（h2 から始める。h1 は枠が出す）。 */
@@ -55,7 +76,8 @@ export function SitePage({ id, children }: SitePageProps) {
 
   useEffect(() => {
     document.title = `${page.title} | Tasuki`;
-  }, [page.title]);
+    setDescription(SITE_DESCRIPTIONS[id]);
+  }, [id, page.title]);
 
   return (
     <div className="site-shell">

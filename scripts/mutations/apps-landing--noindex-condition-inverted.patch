@@ -1,0 +1,19 @@
+# 変異: apps-landing--noindex-condition-inverted
+#
+# 検出を期待するテスト:
+#   - apps/landing/tests/search-indexing.test.ts
+#
+# #943。ルームの URL と道具の画面が検索に載り、出すはずのページは載らない。
+diff --git a/deploy/caddy/tasuki.conf b/deploy/caddy/tasuki.conf
+index 5d8ef8958..dfebf4caa 100644
+--- a/deploy/caddy/tasuki.conf
++++ b/deploy/caddy/tasuki.conf
+@@ -47,7 +47,7 @@
+ 	#   付けば一致しないので、参加用 URL（`/?room=CODE`）や戻る先つきの説明のページは載らない
+ 	# - `path` は使わない（大文字小文字を区別せず、符号化や重ねた `/` も同じ経路にまとめる）
+ 	# - 経路の正本は packages/web-kit/src/room/site-pages.ts（末尾の `/` の付く形）。一致は apps/landing/tests/search-indexing.test.ts が守る
+-	@unindexed not expression "{http.request.orig_uri} in ['/', '/about/', '/guide/', '/privacy/', '/contact/']"
++	@unindexed expression "{http.request.orig_uri} in ['/', '/about/', '/guide/', '/privacy/', '/contact/']"
+ 	header @unindexed X-Robots-Tag "noindex, nofollow"
+ 
+ 	# レスポンスヘッダ（基本的なセキュリティヘッダ）

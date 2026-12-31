@@ -48,6 +48,8 @@ export function recordOf(result: RouletteResult, markdown: string, savedAtMs: nu
  */
 export function recordableOf(input: { view: RouletteView; order: OrderStage | null; result: RouletteResult }): boolean {
   const { view, order, result } = input;
+  // 組に分ける（#940）は届いた時点で全員が決まっている
+  if (result.mode === 'groups') return true;
   if (order !== null) return order.finished;
   return view.spin !== null && result.names.length >= picksOf(view.spin).length;
 }

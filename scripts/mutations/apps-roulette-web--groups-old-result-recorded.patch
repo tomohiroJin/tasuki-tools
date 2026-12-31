@@ -1,0 +1,12 @@
+diff --git a/apps/roulette-web/src/recent-view.ts b/apps/roulette-web/src/recent-view.ts
+index e6897fbdd..a8c1732be 100644
+--- a/apps/roulette-web/src/recent-view.ts
++++ b/apps/roulette-web/src/recent-view.ts
+@@ -62,7 +62,6 @@ export function startedSpinSeq(view: RouletteView | null, handledSeq: number | n
+ export function startedGroupSeq(view: RouletteView, handledSeq: number | null | undefined): number | null {
+   const result = view.grouping?.result ?? null;
+   if (result === null || result.seq === handledSeq) return null;
+-  if (handledSeq === undefined && result.elapsedMs >= result.durationMs) return null;
+   return result.seq;
+ }
+ 

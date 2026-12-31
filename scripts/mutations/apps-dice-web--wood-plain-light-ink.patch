@@ -1,0 +1,8 @@
+diff --git a/apps/dice-web/src/stage/quality-settings.ts b/apps/dice-web/src/stage/quality-settings.ts
+--- a/apps/dice-web/src/stage/quality-settings.ts
++++ b/apps/dice-web/src/stage/quality-settings.ts
+@@ -56,3 +56,3 @@
+   stone: ['clear'],
+-  wood: ['clear'],
++  wood: [],
+ };

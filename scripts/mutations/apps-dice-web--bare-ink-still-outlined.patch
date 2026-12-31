@@ -1,0 +1,8 @@
+diff --git a/apps/dice-web/src/stage/use-face-textures.ts b/apps/dice-web/src/stage/use-face-textures.ts
+--- a/apps/dice-web/src/stage/use-face-textures.ts
++++ b/apps/dice-web/src/stage/use-face-textures.ts
+@@ -107,3 +107,3 @@
+         ink: cssOfColor(paint.ink),
+-        outline: plate && ink === 'bare' ? null : cssOfColor(paint.outline),
++        outline: cssOfColor(paint.outline),
+         fontFamily: deps.fontFamily,

@@ -16,7 +16,7 @@ const ROULETTE_ERROR_MESSAGES: Record<RouletteErrorCode, string> = {
   NOT_IN_ROOM: "ルームに参加していません",
   MESSAGE_TOO_LARGE: "メッセージが大きすぎます",
   INTERNAL_ERROR: "サーバー内部でエラーが発生しました",
-  ROULETTE_SPINNING: "回っている間は回せません",
+  ROULETTE_SPINNING: "結果が出るまで待ってください",
   ROULETTE_TOO_FEW: "2 人から回せます",
   ROULETTE_TOO_MANY: `${MAX_WHEEL} 人までで回せます`,
   INVALID_GUEST_NAME: "この名前は追加できません",
@@ -26,6 +26,8 @@ const ROULETTE_ERROR_MESSAGES: Record<RouletteErrorCode, string> = {
   ROULETTE_TOO_FEW_FOR_PICK: "選ぶ人数の人より、入る人が要ります",
   ROULETTE_ROUND_IN_PROGRESS: "この回の途中は決め方を変えられません",
   ROULETTE_STOP_INVALID: "ここでは止められません",
+  INVALID_GROUPING: "この分け方は選べません",
+  ROULETTE_TOO_FEW_FOR_GROUPS: "この人数は 2 つの組に分けられません",
 };
 
 export function rouletteErrorMessageFor(code: RouletteErrorCode): string {
