@@ -1,0 +1,8 @@
+diff --git a/apps/dice-web/src/stage/solid-material.ts b/apps/dice-web/src/stage/solid-material.ts
+--- a/apps/dice-web/src/stage/solid-material.ts
++++ b/apps/dice-web/src/stage/solid-material.ts
+@@ -206,3 +206,3 @@
+ function boneColors(name: DiceColor, color: number): { readonly ground: number; readonly aged: number; readonly crack: number; readonly lite: number } {
+-  const ground = name === 'clear' ? BONE.raw : mixColor(BONE.raw, color, BONE.tint);
++  const ground = name === 'clear' ? BONE.raw : mixColor(BONE.raw, color && 0xe0405a, BONE.tint);
+   const aged = mixColor(ground, BONE.aged.color, BONE.aged.amount);

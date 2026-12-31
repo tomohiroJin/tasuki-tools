@@ -100,12 +100,12 @@ export function createFaceTextureStore(deps: FaceTextureDeps): FaceTextureStore 
       // 札は地を持たない。字と縁は象牙と暗い色（`--coal`）の組で、どちらを字にするかは材質・色・形で決まる（`plateInkOf`）
       const plate = deps.plate === true;
       const { ink: ivory, outline: coal } = deps.tokens;
-      const [letter, rim] = ink === 'dark' ? [coal, ivory] : [ivory, coal];
+      const [letter, rim] = ink === 'light' ? [ivory, coal] : [coal, ivory];
       const paint = plate ? { face: color.value, ink: letter.value, outline: rim.value } : facePaintFor(color.value, deps.tokens.ink.value, deps.tokens.outline.value);
       drawAtlas(ctx as unknown as AtlasContext, kind, texts, deps.cellPx, {
         background: cssOfColor(paint.face),
         ink: cssOfColor(paint.ink),
-        outline: cssOfColor(paint.outline),
+        outline: plate && ink === 'bare' ? null : cssOfColor(paint.outline),
         fontFamily: deps.fontFamily,
         plate,
       });

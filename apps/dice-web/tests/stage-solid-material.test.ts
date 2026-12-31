@@ -1,5 +1,5 @@
 /**
- * 模様を計算で描く不透明の材質（#913。金属・石・木）。文字列のシェーダーへの差し込みと、色ごとの値を見る（絵は実画面で確かめる）。
+ * 模様を計算で描く不透明の材質（#913。金属・石・木・骨）。文字列のシェーダーへの差し込みと、色ごとの値を見る（絵は実画面で確かめる）。
  */
 import { DICE_COLORS, type DiceColor } from '@tasuki/dice-core';
 import { Color, MeshPhysicalMaterial, MeshStandardMaterial, ShaderLib, type Material, type Vector3 } from 'three';
@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { lookOf } from '../src/stage/die-looks';
 import { settingsOf } from '../src/stage/quality-settings';
 import { convexShape } from '../src/stage/shapes';
-import { METAL, STONE, WOOD } from '../src/stage/stage-params';
+import { BONE, METAL, STONE, WOOD } from '../src/stage/stage-params';
 import { dot, len } from '../src/stage/vec3';
 
 const FULL = settingsOf({ material: 'metal', lite: false });
@@ -165,13 +165,55 @@ describe('木の材質', () => {
   });
 });
 
+describe('骨の材質', () => {
+  const full = settingsOf({ material: 'bone', lite: false });
+  const lite = settingsOf({ material: 'bone', lite: true });
+  const light = (hex: number) => new Color(hex).getHSL({ h: 0, s: 0, l: 0 }).l;
+  const uniform = (name: DiceColor, key: string) => (compiled(bodies(name, full)[0]).uniforms[key]?.value as Color).getHex();
+
+  it('Given three の物理材質の元 / When 差し込む / Then 地のむら・縦の筋・細い溝を、立体の中の位置から描く', () => {
+    const shader = compiled(bodies('ruby', full)[0]);
+    expect(shader.vertexShader).toContain('vSolid = position;');
+    expect(shader.fragmentShader).toContain('diffuseColor.rgb = mix(uGround, uAged');
+    expect(shader.fragmentShader, '溝').toContain('mix(diffuseColor.rgb, uCrack,');
+    expect(shader.fragmentShader).toContain('roughnessFactor += .10 * (grain(');
+    expect(shader.fragmentShader, '画素より細かい筋は消す（転がる間のちらつき）').toContain('mix(vn(q), .5, smoothstep(.8, 1.6, max(d.x, max(d.y, d.z))))');
+  });
+
+  it.each(DICE_COLORS)('Given %s / When 地・古びた所・溝の色を見る / Then この順に暗く、地は暗い字の載る明るさ', (name) => {
+    expect(light(uniform(name, 'uAged'))).toBeLessThan(light(uniform(name, 'uGround')));
+    expect(light(uniform(name, 'uCrack'))).toBeLessThan(light(uniform(name, 'uAged')));
+    expect(light(uniform(name, 'uGround')), '地ごと染めた骨は、元のダイスの色より明るい').toBeGreaterThan(light(BASE[name]));
+  });
+
+  it.each(DICE_COLORS)('Given %s / When 材質を作る / Then 金属でなく、稜は平らな面より強く映り込む（並びは [平らな面, 稜]）', (name) => {
+    const [flat, edge] = bodies(name, full) as [MeshPhysicalMaterial, MeshPhysicalMaterial];
+    expect(flat.metalness).toBe(0);
+    expect(edge.envMapIntensity).toBe(BONE.edgeEnv);
+    expect(edge.envMapIntensity).toBeGreaterThan(flat.envMapIntensity);
+  });
+
+  it('Given 模様を描く 4 つの材質 / When プログラムの鍵を見る / Then どれも別（式が違うので使い回さない）', () => {
+    const keys = (['metal', 'stone', 'wood', 'bone'] as const).map((material) => bodies('ruby', settingsOf({ material, lite: false }))[0].customProgramCacheKey());
+    expect(new Set(keys).size).toBe(4);
+  });
+
+  it.each(DICE_COLORS)('Given %s / When 軽い表示の材質を作る / Then 模様を描かず、地と古びた所の間の色で代える', (name) => {
+    const material = bodies(name, lite)[0] as MeshStandardMaterial;
+    expect(material).not.toBeInstanceOf(MeshPhysicalMaterial);
+    expect(compiled(material).fragmentShader).toBe(ShaderLib.physical.fragmentShader);
+    expect(light(material.color.getHex())).toBeLessThan(light(uniform(name, 'uGround')));
+    expect(light(material.color.getHex())).toBeGreaterThan(light(uniform(name, 'uAged')));
+  });
+});
+
 describe('模様を描く材質の 6 色', () => {
-  it.each(['metal', 'stone', 'wood'] as const)('Given %s の 6 色 / When 通常の表示の地の色を見る / Then どれも別の色', (material) => {
+  it.each(['metal', 'stone', 'wood', 'bone'] as const)('Given %s の 6 色 / When 通常の表示の地の色を見る / Then どれも別の色', (material) => {
     const full = settingsOf({ material, lite: false });
     expect(new Set(DICE_COLORS.map((name) => (compiled(bodies(name, full)[0]).uniforms['uGround']?.value as Color).getHex())).size).toBe(DICE_COLORS.length);
   });
 
-  it.each(['metal', 'stone', 'wood'] as const)('Given %s の 6 色 / When 軽い表示の色を見る / Then どれも別の色', (material) => {
+  it.each(['metal', 'stone', 'wood', 'bone'] as const)('Given %s の 6 色 / When 軽い表示の色を見る / Then どれも別の色', (material) => {
     const plain = settingsOf({ material, lite: true });
     expect(new Set(DICE_COLORS.map((name) => (bodies(name, plain)[0] as MeshStandardMaterial).color.getHex())).size).toBe(DICE_COLORS.length);
   });

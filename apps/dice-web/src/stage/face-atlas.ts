@@ -39,9 +39,9 @@ export interface AtlasContext {
 export interface AtlasStyle {
   /** ダイスの色（地。CSS の色の文字列） */
   readonly background: string;
-  /** 字の色と縁の色（`--ivory` と `--coal` のどちらか） */
+  /** 字の色と縁の色（`--ivory` と `--coal` のどちらか）。縁の `null` は縁を描かない */
   readonly ink: string;
-  readonly outline: string;
+  readonly outline: string | null;
   /** `font` の書体の並び（`--font-display` を実行時に読んだもの、または読み込めなかったときの代わり） */
   readonly fontFamily: string;
   /**
@@ -60,8 +60,8 @@ const OUTLINE_RATIO = 0.08;
 /** 札（透きとおったダイス用）の濃い縁の太さ: 字の大きさに対する割合（試作の字 88px に縁 14px ≒ 16%） */
 const PLATE_OUTLINE_RATIO = 0.16;
 
-/** 札の字の濃淡。`light` は象牙の字に暗い縁、`dark` はその逆 */
-export type PlateInk = 'light' | 'dark';
+/** 札の字の濃淡。`light` は象牙の字に暗い縁、`dark` はその逆、`bare` は縁の無い暗い字 */
+export type PlateInk = 'light' | 'dark' | 'bare';
 
 /** 格子 1 枚を決める値（形・字・色・マスの大きさ・札かどうか・札の字の濃淡） */
 export interface AtlasKeyInput {
@@ -80,7 +80,8 @@ export interface AtlasKeyInput {
  */
 export function atlasKeyOf(input: AtlasKeyInput): string {
   const texts = input.texts.map((t) => `${t.text}${t.underline ? '_' : ''}`).join(',');
-  return `${input.kind}|${input.color.css}|${texts}|${input.cellPx}|${input.plate ? (input.ink === 'dark' ? 'plate-dark' : 'plate') : 'face'}`;
+  const ink = input.ink ?? 'light';
+  return `${input.kind}|${input.color.css}|${texts}|${input.cellPx}|${input.plate ? (ink === 'light' ? 'plate' : `plate-${ink}`) : 'face'}`;
 }
 
 /** 格子の大きさ（px）。マス 1 つは `cellPx` 四方 */
@@ -99,9 +100,11 @@ function drawText(ctx: AtlasContext, text: string, underline: boolean, x: number
   }
   const plate = style.plate === true;
   ctx.lineWidth = Math.max(1, size * (plate ? PLATE_OUTLINE_RATIO : OUTLINE_RATIO));
-  ctx.strokeStyle = style.outline;
   ctx.fillStyle = style.ink;
-  ctx.strokeText(text, x, y);
+  if (style.outline !== null) {
+    ctx.strokeStyle = style.outline;
+    ctx.strokeText(text, x, y);
+  }
   ctx.fillText(text, x, y);
   if (underline) {
     const half = (ctx.measureText(text).width * 0.5) * 0.9;
@@ -110,6 +113,7 @@ function drawText(ctx: AtlasContext, text: string, underline: boolean, x: number
       [style.outline, ctx.lineWidth * 2],
       [style.ink, 0],
     ] as const) {
+      if (color === null) continue;
       ctx.strokeStyle = color;
       ctx.lineWidth = Math.max(1, size * 0.06) + extra;
       ctx.beginPath();

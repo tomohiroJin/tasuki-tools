@@ -228,6 +228,17 @@ describe('createFaceTextureStore', () => {
     expect(store.canvasFor('d6', faces, COLOR).key).not.toBe(dark.key);
   });
 
+  it('Given 札で縁なしの字を頼む / When 数字を描く / Then 字は暗い色で、縁も下線の縁も描かず、縁のある字とは別の canvas', () => {
+    const { ctx, log } = fakeContext();
+    const store = createFaceTextureStore({ ...deps(ctx), plate: true });
+    const faces = texts(['1', '2', '3', '4', '5', '6']);
+    const bare = store.canvasFor('d6', faces, COLOR, 'bare');
+    expect(new Set(log.textFills.map((c) => parseTokenColor(c)))).toEqual(new Set([paletteValue('--coal')]));
+    expect(log.strokeTexts).toEqual([]);
+    expect(log.lines, '6 の下線は字の 1 本だけ').toBe(1);
+    expect(store.canvasFor('d6', faces, COLOR, 'dark').key).not.toBe(bare.key);
+  });
+
   it('Given 2D の描画面が作れない / When 引く / Then 投げる（親が数字の盤へ戻す）', () => {
     const store = createFaceTextureStore(deps(null));
     expect(() => store.atlasFor('d6', texts(['1', '2', '3', '4', '5', '6']), COLOR)).toThrow();

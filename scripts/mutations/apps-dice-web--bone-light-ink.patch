@@ -1,0 +1,7 @@
+diff --git a/apps/dice-web/src/stage/quality-settings.ts b/apps/dice-web/src/stage/quality-settings.ts
+--- a/apps/dice-web/src/stage/quality-settings.ts
++++ b/apps/dice-web/src/stage/quality-settings.ts
+@@ -65,3 +65,2 @@
+   // 骨は地がどの色も明るく、縁が無くても読める。刻んだ字に見せる
+-  if (material === 'bone') return 'bare';
+   return DARK_INK[material]?.includes(color) === true ? 'dark' : 'light';
