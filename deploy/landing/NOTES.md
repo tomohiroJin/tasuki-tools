@@ -19,7 +19,8 @@ S4（#19）でルートへ移した。**包括フォールバックは LP が持
 
 #738 で、玄関の中の画面として説明のページを 4 つ足した。**Caddy の断片は足さない・変えない。**
 拡張子の無い経路は、`caddy/90-landing.conf` の包括フォールバック（`@spa`）が玄関の `index.html` へ書き換えて返す
-（`/about` も `/about/` も同じ）。`X-Robots-Tag: noindex, nofollow` と CSP もそのまま効く。
+（`/about` も `/about/` も同じ）。CSP もそのまま効く。検索に出るのは末尾に `/` の付く形だけで、`/about` には
+`X-Robots-Tag: noindex, nofollow` が付く（#943。条件は `../caddy/tasuki.conf`）。
 説明のページを選ぶのは玄関の入口（`src/site/Root.tsx`）で、`App`（同期）より前に分けるので、読むだけではルームに接続しない。
 配った後は、4 つの経路が 200 で玄関の HTML を返すことを見る（`pnpm verify:prod` の公開パスの一覧には、この PR では足していない）。
 

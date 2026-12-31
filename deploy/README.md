@@ -321,6 +321,18 @@ root の用意は要らない（新しいアプリ・Caddy の断片は無い）
 配る順は **同期サーバーが先・画面が後**（`timer` → `vote`・`topic`）。同期サーバーが、投票の参加の後にお題を 1 通送り、`vote.applyOrder` と `vote.open` の `optionKeys` を受けるようになる。
 新しい画面 × 古いサーバーでは、一覧を候補にした投票の開始と順を戻す操作だけが失敗する（`INVALID_COMMAND`）。古い画面 × 新しいサーバーは、足された項目を読み飛ばして今までどおり動く。
 
+## #943 の検索の扱い: どちらを先に配ってもよい
+
+玄関と説明のページだけを検索エンジンに出す（`docs/adr/0018` の 2026-12-31・#943 の追記）。wire は変えない。変わるのは Caddy の `site.conf`（`deploy/caddy/tasuki.conf`）と玄関（`landing`）で、
+同期サーバーの再起動は要らない（ルームは消えない）。**片方だけの間は、どちらの順でも noindex のまま**（安全側）。両方が揃ってから出る。
+
+| 組み合わせ | 起きること |
+|---|---|
+| 新しい Caddy × 古い玄関 | 玄関と説明のページは、`index.html` の `meta robots` で noindex のまま。`robots.txt` は `Disallow: /` のまま |
+| 古い Caddy × 新しい玄関 | すべての応答に `X-Robots-Tag` の noindex が付いたまま。`robots.txt` は取得を許すので、検索エンジンは noindex を読む |
+
+`site.conf` の入れ方は [`caddy/README.md`](caddy/README.md)（`<公開ドメイン>` の置換・validate・reload）。両方を配るまで、`pnpm verify:prod` の「検索」の行と `pnpm e2e:prod` の `search-indexing.spec.ts` は赤になる。
+
 ## 動作確認
 
 ```bash
@@ -331,7 +343,8 @@ HOST=https://<公開ドメイン>
 TASUKI_E2E_BASE_URL="$HOST" pnpm verify:prod
 
 # ② ヘッダとステータス
-curl -sI "$HOST/" | grep -Ei 'HTTP/|x-robots-tag|strict-transport'
+curl -sI "$HOST/" | grep -Ei 'HTTP/|x-robots-tag|strict-transport'          # 玄関は x-robots-tag が出ない（#943）
+curl -sI "$HOST/timer/" | grep -i x-robots-tag                                   # 道具の入口は noindex, nofollow
 
 # ③ クラッシュループしていないこと（20 秒あけて 2 回・NRestarts と MainPID を見る）
 ssh "$TASUKI_SSH_HOST" 'systemctl --no-pager show tasuki-sync -p ActiveState -p NRestarts -p MainPID'

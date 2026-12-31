@@ -1,0 +1,19 @@
+# 変異: scripts--prod-verify-unindexed-not-required
+#
+# 検出を期待するテスト:
+#   - scripts/lib/prod-verify.test.mjs
+#
+# #943。ルームの URL が検索に載りうる配り方が緑になる。
+diff --git a/scripts/lib/prod-verify.mjs b/scripts/lib/prod-verify.mjs
+index f962d58b3..843f52b47 100644
+--- a/scripts/lib/prod-verify.mjs
++++ b/scripts/lib/prod-verify.mjs
+@@ -279,7 +279,7 @@ async function checkRobots(baseUrl, path, indexable, fetchText) {
+   // 出るはずの道が 404 や 503 でも見出しは無いので、状態コードを先に見る
+   if (res.status !== 200) return `${path} が ${res.status} を返しました（200 を期待）`;
+   if (indexable && isNoindex(res.robotsTag)) return `${path} に noindex が付いています（検索に出すページ）`;
+-  if (!indexable && !isNoindex(res.robotsTag)) return `${path} に noindex がありません（検索に出してはいけない URL）`;
++  if (!indexable && false) return `${path} に noindex がありません（検索に出してはいけない URL）`;
+   return null;
+ }
+ 

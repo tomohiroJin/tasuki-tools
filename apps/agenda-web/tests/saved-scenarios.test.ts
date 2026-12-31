@@ -259,6 +259,33 @@ describe('同梱のサンプル', () => {
     expect(kpt?.steps.every((st) => st.onTimeout === 'wait')).toBe(true);
   });
 
+  /** @requirements #939 */
+  it('シンキングハットのふりかえりは、5 つの区切り（2・3・3・5・3 分）で、どれも押すまで待つ', () => {
+    expect(scenarios.find((scenario) => scenario.title === 'シンキングハットのふりかえり')).toEqual({
+      title: 'シンキングハットのふりかえり',
+      steps: [
+        { name: '事実', durationSec: 120, onTimeout: 'wait' },
+        { name: 'よいところ', durationSec: 180, onTimeout: 'wait' },
+        { name: '気になるところ', durationSec: 180, onTimeout: 'wait' },
+        { name: 'どう直すか', durationSec: 300, onTimeout: 'wait' },
+        { name: '決定', durationSec: 180, onTimeout: 'wait' },
+      ],
+    });
+  });
+
+  /** @requirements #939 */
+  it('仕様レビュー会は、15 分ひとりで読んだあと、質問を出す・話す・決めるの順で、読む区切りだけ自動で次へ進む', () => {
+    expect(scenarios.find((scenario) => scenario.title === '仕様レビュー会')).toEqual({
+      title: '仕様レビュー会',
+      steps: [
+        { name: 'ひとりで読む', durationSec: 900, onTimeout: 'advance' },
+        { name: '質問を出す', durationSec: 300, onTimeout: 'wait' },
+        { name: '話す', durationSec: 1200, onTimeout: 'wait' },
+        { name: '決める', durationSec: 600, onTimeout: 'wait' },
+      ],
+    });
+  });
+
   it('朝会と LT 会の区切りと回数', () => {
     expect(scenarios.find((scenario) => scenario.title === '朝会')).toEqual({
       title: '朝会',

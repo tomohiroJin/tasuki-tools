@@ -1,0 +1,18 @@
+# 変異: apps-landing--noindex-unconditional
+#
+# 検出を期待するテスト:
+#   - apps/landing/tests/search-indexing.test.ts
+#
+# #943。玄関と説明のページも検索から外れたままになる。
+diff --git a/deploy/caddy/tasuki.conf b/deploy/caddy/tasuki.conf
+index 5d8ef8958..3d00f5759 100644
+--- a/deploy/caddy/tasuki.conf
++++ b/deploy/caddy/tasuki.conf
+@@ -53,6 +53,7 @@
+ 	# レスポンスヘッダ（基本的なセキュリティヘッダ）
+ 	header {
+ 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
++		X-Robots-Tag "noindex, nofollow"
+ 		X-Content-Type-Options "nosniff"
+ 		X-Frame-Options "SAMEORIGIN"
+ 		Referrer-Policy "same-origin"

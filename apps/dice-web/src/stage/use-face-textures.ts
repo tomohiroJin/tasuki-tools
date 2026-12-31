@@ -79,7 +79,7 @@ export interface FaceTextureDeps {
   readonly fontFamily: string;
   /** マス 1 つの大きさ（px。ふだん 256・軽い表示 128） */
   readonly cellPx: number;
-  /** 数字を縁取りの札として描く（「ふつう」のほかの材質。地も下地も塗らず透明。字の濃淡は引くときに受ける）。省けば、地をダイスの色で塗る */
+  /** 数字を札として描く（「ふつう」のほかの材質。地も下地も塗らず透明。字の濃淡と縁の有無は引くときに受ける）。省けば、地をダイスの色で塗る */
   readonly plate?: boolean;
 }
 
@@ -97,15 +97,15 @@ export function createFaceTextureStore(deps: FaceTextureDeps): FaceTextureStore 
       const ctx = canvas.getContext('2d');
       if (ctx === null) throw new Error('2D の描画面を作れない');
       // 地はダイスの色を、数字が読めるコントラストまで濃くする（または淡くする）。字・縁もそれに合わせて選ぶ
-      // 札は地を持たない。字と縁は象牙と暗い色（`--coal`）の組で、どちらを字にするかは材質・色・形で決まる（`plateInkOf`）
+      // 札は地を持たない。字と縁は象牙と暗い色（`--coal`）の組で、どちらを字にするか・縁を付けるかは材質・色・形で決まる（`plateInkOf`）
       const plate = deps.plate === true;
       const { ink: ivory, outline: coal } = deps.tokens;
-      const [letter, rim] = ink === 'dark' ? [coal, ivory] : [ivory, coal];
+      const [letter, rim] = ink === 'light' ? [ivory, coal] : [coal, ivory];
       const paint = plate ? { face: color.value, ink: letter.value, outline: rim.value } : facePaintFor(color.value, deps.tokens.ink.value, deps.tokens.outline.value);
       drawAtlas(ctx as unknown as AtlasContext, kind, texts, deps.cellPx, {
         background: cssOfColor(paint.face),
         ink: cssOfColor(paint.ink),
-        outline: cssOfColor(paint.outline),
+        outline: plate && ink === 'bare' ? null : cssOfColor(paint.outline),
         fontFamily: deps.fontFamily,
         plate,
       });

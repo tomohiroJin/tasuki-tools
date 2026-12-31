@@ -1,0 +1,8 @@
+diff --git a/apps/dice-web/src/stage/solid-material.ts b/apps/dice-web/src/stage/solid-material.ts
+--- a/apps/dice-web/src/stage/solid-material.ts
++++ b/apps/dice-web/src/stage/solid-material.ts
+@@ -130,3 +130,3 @@
+   return patterned({ envMap, envMapIntensity, metalness: 0, ...STONE.surface }, seed, {
+-    key: 'stone',
++    key: 'metal',
+     head: STONE_HEAD,

@@ -6,7 +6,7 @@
     <title>Tasuki Check-in Cards</title>
     <!--
       Slack に出る紹介（OGP・Twitter Card）と、タブ・ホーム画面のアイコンの指定。
-      robots.txt を守る取得役（X の Twitterbot など）は Disallow: / のため取らない（検索除外は意図して残す）。
+      robots.txt は取得を塞がない（検索に出すかは Caddy の X-Robots-Tag が決める。このページが出る側かは docs/adr/0018 の #943 の追記）。
       6 ページで同じ形に揃え、tools.ts との一致も含めて index-html-exterior.test.ts で固定している。
     -->
     <meta name="description" content="始めと終わりに札を出し合う" />

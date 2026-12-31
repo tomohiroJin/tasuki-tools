@@ -1,11 +1,7 @@
 diff --git a/apps/dice-web/src/stage/quality-settings.ts b/apps/dice-web/src/stage/quality-settings.ts
 --- a/apps/dice-web/src/stage/quality-settings.ts
 +++ b/apps/dice-web/src/stage/quality-settings.ts
-@@ -56,7 +56,6 @@
- /** 札の字の濃淡（縁は字と反対）。主スレッドの 2D と Worker の格子の鍵が、同じこの関数で決める */
- export function plateInkOf(material: DiceMaterial, color: DiceColor, kind: ShapeKind): PlateInk {
+@@ -63,3 +63,2 @@
    // 金属の D4 は、出目を読む側面に光が当たらず暗く沈む（上を向く面が無い）。どの色も象牙の字にする
 -  if (material === 'metal' && kind === 'd4') return 'light';
-   return DARK_INK[material]?.includes(color) === true ? 'dark' : 'light';
- }
- 
+   // 骨は、出目を読む面がどの色も明るく、縁が無くても読める。刻んだ字に見せる

@@ -1,0 +1,7 @@
+--- a/apps/agenda-web/src/sample-scenarios.ts
++++ b/apps/agenda-web/src/sample-scenarios.ts
+@@ -88,3 +88,3 @@
+         title: 'シンキングハットのふりかえり',
+-        steps: [step('事実', 2), step('よいところ', 3), step('気になるところ', 3), step('どう直すか', 5), step('決定', 3)],
++        steps: [step('事実', 2), step('よいところ', 3), step('気になるところ', 3), step('どう直すか', 3), step('決定', 3)],
+       },

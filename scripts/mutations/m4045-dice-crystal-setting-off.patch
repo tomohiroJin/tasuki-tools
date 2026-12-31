@@ -1,12 +1,8 @@
 diff --git a/apps/dice-web/src/stage/quality-settings.ts b/apps/dice-web/src/stage/quality-settings.ts
 --- a/apps/dice-web/src/stage/quality-settings.ts
 +++ b/apps/dice-web/src/stage/quality-settings.ts
-@@ -43,7 +43,7 @@
- /** 先に全部を作っておく（同じ見た目には同じ参照を返す。参照が変わると描画器を作り直す） */
- const SETTINGS: Readonly<Record<DiceMaterial, ReturnType<typeof settingsPair>>> = {
+@@ -45,3 +45,3 @@
    standard: settingsPair('standard', false),
 -  crystal: settingsPair('crystal', true),
 +  crystal: settingsPair('standard', false),
    gem: settingsPair('gem', true),
-   metal: settingsPair('metal', true),
- };

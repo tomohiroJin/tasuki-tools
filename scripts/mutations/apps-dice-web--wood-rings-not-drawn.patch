@@ -1,0 +1,8 @@
+diff --git a/apps/dice-web/src/stage/solid-material.ts b/apps/dice-web/src/stage/solid-material.ts
+--- a/apps/dice-web/src/stage/solid-material.ts
++++ b/apps/dice-web/src/stage/solid-material.ts
+@@ -153,3 +153,3 @@
+   float r = length(q.xz - vec2(1.7, .9)) * 5.2 + .9 * fbm(p * vec3(2., .5, 2.));
+-  float ring = smoothstep(0., .72, fract(r)) * (1. - smoothstep(.86, 1., fract(r)));
++  float ring = 0.;
+   diffuseColor.rgb = mix(uGround, uRing, ring * .8) * (.88 + .24 * grain(p * vec3(46., 2.6, 46.)));
