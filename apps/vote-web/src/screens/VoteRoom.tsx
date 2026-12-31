@@ -36,11 +36,24 @@ function useLandingFocus(key: string) {
     if (from === 'none') return;
     const active = document.activeElement;
     if (active === null || active === document.body) targetRef.current?.focus({ preventScroll: true });
+    const heading = targetRef.current;
+    const board = heading?.closest('.vote-board');
+    if (!heading || !board) return;
+    // その投票が開票した。狭い幅では、下の帯の「開票する」を押した位置（押していない人は読んでいた位置）のまま結果に替わり、
+    // 1 位も票数も画面の外へ外れる。見出しと 1 位の行が入っていないときだけ板の頭へ送り、背の低い画面で行が下へ残れば行まで送る
+    if (from.endsWith(':open') && key === from.replace(/open$/, 'closed')) {
+      // 1 位の行。持ち票は票の順なので先頭、ほかは候補の順なので最多の印で引く（0 票ばかりなら先頭）
+      const top = board.querySelector('.vote-tally[data-top="true"]') ?? board.querySelector('.vote-tally');
+      const below = (): boolean => (top?.getBoundingClientRect().bottom ?? 0) > window.innerHeight;
+      if (heading.getBoundingClientRect().top >= 0 && !below()) return;
+      board.scrollIntoView({ block: 'start' });
+      if (below()) top?.scrollIntoView({ block: 'nearest' });
+      return;
+    }
     // 長い始める形の下で「始める」を押すと、スクロールの位置が残り、新しい板の頭（問いと最初の候補）が上へ外れて見えない。
-    // 始める形から投票中へ移り、外れているときだけ板の頭へ送る（開票や次の投票では、読んでいる所を動かさない）
+    // 始める形から投票中へ移り、外れているときだけ板の頭へ送る（次の投票では、読んでいる所を動かさない）
     if (from !== 'open-form' || !key.endsWith(':open')) return;
-    const board = targetRef.current?.closest('.vote-board');
-    if (board && board.getBoundingClientRect().top < 0) board.scrollIntoView({ block: 'start' });
+    if (board.getBoundingClientRect().top < 0) board.scrollIntoView({ block: 'start' });
   }, [key]);
   return targetRef;
 }
