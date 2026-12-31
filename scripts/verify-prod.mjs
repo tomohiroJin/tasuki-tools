@@ -6,7 +6,8 @@
  *     TASUKI_E2E_BASE_URL=https://<公開ドメイン> pnpm verify:prod --e2e    # 揃っていれば、続けて pnpm e2e:prod
  *
  * 公開中の道具（`deploy/<app>/app.env` と `deploy/README.md` の「アプリ一覧」の表から導く）ごとに、
- * 配信の `index.html` が指す `assets/` の名前を手元の `dist/index.html` と比べ、`/ws` が 426 を返すことを見る。
+ * 配信の `index.html` が指す `assets/` の名前を手元の `dist/index.html` と比べ、`/ws` が 426 を返すことと、
+ * 検索に出るのが玄関と説明のページだけであること（`X-Robots-Tag`・#943）を見る。
  * ずれがあれば名指しして exit 1。接続先・引数が決まらなければ exit 2。
  *
  * **手元の `dist` は作り直さない**（配った時のビルドと比べるため）。配った端末で流すか、同じコミットを
@@ -38,7 +39,7 @@ const TAG = "[verify-prod]";
 /** リダイレクトは追わない（別の場所の 200 を、公開パスの 200 と取り違えない）。 */
 async function fetchText(url) {
   const res = await fetchImpl(url, { redirect: "manual", signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
-  return { status: res.status, contentType: res.headers.get("content-type"), body: await res.text() };
+  return { status: res.status, contentType: res.headers.get("content-type"), body: await res.text(), robotsTag: res.headers.get("x-robots-tag") };
 }
 
 function readLocalIndex(webDist) {
@@ -100,7 +101,7 @@ async function main() {
     return;
   }
 
-  console.log(`${TAG} ${base.baseUrl} の ${plan.targets.length} 本（${plan.targets.map((t) => t.app).join("・")}）と /ws を読みます`);
+  console.log(`${TAG} ${base.baseUrl} の ${plan.targets.length} 本（${plan.targets.map((t) => t.app).join("・")}）と /ws・検索の扱いを読みます`);
   if (plan.skipped.length > 0) console.log(`${TAG} 未公開なので飛ばします: ${plan.skipped.join("・")}（deploy/README.md の「アプリ一覧」）`);
 
   const report = await verifyProd({ baseUrl: base.baseUrl, targets: plan.targets, readLocalIndex, listLocalAssets, readLocalAsset, fetchText });

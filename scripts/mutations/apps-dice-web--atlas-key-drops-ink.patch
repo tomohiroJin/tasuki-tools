@@ -1,12 +1,8 @@
 diff --git a/apps/dice-web/src/stage/face-atlas.ts b/apps/dice-web/src/stage/face-atlas.ts
 --- a/apps/dice-web/src/stage/face-atlas.ts
 +++ b/apps/dice-web/src/stage/face-atlas.ts
-@@ -80,7 +80,7 @@
-  */
- export function atlasKeyOf(input: AtlasKeyInput): string {
-   const texts = input.texts.map((t) => `${t.text}${t.underline ? '_' : ''}`).join(',');
--  return `${input.kind}|${input.color.css}|${texts}|${input.cellPx}|${input.plate ? (input.ink === 'dark' ? 'plate-dark' : 'plate') : 'face'}`;
-+  return `${input.kind}|${input.color.css}|${texts}|${input.cellPx}|${input.plate ? 'plate' : 'face'}`;
+@@ -83,3 +83,3 @@
+   const ink = input.ink ?? 'light';
+-  return `${input.kind}|${input.color.css}|${texts}|${input.cellPx}|${input.plate ? (ink === 'light' ? 'plate' : `plate-${ink}`) : 'face'}`;
++  return `${input.kind}|${input.color.css}|${texts}|${input.cellPx}|${input.plate ? (ink === 'light' ? 'plate' : 'plate') : 'face'}`;
  }
- 
- /** 格子の大きさ（px）。マス 1 つは `cellPx` 四方 */

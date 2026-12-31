@@ -1,0 +1,13 @@
+diff --git a/packages/timer-core/src/evolve.ts b/packages/timer-core/src/evolve.ts
+index d413fef39..6a12494dd 100644
+--- a/packages/timer-core/src/evolve.ts
++++ b/packages/timer-core/src/evolve.ts
+@@ -396,7 +396,7 @@ function evolveBreakStarted(agg: Aggregate, now: number): Aggregate {
+   const clock = freezeRunningClock(agg.clock, now);
+   const frozen = { ...agg, clock };
+   return {
+-    session: { ...closeAgentWait(agg.session, now), isPaused: false, break: { since: now, baseline: markOf(frozen), suggestedAt: null } },
++    session: { ...agg.session, isPaused: false, break: { since: now, baseline: markOf(frozen), suggestedAt: null } },
+     clock,
+   };
+ }

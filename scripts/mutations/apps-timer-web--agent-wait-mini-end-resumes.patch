@@ -1,0 +1,13 @@
+diff --git a/apps/timer-web/src/ui/components/MiniView.tsx b/apps/timer-web/src/ui/components/MiniView.tsx
+index 69bd784af..ea4366348 100644
+--- a/apps/timer-web/src/ui/components/MiniView.tsx
++++ b/apps/timer-web/src/ui/components/MiniView.tsx
+@@ -176,7 +176,7 @@ function MiniBody({ container, room, clockOffset, onSkip, onPause, onResume, onE
+       </dl>
+       <div className="timer-mini-actions">
+         {waitSince !== null ? (
+-          <button type="button" className="ui-button timer-mini-button" onClick={guardPress(onEndAgentWait)}>
++          <button type="button" className="ui-button timer-mini-button" onClick={guardPress(onResume)}>
+             {AGENT_WAIT_TEXT.endButton}
+           </button>
+         ) : isPaused || !running ? (

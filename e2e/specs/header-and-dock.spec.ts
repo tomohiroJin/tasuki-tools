@@ -146,7 +146,8 @@ test.describe('timer のセッションの帯', () => {
     }
     for (const width of [320, 390]) {
       await page.setViewportSize({ width, height: 800 });
-      await expectDockContract(dock, `timer セッション（${width}）`);
+      // 4 つ（2×2）なので、主は全幅でなく右下の半分。字が折れない・2 段までを見る
+      await expectDockContract(dock, `timer セッション（${width}）`, false);
       await expectContentClearOfDock(page, dock, `timer セッション（${width}）`);
     }
   });
@@ -319,7 +320,7 @@ test.describe('見出しの Tab の順は見た目の順', () => {
 });
 
 test.describe('timer の休憩つきのセッションの帯', () => {
-  test('Given 休憩の条件を経過時間にしたセッション / When 320・390 で帯を見る / Then 操作は 4 つで 2 段まで、主は最後で、字は折れず、不透明で、最下部で盤が隠れない', async ({ page }) => {
+  test('Given 休憩の条件を経過時間にしたセッション / When 320・390 で帯を見る / Then 「休憩する」は帯の外に出て、操作は 4 つで 2 段まで、主は最後で、字は折れず、不透明で、最下部で盤が隠れない', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 800 });
     await createTimerRoom(page, 'header-timer-break');
     await page.locator('summary', { hasText: '詳細設定' }).click();
@@ -327,7 +328,9 @@ test.describe('timer の休憩つきのセッションの帯', () => {
     await page.getByRole('button', { name: 'セッションを開始' }).click();
     await expect(page.getByRole('timer')).toBeVisible();
     const dock = page.locator('.session-actions');
-    await expect(dock.getByRole('button', { name: /休憩する/ })).toBeVisible();
+    await expect(dock.getByRole('button', { name: 'エージェント待ち' })).toBeVisible();
+    await expect(dock.getByRole('button', { name: /休憩する/ })).toHaveCount(0);
+    await expect(page.locator('.session-break-start').getByRole('button', { name: /休憩する/ })).toBeVisible();
     for (const width of [320, 390]) {
       await page.setViewportSize({ width, height: 800 });
       expect(await dock.locator('button').count(), `timer 休憩つき（${width}）: 帯の操作が 4 つでない`).toBe(4);

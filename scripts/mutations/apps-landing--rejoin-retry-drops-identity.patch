@@ -1,7 +1,7 @@
 diff --git a/apps/landing/src/hub/use-hub-sync.ts b/apps/landing/src/hub/use-hub-sync.ts
 --- a/apps/landing/src/hub/use-hub-sync.ts
 +++ b/apps/landing/src/hub/use-hub-sync.ts
-@@ -486,7 +486,7 @@
+@@ -504,7 +504,7 @@
                // （載せ替えの前と同じ）。コードは null から決まるだけで戻らないので、このとき
                // 取り消される予約は無い。
                if (target === null) return;

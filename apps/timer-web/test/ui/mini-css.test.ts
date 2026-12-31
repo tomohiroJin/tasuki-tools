@@ -42,6 +42,14 @@ describe("ミニ表示の窓の CSS", () => {
     expect(body).toMatch(/animation-name:\s*pulse;/);
   });
 
+  it("Given 時計が止まる状態の札 / When 印の規則を読む / Then どれも進行中の緑の丸のままにしない（エージェント待ちを含む・#938）", () => {
+    const css = read(CSS_PATH);
+    for (const state of ["paused", "break", "stopped", "agent-wait"]) {
+      const selector = `.timer-mini[data-state="${state}"] .timer-mini-glyph`;
+      expect(foundBody(rulesOf(css, selector), selector), selector).toMatch(/background:(?!\s*var\(--jade\))/);
+    }
+  });
+
   it("Given 急ぎの残り時間 / When 規則を読む / Then 字（数字・添え書き）は点滅させない（不透明度が動くと、点滅の途中で字と地のコントラストが落ちる）", () => {
     // 実画面（#768 のレビュー）: 急ぎの数字に pulse（50% で opacity 0.5）を掛けたので、点滅の途中で数字が淡くなった
     const css = read(CSS_PATH);

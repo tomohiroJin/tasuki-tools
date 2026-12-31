@@ -9,7 +9,7 @@ import type { DiceColor } from '@tasuki/dice-core';
 import { Color, MeshPhysicalMaterial, MeshStandardMaterial, Vector3, type Material, type MeshPhysicalMaterialParameters, type Texture } from 'three';
 import type { RenderSettings } from './quality-settings';
 import { mixColor } from './stage-colors';
-import { METAL, STONE, WOOD } from './stage-params';
+import { BONE, METAL, STONE, WOOD } from './stage-params';
 
 export interface SolidInput {
   readonly settings: RenderSettings;
@@ -139,10 +139,13 @@ export function stoneMaterial({ settings, name, color, seed, envMap }: SolidInpu
   });
 }
 
-const WOOD_HEAD = /* glsl */ `${FBM}
-uniform vec3 uRing; uniform vec3 uPore;
+const GRAIN = /* glsl */ `
 // 向きごとに細かさの違う乱れ。画素より細かい所は、平均へ寄せて消す
 float grain(vec3 q) { vec3 d = fwidth(q); return mix(vn(q), .5, smoothstep(.8, 1.6, max(d.x, max(d.y, d.z)))); }
+`;
+
+const WOOD_HEAD = /* glsl */ `${FBM}${GRAIN}
+uniform vec3 uRing; uniform vec3 uPore;
 `;
 
 /** 木: y 軸に沿って育った木から切り出した形。軸からの距離で年輪を、軸に沿って長い乱れで繊維と導管を描く */
@@ -180,5 +183,42 @@ export function woodMaterial({ settings, name, color, seed, envMap }: SolidInput
     color: WOOD_COLOR,
     rough: WOOD_ROUGH,
     colors: { uGround: new Color(ground), uRing: new Color(ring), uPore: new Color(pore) },
+  });
+}
+
+const BONE_HEAD = /* glsl */ `${FBM}${GRAIN}
+uniform vec3 uAged; uniform vec3 uCrack;
+`;
+
+/** 骨: y 軸に沿って伸びた骨から切り出した形。大きなむらと、軸に沿って長い筋・細い溝を描く */
+const BONE_COLOR = /* glsl */ `
+{
+  vec3 p = vSolid + uSeed;
+  vec3 q = p + .1 * fbm(p * 2.);
+  float crack = smoothstep(.80, .95, grain(q * vec3(24., 1.1, 24.) + 21.));
+  diffuseColor.rgb = mix(uGround, uAged, smoothstep(.3, .75, fbm(p * 1.6)) * .65 + .25 * grain(q * vec3(34., 1.8, 34.)));
+  diffuseColor.rgb = mix(diffuseColor.rgb, uCrack, crack * .42);
+}`;
+const BONE_ROUGH = /* glsl */ `
+roughnessFactor += .10 * (grain((vSolid + uSeed) * vec3(34., 1.8, 34.)) - .5);`;
+
+/** 骨の地・古びた所・溝の色と、軽い表示の色。無色は染めない骨 */
+function boneColors(name: DiceColor, color: number): { readonly ground: number; readonly aged: number; readonly crack: number; readonly lite: number } {
+  const ground = name === 'clear' ? BONE.raw : mixColor(BONE.raw, color, BONE.tint);
+  const aged = mixColor(ground, BONE.aged.color, BONE.aged.amount);
+  return { ground, aged, crack: mixColor(ground, BONE.crack.color, BONE.crack.amount), lite: mixColor(ground, aged, BONE.lite) };
+}
+
+/** 骨の材質。`edge` は稜と角（すれて艶の出た縁） */
+export function boneMaterial({ settings, name, color, seed, envMap }: SolidInput, edge: boolean): Material {
+  const { ground, aged, crack, lite } = boneColors(name, color);
+  const envMapIntensity = edge ? BONE.edgeEnv : BONE.flatEnv;
+  if (!settings.transmission) return new MeshStandardMaterial({ color: lite, envMap, envMapIntensity, metalness: 0, roughness: BONE.surface.roughness });
+  return patterned({ envMap, envMapIntensity, metalness: 0, ...BONE.surface }, seed, {
+    key: 'bone',
+    head: BONE_HEAD,
+    color: BONE_COLOR,
+    rough: BONE_ROUGH,
+    colors: { uGround: new Color(ground), uAged: new Color(aged), uCrack: new Color(crack) },
   });
 }

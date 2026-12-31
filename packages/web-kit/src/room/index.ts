@@ -42,3 +42,5 @@ export { useMiniWindow, type MiniWindow, type MiniWindowOptions } from './use-mi
 export { useMediaQuery } from './use-media-query.js';
 export { usePrefersReducedMotion } from './use-prefers-reduced-motion.js';
 export { useRoomGate, type RoomGateOptions, type RoomGateStatus } from './use-room-gate.js';
+export { useRoomNotePanel, type RoomNoteOptions, type RoomNoteView } from './room-note-panel.js';
+export type { RoomNotePort, RoomNoteSave, RoomNoteSaveStatus } from './room-note-view.js';

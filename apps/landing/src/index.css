@@ -356,8 +356,18 @@
   font-size: 2.5rem; /* scale-exempt: 題字（ブランドのロゴの代わり）。5 段の外 */
   margin: 0;
 }
+/* ルームの見出し。「いまどこ」を書くボタン（#941）は、ラベルとコードの右に置いて行を増やさない（列はボタンがある時だけできる）。 */
 .hub-room-summary {
+  display: grid;
+  grid-template-columns: minmax(0, auto);
+  justify-content: start;
+  align-items: center;
+  column-gap: var(--space-4);
   min-width: 0;
+}
+.hub-room-summary > .ui-button {
+  grid-column: 2;
+  grid-row: 1 / span 2;
 }
 
 /* 札の列を全幅に取り、参加者と招待のパネルはその下に並べる（#91）。 */

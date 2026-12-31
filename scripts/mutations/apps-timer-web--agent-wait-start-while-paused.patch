@@ -1,0 +1,13 @@
+diff --git a/apps/timer-web/src/ui/Session.tsx b/apps/timer-web/src/ui/Session.tsx
+index 84f0544d0..3029d4e27 100644
+--- a/apps/timer-web/src/ui/Session.tsx
++++ b/apps/timer-web/src/ui/Session.tsx
+@@ -488,7 +488,7 @@ export function Session({
+                 startPressedAt.current = Date.now();
+                 onStartAgentWait?.();
+               })}
+-              disabled={startWaitUnavailable}
++              disabled={false}
+               aria-describedby={startWaitUnavailable ? "agent-wait-unavailable" : undefined}
+             >
+               <span className="session-action-label">{AGENT_WAIT_TEXT.startButton}</span>

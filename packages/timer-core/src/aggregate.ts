@@ -58,20 +58,41 @@ export const INITIAL_BREAK_STATE: BreakState = {
   suggestedAt: null,
 };
 
+/**
+ * エージェント待ちの状態（#938）。AI エージェントの実行を待つ間は時計を止め、待った回数と合計を数える。
+ * 一時停止・休憩とは別の状態で、同時には立たない。
+ */
+export interface AgentWaitState {
+  /** 待ちに入った時刻（epoch ms）。待っていなければ null */
+  since: number | null;
+  /** 終えた待ちの回数（待っている最中の分は含まない） */
+  count: number;
+  /** 終えた待ちの時間の合計（ms） */
+  totalMs: number;
+}
+
+export const INITIAL_AGENT_WAIT: AgentWaitState = { since: null, count: 0, totalMs: 0 };
+
+/** エージェント待ちの最中か。 */
+export function isAgentWaiting(session: Pick<SessionState, "agentWait">): boolean {
+  return session.agentWait.since !== null;
+}
+
 /** 休憩中か。 */
 export function isOnBreak(session: Pick<SessionState, "break">): boolean {
   return session.break.since !== null;
 }
 
 /**
- * セッションが始まっているか（走行中・一時停止中・休憩中〔`break.since`〕・稼働の累計がある、のいずれか）。
+ * セッションが始まっているか（走行中・一時停止中・休憩中〔`break.since`〕・エージェント待ち・稼働の累計がある、のいずれか）。
  * 開始前（ロビー）の集約は時計が一度も走っていない（`accumulatedElapsedMs` が 0 で止まっている）。
  * 完成・中断のあとロビーへ戻った集約は、時計は止まっているが稼働の累計が残るので、始まっている側になる。
  * evolve（運転中の席を外したときの直前のドライバー）と、decide（開始前の break.start の拒否・
  * 運転中の人を外すときランダム交代の袋から引くかどうか〔#660〕）が共有する。
  */
 export function sessionHasStarted(agg: Aggregate): boolean {
-  return agg.clock.running || agg.session.isPaused || agg.session.break.since !== null || agg.clock.accumulatedElapsedMs > 0;
+  const { session, clock } = agg;
+  return clock.running || session.isPaused || isOnBreak(session) || isAgentWaiting(session) || clock.accumulatedElapsedMs > 0;
 }
 
 /**
@@ -139,6 +160,8 @@ interface SessionState {
    * 作成・`ConfigSet`・`SessionReset` だけが書く。
    */
   extension: ExtensionState;
+  /** エージェント待ち（#938）。時計と同じ evolve で変わる */
+  agentWait: AgentWaitState;
 }
 
 /**
@@ -282,6 +305,14 @@ export interface CompletionRecord {
   rounds?: number;
   /** 延長のルールと足した回数・時間（#742）。旧記録には無いので任意。 */
   extension?: ExtensionRecord;
+  /** エージェント待ちの回数と合計（#938）。待ちが無い会・旧記録には無い。 */
+  agentWait?: AgentWaitRecord;
+}
+
+/** 完成記録に残すエージェント待ち（#938） */
+export interface AgentWaitRecord {
+  count: number;
+  totalSeconds: number;
 }
 
 // ─── 導出関数 ───────────────────────────────────────────────────────────────
@@ -359,6 +390,7 @@ export function initialAggregateInSeconds(
       randomRotation: null,
       break: INITIAL_BREAK_STATE,
       extension: { policy: extension, usedThisTurn: 0, secondsThisTurn: 0, tally: [] },
+      agentWait: INITIAL_AGENT_WAIT,
     },
     clock: {
       running: false,

@@ -1,7 +1,7 @@
 diff --git a/apps/landing/src/hub/use-hub-sync.ts b/apps/landing/src/hub/use-hub-sync.ts
 --- a/apps/landing/src/hub/use-hub-sync.ts
 +++ b/apps/landing/src/hub/use-hub-sync.ts
-@@ -480,7 +480,7 @@
+@@ -498,7 +498,7 @@
              // 前の予約は `rateLimited` が捨ててから積む（消さずに上書きすると、消えた側は取り消せない
              // まま生き残る。最終レビュー I1）。使い切ったら送らない。
              // 送り直しの形は、弾かれた時点で決める（待つ間に別のものを送っても替わらない）。

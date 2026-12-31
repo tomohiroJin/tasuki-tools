@@ -1,0 +1,12 @@
+diff --git a/apps/timer-web/src/records/stored-record.ts b/apps/timer-web/src/records/stored-record.ts
+index 82b4370ff..e2d2f8935 100644
+--- a/apps/timer-web/src/records/stored-record.ts
++++ b/apps/timer-web/src/records/stored-record.ts
+@@ -38,7 +38,6 @@ export function normalizeStoredRecord(raw: unknown): CompletionRecord | null {
+     ...(isNumberArray(r.driverCounts) ? { driverCounts: [...r.driverCounts] } : {}),
+     ...(typeof r.rounds === "number" ? { rounds: r.rounds } : {}),
+     ...extensionFrom(r.extension, r.members.length),
+-    ...agentWaitFrom(r.agentWait),
+   };
+ }
+ 

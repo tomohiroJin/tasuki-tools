@@ -1,0 +1,13 @@
+diff --git a/apps/roulette-web/src/groups-view.ts b/apps/roulette-web/src/groups-view.ts
+index f9ba333b2..ce32b858f 100644
+--- a/apps/roulette-web/src/groups-view.ts
++++ b/apps/roulette-web/src/groups-view.ts
+@@ -48,7 +48,7 @@ export function groupsStageOf(input: {
+   // 分けられない理由。結果が出た後も添える（ボタンが押せない理由が分からなくならない）
+   const reason = tooMany ? GROUPS_TOO_MANY_TEXT : tooFew ? groupsTooFewText(minPeopleFor(grouping)) : null;
+   if (result === null) return { button, caption: reason ?? GROUPS_IDLE, captionHidden: '', result };
+-  const caption = [groupsDoneText(result.groups.length), result.repeated > 0 ? GROUPS_REPEATED : null, reason]
++  const caption = [groupsDoneText(result.groups.length), result.repeated > 0 ? GROUPS_REPEATED : null]
+     .filter((text) => text !== null)
+     .join('。');
+   const spoken = result.groups.map((g, i) => groupSpokenText(i + 1, ...g.map((e) => e.name)));

@@ -1,0 +1,13 @@
+diff --git a/apps/timer-web/src/ui/Session.tsx b/apps/timer-web/src/ui/Session.tsx
+index 84f0544d0..e0acc377e 100644
+--- a/apps/timer-web/src/ui/Session.tsx
++++ b/apps/timer-web/src/ui/Session.tsx
+@@ -427,7 +427,7 @@ export function Session({
+               nextIndex={nextIndex}
+               intervalSeconds={room.clock.intervalSeconds || 1}
+               selfIndex={currentParticipant ? room.session.rotation.indexOf(currentParticipant.participantId) : -1}
+-              isPaused={room.session.isPaused || waiting}
++              isPaused={room.session.isPaused}
+               random={randomRotation}
+               navigatorIndex={navigatorIndex}
+             />

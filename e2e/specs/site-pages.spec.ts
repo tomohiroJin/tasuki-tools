@@ -1,7 +1,7 @@
 /**
  * サイトの説明のページ（紹介・使い方・データの扱い・お問い合わせ）と、玄関・全道具の画面の下端のフッター（#738）。
  *
- * - `@smoke` — 4 つのページの経路が実配信で玄関の `index.html` を返し、検索エンジンに出さない見出しが付くこと。
+ * - `@smoke` — 4 つのページの経路が実配信で玄関の `index.html` を返すこと（検索に出るかは `search-indexing.spec.ts`・#943）。
  *   **本番に説明のページが入った後の `pnpm e2e:prod` が見る前提**で、配布の前の本番に当てても、今ある包括フォールバックが 200 で返す。
  * - `@core` — 玄関のフッターから説明のページへ同じタブで入れ、WebSocket を 1 本も開かないこと。
  * - タグ無し — 全道具のフッター（新しいタブで開き、元の画面は接続したまま）・幅ごとの崩れ・字の読みやすさ・書体・
@@ -53,16 +53,15 @@ async function expectTabNeverReachesFooter(page: Page, presses: number, label: s
 }
 
 /**
- * @requirements #738 S3・S10
+ * @requirements #738 S3
  */
 test.describe('@smoke 説明のページの経路が玄関の HTML を返す', () => {
   for (const path of ['/about/', '/about', '/guide/', '/privacy/', '/contact/']) {
-    test(`Given 稼働中のサイト / When ${path} を GET / Then 200 で玄関の index.html が返り、X-Robots-Tag: noindex, nofollow が付く`, async ({ request }) => {
+    test(`Given 稼働中のサイト / When ${path} を GET / Then 200 で玄関の index.html が返る`, async ({ request }) => {
       const response = await request.get(path);
 
       expect(response.status(), `${path} の応答`).toBe(200);
       expect(response.headers()['content-type']).toContain('text/html');
-      expect(response.headers()['x-robots-tag']).toBe('noindex, nofollow');
       expect(await response.text()).toContain('<div id="root">');
     });
   }

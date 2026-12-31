@@ -1,0 +1,13 @@
+diff --git a/packages/roulette-core/src/grouping.ts b/packages/roulette-core/src/grouping.ts
+index 1930d9796..72bfeba5c 100644
+--- a/packages/roulette-core/src/grouping.ts
++++ b/packages/roulette-core/src/grouping.ts
+@@ -22,7 +22,7 @@ import type { Entry, Grouping } from "./types.js";
+  */
+ export function groupSizesOf(n: number, { by, value }: Grouping): number[] | null {
+   // 組の人数は 2 以上なので、四捨五入した組の数は「2 人ずつに分けた数」を超えない（改めて減らす段は要らない）
+-  const k = by === "count" ? value : Math.max(2, Math.ceil(n / value - 0.5));
++  const k = by === "count" ? value : Math.ceil(n / value - 0.5);
+   if (Math.floor(n / k) < 2) return null;
+   const base = Math.floor(n / k);
+   return Array.from({ length: k }, (_, i) => base + (i < n % k ? 1 : 0));

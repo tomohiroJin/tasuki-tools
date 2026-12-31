@@ -1,0 +1,12 @@
+diff --git a/packages/room-core/src/room-note.ts b/packages/room-core/src/room-note.ts
+index c6f4f70ec..1f0422977 100644
+--- a/packages/room-core/src/room-note.ts
++++ b/packages/room-core/src/room-note.ts
+@@ -32,7 +32,6 @@ export type RoomNoteRejectReason = "control" | "too-long";
+  */
+ export function checkRoomNote(raw: string): Result<string, RoomNoteRejectReason> {
+   const note = raw.trim();
+-  if (CONTROL_CHARS.test(note)) return err("control");
+   if (rendersAsNothing(note)) return ok("");
+   if (note.length > MAX_ROOM_NOTE_LENGTH) return err("too-long");
+   return ok(note);

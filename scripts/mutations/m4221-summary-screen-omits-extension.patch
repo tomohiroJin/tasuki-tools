@@ -1,13 +1,13 @@
 diff --git a/apps/timer-web/src/ui/Summary.tsx b/apps/timer-web/src/ui/Summary.tsx
-index 34330fdc..ffbc23a8 100644
+index 40912b40e..c126dcde8 100644
 --- a/apps/timer-web/src/ui/Summary.tsx
 +++ b/apps/timer-web/src/ui/Summary.tsx
-@@ -108,7 +108,7 @@ export function Summary({ endType, record, onNewSession, onSaveRecord }: Summary
-           )}
- 
-           {/* 延長のルールと、足した回数・過ぎた時間（Markdown と同じ行・#742） */}
--          {extension && (
-+          {false && extension && (
-             <Card className="summary-extension">
-               <ul className="summary-extension-list">
-                 <li>{extension.rule}</li>
+@@ -31,7 +31,7 @@ interface SummaryProps {
+ export function Summary({ endType, record, onNewSession, onSaveRecord, takeaway }: SummaryProps) {
+   const isComplete = endType === "complete";
+   // 延長のルール（#742）。項目の無い古い記録は null で、何も足さない
+-  const extension = record ? extensionSummary(record) : null;
++  const extension = record && false ? extensionSummary(record) : null;
+   const waitLine = record ? agentWaitLine(record) : null;
+   // 保存ボタンの押下フィードバック（無反応に見えていた #4 の修正）。
+   const [saved, setSaved] = useState(false);

@@ -1,0 +1,13 @@
+diff --git a/packages/timer-core/src/schemas.ts b/packages/timer-core/src/schemas.ts
+index 733a15fed..649eeaab0 100644
+--- a/packages/timer-core/src/schemas.ts
++++ b/packages/timer-core/src/schemas.ts
+@@ -190,7 +190,7 @@ const BreakEndCommand = v.object({
+ });
+ 
+ // エージェント待ち（#938）。余分な項目は断る。古いサーバーは未知のコマンドとして INVALID_COMMAND で返す。
+-const AgentWaitStartCommand = v.strictObject({
++const AgentWaitStartCommand = v.object({
+   command: v.literal("agentWait.start"),
+ });
+ 

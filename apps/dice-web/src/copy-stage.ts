@@ -7,7 +7,7 @@
 
 import type { DiceMaterial } from './stage/types';
 
-/** ダイスの材質の選択（`select`）。「ふつう」は初めからの見た目・「クリスタル」は透きとおった色ガラス・「宝石」は中がきらめく・「金属」は磨き筋と稜の光・「石」は深い地に淡い筋（無色は白い大理石）・「木」は染めた木目 */
+/** ダイスの材質の選択（`select`）。「ふつう」は初めからの見た目・「クリスタル」は透きとおった色ガラス・「宝石」は中がきらめく・「金属」は磨き筋と稜の光・「石」は深い地に淡い筋（無色は白い大理石）・「木」は染めた木目・「骨」は淡く染めた骨 */
 export const QUALITY_LABEL = 'ダイスの見た目';
 export const MATERIAL_LABELS: Readonly<Record<DiceMaterial, string>> = {
   standard: 'ふつう',
@@ -16,6 +16,7 @@ export const MATERIAL_LABELS: Readonly<Record<DiceMaterial, string>> = {
   metal: '金属',
   stone: '石',
   wood: '木',
+  bone: '骨',
 };
 /** 軽い表示の入り切り。どの見た目とも組める（#913） */
 export const LITE_LABEL = '軽い表示にする';

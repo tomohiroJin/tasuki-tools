@@ -1,0 +1,11 @@
+diff --git a/packages/web-kit/src/sync/use-room-note.ts b/packages/web-kit/src/sync/use-room-note.ts
+--- a/packages/web-kit/src/sync/use-room-note.ts
++++ b/packages/web-kit/src/sync/use-room-note.ts
+@@ -83,6 +83,7 @@
+       const id = ++lastId.current;
+       latestText.current = note;
+       if (!sendIfOpen(encode(note, id))) {
++        unanswered.current.clear();
+         setResult({ id, status: 'failed' });
+         return { id, sent: false };
+       }

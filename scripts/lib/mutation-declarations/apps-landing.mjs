@@ -138,11 +138,11 @@ export const PKG_MUTATIONS = [
   },
   {
     id: 469,
-    label: "robots.txt の Disallow を空にして全クローラを許可する",
+    label: "robots.txt を Disallow: / に戻して全クローラの取得を塞ぐ",
     patch: "m469-robots-allows-all.patch",
     pkg: "apps/landing",
     tests: ["tests/site-files.test.ts"],
-    note: "#434。個人・チーム用の道具が検索結果に出てしまい、意図せず公開された形になる。",
+    note: "#943。検索エンジンが noindex を読めず、よそに貼られたルームの URL が URL だけで載りうる。説明のページも出ない。",
   },
   {
     id: 470,
@@ -1842,5 +1842,68 @@ export const PKG_MUTATIONS = [
     pkg: "apps/landing",
     tests: ["tests/hub/creator-rejoin.test.tsx"],
     note: "溜まった名乗りと入り直しが 2 通流れ、2 通目をサーバーが拒む。",
+  },
+  {
+    label: "noindex を付ける条件を反転し、玄関と説明のページだけに noindex を付ける",
+    patch: "apps-landing--noindex-condition-inverted.patch",
+    pkg: "apps/landing",
+    tests: ["tests/search-indexing.test.ts"],
+    note: "#943。ルームの URL と道具の画面が検索に載り、出すはずのページは載らない。",
+  },
+
+  {
+    label: "検索に出す一覧から /about/ を落とす",
+    patch: "apps-landing--indexable-drops-about.patch",
+    pkg: "apps/landing",
+    tests: ["tests/search-indexing.test.ts"],
+    note: "#943。紹介のページが検索で見つからない。",
+  },
+
+  {
+    label: "検索に出す一覧に道具の入口 /timer/ を足す",
+    patch: "apps-landing--indexable-adds-timer.patch",
+    pkg: "apps/landing",
+    tests: ["tests/search-indexing.test.ts"],
+    note: "#943。ルームが無いと玄関へ送るだけの道具の画面が検索に載る。",
+  },
+
+  {
+    label: "サイトブロックの header に無条件の X-Robots-Tag を戻す",
+    patch: "apps-landing--noindex-unconditional.patch",
+    pkg: "apps/landing",
+    tests: ["tests/search-indexing.test.ts"],
+    note: "#943。玄関と説明のページも検索から外れたままになる。",
+  },
+
+  {
+    label: "検索に出すかの照合を、問い合わせを除いた経路だけで行う",
+    patch: "apps-landing--noindex-ignores-query.patch",
+    pkg: "apps/landing",
+    tests: ["tests/search-indexing.test.ts"],
+    note: "#943。参加用 URL（/?room=CODE）が検索に載る。",
+  },
+
+  {
+    label: "玄関の index.html に meta robots の noindex を戻す",
+    patch: "apps-landing--hub-meta-robots-returns.patch",
+    pkg: "apps/landing",
+    tests: ["tests/search-indexing.test.ts"],
+    note: "#943。見出しを外しても、玄関と説明のページが検索に出ない。",
+  },
+
+  {
+    label: "説明のページが meta description を差し替えない",
+    patch: "apps-landing--site-page-description-kept.patch",
+    pkg: "apps/landing",
+    tests: ["tests/site/site-description.test.tsx"],
+    note: "#943。検索の結果で、4 ページとも玄関の紹介の一行になる。",
+  },
+
+  {
+    label: "玄関のつながらない告知を、検索結果の抜粋に選ばせる",
+    patch: "apps-landing--offline-notice-in-snippet.patch",
+    pkg: "apps/landing",
+    tests: ["tests/App.test.tsx"],
+    note: "#943 のレビュー。検索結果の玄関の紹介が「同期サーバーに接続できません」になりうる。",
   },
 ];

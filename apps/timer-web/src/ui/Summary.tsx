@@ -12,7 +12,7 @@ import type { CompletionRecord } from "@tasuki/timer-core";
 import { TakeawayPutButton, type TakeawayPort } from "@tasuki/web-kit/room";
 import { Card } from "./primitives.js";
 import { RecordMarkdownCopy } from "./components/RecordMarkdownCopy.js";
-import { formatDuration, formatRecordMarkdown } from "../records/record-markdown.js";
+import { agentWaitLine, formatDuration, formatRecordMarkdown } from "../records/record-markdown.js";
 import { extensionSummary } from "../records/record-extension.js";
 
 // 型の正本は records/end-type.ts（内側。層の向きのため #592）
@@ -32,6 +32,7 @@ export function Summary({ endType, record, onNewSession, onSaveRecord, takeaway 
   const isComplete = endType === "complete";
   // 延長のルール（#742）。項目の無い古い記録は null で、何も足さない
   const extension = record ? extensionSummary(record) : null;
+  const waitLine = record ? agentWaitLine(record) : null;
   // 保存ボタンの押下フィードバック（無反応に見えていた #4 の修正）。
   const [saved, setSaved] = useState(false);
 
@@ -110,13 +111,14 @@ export function Summary({ endType, record, onNewSession, onSaveRecord, takeaway 
             </Card>
           )}
 
-          {/* 延長のルールと、足した回数・過ぎた時間（Markdown と同じ行・#742） */}
-          {extension && (
+          {/* 延長のルールと足した回数・過ぎた時間（#742）、エージェント待ち（#938）。Markdown と同じ行 */}
+          {(extension || waitLine) && (
             <Card className="summary-extension">
               <ul className="summary-extension-list">
-                <li>{extension.rule}</li>
-                {extension.extended && <li>{extension.extended}</li>}
-                {extension.overtime && <li>{extension.overtime}</li>}
+                {extension && <li>{extension.rule}</li>}
+                {extension?.extended && <li>{extension.extended}</li>}
+                {extension?.overtime && <li>{extension.overtime}</li>}
+                {waitLine && <li>{waitLine}</li>}
               </ul>
             </Card>
           )}

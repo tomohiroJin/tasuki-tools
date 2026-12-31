@@ -1,0 +1,13 @@
+diff --git a/apps/tasuki-sync/src/application/room-commands/preconditions.ts b/apps/tasuki-sync/src/application/room-commands/preconditions.ts
+index fd0e8b143..6db56324f 100644
+--- a/apps/tasuki-sync/src/application/room-commands/preconditions.ts
++++ b/apps/tasuki-sync/src/application/room-commands/preconditions.ts
+@@ -70,7 +70,7 @@ export function checkPreconditions(
+     case "agentWait.start":
+     case "agentWait.end":
+       // エージェント待ちもセッション中だけ（#938）。休憩と同じく、phase はここでしか見られない
+-      return ctx.phase === "session" ? ok(draft) : err("NOT_IN_SESSION");
++      return ok(draft);
+     case "config.set":
+       // 設定はロビーで変える（#402 設計 D7）。セッション中に間隔を変えると、凍結した残り時間が満タンで
+       // 上書きされる（`evolveConfigSet`）。画面はセッション中に config.set を送らない。

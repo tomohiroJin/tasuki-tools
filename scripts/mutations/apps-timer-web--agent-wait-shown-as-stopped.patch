@@ -1,0 +1,13 @@
+diff --git a/apps/timer-web/src/ui/glance-view.ts b/apps/timer-web/src/ui/glance-view.ts
+index beb7ebf3a..0df92ac7e 100644
+--- a/apps/timer-web/src/ui/glance-view.ts
++++ b/apps/timer-web/src/ui/glance-view.ts
+@@ -117,7 +117,7 @@ const LABEL_OF: Record<GlanceState, string> = {
+ 
+ function stateOf(onBreak: boolean, agentWaiting: boolean, paused: boolean, waitingSwitch: boolean, running: boolean): GlanceState {
+   if (onBreak) return "break";
+-  if (agentWaiting) return "agent-wait";
++  if (agentWaiting && paused) return "agent-wait";
+   if (paused) return "paused";
+   if (waitingSwitch) return "waiting-switch";
+   return running ? "running" : "stopped";

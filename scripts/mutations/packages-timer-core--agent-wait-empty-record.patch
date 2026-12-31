@@ -1,0 +1,13 @@
+diff --git a/packages/timer-core/src/records.ts b/packages/timer-core/src/records.ts
+index 7427473b4..92156ae3a 100644
+--- a/packages/timer-core/src/records.ts
++++ b/packages/timer-core/src/records.ts
+@@ -92,7 +92,7 @@ export function buildCompletionRecord(
+ 
+ /** 記録の `agentWait`。一度も待っていなければ載せない（#938） */
+ function agentWaitPart(state: AgentWaitState | undefined): { agentWait?: AgentWaitRecord } {
+-  if (state === undefined || state.count === 0) return {};
++  if (state === undefined) return {};
+   return { agentWait: { count: state.count, totalSeconds: Math.round(state.totalMs / 1000) } };
+ }
+ 

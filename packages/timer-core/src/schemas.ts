@@ -189,6 +189,15 @@ const BreakEndCommand = v.object({
   command: v.literal("break.end"),
 });
 
+// エージェント待ち（#938）。余分な項目は断る。古いサーバーは未知のコマンドとして INVALID_COMMAND で返す。
+const AgentWaitStartCommand = v.strictObject({
+  command: v.literal("agentWait.start"),
+});
+
+const AgentWaitEndCommand = v.strictObject({
+  command: v.literal("agentWait.end"),
+});
+
 // ─── v2 新コマンド ────────────────────────────────────────────────────────────
 
 const SessionAbortCommand = v.object({
@@ -267,6 +276,8 @@ export const CommandSchema = v.variant("command", [
   HandoffNoteSetCommand,
   BreakStartCommand,
   BreakEndCommand,
+  AgentWaitStartCommand,
+  AgentWaitEndCommand,
   ParticipantAddProxyCommand,
   ParticipantRenameCommand,
   ParticipantRemoveCommand,
@@ -354,6 +365,14 @@ const SessionStateSchema = v.object({
       suggestedAtElapsedMs: v.optional(v.nullable(v.pipe(v.number(), v.minValue(0)))),
     }),
   ),
+  // #938: エージェント待ち。任意にする（古いサーバーの snapshot には無い。無ければ画面は待ちの操作を出さない）。
+  agentWait: v.optional(
+    v.object({
+      since: v.nullable(v.number()),
+      count: v.pipe(v.number(), v.integer(), v.minValue(0)),
+      totalMs: v.pipe(v.number(), v.minValue(0)),
+    }),
+  ),
   // #742: 延長のルールの回数。**任意にする**（`break` と同じ判断。画面が先に配られる窓で旧サーバーの
   // snapshot を捨てない）。無ければ画面は、ルールの欄も時間を足す操作も出さない（旧サーバーは足せない）。
   // 方針は `config.extension` が運ぶ。ここは「この番の回数・秒」と「会の合計」だけ。
@@ -389,6 +408,13 @@ const CompletionRecordSchema = v.object({
       totalCount: v.pipe(v.number(), v.integer(), v.minValue(0)),
       totalSeconds: v.pipe(v.number(), v.minValue(0)),
       overtimeSeconds: v.pipe(v.number(), v.minValue(0)),
+    }),
+  ),
+  // #938: エージェント待ちの回数と合計。任意（待たなかった会・古い記録には無い）。
+  agentWait: v.optional(
+    v.object({
+      count: v.pipe(v.number(), v.integer(), v.minValue(0)),
+      totalSeconds: v.pipe(v.number(), v.minValue(0)),
     }),
   ),
 });

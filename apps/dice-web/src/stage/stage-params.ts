@@ -292,6 +292,21 @@ export const WOOD = {
   edgeEnv: 0.4,
 } as const;
 
+/** 骨（#913）。象牙色の骨を、地ごとダイスの色へ淡く染める。模様の式は `solid-material.ts` */
+export const BONE = {
+  /** 染めない骨（無色はこのまま）と、ダイスの色へ寄せる割合 */
+  raw: 0xf1e7cf,
+  tint: 0.52,
+  /** 古びて黄ばんだ所（地のむらと縦の筋）と、細い溝。地をそれぞれの色へ寄せる */
+  aged: { color: 0xb08a52, amount: 0.28 },
+  crack: { color: 0x4a3216, amount: 0.55 },
+  /** 軽い表示の色は、地から古びた所へ寄せる割合 */
+  lite: 0.4,
+  surface: { roughness: 0.46, clearcoat: 0.25, clearcoatRoughness: 0.35 },
+  flatEnv: 0.3,
+  edgeEnv: 0.5,
+} as const;
+
 /**
  * 選ぶ計算を、メインスレッドの上で何フレームにも分けて進める。1 回の試行は 20 個で 100〜270ms（Node の実測。遅い端末ではもっと長い）かかり、
  * 1 フレームで続けて回すと長いタスクになって画面が止まる。

@@ -56,6 +56,7 @@ describe('格子の鍵（atlasKeyOf）', () => {
     expect(plate).not.toBe(key);
     expect(atlasKeyOf({ ...base, plate: true, ink: 'dark' }), '字の濃淡').not.toBe(plate);
     expect(atlasKeyOf({ ...base, plate: true, ink: 'light' }), '省けば象牙').toBe(plate);
+    expect(new Set((['light', 'dark', 'bare'] as const).map((ink) => atlasKeyOf({ ...base, plate: true, ink }))).size, '縁の有無').toBe(3);
   });
 });
 

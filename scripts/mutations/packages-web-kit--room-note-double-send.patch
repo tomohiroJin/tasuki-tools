@@ -1,0 +1,11 @@
+diff --git a/packages/web-kit/src/sync/use-room-note.ts b/packages/web-kit/src/sync/use-room-note.ts
+--- a/packages/web-kit/src/sync/use-room-note.ts
++++ b/packages/web-kit/src/sync/use-room-note.ts
+@@ -79,7 +79,6 @@
+ 
+   const save = useCallback(
+     (note: string): RoomNoteSave | null => {
+-      if (waiting.current !== null) return null;
+       const id = ++lastId.current;
+       latestText.current = note;
+       if (!sendIfOpen(encode(note, id))) {

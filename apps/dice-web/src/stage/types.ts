@@ -55,8 +55,8 @@ export interface StageTray {
   readonly slot: StageSlot;
 }
 
-/** ダイスの材質（#913）。`standard` は色のついた、ほとんど透けないダイス（既定）・`crystal` は透きとおった色ガラス・`gem` は中のカット面がきらめく宝石・`metal` は磨いた金属・`stone` は淡い筋の走る石・`wood` は木目のある染めた木。見え方は `die-looks.ts` の表が持つ */
-export const DICE_MATERIALS = ['standard', 'crystal', 'gem', 'metal', 'stone', 'wood'] as const;
+/** ダイスの材質（#913）。`standard` は色のついた、ほとんど透けないダイス（既定）・`crystal` は透きとおった色ガラス・`gem` は中のカット面がきらめく宝石・`metal` は磨いた金属・`stone` は淡い筋の走る石・`wood` は木目のある染めた木・`bone` は地ごと淡く染めた骨。見え方は `die-looks.ts` の表が持つ */
+export const DICE_MATERIALS = ['standard', 'crystal', 'gem', 'metal', 'stone', 'wood', 'bone'] as const;
 export type DiceMaterial = (typeof DICE_MATERIALS)[number];
 
 /** ダイスの見た目の選び。`lite` は透過も影の地図も使わない軽い表示で、どの材質とも組める。端末に覚える（`storage/stage-quality.ts`） */

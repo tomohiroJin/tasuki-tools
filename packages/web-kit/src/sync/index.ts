@@ -15,3 +15,4 @@ export {
   type ToolRoomSyncOptions,
   type ToolRoomView,
 } from './use-tool-room-sync.js';
+export { useRoomNoteSync, ROOM_NOTE_RECEIPT_TIMEOUT_MS, type RoomNoteSync, type RoomNoteSyncOptions } from './use-room-note.js';

@@ -33,6 +33,8 @@ const CODES_SHOWN_TO_USER = [
   // 休憩（#402）
   "OnBreak",
   "NotOnBreak",
+  "AgentWaiting",
+  "NotAgentWaiting",
   // 延長のルール（#742）
   "ExtensionNotAllowed",
   "ExtensionLimitReached",

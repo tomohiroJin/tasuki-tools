@@ -1,7 +1,7 @@
 diff --git a/apps/landing/src/hub/use-hub-sync.ts b/apps/landing/src/hub/use-hub-sync.ts
 --- a/apps/landing/src/hub/use-hub-sync.ts
 +++ b/apps/landing/src/hub/use-hub-sync.ts
-@@ -328,7 +328,6 @@
+@@ -338,7 +338,6 @@
      if (target === null) return false;
      const saved = loadResumeIdentity(target);
      if (saved === null) return false;

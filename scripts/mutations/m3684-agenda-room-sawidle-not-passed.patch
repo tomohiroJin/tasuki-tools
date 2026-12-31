@@ -9,9 +9,10 @@
 #       git apply scripts/mutations/m3684-*.patch
 # 復元: git apply -R scripts/mutations/m3684-*.patch
 diff --git a/apps/agenda-web/src/screens/AgendaRoom.tsx b/apps/agenda-web/src/screens/AgendaRoom.tsx
+index cba2e302a..80238a516 100644
 --- a/apps/agenda-web/src/screens/AgendaRoom.tsx
 +++ b/apps/agenda-web/src/screens/AgendaRoom.tsx
-@@ -194,8 +194,8 @@
+@@ -207,7 +207,7 @@ function PhaseView({
            onProjectingChange={onProjectingChange}
            consumeStartArrival={consumeStartArrival}
            historyHref={historyPathFor(roomCode)}
@@ -20,4 +21,3 @@ diff --git a/apps/agenda-web/src/screens/AgendaRoom.tsx b/apps/agenda-web/src/sc
            soundToggle={<SoundToggle state={soundState} onToggle={toggleSound} />}
            banner={banner}
            takeaway={sync.takeaway}
-         />

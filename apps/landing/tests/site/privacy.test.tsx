@@ -48,6 +48,7 @@ describe('データの扱いのページ', () => {
     expect(device).not.toContain('どれもサーバーへは送りません');
     expect(device).toContain('名前のあるパターンで振ると、その名前はルームの人に見えます（ダイスのログに残り、ルームが消えると消えます）');
     expect(server).toContain('ダイスの出目の記録と、振ったパターンの名前');
+    expect(server).toContain('「いまどこ」の一行メモ');
     expect(server).toContain('サーバーの記録（ログ）には残しません');
   });
 

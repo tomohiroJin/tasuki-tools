@@ -9,12 +9,13 @@
 #       git apply scripts/mutations/m2095-*.patch
 # 復元: git apply -R scripts/mutations/m2095-*.patch
 diff --git a/packages/roulette-core/src/roulette.ts b/packages/roulette-core/src/roulette.ts
+index ab3431611..f9d1b84a7 100644
 --- a/packages/roulette-core/src/roulette.ts
 +++ b/packages/roulette-core/src/roulette.ts
-@@ -98,7 +98,7 @@
-  */
+@@ -96,7 +96,7 @@ function withVariety(spin: Spin, input: SpinInput): Result<Spin, RouletteError<"
  export function startSpin(state: RouletteState, input: SpinInput): Result<RouletteState, RouletteError<SpinErrorCode>> {
    if (isSpinning(state, input.now)) return err({ code: "ROULETTE_SPINNING" });
+   if (state.mode === "groups") return startGrouping(state, input);
 -  if (state.mode === "press") return startPressSpin(state, input);
 +  if (state.mode === "press") return startPressSpin(state, input).andThen((next) => (next.lastSpin === null ? ok(next) : withVariety(next.lastSpin, input).map((lastSpin) => ({ ...next, lastSpin }))));
    return state.mode === "order" ? startOrderSpin(state, input) : startOnceSpin(state, input);

@@ -1,0 +1,13 @@
+diff --git a/apps/roulette-web/src/hooks/use-roulette-sync.ts b/apps/roulette-web/src/hooks/use-roulette-sync.ts
+index 3445ef7ef..6807f1893 100644
+--- a/apps/roulette-web/src/hooks/use-roulette-sync.ts
++++ b/apps/roulette-web/src/hooks/use-roulette-sync.ts
+@@ -91,7 +91,7 @@ export function useRouletteSync(roomCode: string): RouletteSync {
+             // 組の結果（#940）も、同じ回（`seq`）なら基準と経過を取り直さない
+             const before = prev?.view.grouping?.result;
+             const after = view.grouping?.result;
+-            const same = prev !== null && before != null && after != null && before.seq === after.seq;
++            const same = prev !== null && before != null && after != null && before.seq !== after.seq;
+             const next: RouletteView = same
+               ? { ...view, grouping: { ...view.grouping!, result: { ...after, elapsedMs: before.elapsedMs } } }
+               : view;

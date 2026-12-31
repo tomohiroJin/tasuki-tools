@@ -1,0 +1,12 @@
+diff --git a/packages/web-kit/src/sync/use-room-note.ts b/packages/web-kit/src/sync/use-room-note.ts
+--- a/packages/web-kit/src/sync/use-room-note.ts
++++ b/packages/web-kit/src/sync/use-room-note.ts
+@@ -110,7 +110,7 @@
+       if (saved && latestText.current.trim() === frame.note) setResult((prev) => prev && { id: prev.id, status: 'stored' });
+     }
+     setState((prev) => {
+-      if (saved || frame.mine === true) return { note: frame.note, remoteChange: null, seq: prev.seq };
++      if (saved) return { note: frame.note, remoteChange: null, seq: prev.seq };
+       if (prev.note === null || prev.note === frame.note) return { ...prev, note: frame.note };
+       const seq = prev.seq + 1;
+       return { note: frame.note, remoteChange: { seq, note: frame.note }, seq };

@@ -10,12 +10,12 @@
 #       git apply scripts/mutations/m327-*.patch
 # 復元: git apply -R scripts/mutations/m327-*.patch
 diff --git a/apps/roulette-web/src/roulette-view.ts b/apps/roulette-web/src/roulette-view.ts
-index a4df927..59178a9 100644
+index f89d49686..202b3795e 100644
 --- a/apps/roulette-web/src/roulette-view.ts
 +++ b/apps/roulette-web/src/roulette-view.ts
-@@ -332,7 +332,7 @@ export function stageViewOf(view: RouletteView): RouletteView {
-   const pressSpin = spin.press !== undefined;
-   const mode = modeOf(view);
+@@ -309,7 +309,7 @@ export function stageViewOf(view: RouletteView): RouletteView {
+   // 組に分けるときは盤を使わない
+   if (mode === 'groups') return { ...view, spin: null };
    const keep =
 -    mode === 'press' ? pressSpin : mode === 'order' ? orderSpin && (view.order ?? null) !== null : !orderSpin && !pressSpin;
 +    mode === 'press' ? pressSpin : mode === 'order' ? orderSpin && (view.order ?? null) !== null : true;

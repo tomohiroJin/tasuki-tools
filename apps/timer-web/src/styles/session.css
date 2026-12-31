@@ -186,7 +186,7 @@
   color: var(--bone-muted);
 }
 
-/* 操作（時間リセット・スキップ・一時停止・再開）。並びと下端の帯は部品層の `.ui-actions` / `.ui-actions--dock`。
+/* 操作（時間リセット・スキップ・エージェント待ち・一時停止・再開）。並びと下端の帯は部品層の `.ui-actions` / `.ui-actions--dock`。
  * ここは「計器のカードの中に置く」ための寸法だけ: 部品の帯は器の左右の余白ぶん外へ広がるが、
  * カードの内側の余白は 1.5rem（`.meter-panel`）なので、そのままだと帯の左右に 0.5rem 前後の隙間が空く。
  * 帯をカードの左右の縁まで広げ、カードの下の余白（1.5rem）の手前で止まるようにする。 */
@@ -200,6 +200,11 @@
      帯の左右の余白を 1 段詰め、ボタンの左右の余白も詰めて 1 行に収める */
   .session-driver-card > .session-actions > * {
     padding-inline: var(--space-1);
+  }
+
+  /* 「エージェント待ち」は 8 字で、部品の字間（0.06em）のままでは 320px の 1 列を超える（#938） */
+  .session-driver-card > .session-actions > .session-agent-wait-button {
+    letter-spacing: 0;
   }
 }
 
@@ -224,4 +229,12 @@
   margin-bottom: var(--space-3);
   display: flex;
   justify-content: flex-end;
+}
+
+/* 休憩する（帯の外へ出したとき・#938）。帯のすぐ上の段に置く */
+.session-break-start {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-block: var(--space-3);
 }

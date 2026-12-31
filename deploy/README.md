@@ -272,6 +272,65 @@ TASUKI_SSH_HOST=<ホスト別名> ./deploy/deploy.sh landing
 
 - 確かめるもの: `e2e/specs/dice-roll-name.spec.ts`（`local`。本番では 2 つの文脈で同じルームのダイスを開き、名前のあるパターンで振って、両方のログに名前が出ることを手で見る）
 
+## #941 の wire: 同期サーバーが先・画面が後
+
+玄関と timer に、ルームの「いまどこ」の一行メモが増える。wire は、ハブと timer の接続の命令 `room.note.set` と、同じ 2 種類の接続だけへ送る知らせ `room.note`（参加の直後と変わるたび）・
+送った接続だけへ返す `room.note.receipt`（命令の保存の番号 `id` をそのまま返す）が増える（決めたことは `docs/adr/0017` と `docs/adr/0011` の 2026-12-31・#941 の追記）。
+新しいアプリ・Caddy の断片・root の用意は要らない。
+
+配る順は **同期サーバーが先・画面が後**。同期サーバーを含む `timer` を先頭に置き、そのあと `landing`（データの扱いのページにメモが加わる）。
+
+| 組み合わせ | 起きること | 害 |
+|---|---|---|
+| 新しい同期サーバー × 古い玄関 | `room.note` は契約に合わないフレームとして黙って捨てられる | 無い |
+| 新しい同期サーバー × 古い timer の画面 | 古い画面は `room.note` を知らない。参加・作成の直後の 1 通は snapshot より先に送るので、告知はすぐ下りる。メモが変わるたびには「同期できていません」が出て、次の snapshot（誰かの操作）まで続く | 配っている間の開きっぱなしの画面だけ。読み込み直すと直る |
+| 古い同期サーバー × 新しい画面 | 知らせが届かないので、メモの表示も書くボタンも出ない | 無い |
+
+- 確かめるもの: `e2e/specs/room-note.spec.ts`（`local`。本番では 2 つの文脈で同じルームを開き、玄関で書いた文が timer に出ることと、後から入った側の最初の画面に出ることを手で見る）
+
+## #938 の wire: どちらが先でもよい
+
+timer に「エージェント待ち」が増える。wire は、命令 `agentWait.start`・`agentWait.end`（引数なし）と、
+snapshot の任意の `session.agentWait`、完成記録の任意の `agentWait` が増える（決めたことは `docs/timer/adr/0011` の 2026-12-31・#938 の追記）。
+新しいアプリ・Caddy の断片・root の用意は要らない。
+
+| 組み合わせ | 起きること | 害 |
+|---|---|---|
+| 新しい同期サーバー × 古い timer の画面 | 古い画面は命令を送らない。ほかの人が待ちを入れると、古い画面では時計が止まって見え、終える操作は無い。記録の回数と合計は読み飛ばす | 新しい画面の人が終える。全員が古い画面なら待ちは始まらない |
+| 古い同期サーバー × 新しい timer の画面 | `session.agentWait` が届かないので、画面は待ちの操作を出さない | 無い |
+
+- 確かめるもの: `e2e/specs/timer-agent-wait.spec.ts`（`local`。本番では 2 つの画面で同じルームを開き、待ちを入れて終えるのを手で見る）
+
+## #942 の wire: 同期サーバーが先・画面が後
+
+進行タイマーに「あとで話す」置き場が増える。wire は、命令 `agenda.parking.add`・`agenda.parking.remove` が増え、`agenda` フレームに `parking` が載る
+（決めたことは `docs/adr/0027` の 2026-12-31・#942 の追記）。新しいアプリ・Caddy の断片・root の用意は要らない。
+
+配る順は **同期サーバーが先・画面が後**。同期サーバーを含む `timer` を先頭に置き、そのあと `landing`、`agenda` の順。`landing` はデータの扱いのページが変わる（置いた字がルームの人に見えると書く）。
+
+| 組み合わせ | 起きること | 害 |
+|---|---|---|
+| 新しい同期サーバー × 古い進行タイマーの画面 | 古い画面は置き場を出さず、届く `parking` は読み飛ばす（非 strict） | 無い |
+| 古い同期サーバー × 新しい進行タイマーの画面 | 置き場は空で出る。置こうとすると `INVALID_COMMAND` で拒まれ、打った字は欄に戻る。ほかの操作は通る | **この組み合わせを作らないため、同期サーバーを先に配る** |
+
+- 同期サーバーの再起動でルームは全消滅する（上の注意）。置き場はルームの揮発の状態にだけ置く
+- 確かめるもの: `e2e/specs/agenda-parking.spec.ts`（`local`。本番では 2 つの文脈で同じルームを開き、片方が置いた字がもう片方に出て、消すと両方から消えることを手で見る）
+
+## #940 の wire: 同期サーバーが先・画面が後
+
+進行役ルーレットで、入る人の全員を組に分けられる。wire は、命令 `roulette.group.set` と、`roulette.mode.set` の値 `groups` が増え、
+組に分ける間の `roulette` フレームに任意の `grouping` が載る（`mode` は `once` のまま。決めたことは `docs/adr/0026` の 2026-12-31・#940 の追記）。
+新しいアプリ・Caddy の断片・root の用意は要らない。
+
+配る順は **同期サーバーが先・画面が後**。同期サーバーを含む `timer` を先頭に置き、そのあと `roulette`。
+
+| 組み合わせ | 起きること | 害 |
+|---|---|---|
+| 新しい同期サーバー × 古いルーレットの画面 | 組に分ける間は「1 回で決める」に見え、組は出ない。「回す」を押すと組に分かれる（古い画面の表示は変わらない）。決め方の「1 回で決める」を押すと戻る。新しいエラーコードはハブの形の失敗として文だけ出る | 読み込み直せば新しい画面になる |
+| 古い同期サーバー × 新しいルーレットの画面 | 「組に分ける」が `INVALID_COMMAND` で拒まれる。ほかの操作は通る | **この組み合わせを作らないため、同期サーバーを先に配る** |
+
+- 確かめるもの: `e2e/specs/roulette-groups.spec.ts`（`local`。本番では 2 つの文脈で同じルームのルーレットを開き、組に分けて、両方で同じ組が出ることを手で見る）
+
 ## 持ち帰り（#741）
 
 玄関に区画「持ち帰り」が増え、各道具の画面のコピーの隣に「持ち帰りに入れる」が増える。wire は、道具の接続の命令 `takeaway.put`・ハブの命令 `takeaway.remove`・
@@ -306,6 +365,18 @@ root の用意は要らない（新しいアプリ・Caddy の断片は無い）
 配る順は **同期サーバーが先・画面が後**（`timer` → `vote`・`topic`）。同期サーバーが、投票の参加の後にお題を 1 通送り、`vote.applyOrder` と `vote.open` の `optionKeys` を受けるようになる。
 新しい画面 × 古いサーバーでは、一覧を候補にした投票の開始と順を戻す操作だけが失敗する（`INVALID_COMMAND`）。古い画面 × 新しいサーバーは、足された項目を読み飛ばして今までどおり動く。
 
+## #943 の検索の扱い: どちらを先に配ってもよい
+
+玄関と説明のページだけを検索エンジンに出す（`docs/adr/0018` の 2026-12-31・#943 の追記）。wire は変えない。変わるのは Caddy の `site.conf`（`deploy/caddy/tasuki.conf`）と玄関（`landing`）で、
+同期サーバーの再起動は要らない（ルームは消えない）。**片方だけの間は、どちらの順でも noindex のまま**（安全側）。両方が揃ってから出る。
+
+| 組み合わせ | 起きること |
+|---|---|
+| 新しい Caddy × 古い玄関 | 玄関と説明のページは、`index.html` の `meta robots` で noindex のまま。`robots.txt` は `Disallow: /` のまま |
+| 古い Caddy × 新しい玄関 | すべての応答に `X-Robots-Tag` の noindex が付いたまま。`robots.txt` は取得を許すので、検索エンジンは noindex を読む |
+
+`site.conf` の入れ方は [`caddy/README.md`](caddy/README.md)（`<公開ドメイン>` の置換・validate・reload）。両方を配るまで、`pnpm verify:prod` の「検索」の行と `pnpm e2e:prod` の `search-indexing.spec.ts` は赤になる。
+
 ## 動作確認
 
 ```bash
@@ -316,7 +387,8 @@ HOST=https://<公開ドメイン>
 TASUKI_E2E_BASE_URL="$HOST" pnpm verify:prod
 
 # ② ヘッダとステータス
-curl -sI "$HOST/" | grep -Ei 'HTTP/|x-robots-tag|strict-transport'
+curl -sI "$HOST/" | grep -Ei 'HTTP/|x-robots-tag|strict-transport'          # 玄関は x-robots-tag が出ない（#943）
+curl -sI "$HOST/timer/" | grep -i x-robots-tag                                   # 道具の入口は noindex, nofollow
 
 # ③ クラッシュループしていないこと（20 秒あけて 2 回・NRestarts と MainPID を見る）
 ssh "$TASUKI_SSH_HOST" 'systemctl --no-pager show tasuki-sync -p ActiveState -p NRestarts -p MainPID'

@@ -1,0 +1,13 @@
+diff --git a/packages/timer-core/src/decide.ts b/packages/timer-core/src/decide.ts
+index 318b1f36f..9fcbd3b9a 100644
+--- a/packages/timer-core/src/decide.ts
++++ b/packages/timer-core/src/decide.ts
+@@ -93,7 +93,7 @@ export function decide(
+     return err({ type: "OnBreak" });
+   }
+   // 待ちの間はドライバーを替えない（#938）。休憩は始められる（待ちはそこで締める）
+-  if (isAgentWaiting(agg.session) && (movesClock || cmd.command === "agentWait.start")) {
++  if (isAgentWaiting(agg.session) && cmd.command === "agentWait.start") {
+     return err({ type: "AgentWaiting" });
+   }
+   if (!isAgentWaiting(agg.session) && cmd.command === "agentWait.end") {

@@ -14,7 +14,7 @@
 diff --git a/apps/landing/src/hub/hub-frames.ts b/apps/landing/src/hub/hub-frames.ts
 --- a/apps/landing/src/hub/hub-frames.ts
 +++ b/apps/landing/src/hub/hub-frames.ts
-@@ -106,7 +106,6 @@
+@@ -114,7 +114,6 @@
      // **作成でルームが進んだ後は、作る前に尋ねた古いルームの不在で新しいルームを巻き添えに
      // しない**（#290）。作成後は currentCode が新しいコードを指す一方、尋ねた相手は古いルームの
      // ままなので、食い違うときは新しいルームの復帰の組を消してはいけない。

@@ -8,6 +8,8 @@ import { parseBoundaryMessage } from '@tasuki/protocol';
 import {
   HubServerMsgSchema,
   RoomCallFrameSchema,
+  RoomNoteFrameSchema,
+  RoomNoteReceiptFrameSchema,
   TakeawayFrameSchema,
   type HubServerMsg,
   type RoomCall,
@@ -21,13 +23,15 @@ export type HubFrame =
   | { readonly kind: 'topic'; readonly title: string | null }
   | { readonly kind: 'call'; readonly call: RoomCall }
   | { readonly kind: 'takeaway'; readonly sections: TakeawayFrame['sections'] }
+  | { readonly kind: 'note'; readonly note: string; readonly mine: boolean }
+  | { readonly kind: 'note-receipt'; readonly result: string; readonly id: number | undefined }
   | { readonly kind: 'hub'; readonly msg: HubServerMsg }
   | { readonly kind: 'drop' };
 
 /**
  * 受信した生のテキストを分類する（**境界の検証**・原則 IV）。
  *
- * お題の状態（spec T3）・呼びかけの知らせ（#677）・持ち帰りの箱（#741）はハブの言葉ではないので、ハブのスキーマより先に
+ * お題の状態（spec T3）・呼びかけの知らせ（#677）・持ち帰りの箱（#741）・「いまどこ」のメモと保存の返事（#941）はハブの言葉ではないので、ハブのスキーマより先に
  * それぞれのスキーマで見分ける（見分けるのはアプリ層・spec §5.5）。契約に合わないフレームは**捨てる** ——
  * 画面の状態を壊すより、更新されないほうが害が小さい。
  */
@@ -38,6 +42,10 @@ export function classifyHubFrame(raw: string): HubFrame {
   if (call.isOk()) return { kind: 'call', call: call.value.call };
   const takeaway = parseBoundaryMessage(TakeawayFrameSchema, raw);
   if (takeaway.isOk()) return { kind: 'takeaway', sections: takeaway.value.sections };
+  const note = parseBoundaryMessage(RoomNoteFrameSchema, raw);
+  if (note.isOk()) return { kind: 'note', note: note.value.note, mine: note.value.mine === true };
+  const receipt = parseBoundaryMessage(RoomNoteReceiptFrameSchema, raw);
+  if (receipt.isOk()) return { kind: 'note-receipt', result: receipt.value.result, id: receipt.value.id };
   const parsed = parseBoundaryMessage(HubServerMsgSchema, raw);
   if (parsed.isErr()) return { kind: 'drop' };
   return { kind: 'hub', msg: parsed.value };

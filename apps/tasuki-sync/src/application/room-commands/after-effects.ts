@@ -27,7 +27,9 @@ export function applyAfterEffects(state: RoomState, input: AfterEffectInput): Ro
   // - driver.skip: 現ドライバーが自分を ineligible にしたら即座に繰り上げる（plan.md L209）
   // - break.end: 休憩明けに、休憩中に席を外した運転者を繰り上げる（#402 設計 §4.2）。休憩中は時計が止まって
   //   いるので、driver.skip の繰り上げも不在の繰り上げ（presence）も動かない。明けた時点で 1 回だけ見直す
-  if ((command.command === "driver.skip" || command.command === "break.end") && state.timer.clock.running) {
+  // - agentWait.end: 休憩明けと同じ（#938。待ちの間も時計は止まっている）
+  const restartsClock = command.command === "break.end" || command.command === "agentWait.end";
+  if ((command.command === "driver.skip" || restartsClock) && state.timer.clock.running) {
     const ineligible = computeIneligibleIndices(state.membership, state.timer);
     if (ineligible.has(state.timer.session.currentIndex)) {
       // ランダム交代（#660）なら、交代と同じく引く順を作り直す順列を渡す。

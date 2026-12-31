@@ -251,12 +251,12 @@ test.describe('timer の各画面（ロビー・セッション・確認・ま�
   test('Given 幅 390 のセッション（参加者 6 人） / When 帯・ルームのタブ・「途中で終える」の確認を開く / Then 帯は計器のカードの中で留まり、Tab は帯に隠れず、長い名前は切れず、当たりが 44px 以上で重ならない', async ({ page }) => {
     await startSessionWithRoster(page);
 
-    // 390: 操作は下端の帯。順は時間リセット → スキップ → 一時停止（主が最後）
+    // 390: 操作は下端の帯。順は時間リセット → スキップ → エージェント待ち → 一時停止（主が最後）
     await page.setViewportSize({ width: 390, height: 460 });
     const dock = page.locator('.session-driver-card > .ui-actions--dock');
     await expect(dock, '操作の並びが .ui-actions--dock でない').toBeVisible();
     const ops = (await scanButtons(page)).groups.find((g) => g.names.includes('一時停止'));
-    expect(ops?.names, '操作の並びは「時間リセット」「スキップ」「一時停止」').toEqual(['時間リセット', 'スキップ', '一時停止']);
+    expect(ops?.names, '操作の並びは「時間リセット」「スキップ」「エージェント待ち」「一時停止」').toEqual(['時間リセット', 'スキップ', 'エージェント待ち', '一時停止']);
     expect(ops?.primaries).toEqual(['一時停止']);
     await expect(page.locator('.session-driver-card')).toBeVisible();
     await expectTimerDockPinned(page, dock);

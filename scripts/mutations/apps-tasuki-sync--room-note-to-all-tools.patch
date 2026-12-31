@@ -1,0 +1,12 @@
+diff --git a/apps/tasuki-sync/src/application/room-note-handlers.ts b/apps/tasuki-sync/src/application/room-note-handlers.ts
+index 9f7ccf588..32994d267 100644
+--- a/apps/tasuki-sync/src/application/room-note-handlers.ts
++++ b/apps/tasuki-sync/src/application/room-note-handlers.ts
+@@ -69,7 +69,6 @@ function recipientsOf(room: Room, authorId: string): { mine: string[]; others: s
+   const others: string[] = [];
+   for (const participant of room.participants) {
+     for (const [connId, tool] of participant.connections) {
+-      if (tool !== TOOL_HUB && tool !== TOOL_TIMER) continue;
+       (participant.id === authorId ? mine : others).push(connId);
+     }
+   }

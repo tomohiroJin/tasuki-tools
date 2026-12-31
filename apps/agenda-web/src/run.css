@@ -51,7 +51,8 @@
   grid-area: controls;
 }
 
-/* 広い幅: 左に盤と操作の帯、右に進行表 */
+/* 広い幅: 左に盤と操作の帯、右に進行表。脇が伸びた余りは操作の行の下の `1fr` が取る（指定が無いと盤の行にも配られ、
+   脇の中身が増えるほど「次へ」が下がる・#942） */
 @media (width >= 64rem) {
   .run {
     grid-template-columns: minmax(0, 1fr) minmax(0, 26rem);
@@ -59,6 +60,7 @@
       'bar bar'
       'dial aside'
       'controls aside';
+    grid-template-rows: auto auto 1fr;
     align-items: start;
     column-gap: var(--space-6);
     padding-bottom: 0;
@@ -68,6 +70,7 @@
     grid-template-areas:
       'bar bar'
       'dial aside';
+    grid-template-rows: auto auto;
   }
 }
 

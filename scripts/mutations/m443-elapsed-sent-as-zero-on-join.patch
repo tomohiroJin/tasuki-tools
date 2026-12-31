@@ -9,15 +9,15 @@
 #       git apply scripts/mutations/m443-*.patch
 # 復元: git apply -R scripts/mutations/m443-*.patch
 diff --git a/apps/tasuki-sync/src/application/agenda-broadcast.ts b/apps/tasuki-sync/src/application/agenda-broadcast.ts
-index 01a9b797..b55ec98c 100644
+index 89bb6a1cd..54f5b79bf 100644
 --- a/apps/tasuki-sync/src/application/agenda-broadcast.ts
 +++ b/apps/tasuki-sync/src/application/agenda-broadcast.ts
-@@ -29,7 +29,7 @@ export interface AgendaBroadcaster {
+@@ -24,7 +24,7 @@ export type AgendaBroadcaster = ToolBroadcaster;
  export function makeAgendaBroadcaster(deps: AgendaBroadcasterDeps): AgendaBroadcaster {
    /** 送る時点の経過で写しを作る。`AgendaView.steps` は readonly、wire の型は可変なので配列だけ複製する。 */
    const frameOf = (state: AgendaState): AgendaServerMsg => {
 -    const view = toView(state, deps.clock.now());
 +    const view = toView(state, state.startedAt ?? deps.clock.now());
-     return { type: "agenda", state: { ...view, steps: [...view.steps] } };
+     return { type: "agenda", state: { ...view, steps: [...view.steps], parking: [...view.parking] } };
    };
  
