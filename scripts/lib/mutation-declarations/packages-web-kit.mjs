@@ -1260,4 +1260,11 @@ export const PKG_MUTATIONS = [
     tests: ["tests/room-note-save.test.tsx"],
     note: "#941 のレビュー。別の欄に打っている最中にフォーカスを奪われる。",
   },
+  {
+    label: "入り直しの照合で、いちばん新しい保存の文が違っても保存できたことにする",
+    patch: "packages-web-kit--room-note-reconcile-ignores-text.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/room-note-save.test.tsx"],
+    note: "#941。切断中に書き直した文が、前の文の照合で欄ごと消える。",
+  },
 ];

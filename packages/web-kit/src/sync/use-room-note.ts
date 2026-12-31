@@ -65,6 +65,8 @@ export function useRoomNoteSync({ sendIfOpen, encode }: RoomNoteSyncOptions): Ro
   const waiting = useRef<{ id: number; timer: ReturnType<typeof setTimeout> } | null>(null);
   /** 送ったが返事の無い保存（番号 → 文）。時間切れになったものも含む。 */
   const unanswered = useRef(new Map<number, string>());
+  /** いちばん新しい保存の文（切断中で送れなかったものも含む）。 */
+  const latestText = useRef('');
   /** 接続が閉じた後で、次の 1 通を照らすか。 */
   const reconcile = useRef(false);
 
@@ -79,6 +81,7 @@ export function useRoomNoteSync({ sendIfOpen, encode }: RoomNoteSyncOptions): Ro
     (note: string): RoomNoteSave | null => {
       if (waiting.current !== null) return null;
       const id = ++lastId.current;
+      latestText.current = note;
       if (!sendIfOpen(encode(note, id))) {
         setResult({ id, status: 'failed' });
         return { id, sent: false };
@@ -101,12 +104,10 @@ export function useRoomNoteSync({ sendIfOpen, encode }: RoomNoteSyncOptions): Ro
     let saved = false;
     if (reconcile.current) {
       reconcile.current = false;
-      for (const [id, text] of unanswered.current) {
-        if (text.trim() !== frame.note) continue;
-        saved = true;
-        setResult((prev) => (prev?.id === id ? { id, status: 'stored' } : prev));
-      }
+      saved = [...unanswered.current.values()].some((text) => text.trim() === frame.note);
       unanswered.current.clear();
+      // 切断中に同じ文を押し直していれば、いちばん新しい保存は送れていないが、望んだ文は届いている
+      if (saved && latestText.current.trim() === frame.note) setResult((prev) => prev && { id: prev.id, status: 'stored' });
     }
     setState((prev) => {
       if (saved || frame.mine === true) return { note: frame.note, remoteChange: null, seq: prev.seq };

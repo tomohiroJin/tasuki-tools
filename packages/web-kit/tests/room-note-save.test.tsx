@@ -68,13 +68,15 @@ describe('保存ごとの結果', () => {
     expect(live()).toBe('');
   });
 
-  it('Given 返事の前に切れた / When 切断中に押し直し、入り直しで送った文が届く / Then 読み上げない', () => {
+  it('Given 返事の前に切れた / When 切断中に同じ文を押し直し、入り直しで送った文が届く / Then 保存できた扱いで閉じ、読み上げない', () => {
     type('A');
     enter();
     closed();
     enter();
     online = true;
     frame('A');
+    expect(screen.queryByText(/保存できませんでした/)).toBeNull();
+    expect(box()).toBeNull();
     expect(live()).toBe('');
   });
 

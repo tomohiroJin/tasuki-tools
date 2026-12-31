@@ -84,7 +84,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export function makeRoomNoteHandlers(deps: RoomNoteHandlerDeps): RoomNoteHandlers {
   const { store, notes, monotonicClock, limiter, send } = deps;
 
-
   return {
     claim(connId, tool, text) {
       if (!text.includes(COMMAND_NAME)) return false;
