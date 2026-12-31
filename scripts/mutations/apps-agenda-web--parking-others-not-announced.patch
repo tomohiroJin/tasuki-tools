@@ -1,8 +1,8 @@
 diff --git a/apps/agenda-web/src/hooks/use-parking.ts b/apps/agenda-web/src/hooks/use-parking.ts
-index 1cb07cd69..f46f6bc46 100644
+index f5a2ecac4..7a2b09b45 100644
 --- a/apps/agenda-web/src/hooks/use-parking.ts
 +++ b/apps/agenda-web/src/hooks/use-parking.ts
-@@ -133,7 +133,7 @@ export function useParking({
+@@ -158,7 +158,7 @@ export function useParking({
      // 最初の一覧は読み上げない
      if (known === null) return;
      const others = items.filter((i) => !known.has(i.id) && i.id !== mineRef.current);

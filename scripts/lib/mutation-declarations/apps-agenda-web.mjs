@@ -2255,4 +2255,18 @@ export const PKG_MUTATIONS = [
     tests: ["tests/parking.test.tsx"],
     note: "#942。置けたのに欄に字が残り、ほかの人の追加と読み上げる。",
   },
+  {
+    label: "切断をまたいで置けなかった理由を出さない",
+    patch: "apps-agenda-web--parking-cut-loss-silent.patch",
+    pkg: "apps/agenda-web",
+    tests: ["tests/parking.test.tsx"],
+    note: "#942。字が残るだけで、置けたのかどうか分からない。",
+  },
+  {
+    label: "どの命令にも返る失敗で、送ったことを忘れる",
+    patch: "apps-agenda-web--parking-general-refusal-forgotten.patch",
+    pkg: "apps/agenda-web",
+    tests: ["tests/parking.test.tsx"],
+    note: "#942。ほかの操作の断りの後に届いた自分の 1 件で欄が空にならず、二重に置く。",
+  },
 ];
