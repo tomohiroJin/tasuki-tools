@@ -65,7 +65,7 @@
 /* ダイスの見た目の選択（3D を描いているときだけ出す）。説明は `.dice-hint`（index.css）。選ぶ箱は `.ui-select` が 44px 以上にする */
 .dice-quality {
   display: grid;
-  gap: var(--space-1);
+  gap: var(--space-2);
 }
 /* 軽い表示の入り切り。行の全体が押せる。部品の `label` は字と欄を縦に積むので、横並びに戻す */
 .dice-lite {
