@@ -10,15 +10,15 @@
 #       git apply scripts/mutations/m349-*.patch
 # 復元: git apply -R scripts/mutations/m349-*.patch
 diff --git a/apps/roulette-web/src/hooks/use-roulette-sync.ts b/apps/roulette-web/src/hooks/use-roulette-sync.ts
-index 9cbafdf..e33987c 100644
+index 3445ef7ef..01ae9b52e 100644
 --- a/apps/roulette-web/src/hooks/use-roulette-sync.ts
 +++ b/apps/roulette-web/src/hooks/use-roulette-sync.ts
-@@ -116,7 +116,7 @@ export function useRouletteSync(roomCode: string): RouletteSync {
+@@ -102,7 +102,7 @@ export function useRouletteSync(roomCode: string): RouletteSync {
              // 回転以外（外した人・ゲスト）は新しいフレームのものを採る。
              // 押して止める（#401）は同じ回転のうちに止まった位置が届くので、回転の中身は新しいものを採り、経過だけ古い基準のものを保つ
-             prev !== null && prev.view.spin !== null && view.spin !== null && prev.view.spin.seq === view.spin.seq
--              ? { view: { ...view, spin: { ...view.spin, elapsedMs: prev.view.spin.elapsedMs } }, receivedAt: prev.receivedAt }
-+              ? { view: { ...view, spin: prev.view.spin }, receivedAt: prev.receivedAt }
-               : { view, receivedAt: now },
-           );
+             return prev !== null && prev.view.spin !== null && next.spin !== null && prev.view.spin.seq === next.spin.seq
+-              ? { view: { ...next, spin: { ...next.spin, elapsedMs: prev.view.spin.elapsedMs } }, receivedAt: prev.receivedAt, groupsAt }
++              ? { view: { ...next, spin: prev.view.spin }, receivedAt: prev.receivedAt, groupsAt }
+               : { view: next, receivedAt: now, groupsAt };
+           });
            handlers.clearError();

@@ -1,9 +1,9 @@
 diff --git a/apps/roulette-web/src/roulette-view.ts b/apps/roulette-web/src/roulette-view.ts
-index e2e43c6c..3ed00b4e 100644
+index f89d49686..0b2085399 100644
 --- a/apps/roulette-web/src/roulette-view.ts
 +++ b/apps/roulette-web/src/roulette-view.ts
-@@ -431,7 +431,7 @@ export function resultOf(input: { view: RouletteView; phase: Phase; revealed: nu
-   const mode = modeOf(view);
+@@ -437,7 +437,7 @@ export function resultOf(input: { view: RouletteView; phase: Phase; revealed: nu
+   }
    if (order !== null) {
      // 札が出ているとき（回っている間は札が伏せてある）だけ。番の印と同じ「見せてよい番」までを書く
 -    if (!order.card.revealed || order.doneCount === 0) return null;
