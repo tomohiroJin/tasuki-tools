@@ -1,0 +1,11 @@
+diff --git a/apps/agenda-web/src/components/TopicListImport.tsx b/apps/agenda-web/src/components/TopicListImport.tsx
+--- a/apps/agenda-web/src/components/TopicListImport.tsx
++++ b/apps/agenda-web/src/components/TopicListImport.tsx
+@@ -106,7 +106,6 @@
+   useLayoutEffect(() => {
+     if (!shown || scrollRef.current === null) return;
+     fixWindowHeight(scrollRef.current);
+-    showRow(scrollRef.current, firstRestRef.current);
+   }, [shown]);
+
+   // 押して開いた時だけ、画面に収まっていなければ最小限だけ送る。

@@ -162,6 +162,7 @@ function PhaseView({
           view={view}
           canOperate={sync.joined}
           recentUnavailable={recentUnavailable}
+          topicList={sync.topic?.list.items}
           onLoad={sync.setScenario}
           onStart={start}
           soundSettings={

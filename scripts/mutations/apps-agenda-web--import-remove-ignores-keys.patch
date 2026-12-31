@@ -1,0 +1,13 @@
+diff --git a/apps/agenda-web/src/scenario-draft.ts b/apps/agenda-web/src/scenario-draft.ts
+index 5390ed540..9bbe1a6da 100644
+--- a/apps/agenda-web/src/scenario-draft.ts
++++ b/apps/agenda-web/src/scenario-draft.ts
+@@ -242,7 +242,7 @@ export function topicsToAdd<T extends { readonly title: string }>(d: Draft, item
+ 
+ /** `keys` の行のうち残っているものを消す（無ければ同じ参照）。くりかえしの組の扱いは 1 行ずつ消すのと同じ */
+ export function removeStepsByKey(d: Draft, keys: ReadonlySet<number>): Draft {
+-  return d.steps.reduceRight((next, step, i) => (keys.has(step.key) ? removeStep(next, i) : next), d);
++  return d.steps.reduceRight((next, step, i) => (keys.size > 0 ? removeStep(next, i) : next), d);
+ }
+ 
+ /** 題を順に末尾へ足す。一部だけは足さない（足せない・題が無いなら同じ参照） */

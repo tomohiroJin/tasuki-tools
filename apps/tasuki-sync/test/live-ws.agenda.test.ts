@@ -12,6 +12,8 @@ import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { DEFAULT_CAPACITY } from "@tasuki/rate-limit";
 import type { HubCommand, HubServerMsg } from "@tasuki/room-core";
 import type { AgendaView } from "@tasuki/agenda-core";
+import * as v from "valibot";
+import { TopicFrameSchema } from "@tasuki/topic-core";
 import type { AgendaServerMsg } from "../src/ports/agenda-server-msg.js";
 import {
   LiveSetupError,
@@ -55,6 +57,13 @@ async function agendaJoin(client: LiveAgendaClient, code: string, displayName: s
     throw new LiveSetupError(`room.join("${displayName}") が ${joined.type === "error" ? joined.code : joined.type} で失敗した`);
   }
   await client.take((m) => m.type === "agenda", "参加直後の進行タイマーの状態");
+  await takeTopic(client, "参加直後のお題");
+}
+
+/** お題のフレームを読む。AgendaServerMsg の型は topic を含まない（画面の契約には載せない）ので文字列で見る。 */
+async function takeTopic(client: LiveAgendaClient, label: string): Promise<v.InferOutput<typeof TopicFrameSchema>> {
+  const frame = await client.take((m) => (m.type as string) === "topic", label);
+  return v.parse(TopicFrameSchema, frame);
 }
 
 type AgendaFrame = Extract<AgendaServerMsg, { type: "agenda" }>;
@@ -137,6 +146,32 @@ describe("進行タイマーの配信", () => {
     );
     // AgendaServerMsg の型は topic を含まない（配るが、画面の契約には載せない）ので文字列で見る
     expect((frame as { type: string }).type).toBe("topic");
+  });
+});
+
+describe("進行タイマーの参加で届くお題", () => {
+  it("参加の前に作った一覧が、agenda の後に届く。お題が無いルームでも画面が読めるフレームが届く", async () => {
+    // Given
+    const hub = await server.connectHub("hub");
+    const code = await hubCreate(hub, "モブ", "あや");
+    const early = await server.connectAgenda("early");
+    early.send({ command: "room.join", code, displayName: "いずみ" });
+    await early.take((m) => m.type === "agenda", "agenda が先");
+    expect((await takeTopic(early, "お題が無いとき")).state).toMatchObject({ topic: null, list: { items: [] } });
+    const topic = await server.connectTopic("topic");
+    topic.send({ command: "room.join", code, displayName: "みお" });
+    await topic.take((m) => m.type === "topic", "参加直後のお題");
+    topic.send({ command: "topic.list.add", titles: ["甲", "乙"] });
+    await takeTopic(early, "足した配信");
+
+    // When
+    const late = await server.connectAgenda("late");
+    late.send({ command: "room.join", code, displayName: "かえで" });
+    await late.take((m) => m.type === "agenda", "agenda が先");
+
+    // Then
+    const frame = await takeTopic(late, "参加直後の一覧");
+    expect(frame.state.list.items.map((i) => i.title)).toEqual(["甲", "乙"]);
   });
 });
 

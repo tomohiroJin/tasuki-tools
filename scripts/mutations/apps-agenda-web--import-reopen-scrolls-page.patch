@@ -1,0 +1,12 @@
+diff --git a/apps/agenda-web/src/components/TopicListImport.tsx b/apps/agenda-web/src/components/TopicListImport.tsx
+--- a/apps/agenda-web/src/components/TopicListImport.tsx
++++ b/apps/agenda-web/src/components/TopicListImport.tsx
+@@ -114,7 +114,7 @@
+   useLayoutEffect(() => {
+     // jsdom は scrollIntoView を持たないので ?.
+     if (open) panelRef.current?.scrollIntoView?.({ block: 'nearest' });
+-  }, [open]);
++  }, [shown]);
+ 
+   // 開いている間に話題が増えたら、増えた行を窓に入れる（減った・並べ替えでは送らない）
+   useLayoutEffect(() => {

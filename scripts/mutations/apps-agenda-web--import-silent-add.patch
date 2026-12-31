@@ -1,0 +1,13 @@
+diff --git a/apps/agenda-web/src/components/TopicListImport.tsx b/apps/agenda-web/src/components/TopicListImport.tsx
+index 05e5894b1..9d14a38ee 100644
+--- a/apps/agenda-web/src/components/TopicListImport.tsx
++++ b/apps/agenda-web/src/components/TopicListImport.tsx
+@@ -221,7 +221,7 @@ export function TopicListImport({ items, draft, status, toggleRef, onImport, onF
+       <p role="status" className={status?.kind === 'removed' ? 'builder-import-status ui-note' : 'ui-visually-hidden'}>
+         {status !== null && (
+           // 同じ文を続けて読み上げるように、足す・消すたびに作り直す
+-          <span key={status.seq}>{status.kind === 'added' ? importAddedStatus(status.count) : importRemovedStatus(status.count)}</span>
++          <span key={status.seq}>{status.kind === 'added' ? '' : importRemovedStatus(status.count)}</span>
+         )}
+       </p>
+     </div>
