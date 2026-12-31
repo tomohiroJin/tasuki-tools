@@ -137,6 +137,8 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
     setEdits(({ [target]: _old, ...rest }) => (next === null ? rest : { ...rest, [target]: next }));
   const waiting = Object.values(edits).some((e) => e.sent !== null);
   const [notice, setNotice] = useState<Notice | null>(null);
+  // 理由の行を出している間の「N 件を足しました」。下端の帯に出すと理由の上に重なるので、理由と同じ所に出す
+  const [addedBeside, setAddedBeside] = useState<string | null>(null);
   // 帯は 1 度出たら場所を取り続ける（消えた時にページが縮んで、行がずれないように）
   const [barUsed, setBarUsed] = useState(false);
   if (notice !== null && !barUsed) setBarUsed(true);
@@ -152,8 +154,8 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
   const addRef = useRef<HTMLTextAreaElement>(null);
   /** 次の描画の後にフォーカスを置く要素のセレクタ */
   const focusRef = useRef<string | null>(null);
-  /** 返事を待っている足し方（足せた件数を知らせるため。`undone` は「元に戻す」） */
-  const sentRef = useRef({ count: 0, undone: false });
+  /** 返事を待っている足し方（足せた件数を知らせるため。`undone` は「元に戻す」、`beside` は理由の行も出る） */
+  const sentRef = useRef({ count: 0, undone: false, beside: false });
   const id = useId();
   const count = list.items.length;
   // 描く直前（DOM を変える前）のフォーカス。この区画の中にあったときだけ覚える
@@ -239,12 +241,14 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
 
   useEffect(() => {
     if (addReply === null) return;
-    const { count: sent, undone } = sentRef.current;
+    const { count: sent, undone, beside } = sentRef.current;
     const added = sent - addReply.refused.length;
     setAdd((s) => settleAdd(s, addReply.refused, addReply.list));
     // 「元に戻す」の帯は上書きしない（足した後に続けて消すと、2 つの返事が重なる）
     const told: Notice = { text: undone ? LIST_UNDONE_STATUS : `${added}${LIST_ADDED_SUFFIX}` };
-    if (added > 0) setNotice((current) => (current?.undo === undefined ? told : current));
+    if (added === 0) return;
+    if (beside || addReply.refused.length > 0) setAddedBeside(told.text);
+    else setNotice((current) => (current?.undo === undefined ? told : current));
   }, [addReply]);
 
   /** 受け終えた直しの返事（同じ返事で、後から送った直しを畳まない） */
@@ -292,7 +296,8 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
     setAdd(next.state);
     const titles = next.send;
     if (titles === null) return;
-    sentRef.current = { count: titles.length, undone: false };
+    sentRef.current = { count: titles.length, undone: false, beside: next.state.rejected.length > 0 || next.state.listed > 0 };
+    setAddedBeside(null);
     sending(null, () => onAdd(titles));
   };
 
@@ -307,7 +312,8 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
     if (!canUndo) return;
     focusNear(atIndex);
     setGuard(true);
-    sentRef.current = { count: titles.length, undone: true };
+    sentRef.current = { count: titles.length, undone: true, beside: false };
+    setAddedBeside(null);
     setAdd((s) => ({ ...s, sent: titles, rejected: [], listed: 0 }));
     // 足しただけ・消しただけ・並べ替えただけなら、票数はそのまま。前の投票の票数を今の票数に混ぜない
     const revoted = list.items.some((i) => i.votes !== (kept.has(i.id) ? kept.get(i.id) : null));
@@ -391,6 +397,9 @@ export function TopicListPanel({ list, topic, enabled, takeaway, addReply, editR
       {/* 件数と、足せなかった理由の場所。空の間は場所を取らない（読み上げの領域は先に置いておく） */}
       <div className={quiet ? 'ui-visually-hidden' : 'topic-list-meta'}>
         <div className="topic-list-status" role="status">
+          {addedBeside !== null && (add.rejected.length > 0 || add.listed > 0) && (
+            <p className="ui-note topic-list-text">{addedBeside}</p>
+          )}
           {add.rejected.length > 0 && (
             <>
               <p className="ui-note ui-note--error topic-list-text">{LIST_REJECTED_HEADING}</p>

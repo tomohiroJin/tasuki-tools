@@ -536,9 +536,28 @@ describe('知らせの件数と、足せなかった行', () => {
     enter(addField());
     topic(stateOf('a', 'b', 'c'));
     receipt();
-    expect(status()).toContain(`2${copy.LIST_ADDED_SUFFIX}`);
+    // 足せた数は理由と同じ所に出す（下端の帯に出すと、理由の上に重なる）
+    const meta = panel().querySelector<HTMLElement>('.topic-list-meta [role="status"]')!;
+    expect(within(meta).getByText(`2${copy.LIST_ADDED_SUFFIX}`)).toBeInTheDocument();
+    expect(status()).toBe('');
+    // 欄を空にすれば、理由と一緒に下りる
+    type(addField(), '');
+    expect(within(panel()).queryByText(`2${copy.LIST_ADDED_SUFFIX}`)).toBeNull();
+    type(addField(), long);
+    enter(addField());
     const line = panel().querySelector('.topic-list-rejected')!;
     expect([...line.children].map((e) => e.textContent)).toEqual(['話題は 40 字までです。短くしてください。', long]);
+  });
+
+  it('Given もうある行を混ぜて足した / When 受け取りが届く / Then 足せた数は「もう一覧にあります」と同じ所に出し、下端の帯には出さない', () => {
+    enterWith(stateOf('a'));
+    type(addField(), 'a\nb');
+    enter(addField());
+    topic(stateOf('a', 'b'));
+    receipt();
+    const meta = panel().querySelector<HTMLElement>('.topic-list-meta [role="status"]')!;
+    expect(within(meta).getByText(`1${copy.LIST_ADDED_SUFFIX}`)).toBeInTheDocument();
+    expect(status()).toBe('');
   });
 
   it('Given 送った行が全部拒まれた / When 受け取りが届く / Then 足した知らせは出ない', () => {
