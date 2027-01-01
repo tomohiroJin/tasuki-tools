@@ -112,9 +112,9 @@ html {
   padding-block-end: var(--space-3);
   border-block-end: 1px solid var(--line);
 }
-/* 題が長ければ、並べ直すボタンは下の段へ回し、題は行いっぱいを使う */
+/* 題が長ければ、並べ直すボタンは下の段へ回し、題は行いっぱいを使う。ボタンは題のすぐ後ろから左寄せ（題の側は伸ばさない） */
 .memo-section-title {
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   min-inline-size: 0;
   margin: 0;
   font-size: var(--font-size-base);
@@ -154,7 +154,11 @@ html {
   rotate: 45deg;
 }
 /* 見出しの中の並べ直すボタンは、見出しが間と線を持つ */
+/* 並べ直すボタンの列は、3 つ並んだ幅を基準にする。1 行に入るか次の行へ送るかが「直前の並びに戻す」の有無で替わらず、
+   増える 1 つは末尾の空きに入る（押したボタンの場所に別のボタンが来ると、続けて押して戻ってしまう） */
 .memo-section-head > .memo-sortbar {
+  flex: 1 1 20rem;
+  min-inline-size: 0;
   padding-block-end: 0;
 }
 
