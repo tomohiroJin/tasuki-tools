@@ -73,7 +73,7 @@ for (const viewport of [
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
     await page.getByRole('button', { name: 'Markdown でコピー', exact: true }).click();
     await expect(page.getByText('コピーしました')).toBeVisible();
-    expect(await putTop()).toBe(top);
+    expect(Math.abs((await putTop()) - top), '端数の丸めは数えない').toBeLessThan(0.5);
     await putButton(page).click();
     await expect(page.getByRole('button', { name: '持ち帰りに入れました', exact: true })).toBeVisible();
     expect(await boxes(page)).toEqual(before);
