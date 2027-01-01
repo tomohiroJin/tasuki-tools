@@ -112,7 +112,7 @@ async function relayMemo(page: Page) {
   let client: WebSocketRoute | null = null;
   let down = false;
   let holding = false;
-  const held: (() => void)[] = [];
+  const held: { outcome: string; deliver: () => void }[] = [];
   const outcomes: string[] = [];
   await page.routeWebSocket(/\/ws\?.*\btool=memo\b/, (ws) => {
     if (down) {
@@ -128,7 +128,7 @@ async function relayMemo(page: Page) {
         if (frame.type === 'memo.ack') outcomes.push(frame.outcome!);
         ws.send(message);
       };
-      if (frame.type === 'memo.ack' && holding) held.push(deliver);
+      if (frame.type === 'memo.ack' && holding) held.push({ outcome: frame.outcome!, deliver });
       else deliver();
     });
   });
@@ -139,9 +139,11 @@ async function relayMemo(page: Page) {
       holding = true;
     },
     heldCount: () => held.length,
+    /** 止めている返事の結果（届いた順） */
+    heldOutcomes: () => held.map((reply) => reply.outcome),
     release: () => {
       holding = false;
-      for (const deliver of held.splice(0)) deliver();
+      for (const reply of held.splice(0)) reply.deliver();
     },
     cut: async () => {
       down = true;

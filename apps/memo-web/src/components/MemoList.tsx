@@ -31,7 +31,7 @@ import { EDIT_BUTTON, editingMany, EDITING_SUFFIX, editLabel, EMPTY_LIST, LIST_L
 import { labelSummaryOf } from '../edit';
 import type { SortAction } from '../move';
 import { ignoreRepeatedEnter } from '../press-events';
-import { anchorsOf, isReordered, judgeEnd, movedIds, shiftFor, treeOf, type EndState, type EndTrigger, type RowBox } from '../view';
+import { anchorsOf, isReordered, judgeEnd, movedIds, followTop, shiftFor, treeOf, type EndState, type EndTrigger, type RowBox } from '../view';
 import { SortBar } from './SortBar';
 
 /** 端末の現地時刻の HH:mm */
@@ -107,6 +107,17 @@ function boxesOf(list: HTMLElement): RowBox[] {
   });
 }
 
+/**
+ * 一覧の中の見える範囲。枠線の内側と窓の重なり（枠の外側まで合わせると、行の下の囲みが枠線の下に隠れる。
+ * 横向きの窓では、一覧が窓の外へはみ出す）。一覧の全体が窓の外なら、枠の内側
+ */
+function visibleRange(list: HTMLElement): { head: number; foot: number } {
+  const inner = list.getBoundingClientRect().top + list.clientTop;
+  const end = inner + list.clientHeight;
+  const inWindow = Math.min(end, window.innerHeight) > Math.max(inner, 0);
+  return { head: inWindow ? Math.max(inner, 0) : inner, foot: inWindow ? Math.min(end, window.innerHeight) : end };
+}
+
 export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsort, sortDisabled, onSort, reveal, ownSort }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const end = useRef<EndState>({ atEnd: true, top: 0 });
@@ -123,12 +134,27 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
     if (list !== null) end.current = judgeEnd(end.current, list, trigger, slackOf(list));
   }, []);
 
-  const follow = useCallback((): void => {
-    const list = ref.current;
-    if (list === null || !end.current.atEnd) return;
-    list.scrollTop = list.scrollHeight;
-    decide('followed');
-  }, [decide]);
+  /** 直している 1 件。大きさの観察（一度だけ仕掛ける）からも読む */
+  const editing = useRef(editingId);
+  useLayoutEffect(() => {
+    editing.current = editingId;
+  }, [editingId]);
+
+  const editingRow = (list: HTMLElement): HTMLElement | null =>
+    editing.current === null ? null : list.querySelector<HTMLElement>(`[data-id="${editing.current}"]`);
+
+  /** 末尾を見ている人を末尾へ送る。`slack` は、送らずに残す知らせの分 */
+  const follow = useCallback(
+    (slack = 0): void => {
+      const list = ref.current;
+      if (list === null || !end.current.atEnd) return;
+      const row = editingRow(list);
+      const offset = row === null ? null : row.getBoundingClientRect().top - visibleRange(list).head;
+      list.scrollTop = followTop(list, slack, offset);
+      decide('followed');
+    },
+    [decide],
+  );
 
   /** 中身を書き換える直前の送り位置と、最後に並びが替わった時のそれ */
   const beforeCommit = useRef(0);
@@ -165,6 +191,10 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
   const settle = (list: HTMLElement, before: readonly MemoItem[]): void => {
     const reordered = isReordered(before, items);
     if (end.current.atEnd && !reordered) {
+      // 直している行は、上の 1 件が消えても動かさない（その後で末尾へ）
+      const own = anchors.current.filter((anchor) => anchor.id === editing.current);
+      list.scrollTop += shiftFor(own, new Map(boxesOf(list).map((row) => [row.id, row.top])));
+      decide('revealed');
       follow();
       return;
     }
@@ -207,13 +237,7 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
     const row = list?.querySelector<HTMLElement>(`[data-id="${id}"]`);
     if (!list || !row) return;
     decide('observed');
-    // 見える範囲は、枠線の内側と窓の重なり（枠の外側まで合わせると、行の下の囲みが枠線の下に隠れる。
-    // 横向きの窓では、一覧が窓の外へはみ出す）。一覧の全体が窓の外なら、枠の内側で合わせる。ページは送らない
-    const inner = list.getBoundingClientRect().top + list.clientTop;
-    const end = inner + list.clientHeight;
-    const inWindow = Math.min(end, window.innerHeight) > Math.max(inner, 0);
-    const head = inWindow ? Math.max(inner, 0) : inner;
-    const foot = inWindow ? Math.min(end, window.innerHeight) : end;
+    const { head, foot } = visibleRange(list);
     const { top, bottom } = row.getBoundingClientRect();
     if (top < head) list.scrollTop += top - head;
     else if (bottom > foot) list.scrollTop += Math.min(bottom - foot, top - head);
@@ -235,7 +259,10 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
   }, [editingId]);
 
   // 最初の表示は末尾へ
-  useLayoutEffect(follow, [follow]);
+  // 最初の表示と、直し終えた時（行を見えるままにする上限が外れる）
+  useLayoutEffect(() => {
+    if (editingId === null) follow();
+  }, [editingId, follow]);
 
   const leaveRow = (event: FocusEvent<HTMLDivElement>): void => {
     if (!event.currentTarget.contains(event.relatedTarget)) focused.current = null;
@@ -281,13 +308,8 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
     const observer = new ResizeObserver(() => {
       // 送る前に、利用者の送りを見る
       decide('observed');
-      const slack = slackOf(list);
-      if (slack === 0) follow();
       // 知らせの分は送らない（知らせが消えれば、そのまま末尾が見える）
-      else if (end.current.atEnd) {
-        list.scrollTop = Math.max(list.scrollTop, list.scrollHeight - list.clientHeight - slack);
-        decide('followed');
-      }
+      follow(slackOf(list));
     });
     observer.observe(list);
     return () => observer.disconnect();

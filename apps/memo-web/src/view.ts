@@ -130,6 +130,27 @@ export function judgeEnd(
   return { atEnd: previous.atEnd || isAtEnd(now, slack), top };
 }
 
+/**
+ * 末尾へ送る時の送り先。**末尾へ送る所は、全部ここを通す。**
+ *
+ * - `slack`（知らせで一時的に縮んでいる分）は送らない
+ * - 直している行がある時は、その行の上端が見える範囲の上端より上へ行くまでは送らない。
+ *   `rowOffset` は、行の上端が見える範囲の上端からどれだけ下にあるか（行が無ければ null）
+ * - 行がもう上へ外れている（利用者が自分で送った）時は、行へ引き戻さず末尾を追う
+ * - いまの位置より戻す向きには送らない
+ */
+export function followTop(
+  now: { scrollTop: number; clientHeight: number; scrollHeight: number },
+  slack: number,
+  rowOffset: number | null,
+): number {
+  // 知らせが無ければ scrollHeight を渡す（端はブラウザが決める。引き算すると端数が残る）
+  const end = slack === 0 ? now.scrollHeight : now.scrollHeight - now.clientHeight - slack;
+  // 1px 未満の上へのはみ出しは丸めの分
+  const limit = rowOffset === null || rowOffset < -1 ? end : now.scrollTop + rowOffset;
+  return Math.max(now.scrollTop, Math.min(end, limit));
+}
+
 /** 一覧の 1 件の位置（一覧の上端からの距離） */
 export interface RowBox {
   readonly id: string;

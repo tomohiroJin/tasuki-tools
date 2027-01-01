@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addedSince, announcementFor, byOthers, isAtEnd, isReordered, movedIds, treeOf, judgeEnd, type EndState, type EndTrigger } from '../src/view';
+import { addedSince, announcementFor, byOthers, isAtEnd, isReordered, movedIds, treeOf, followTop, judgeEnd, type EndState, type EndTrigger } from '../src/view';
 import { ADDED_ONE, addedMany, MOVED_MANY, movedBy, sortedBy } from '../src/copy';
 import { item } from './support/memo-states';
 
@@ -134,5 +134,26 @@ describe('末尾を見ているかの判断', () => {
       }
       expect(judgeEnd(state, at(state.top), 'observed')).toEqual(before);
     }
+  });
+});
+
+describe('末尾へ送る時の送り先', () => {
+  const now = { scrollTop: 150, clientHeight: 60, scrollHeight: 400 };
+
+  it.each<[string, number, number | null, number]>([
+    ['直している行が無い', 0, null, 400],
+    ['知らせの分は送らない', 35, null, 305],
+    ['直している行の上端が、見える範囲の上端にある', 0, 0, 150],
+    ['直している行が下の方にある', 0, 30, 180],
+    ['直している行が、末尾より下にある', 0, 900, 400],
+    ['丸めの分だけ上', 0, -0.5, 150],
+    ['直している行を、利用者が上へ外した', 0, -40, 400],
+    ['知らせの間で、直している行がある', 35, 30, 180],
+  ])('Given %s / When 送り先を決める / Then 表のとおり', (_, slack, rowOffset, expected) => {
+    expect(followTop(now, slack, rowOffset)).toBe(expected);
+  });
+
+  it('Given 知らせの分を引くと、いまより上になる / When 送り先を決める / Then 戻さない', () => {
+    expect(followTop({ scrollTop: 340, clientHeight: 60, scrollHeight: 400 }, 35, null)).toBe(340);
   });
 });

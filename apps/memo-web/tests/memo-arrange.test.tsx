@@ -895,16 +895,6 @@ describe('末尾を見ている人は、直して終えても末尾を見てい�
     expect(list.scrollTop).toBe(200);
   });
 
-  it('Given 末尾を見ている / When 送らずに直し始め、直している間に足される / Then 末尾へ送る', () => {
-    const view = pane();
-    enter(FIVE);
-    const list = view.attach(150, 0, 100, 40);
-    startEdit(4);
-    view.resize();
-    deliver(memoFrame([...FIVE, item(6)]));
-    expect(list.scrollTop).toBe(240);
-  });
-
   it('Given 知らせの間の並べ直しで、末尾の位置へ着いた / When 足される / Then 末尾へ送る', () => {
     const view = pane();
     enter(FIVE);
@@ -925,6 +915,78 @@ describe('末尾を見ている人は、直して終えても末尾を見てい�
     else view.resize();
     add();
     expect(list.scrollTop).toBe(0);
+  });
+});
+
+describe('末尾へ送り直しても、直している行は見えたまま', () => {
+  const more = [...FIVE, item(6), item(7), item(8)];
+  const rowTop = (list: HTMLElement, n: number) => list.querySelector(`[data-id="m-${n}"]`)!.getBoundingClientRect().top - list.getBoundingClientRect().top;
+
+  /** 末尾を見ていて、末尾の 1 つ上の行を直し始める（一覧は 100 から 60 へ縮む） */
+  function editing(bar = 40) {
+    const view = pane();
+    enter(FIVE);
+    const list = view.attach(150, 0, 100, bar);
+    startEdit(4);
+    view.resize();
+    return { view, list };
+  }
+
+  it('Given 末尾の 1 つ上の行を直し始める / When 一覧が縮み、ほかの人が 3 件足す / Then 直している行は見えたまま', () => {
+    const { view, list } = editing();
+    expect(rowTop(list, 4)).toBe(0);
+    deliver(memoFrame(more));
+    view.resize();
+    expect(rowTop(list, 4)).toBe(0);
+  });
+
+  it.each(['やめる', '保存'])('Given 直している間に足された / When %s / Then 末尾が見え、その後に足された分も見える', (how) => {
+    const { view, list } = editing();
+    deliver(memoFrame(more));
+    if (how === 'やめる') fireEvent.click(button(CANCEL_BUTTON));
+    else {
+      type(body(), '直した');
+      fireEvent.submit(screen.getByRole('form'));
+      deliver(memoFrame(more.map((i) => (i.id === 'm-4' ? { ...i, body: '直した' } : i))));
+      deliver(ack(1, 'saved'));
+    }
+    // 大きさの観察を待たなくても、末尾へ送る
+    expect(list.scrollTop).toBe(300);
+    view.resize();
+    deliver(memoFrame([...more, item(9)]));
+    expect(list.scrollTop).toBe(350);
+  });
+
+  it('Given 直している間に自分で末尾まで送った / When ほかの人が足す / Then 行へ引き戻さず、末尾を追う', () => {
+    const { list } = editing();
+    list.scrollTop = 190;
+    fireEvent.scroll(list);
+    deliver(memoFrame([...FIVE, item(6)]));
+    expect(list.scrollTop).toBe(240);
+  });
+
+  it('Given 直している行が一覧より高い / When 大きさが変わる / Then 行の上端が見える', () => {
+    const { view, list } = editing(70);
+    view.resize();
+    expect(rowTop(list, 4)).toBe(0);
+  });
+
+  it('Given 直している間に、上の 1 件がほかの人に消される / When 届く / Then 直している行は見えたまま', () => {
+    const { list } = editing();
+    deliver(memoFrame(FIVE.slice(1)));
+    expect(rowTop(list, 4)).toBe(0);
+  });
+
+  it('Given 並べ直しの知らせが出ている / When 直し始めて足される / Then 直している行は見えたまま', () => {
+    const view = pane();
+    enter(FIVE);
+    const list = view.attach(150, 0, 100, 40);
+    deliver(noticeFrame('ゆう', 'keyword'));
+    startEdit(4);
+    view.resize();
+    deliver(memoFrame([...FIVE, item(6)]));
+    view.resize();
+    expect(rowTop(list, 4)).toBe(0);
   });
 });
 
