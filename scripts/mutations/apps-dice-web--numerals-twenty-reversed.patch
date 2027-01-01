@@ -1,13 +1,12 @@
 diff --git a/apps/dice-web/src/stage/numerals.ts b/apps/dice-web/src/stage/numerals.ts
-index 39d8ca36a..756bc3da3 100644
+index 5972dee7b..da526c930 100644
 --- a/apps/dice-web/src/stage/numerals.ts
 +++ b/apps/dice-web/src/stage/numerals.ts
-@@ -25,7 +25,7 @@ function kanjiStyle(zero: string, digits: string, ten: string): NumeralStyle {
-     single: (label) => {
-       if (label === 0 || label === 10) return ten;
-       if (label < 10) return digit(label);
--      return label < 20 ? ten + digit(label - 10) : digit(2) + ten;
-+      return label < 20 ? ten + digit(label - 10) : ten + digit(2);
-     },
-     tens: (label) => ones(label) + zero,
-     ones,
+@@ -40,6 +40,6 @@ function kanjiStyle(zero: string, digits: string, ten: string, twenty: string):
+ export const NUMERAL_STYLES: Readonly<Record<DiceNumerals, NumeralStyle>> = {
+   digits: { single: String, tens: (label) => String(label * 10).padStart(2, '0'), ones: String, underlined: ['6', '9'], font: 'fontDisplay', loadText: undefined },
+   // 20 は「二〇」。「二十」と書くと、逆さの「十二」とほぼ同じ形になる
+-  kanji: kanjiStyle('〇', '一二三四五六七八九', '十', '二〇'),
++  kanji: kanjiStyle('〇', '一二三四五六七八九', '十', '十二'),
+   daiji: kanjiStyle('零', '壱弐参四五六七八九', '拾', '弐拾'),
+ };

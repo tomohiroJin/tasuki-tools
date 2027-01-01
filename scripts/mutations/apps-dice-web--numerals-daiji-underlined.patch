@@ -1,11 +1,13 @@
 diff --git a/apps/dice-web/src/stage/numerals.ts b/apps/dice-web/src/stage/numerals.ts
-index 201ab1b6c..59cb41ac2 100644
+index 5972dee7b..e644f180a 100644
 --- a/apps/dice-web/src/stage/numerals.ts
 +++ b/apps/dice-web/src/stage/numerals.ts
-@@ -40,5 +40,5 @@ function kanjiStyle(zero: string, digits: string, ten: string, underlined: reado
- export const NUMERAL_STYLES: Readonly<Record<DiceNumerals, NumeralStyle>> = {
-   digits: { single: String, tens: (label) => String(label * 10).padStart(2, '0'), ones: String, underlined: ['6', '9'], font: 'fontDisplay', loadText: undefined },
-   kanji: kanjiStyle('〇', '一二三四五六七八九', '十', ['十二', '二十']),
--  daiji: kanjiStyle('零', '壱弐参四五六七八九', '拾', []),
-+  daiji: kanjiStyle('零', '壱弐参四五六七八九', '拾', ['拾弐', '弐拾']),
- };
+@@ -31,7 +31,7 @@ function kanjiStyle(zero: string, digits: string, ten: string, twenty: string):
+     },
+     tens: (label) => ones(label) + zero,
+     ones,
+-    underlined: [],
++    underlined: ['拾弐', '弐拾'],
+     font: 'fontBody',
+     loadText: zero + digits + ten,
+   };
