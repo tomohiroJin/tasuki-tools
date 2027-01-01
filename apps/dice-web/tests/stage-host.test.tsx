@@ -7,7 +7,7 @@
  */
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { FALLBACK_NOTES, LITE_HINT, LITE_LABEL, QUALITY_LABEL } from '../src/copy-stage';
+import { FALLBACK_NOTES, LITE_HINT, LITE_LABEL, NUMERALS_LABEL, QUALITY_LABEL } from '../src/copy-stage';
 import { STAGE_LABEL } from '../src/copy-result';
 import { STAGE_QUALITY_KEY } from '../src/storage/stage-quality';
 import { StageHost } from '../src/stage/StageHost';
@@ -67,6 +67,19 @@ const props = (over: Partial<DiceStage3DProps> = {}) => ({ trays: [stageTray({ d
 const threeDProps = (): DiceStage3DProps => (spy.last as { props: DiceStage3DProps }).props;
 
 describe('3D が出る場面', () => {
+  it('Given 3D が出ている / When ダイスの目を漢数字にする / Then 端末に書き、3D はその表記を受ける（初めは数字）', async () => {
+    render(<StageHost {...props()} />);
+    await screen.findByTestId('stage3d');
+    const select = screen.getByLabelText(NUMERALS_LABEL) as HTMLSelectElement;
+    expect(select.value).toBe('digits');
+    expect(threeDProps().numerals).toBe('digits');
+
+    fireEvent.change(select, { target: { value: 'kanji' } });
+
+    expect(threeDProps().numerals).toBe('kanji');
+    expect(JSON.parse(localStorage.getItem('tasuki.dice.numerals') as string)).toEqual({ version: 1, items: ['kanji'] });
+  });
+
   it('Given WebGL2 が取れて動きを減らさない / When 描く / Then DiceStage3D が出て、trays と layout をそのまま受ける', async () => {
     const p = props({ layout: 'pair' });
     render(<StageHost {...p} />);
