@@ -4,7 +4,7 @@
  * - `@core` — 2 人が足した 1 件が、両方の画面に同じ順で出ること。
  *   **本番にメモが入った後の `pnpm e2e:prod` が見る前提**で、配布の前の本番に当てると落ちる（`/memo/` がまだ無い。`deploy/memo`）。
  *   タグは describe のタイトルの先頭に置く（`e2e/tests/spec-tags.test.ts`）。
- * - タグ無し — 2 人で直す・編集中の表示・消して戻す・キーボードだけの操作・ほかの人の操作で自分の入力欄が変わらないこと・変換の確定の Enter で送らないこと・途中を読んでいる位置・狭い画面の組み方・
+ * - タグ無し — 動かす・ぶら下げる・並べ直す・直前の並びに戻す（#956 の PR 3）、2 人で直す・編集中の表示・消して戻す・キーボードだけの操作・ほかの人の操作で自分の入力欄が変わらないこと・変換の確定の Enter で送らないこと・途中を読んでいる位置・狭い画面の組み方・
  *   自分の操作の返事と接続の状態が、状態の行に（窓の中に）出ること。
  */
 import { expect, test } from '../fixtures/test';
@@ -489,5 +489,118 @@ test.describe('直す・消す・元に戻す', () => {
     await page.keyboard.press('Enter');
     await expect(memoRows(page)).toHaveCount(1);
     await expect(keywordField(page)).toBeFocused();
+  });
+});
+
+/** 一覧の形。子は「>」を付け、行はキーワードで表す */
+async function shapeOf(page: Page): Promise<string[]> {
+  return memoRows(page).evaluateAll((rows) =>
+    rows.map((row) => `${row.closest('.memo-children') ? '>' : ''}${/キー[一二三]/.exec(row.textContent ?? '')?.[0] ?? '?'}`),
+  );
+}
+
+const button = (page: Page, name: string): Locator => page.getByRole('button', { name, exact: true });
+
+/** 二・一・三の順に足す（キーワードの順に並べ直すと、順が変わる） */
+async function addThree(page: Page): Promise<void> {
+  for (const name of ['二', '一', '三']) await addMemo(page, `キー${name}`, `${name}の内容`);
+}
+
+// キーワードは漢数字の順でなく、照合の順（一 < 三 < 二 は音読みの「いち・さん・に」）で並ぶ
+const ADDED = ['キー二', 'キー一', 'キー三'];
+const SORTED_BY_KEYWORD = ['キー一', 'キー三', 'キー二'];
+
+test.describe('動かす・ぶら下げる・並べ直す・戻す', () => {
+  test('Given 2 人 / When 上へ・ぶら下げる・外に出す・並べ直す・戻す / Then どの段でも両方の画面が同じ形になる', async ({
+    page,
+    openPeer,
+  }) => {
+    const url = await openMemoTool(page, NAME_A);
+    const peer = await openPeer('memo-move-b');
+    await joinMemoTool(peer.page, url, NAME_B);
+    await addThree(page);
+    const both = async (expected: string[]) => {
+      for (const screen of [page, peer.page]) await expect.poll(() => shapeOf(screen)).toEqual(expected);
+    };
+    await both(ADDED);
+
+    await editButton(page, 'キー三').click();
+    // 帯は出た直後（500 ミリ秒）の押下を受けない。画面には終わりの合図が無いので時間で待つ
+    await page.waitForTimeout(600);
+    await button(page, '上へ').click();
+    await both(['キー二', 'キー三', 'キー一']);
+    await button(page, 'ぶら下げる').click();
+    await both(['キー二', '>キー三', 'キー一']);
+    await button(page, '外に出す').click();
+    await both(['キー二', 'キー三', 'キー一']);
+    await button(page, 'やめる').click();
+
+    await button(page, 'キーワードの順').click();
+    await both(SORTED_BY_KEYWORD);
+    await expect(peer.page.locator('.memo-tray')).toContainText(`${NAME_A}さんがキーワードの順に並べ直しました`);
+    await button(peer.page, '直前の並びに戻す').click();
+    await both(['キー二', 'キー三', 'キー一']);
+    await expect(button(page, '直前の並びに戻す')).toHaveCount(0);
+  });
+
+  test('Given A が変換中の書きかけ / When B が並べ直して戻す / Then A の欄の位置・値・選択範囲・フォーカスは変わらない', async ({ page, openPeer }) => {
+    const url = await openMemoTool(page, NAME_A);
+    const peer = await openPeer('memo-sort-still-b');
+    await joinMemoTool(peer.page, url, NAME_B);
+    await addThree(page);
+    await expect(memoRows(peer.page)).toHaveCount(3);
+    const field = bodyField(page);
+    await field.fill('まだ送らない内容');
+    await field.evaluate((el: HTMLTextAreaElement) => {
+      el.focus();
+      el.setSelectionRange(2, 5);
+      el.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+    });
+    const before = await composerBox(page);
+
+    await button(peer.page, 'キーワードの順').click();
+    await expect.poll(() => shapeOf(page)).toEqual(SORTED_BY_KEYWORD);
+    await expectComposerStill(page, before);
+    await button(peer.page, '直前の並びに戻す').click();
+    await expect.poll(() => shapeOf(page)).toEqual(ADDED);
+
+    await expectComposerStill(page, before);
+    await expect(field).toHaveValue('まだ送らない内容');
+    await expect(field).toBeFocused();
+    expect(await field.evaluate((el: HTMLTextAreaElement) => [el.selectionStart, el.selectionEnd])).toEqual([2, 5]);
+  });
+
+  test('Given キーボードだけ / When 動かす・ぶら下げる・並べ直す / Then それぞれ通り、フォーカスが body に落ちない', async ({ page }) => {
+    await openMemoTool(page, NAME_A);
+    await addThree(page);
+    await editButton(page, 'キー三').focus();
+    await page.keyboard.press('Enter');
+
+    await button(page, '上へ').focus();
+    await page.keyboard.press('Enter');
+    await expect.poll(() => shapeOf(page)).toEqual(['キー二', 'キー三', 'キー一']);
+    await expect(button(page, '上へ')).toBeFocused();
+
+    await button(page, 'ぶら下げる').focus();
+    await page.keyboard.press('Enter');
+    await expect.poll(() => shapeOf(page)).toEqual(['キー二', '>キー三', 'キー一']);
+    await expect(button(page, '外に出す')).toBeFocused();
+    // 移った先のボタンは、直後（500 ミリ秒）のキーを受けない
+    await page.waitForTimeout(600);
+    await page.keyboard.press('Enter');
+    await expect.poll(() => shapeOf(page)).toEqual(['キー二', 'キー三', 'キー一']);
+    await expect(button(page, 'ぶら下げる')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(editButton(page, 'キー三')).toBeFocused();
+
+    await button(page, 'キーワードの順').focus();
+    await page.keyboard.press('Enter');
+    await expect.poll(() => shapeOf(page)).toEqual(SORTED_BY_KEYWORD);
+    await expect(button(page, 'キーワードの順')).toBeFocused();
+    await button(page, '直前の並びに戻す').focus();
+    await page.keyboard.press('Enter');
+    await expect.poll(() => shapeOf(page)).toEqual(['キー二', 'キー三', 'キー一']);
+    await expect(button(page, '直前の並びに戻す')).toHaveCount(0);
+    expect(await page.evaluate(() => document.activeElement === document.body)).toBe(false);
   });
 });
