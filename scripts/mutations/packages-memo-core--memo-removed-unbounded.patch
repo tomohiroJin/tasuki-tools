@@ -1,13 +1,13 @@
 diff --git a/packages/memo-core/src/memo.ts b/packages/memo-core/src/memo.ts
-index 563da9b28..9c77d36fd 100644
+index 52bc7ed37..b6e0142c1 100644
 --- a/packages/memo-core/src/memo.ts
 +++ b/packages/memo-core/src/memo.ts
-@@ -84,7 +84,7 @@ export function removeMemo(
-   return ok({
-     ...state,
-     items: state.items.filter((_, i) => i !== index),
--    removed: [...pruneRemoved(state, now).removed, entry].slice(-MAX_REMOVED),
-+    removed: [...pruneRemoved(state, now).removed, entry],
-   });
+@@ -80,7 +80,7 @@ export function pruneRemoved(state: MemoState, now: number): MemoState {
+ /** 消した 1 件が {@link MAX_REMOVED} 件を超えたら、消した時の古いものから取り除く */
+ function capRemoved(state: MemoState): MemoState {
+   const removed = state.entries.flatMap((entry) => ("removed" in entry ? [entry] : []));
+-  const excess = new Set([...removed].sort((a, b) => a.removedAt - b.removedAt).slice(0, -MAX_REMOVED));
++  const excess = new Set([...removed].sort((a, b) => a.removedAt - b.removedAt).slice(0, 0));
+   return { ...state, entries: state.entries.filter((entry) => !("removed" in entry && excess.has(entry))) };
  }
  

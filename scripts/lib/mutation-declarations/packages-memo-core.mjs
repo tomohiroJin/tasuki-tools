@@ -31,8 +31,8 @@ export const PKG_MUTATIONS = [
     note: "#956",
   },
   {
-    label: "戻す場所を、直前の 1 件でなく添字で決める",
-    patch: "packages-memo-core--memo-restore-by-index.patch",
+    label: "戻した 1 件が元の場所でなく末尾へ行く",
+    patch: "packages-memo-core--memo-restore-to-end.patch",
     pkg: "packages/memo-core",
     tests: ["tests/change.test.ts"],
     note: "#956",
@@ -54,6 +54,27 @@ export const PKG_MUTATIONS = [
   {
     label: "消した控えを何件でも持つ",
     patch: "packages-memo-core--memo-removed-unbounded.patch",
+    pkg: "packages/memo-core",
+    tests: ["tests/change.test.ts"],
+    note: "#956",
+  },
+  {
+    label: "件数の上限を、消した分も数えて判定する",
+    patch: "packages-memo-core--memo-count-includes-removed.patch",
+    pkg: "packages/memo-core",
+    tests: ["tests/change.test.ts"],
+    note: "#956",
+  },
+  {
+    label: "超えた分を、消した時でなく並びの前から捨てる",
+    patch: "packages-memo-core--memo-removed-evicts-by-position.patch",
+    pkg: "packages/memo-core",
+    tests: ["tests/change.test.ts"],
+    note: "#956",
+  },
+  {
+    label: "消した 1 件が、配る形に載る",
+    patch: "packages-memo-core--memo-view-leaks-removed.patch",
     pkg: "packages/memo-core",
     tests: ["tests/change.test.ts"],
     note: "#956",

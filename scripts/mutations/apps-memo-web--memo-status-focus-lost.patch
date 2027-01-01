@@ -1,12 +1,12 @@
 diff --git a/apps/memo-web/src/components/StatusLine.tsx b/apps/memo-web/src/components/StatusLine.tsx
-index 338cc624a..7340af840 100644
+index a91b80d1b..d52b57da1 100644
 --- a/apps/memo-web/src/components/StatusLine.tsx
 +++ b/apps/memo-web/src/components/StatusLine.tsx
-@@ -46,7 +46,6 @@ export function StatusLine({ ref, problem, connection, presses, notice, onLostFo
+@@ -49,7 +49,6 @@ export function StatusLine({ ref, problem, connection, presses, notice, remove,
    useLayoutEffect(() => {
      if (!held.current || document.activeElement !== document.body) return;
      held.current = false;
 -    onLostFocus();
    });
  
-   return (
+   // どちらのボタンも、フォーカスを持ったまま消えうる

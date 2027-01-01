@@ -199,10 +199,24 @@ export const PKG_MUTATIONS = [
     note: "#956",
   },
   {
-    label: "編集中の印の出入りで行の高さが変わる",
+    label: "編集中の印を書いた人と同じ升に重ねず、行を増やす",
     patch: "apps-memo-web--memo-editing-mark-moves-rows.patch",
     pkg: "apps/memo-web",
     tests: ["tests/index-css.test.ts"],
+    note: "#956",
+  },
+  {
+    label: "編集中の間、書いた人が読み上げからも消える",
+    patch: "apps-memo-web--memo-author-removed-while-editing.patch",
+    pkg: "apps/memo-web",
+    tests: ["tests/index-css.test.ts"],
+    note: "#956",
+  },
+  {
+    label: "消された 1 件を直している間も「このメモを消す」を出す",
+    patch: "apps-memo-web--memo-delete-shown-when-gone.patch",
+    pkg: "apps/memo-web",
+    tests: ["tests/memo-change.test.tsx"],
     note: "#956",
   },
 ];

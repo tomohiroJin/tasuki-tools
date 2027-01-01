@@ -1,12 +1,12 @@
 diff --git a/apps/memo-web/src/index.css b/apps/memo-web/src/index.css
-index 1e0221bec..c1f1b8c81 100644
+index 5a72950f1..ddd747117 100644
 --- a/apps/memo-web/src/index.css
 +++ b/apps/memo-web/src/index.css
-@@ -119,7 +119,6 @@
- /* 編集中の印。1 行に収め、長い名前だけを縮める（「が編集中」は残す） */
- .memo-editors {
-   grid-area: editors;
--  align-self: center;
-   display: flex;
-   justify-content: flex-end;
+@@ -102,7 +102,6 @@
    min-inline-size: 0;
+ }
+ .memo-who > * {
+-  grid-area: 1 / 1;
+   min-inline-size: 0;
+   justify-self: end;
+ }
