@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/components/MemoList.tsx b/apps/memo-web/src/components/MemoList.tsx
+index a9da24e64..6c9e25a74 100644
+--- a/apps/memo-web/src/components/MemoList.tsx
++++ b/apps/memo-web/src/components/MemoList.tsx
+@@ -203,7 +203,7 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
+   // 自分が直し始めると、下に帯が出て一覧が縮む。縮んだ後の大きさで、直している行を見える所へ送る。
+   // `editingId` が替わるのは自分の操作だけなので、ほかの人の操作では送らない
+   useLayoutEffect(() => {
+-    if (editingId !== null) scrollToRow(editingId);
++    void editingId;
+     // eslint-disable-next-line react-hooks/exhaustive-deps
+   }, [editingId]);
+ 

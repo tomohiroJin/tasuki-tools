@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/components/MemoList.tsx b/apps/memo-web/src/components/MemoList.tsx
+index a9da24e64..841e3c10c 100644
+--- a/apps/memo-web/src/components/MemoList.tsx
++++ b/apps/memo-web/src/components/MemoList.tsx
+@@ -272,7 +272,7 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
+         mark();
+       }}
+     >
+-      <BeforeCommit items={items} capture={retake} />
++      <BeforeCommit items={items} capture={() => void retake} />
+       <SortBar
+         visible={items.length >= 2}
+         canUnsort={canUnsort}

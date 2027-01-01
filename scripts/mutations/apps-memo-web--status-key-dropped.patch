@@ -1,13 +1,13 @@
 diff --git a/apps/memo-web/src/components/StatusLine.tsx b/apps/memo-web/src/components/StatusLine.tsx
-index 5216699a9..d18fe2822 100644
+index fb9606e3e..d262a9374 100644
 --- a/apps/memo-web/src/components/StatusLine.tsx
 +++ b/apps/memo-web/src/components/StatusLine.tsx
-@@ -60,7 +60,7 @@ export function StatusLine({ ref, problem, connection, presses, notice, remove,
-         className={`${problem === null ? 'ui-note' : 'ui-note ui-note--error'}${shown?.oneLine === true ? ' memo-oneline' : ''}`}
-         role="status"
+@@ -62,7 +62,7 @@ export function StatusLine({ ref, problem, connection, presses, notice, remove,
        >
--        {note !== '' && <span key={problem?.n ?? `press-${presses}`}>{note}</span>}
-+        {note !== '' && <span>{note}</span>}
-       </p>
-       {action !== undefined && (
-         <button
+         {note !== '' &&
+           (shown?.clip === undefined ? (
+-            <span key={problem?.n ?? `press-${presses}`}>{note}</span>
++            <span>{note}</span>
+           ) : (
+             <>
+               <span className="memo-quoted">

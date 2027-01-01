@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/hooks/use-memo-arrange.ts b/apps/memo-web/src/hooks/use-memo-arrange.ts
+index 1582564ec..39f2b48f7 100644
+--- a/apps/memo-web/src/hooks/use-memo-arrange.ts
++++ b/apps/memo-web/src/hooks/use-memo-arrange.ts
+@@ -103,7 +103,7 @@ export function useMemoArrange() {
+     }
+     setSorted(
+       outcome === 'unchanged'
+-        ? { text: ALREADY_SORTED, undo: false }
++        ? { text: ALREADY_SORTED, undo: true }
+         : { text: op.kind === 'sort' ? SORTED : UNSORTED, undo: true },
+     );
+     setChildFront(false);
