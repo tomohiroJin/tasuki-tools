@@ -291,7 +291,8 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
     if (list === null || typeof ResizeObserver === 'undefined') return;
     // 大きさが変わると行が折り返し直すので、目印も取り直す（古い目印で戻すと、変わる前の位置へ飛ぶ）
     const observer = new ResizeObserver(() => {
-      mark();
+      // 送る前に、利用者の送りを見る（目印は、下で送った後に取り直す）
+      decide('observed');
       const slack = slackOf(list);
       if (slack === 0) follow();
       // 知らせの分は送らない（知らせが消えれば、そのまま末尾が見える）

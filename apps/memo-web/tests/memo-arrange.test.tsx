@@ -895,6 +895,26 @@ describe('末尾を見ている人は、直して終えても末尾を見てい�
     expect(list.scrollTop).toBe(200);
   });
 
+  it('Given 末尾を見ている / When 送らずに直し始め、直している間に足される / Then 末尾へ送る', () => {
+    const view = pane();
+    enter(FIVE);
+    const list = view.attach(150, 0, 100, 40);
+    startEdit(4);
+    view.resize();
+    deliver(memoFrame([...FIVE, item(6)]));
+    expect(list.scrollTop).toBe(240);
+  });
+
+  it('Given 知らせの間の並べ直しで、末尾の位置へ着いた / When 足される / Then 末尾へ送る', () => {
+    const view = pane();
+    enter(FIVE);
+    const list = view.attach(100);
+    act(() => [memoFrame([item(1), item(2), item(5), item(3), item(4)]), noticeFrame('ゆう', 'keyword')].forEach((frame) => latestSocket().deliver(frame)));
+    expect(list.scrollTop).toBe(150);
+    deliver(memoFrame([item(1), item(2), item(5), item(3), item(4), item(6)]));
+    expect(list.scrollTop).toBe(235);
+  });
+
   it.each(['描き直し', '大きさの変化'])('Given 途中へ送って scroll の知らせがまだ / When %sが重なってから足される / Then 末尾へ引き戻さない', (what) => {
     const view = pane();
     enter(FIVE);

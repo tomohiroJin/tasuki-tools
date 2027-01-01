@@ -87,6 +87,7 @@ describe('末尾を見ているかの判断', () => {
     ['利用者が途中へ送った', end, at(100), 'observed', 0, false],
     ['利用者が末尾へ送った', middle, at(400), 'observed', 0, true],
     ['知らせの間に利用者が少し上へ送った', { atEnd: true, top: 400 }, at(390, 65), 'observed', 35, false],
+    ['知らせの間に利用者が、知らせの分だけ上へ送った', { atEnd: true, top: 435 }, at(400, 65), 'observed', 35, false],
     ['大きさが変わって末尾でなくなった', end, at(400, 60), 'observed', 0, true],
     ['大きさが変わって末尾に居る', middle, at(100, 400), 'observed', 0, true],
     ['大きさが変わって末尾でない', middle, at(100, 60), 'observed', 0, false],
