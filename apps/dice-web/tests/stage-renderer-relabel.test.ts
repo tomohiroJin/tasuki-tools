@@ -49,6 +49,7 @@ const tokens: StageTokens = {
   outline: color,
   dice: { ruby: color, sapphire: color, emerald: color, amethyst: color, amber: color, clear: color },
   fontDisplay: 'serif',
+  fontBody: 'serif',
 };
 
 const dice = [{ sides: 6 as const, color: 'ruby' as const }];
@@ -84,5 +85,20 @@ describe('描画器', () => {
 
     // Then
     expect(mapsOfLastScene()).toEqual([atlas]);
+  });
+
+  it('Given 数字つきで描いた盤 / When 字だけが替わった組み立て（表記の切り替え。#914）で描く / Then 新しい格子を貼り直す。同じ字なら貼り直さない', () => {
+    const renderer = createDiceRenderer(document.createElement('canvas'), settingsOf({ material: 'standard', lite: false }), tokens, vi.fn())!;
+    const rects = [{ slot: 0 as const, x: 0, y: 0, width: 100, height: 100 }];
+    const digits = new Texture();
+    const kanji = new Texture();
+    const kanjiLabels: TrayLabels = { kind: 'labels', perDie: [['一', '二', '三', '四', '五', '六'].map((text) => ({ text, underline: false }))] };
+    renderer.draw([frame(labels, digits)], rects);
+
+    renderer.draw([frame(kanjiLabels, kanji)], rects);
+    expect(mapsOfLastScene()).toEqual([kanji]);
+
+    renderer.draw([frame(structuredClone(kanjiLabels), digits)], rects);
+    expect(mapsOfLastScene()).toEqual([kanji]);
   });
 });

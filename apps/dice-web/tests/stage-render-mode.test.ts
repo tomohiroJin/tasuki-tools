@@ -513,3 +513,31 @@ describe('atlasRequestsOf', () => {
     expect(request?.key).toBe(atlasKeyOf({ kind: 'd6', texts: [{ text: '3', underline: false }], color: RED, cellPx: 256, plate: true, ink: 'dark' }));
   });
 });
+
+describe('送り方: 字だけが替わる（表記の切り替え。#914）', () => {
+  /** 載せ終えて、画像も届いた状態まで進める */
+  async function sentAll(initial: () => readonly TrayDraw[]) {
+    const h = started(harness(initial));
+    h.sender.draw();
+    h.sender.onDrawn(1, 1);
+    await h.settleImages();
+    h.sender.onDrawn(1, h.last().message.seq);
+    return h;
+  }
+
+  it('Given 数字で載せた盤 / When 同じ鍵の字が替わる / Then 画像が揃うまで今の組み立てのまま姿を送り、揃ったら組み立てと格子を載せ直す', async () => {
+    const pose = new Float32Array([1]);
+    const h = await sentAll(() => [{ ...frame('a', dieBuild('3')), pose }]);
+    h.setComposer(() => [{ ...frame('a', dieBuild('三')), pose }]);
+
+    h.sender.draw();
+    const waiting = h.last().message;
+    expect(waiting.builds).toHaveLength(0);
+    expect(waiting.frames[0]!.pose).toBe(pose);
+    h.sender.onDrawn(1, waiting.seq);
+    await h.settleImages();
+
+    expect(h.last().message.builds.map((b) => b.key)).toEqual(['a']);
+    expect(h.last().message.atlases).toHaveLength(1);
+  });
+});

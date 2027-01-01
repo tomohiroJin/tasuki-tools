@@ -2,14 +2,19 @@
  * 盤 1 つに貼る字の割り付け（#725 3D の Task 6）。**伏せた出目を 3D から漏らさない判断**（Review Focus 1）を固定する。
  */
 import { describe, expect, it } from 'vitest';
-import { labelsForTray, type TrayLabels } from '../src/stage/face-labels';
+import { faceTextsOf, labelsForTray, type TrayFaces, type TrayLabels } from '../src/stage/face-labels';
 import { physicalDiceOf } from '../src/stage/simulate';
 import type { StageDie } from '../src/stage/types';
 
 const die = (sides: StageDie['sides'], value: number | null): StageDie => ({ sides, color: 'ruby', value });
 
-function labelsOf(dice: readonly StageDie[], topIndices: readonly number[], previous?: TrayLabels): TrayLabels {
+function facesOf(dice: readonly StageDie[], topIndices: readonly number[], previous?: TrayFaces): TrayFaces {
   return labelsForTray({ previous, dice, physical: physicalDiceOf(dice), topIndices });
+}
+
+/** 覚え（数）を、数字の表記の字にしたもの */
+function labelsOf(dice: readonly StageDie[], topIndices: readonly number[]): TrayLabels {
+  return faceTextsOf(facesOf(dice, topIndices), physicalDiceOf(dice), 'digits');
 }
 
 /** 物理のダイス `i` の、上の面（`top`）に貼る字 */
@@ -28,14 +33,14 @@ describe('labelsForTray', () => {
 
   it('Given 数字なしで決めた盤 / When 全部の値が届く / Then 同じ上の面へ出目を割り付ける', () => {
     // Given
-    const none = labelsOf([die(6, null)], [2]);
+    const none = facesOf([die(6, null)], [2]);
 
     // When
-    const labels = labelsOf([die(6, 5)], [2], none);
+    const faces = facesOf([die(6, 5)], [2], none);
 
     // Then
-    expect(labels).toEqual(labelsOf([die(6, 5)], [2]));
-    expect(labels.kind).toBe('labels');
+    expect(faces).toEqual(facesOf([die(6, 5)], [2]));
+    expect(faces.kind).toBe('numbers');
   });
 
   it('Given 本人の伏せた振り（値つきの札） / When labelsForTray / Then labels で、上の面の字は値', () => {
@@ -47,18 +52,18 @@ describe('labelsForTray', () => {
 
   it('Given 数字なしで決めた盤 / When 値が一部だけ届く / Then none のまま（半分だけ数字の盤を作らない）', () => {
     // Given
-    const none = labelsOf([die(6, null), die(6, null)], [0, 0]);
+    const none = facesOf([die(6, null), die(6, null)], [0, 0]);
 
     // When
-    const labels = labelsOf([die(6, 4), die(6, null)], [0, 0], none);
+    const faces = facesOf([die(6, 4), die(6, null)], [0, 0], none);
 
     // Then
-    expect(labels).toBe(none);
+    expect(faces).toBe(none);
   });
 
-  it('Given previous が labels / When 別の topIndices で呼ぶ / Then previous と同じ参照（品質・区画・描き直しで字を変えない）', () => {
-    const first = labelsOf([die(20, 17)], [3]);
-    expect(labelsOf([die(20, 17)], [9], first)).toBe(first);
+  it('Given previous が数つき / When 別の topIndices で呼ぶ / Then previous と同じ参照（品質・区画・描き直しで面を変えない）', () => {
+    const first = facesOf([die(20, 17)], [3]);
+    expect(facesOf([die(20, 17)], [9], first)).toBe(first);
   });
 
   it('Given d10 の値 10 / When labelsForTray / Then 上の面の字は "0"', () => {

@@ -92,6 +92,8 @@ export const WEB_IO_FILES = new Set([
   "apps/poker-web/src/platform/entry-time.ts",
   // #725: ダイスの舞台の品質（クリスタル版・軽量版）の端末への保存（`@tasuki/web-kit/device` の `localStorage`）
   "apps/dice-web/src/storage/stage-quality.ts",
+  // #914: ダイスの目の表記の端末への保存（`@tasuki/web-kit/device` の `localStorage`）
+  "apps/dice-web/src/storage/stage-numerals.ts",
   // #898: ダイスの数字の盤の知らせを閉じた記録の端末への保存（`@tasuki/web-kit/device` の `localStorage`）
   "apps/dice-web/src/storage/stage-note.ts",
   // #849・ADR 0044: ダイスの 3D の描画を Worker の OffscreenCanvas へ移す。描画器（`webglcontextlost`・WebGL）・Worker の処理・Worker の入口。

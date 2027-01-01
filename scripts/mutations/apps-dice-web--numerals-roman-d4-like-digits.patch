@@ -1,0 +1,13 @@
+diff --git a/apps/dice-web/src/stage/face-atlas.ts b/apps/dice-web/src/stage/face-atlas.ts
+index 938171656..0ceeb0a3e 100644
+--- a/apps/dice-web/src/stage/face-atlas.ts
++++ b/apps/dice-web/src/stage/face-atlas.ts
+@@ -69,7 +69,7 @@ const scriptOf = (text: string): Script => (/^[0-9]+$/.test(text) ? 'digits' : /
+ /** D4 の角の字の大きさと幅の上限（内接円の直径に対する割合）と、位置（中心から角への割合） */
+ const CORNERS: Readonly<Record<Script, { readonly size: number; readonly width: number; readonly offset: number }>> = {
+   digits: { size: 0.5, width: 0.5, offset: 0.55 },
+-  roman: { size: 0.4, width: 0.34, offset: 0.3 },
++  roman: { size: 0.5, width: 0.5, offset: 0.55 },
+   kanji: { size: 0.31, width: 0.31, offset: 0.3 },
+ };
+ /** 縁の太さ: 字の大きさに対する割合 */
