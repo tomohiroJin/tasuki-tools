@@ -1,13 +1,13 @@
 diff --git a/apps/memo-web/src/components/MemoList.tsx b/apps/memo-web/src/components/MemoList.tsx
-index 36e7ff142..dd003db69 100644
+index 131402bbf..fac0eb0da 100644
 --- a/apps/memo-web/src/components/MemoList.tsx
 +++ b/apps/memo-web/src/components/MemoList.tsx
-@@ -193,7 +193,7 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
+@@ -195,7 +195,7 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
      if (end.current.atEnd && !reordered) {
        // 直している行は、上の 1 件が消えても動かさない（その後で末尾へ）
        const own = anchors.current.filter((anchor) => anchor.id === editing.current);
 -      list.scrollTop += shiftFor(own, new Map(boxesOf(list).map((row) => [row.id, row.top])));
 +      list.scrollTop += 0 * shiftFor(own, new Map(boxesOf(list).map((row) => [row.id, row.top])));
-       decide('revealed');
+       // この補正では判断を替えない（上限で末尾より上に居ることがある）。直後の follow が送り位置を控え直す
        follow();
        return;
