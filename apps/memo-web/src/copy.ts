@@ -59,7 +59,7 @@ export const EDITING_NOW = '直しています';
 export const SAVE_OR_CANCEL_FIRST = '先に保存するか、やめてください';
 export const CHANGED_BY_OTHER = 'ほかの人が先に直しました';
 export const GONE = '直している 1 件が消されました';
-export const REMOVED_ONE = '1 件を消しました';
+export const REMOVED_ONE = '消しました';
 export const UNDO_BUTTON = '元に戻す';
 export const UNDONE = '元に戻しました';
 export const undoFailed = (reason: string): string => `戻せませんでした: ${reason}`;

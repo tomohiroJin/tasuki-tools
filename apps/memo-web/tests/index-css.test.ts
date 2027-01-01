@@ -61,6 +61,13 @@ describe('直す時に動かさない組み方', () => {
     expect(rule('.ui-button.memo-edit')).toMatch(/block-size:\s*1lh;/);
     expect(rule('.memo-editors')).toMatch(/block-size:\s*1lh;/);
     expect(rule('.memo-editors')).toMatch(/white-space:\s*nowrap;/);
+    // 字の無い印を baseline で揃えると、印がある行とない行で高さが変わる
+    expect(rule('.memo-editors')).toMatch(/align-self:\s*center;/);
+  });
+
+  it('Given 字を大きくした狭い幅 / When 規則を読む / Then 見出しを折らず、状態の行は 2 行分を常に取る（消された・先に直されたの文で欄を動かさない）', () => {
+    expect(rule('.memo-field label')).toMatch(/white-space:\s*nowrap;/);
+    expect(code).toMatch(/@container \(width < 16rem\)\s*\{\s*\.memo-status\s*\{\s*min-block-size:\s*2lh;/);
   });
 });
 
