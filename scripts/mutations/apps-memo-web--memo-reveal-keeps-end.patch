@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/view.ts b/apps/memo-web/src/view.ts
+index b3d63643f..d97ff30d2 100644
+--- a/apps/memo-web/src/view.ts
++++ b/apps/memo-web/src/view.ts
+@@ -125,7 +125,7 @@ export function judgeEnd(
+   const top = now.scrollTop;
+   const moved = top !== previous.top;
+   if (trigger === 'followed') return { atEnd: true, top };
+-  if (trigger === 'revealed') return { atEnd: moved ? isAtEnd(now, slack) : previous.atEnd, top };
++  if (trigger === 'revealed') return { atEnd: previous.atEnd, top };
+   const limit = now.scrollHeight - now.clientHeight;
+   // 前の位置がもう取れず、端に居るのは、ブラウザが丸めた分（端に居るかは 1px の端数を許す）
+   const clamped = previous.top > limit && top >= limit - 1;

@@ -41,8 +41,9 @@ export function memoRegion(page: Page): Locator {
   return page.getByRole('region', { name: 'メモの一覧', exact: true });
 }
 
+/** 1 件ずつの行。親の listitem は子の字も含むので、行の箱（`.memo-item`）で数える */
 export function memoRows(page: Page): Locator {
-  return memoRegion(page).getByRole('listitem');
+  return memoRegion(page).locator('.memo-item');
 }
 
 /** キーワードと内容を書いて足し、欄が空になるまで待つ */

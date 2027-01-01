@@ -68,12 +68,45 @@ html {
 }
 
 .memo-list,
+.memo-children,
 .memo-unsent ul {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
   gap: var(--space-3);
+}
+
+/* 子は字下げして、縦の線で親と結ぶ（色だけに頼らない）。線の太さと字下げは、字の大きさに比例しすぎない量 */
+.memo-node {
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+.memo-children {
+  padding-inline-start: var(--space-3);
+  border-inline-start: 2px solid var(--gold-edge);
+  margin-inline-start: var(--space-2);
+}
+
+/* 一覧の先頭の見出しの行。一覧と一緒に送る */
+.memo-sortbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-2);
+  row-gap: var(--space-4);
+  padding-block-end: var(--space-3);
+}
+.memo-sortbar > .ui-button {
+  min-width: 0;
+  padding-inline: var(--space-1);
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.memo-sort-label {
+  font-size: var(--font-size-sm);
+  color: var(--ivory-dim);
 }
 
 /* 1 件: 狭い幅は「時刻・書いた人・直す」の下に中身。広い幅は 時刻 | 中身 | 書いた人 | 直す。
@@ -251,6 +284,43 @@ html {
   gap: var(--space-2);
 }
 
+/* 直している 1 件を動かす帯。面の下端に置き、4 つの升の場所を変えない。狭い幅（字が大きい時）は 2 段 */
+.memo-movebar {
+  container-type: inline-size;
+  flex: none;
+}
+.memo-moves {
+  display: grid;
+  /* 字に合う幅で左から並べる。升は 4 つのまま（ボタンの場所を動かさない） */
+  grid-template-columns: repeat(4, max-content);
+  gap: var(--space-2);
+}
+.memo-moves > .ui-button {
+  min-width: 0;
+  padding-inline: var(--space-2);
+  white-space: nowrap;
+}
+.memo-move-gap {
+  visibility: hidden;
+}
+/* 部品の `::before`（当たりの拡張）とは別の擬似要素にする */
+.memo-move-gap::after {
+  content: attr(data-label);
+}
+.memo-moves > .ui-button[aria-disabled='true'] {
+  border-style: dashed;
+}
+@container (width < 18rem) {
+  /* 2 段にして、字の間も詰める */
+  .memo-moves {
+    grid-template-columns: repeat(2, max-content);
+  }
+  .memo-moves > .ui-button {
+    padding-inline: var(--space-1);
+    letter-spacing: 0;
+  }
+}
+
 /* 入力欄。折り返しの並びで、幅や字が足りないときは自然に段が増える。
    狭い幅: キーワード / 内容＋（やめる・足す）/ 注意。広い幅: キーワードと内容が 1 段。欄の上端を揃え、操作は下端に揃える。
    **足すと直すで、欄の幅も高さも変えない**（「このメモを消す」は状態の行、「やめる」は足す操作の上の空きに置く） */
@@ -274,6 +344,50 @@ html {
   min-inline-size: 0;
   margin: 0;
   overflow-wrap: anywhere;
+}
+/* ぶら下げる先は長い名前を含むので、名前だけを縮めて 1 行に収める */
+.memo-status > p.memo-oneline {
+  display: flex;
+  overflow: hidden;
+  white-space: nowrap;
+  padding-inline-end: var(--space-2);
+}
+.memo-quoted {
+  display: flex;
+  min-inline-size: 0;
+}
+.memo-clip {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* 「ぶら下げる」の切り替え。状態の行の右端で、行の高さに収めて当たりを広げる。入り切りは四角の塗りでも分かる */
+.ui-button.memo-child {
+  line-height: inherit;
+  flex: none;
+  margin-inline-start: auto;
+  min-width: 0;
+  block-size: 1lh;
+  min-height: 0;
+  padding-block: 0;
+  padding-inline: var(--space-2);
+  white-space: nowrap;
+}
+.ui-button.memo-child::before {
+  inset-block: calc((100% - var(--tap-target)) / 2);
+}
+.ui-button.memo-child[aria-pressed='true'] {
+  border-color: var(--gold);
+  color: var(--gold-bright);
+}
+.memo-check {
+  inline-size: 0.75em;
+  block-size: 0.75em;
+  margin-inline-end: var(--space-1);
+  border: 1px solid currentColor;
+}
+.memo-child[aria-pressed='true'] > .memo-check {
+  background: currentColor;
 }
 /* 「見る」は行の高さに収め、押せる高さは部品の当たりの拡張（`::before`）を広げて 44px にする */
 .ui-button.memo-see {
@@ -327,7 +441,7 @@ html {
   flex: none;
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--space-2);
   inline-size: 6rem;
 }
 .memo-actions > .ui-button {
@@ -368,14 +482,32 @@ html {
   .memo-status > p {
     grid-area: 1 / 1 / 2 / -1;
   }
+  /* 字が大きい時は 2 段（名前の段と、続きの段） */
+  .memo-status > p.memo-oneline {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .memo-quoted {
+    max-inline-size: 100%;
+  }
   .ui-button.memo-see {
     grid-area: 2 / 1;
     justify-self: start;
     margin-inline-start: 0;
   }
-  .ui-button.memo-remove {
+  .ui-button.memo-remove,
+  .ui-button.memo-child {
     grid-area: 2 / 2;
     justify-self: end;
+  }
+  /* 操作（元に戻すなど）と右端のボタンが両方ある時は、1 段に収まらないので分ける。合計の高さは 3 行のまま */
+  .memo-status:has(> .memo-see):has(> .memo-child, > .memo-remove) {
+    grid-template-rows: 1lh 1lh 1lh;
+  }
+  .memo-status:has(> .memo-see) > .memo-child,
+  .memo-status:has(> .memo-see) > .memo-remove {
+    /* 列は「元に戻す」の幅を分け合わない（合わせると面からはみ出す） */
+    grid-area: 3 / 1 / 4 / -1;
   }
   .memo-body-row {
     flex-wrap: wrap;

@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/hooks/use-memo-arrange.ts b/apps/memo-web/src/hooks/use-memo-arrange.ts
+index 2b8e5f8f8..720508ca0 100644
+--- a/apps/memo-web/src/hooks/use-memo-arrange.ts
++++ b/apps/memo-web/src/hooks/use-memo-arrange.ts
+@@ -59,7 +59,7 @@ export function useMemoArrange() {
+   /** 移り先を最新の一覧から数えて送る。押せない時は理由を出して false */
+   const send = ({ id, action }: QueuedMove, from: Element | null, queue: readonly QueuedMove[]): boolean => {
+     const { sync, edit, explain, reveal } = screen.current!;
+-    const move = moveOf(sync.latest(), id, action);
++    const move = moveOf(sync.items ?? [], id, action);
+     if (move === null) return false;
+     if ('blocked' in move) {
+       explain(move.blocked);

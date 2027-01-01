@@ -1,18 +1,19 @@
 /**
  * メモの接続が受け取るフレームの境界検証（原則 IV・#956）。
  *
- * 届くのは一覧（`memo`）・編集中の印（`memo.editing`）・返事（`memo.ack`）・お題の `topic` フレーム（全道具の接続へ届く。メモは使わない）・
+ * 届くのは一覧（`memo`）・編集中の印（`memo.editing`）・ほかの人の操作の知らせ（`memo.notice`）・返事（`memo.ack`）・お題の `topic` フレーム（全道具の接続へ届く。メモは使わない）・
  * ハブと同じ形の応答（`room.joined`・`roster`・`error`）である。**見分ける順は `topic` → メモ → ハブ**
  * （`docs/adr/0021` 決定 2 の MUST）。
  */
 import { parseBoundaryMessage } from '@tasuki/protocol';
 import { HubServerMsgSchema, RoomCallFrameSchema, type HubServerMsg, type RoomCall } from '@tasuki/room-core';
 import { TopicFrameSchema } from '@tasuki/topic-core';
-import { MemoAckFrameSchema, MemoEditingFrameSchema, MemoFrameSchema, type MemoAckFrame, type MemoEditor, type MemoItem } from '@tasuki/memo-core';
+import { MemoAckFrameSchema, MemoEditingFrameSchema, MemoFrameSchema, MemoNoticeFrameSchema, type MemoAckFrame, type MemoEditor, type MemoItem, type MemoNotice } from '@tasuki/memo-core';
 
 export type MemoWebMessage =
   | { type: 'topic' }
-  | { type: 'memo'; state: { items: readonly MemoItem[] } }
+  | { type: 'memo'; state: { items: readonly MemoItem[]; canUnsort: boolean } }
+  | MemoNotice
   | { type: 'memo.editing'; editors: readonly MemoEditor[] }
   | MemoAckFrame
   | HubServerMsg;
@@ -24,6 +25,8 @@ export function parseMemoWebMessage(raw: string): MemoWebMessage | null {
   if (memo.isOk()) return memo.value;
   const editing = parseBoundaryMessage(MemoEditingFrameSchema, raw);
   if (editing.isOk()) return editing.value;
+  const notice = parseBoundaryMessage(MemoNoticeFrameSchema, raw);
+  if (notice.isOk()) return notice.value;
   const ack = parseBoundaryMessage(MemoAckFrameSchema, raw);
   if (ack.isOk()) return ack.value;
   const hub = parseBoundaryMessage(HubServerMsgSchema, raw);

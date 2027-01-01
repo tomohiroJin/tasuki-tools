@@ -21,6 +21,8 @@ const MEMO_ERROR_MESSAGES: Record<MemoErrorCode, string> = {
   MEMO_INVALID_CHARACTER: "使えない字が入っています",
   MEMO_FULL: `メモは ${MAX_ITEMS} 件までです`,
   MEMO_GONE: "そのメモはもうありません",
+  MEMO_NESTING: "ぶら下げは一つ下までです",
+  MEMO_PARENT_GONE: "下げる先がもうありません",
 };
 
 export function memoErrorMessageFor(code: MemoErrorCode): string {

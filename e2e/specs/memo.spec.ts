@@ -4,7 +4,7 @@
  * - `@core` — 2 人が足した 1 件が、両方の画面に同じ順で出ること。
  *   **本番にメモが入った後の `pnpm e2e:prod` が見る前提**で、配布の前の本番に当てると落ちる（`/memo/` がまだ無い。`deploy/memo`）。
  *   タグは describe のタイトルの先頭に置く（`e2e/tests/spec-tags.test.ts`）。
- * - タグ無し — 2 人で直す・編集中の表示・消して戻す・キーボードだけの操作・ほかの人の操作で自分の入力欄が変わらないこと・変換の確定の Enter で送らないこと・途中を読んでいる位置・狭い画面の組み方・
+ * - タグ無し — 動かす・ぶら下げる・並べ直す・直前の並びに戻す（#956 の PR 3）、2 人で直す・編集中の表示・消して戻す・キーボードだけの操作・ほかの人の操作で自分の入力欄が変わらないこと・変換の確定の Enter で送らないこと・途中を読んでいる位置・狭い画面の組み方・
  *   自分の操作の返事と接続の状態が、状態の行に（窓の中に）出ること。
  */
 import { expect, test } from '../fixtures/test';
@@ -112,7 +112,7 @@ async function relayMemo(page: Page) {
   let client: WebSocketRoute | null = null;
   let down = false;
   let holding = false;
-  const held: (() => void)[] = [];
+  const held: { outcome: string; deliver: () => void }[] = [];
   const outcomes: string[] = [];
   await page.routeWebSocket(/\/ws\?.*\btool=memo\b/, (ws) => {
     if (down) {
@@ -128,7 +128,7 @@ async function relayMemo(page: Page) {
         if (frame.type === 'memo.ack') outcomes.push(frame.outcome!);
         ws.send(message);
       };
-      if (frame.type === 'memo.ack' && holding) held.push(deliver);
+      if (frame.type === 'memo.ack' && holding) held.push({ outcome: frame.outcome!, deliver });
       else deliver();
     });
   });
@@ -139,9 +139,11 @@ async function relayMemo(page: Page) {
       holding = true;
     },
     heldCount: () => held.length,
+    /** 止めている返事の結果（届いた順） */
+    heldOutcomes: () => held.map((reply) => reply.outcome),
     release: () => {
       holding = false;
-      for (const deliver of held.splice(0)) deliver();
+      for (const reply of held.splice(0)) reply.deliver();
     },
     cut: async () => {
       down = true;
@@ -165,7 +167,7 @@ async function overflowOf(target: Locator, box?: string): Promise<number> {
 }
 
 const statusLine = (page: Page): Locator => page.locator('.memo-status');
-const REFUSED = 'しばらく待ってから操作してください';
+const REFUSED = '少し待ってください';
 
 /** 別の人を玄関に入れ、そこから呼びかける（知らせが先に出ている場面を作る） */
 async function callOver(caller: Page, url: string, page: Page): Promise<void> {
@@ -243,8 +245,13 @@ test.describe('自分の操作の返事と接続の状態は、状態の行に�
 
       // 返事を止めて枠を超える数を送り、書きかけを置いてから返事を通す
       relay.hold();
-      for (let i = 1; i <= 14; i += 1) await addMemo(page, `K${i}`, `B${i}`);
-      await expect.poll(() => relay.heldCount()).toBe(14);
+      // 枠は時間で戻るので、件数を決め打ちにせず、断られた返事が 2 件以上になるまで足す（遅いと足りてしまう）
+      const rejected = () => relay.heldOutcomes().filter((outcome) => outcome === 'RATE_LIMITED').length;
+      for (let i = 1; i <= 40 && rejected() < 2; i += 1) {
+        await addMemo(page, `K${i}`, `B${i}`);
+        await expect.poll(() => relay.heldCount()).toBe(i);
+      }
+      expect(rejected()).toBeGreaterThanOrEqual(2);
       await bodyField(page).fill('書きかけ');
       relay.release();
 
@@ -491,3 +498,228 @@ test.describe('直す・消す・元に戻す', () => {
     await expect(keywordField(page)).toBeFocused();
   });
 });
+
+/** 一覧の形。子は「>」を付け、行はキーワードで表す */
+async function shapeOf(page: Page): Promise<string[]> {
+  return memoRows(page).evaluateAll((rows) =>
+    rows.map((row) => `${row.closest('.memo-children') ? '>' : ''}${/キー[一二三]/.exec(row.textContent ?? '')?.[0] ?? '?'}`),
+  );
+}
+
+const button = (page: Page, name: string): Locator => page.getByRole('button', { name, exact: true });
+
+/** 二・一・三の順に足す（キーワードの順に並べ直すと、順が変わる） */
+async function addThree(page: Page): Promise<void> {
+  for (const name of ['二', '一', '三']) await addMemo(page, `キー${name}`, `${name}の内容`);
+}
+
+// キーワードは漢数字の順でなく、照合の順（一 < 三 < 二 は音読みの「いち・さん・に」）で並ぶ
+const ADDED = ['キー二', 'キー一', 'キー三'];
+const SORTED_BY_KEYWORD = ['キー一', 'キー三', 'キー二'];
+
+test.describe('動かす・ぶら下げる・並べ直す・戻す', () => {
+  test('Given 2 人 / When 上へ・ぶら下げる・外に出す・並べ直す・戻す / Then どの段でも両方の画面が同じ形になる', async ({
+    page,
+    openPeer,
+  }) => {
+    const url = await openMemoTool(page, NAME_A);
+    const peer = await openPeer('memo-move-b');
+    await joinMemoTool(peer.page, url, NAME_B);
+    await addThree(page);
+    const both = async (expected: string[]) => {
+      for (const screen of [page, peer.page]) await expect.poll(() => shapeOf(screen)).toEqual(expected);
+    };
+    await both(ADDED);
+
+    await editButton(page, 'キー三').click();
+    // 帯は出た直後（500 ミリ秒）の押下を受けない。画面には終わりの合図が無いので時間で待つ
+    await page.waitForTimeout(600);
+    await button(page, '上へ').click();
+    await both(['キー二', 'キー三', 'キー一']);
+    await button(page, 'ぶら下げる').click();
+    await both(['キー二', '>キー三', 'キー一']);
+    await button(page, '外に出す').click();
+    await both(['キー二', 'キー三', 'キー一']);
+    await button(page, 'やめる').click();
+
+    await button(page, 'キーワードの順').click();
+    await both(SORTED_BY_KEYWORD);
+    await expect(peer.page.locator('.memo-tray')).toContainText(`${NAME_A}さんがキーワードの順に並べ直しました`);
+    await button(peer.page, '直前の並びに戻す').click();
+    await both(['キー二', 'キー三', 'キー一']);
+    await expect(button(page, '直前の並びに戻す')).toHaveCount(0);
+  });
+
+  test('Given A が変換中の書きかけ / When B が並べ直して戻す / Then A の欄の位置・値・選択範囲・フォーカスは変わらない', async ({ page, openPeer }) => {
+    const url = await openMemoTool(page, NAME_A);
+    const peer = await openPeer('memo-sort-still-b');
+    await joinMemoTool(peer.page, url, NAME_B);
+    await addThree(page);
+    await expect(memoRows(peer.page)).toHaveCount(3);
+    const field = bodyField(page);
+    await field.fill('まだ送らない内容');
+    await field.evaluate((el: HTMLTextAreaElement) => {
+      el.focus();
+      el.setSelectionRange(2, 5);
+      el.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+    });
+    const before = await composerBox(page);
+
+    await button(peer.page, 'キーワードの順').click();
+    await expect.poll(() => shapeOf(page)).toEqual(SORTED_BY_KEYWORD);
+    await expectComposerStill(page, before);
+    await button(peer.page, '直前の並びに戻す').click();
+    await expect.poll(() => shapeOf(page)).toEqual(ADDED);
+
+    await expectComposerStill(page, before);
+    await expect(field).toHaveValue('まだ送らない内容');
+    await expect(field).toBeFocused();
+    expect(await field.evaluate((el: HTMLTextAreaElement) => [el.selectionStart, el.selectionEnd])).toEqual([2, 5]);
+  });
+
+  test('Given キーボードだけ / When 動かす・ぶら下げる・並べ直す / Then それぞれ通り、フォーカスが body に落ちない', async ({ page }) => {
+    await openMemoTool(page, NAME_A);
+    await addThree(page);
+    await editButton(page, 'キー三').focus();
+    await page.keyboard.press('Enter');
+
+    await button(page, '上へ').focus();
+    await page.keyboard.press('Enter');
+    await expect.poll(() => shapeOf(page)).toEqual(['キー二', 'キー三', 'キー一']);
+    await expect(button(page, '上へ')).toBeFocused();
+
+    await button(page, 'ぶら下げる').focus();
+    await page.keyboard.press('Enter');
+    await expect.poll(() => shapeOf(page)).toEqual(['キー二', '>キー三', 'キー一']);
+    await expect(button(page, '外に出す')).toBeFocused();
+    // 移った先のボタンは、直後（500 ミリ秒）のキーを受けない
+    await page.waitForTimeout(600);
+    await page.keyboard.press('Enter');
+    await expect.poll(() => shapeOf(page)).toEqual(['キー二', 'キー三', 'キー一']);
+    await expect(button(page, 'ぶら下げる')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(editButton(page, 'キー三')).toBeFocused();
+
+    await button(page, 'キーワードの順').focus();
+    await page.keyboard.press('Enter');
+    await expect.poll(() => shapeOf(page)).toEqual(SORTED_BY_KEYWORD);
+    await expect(button(page, 'キーワードの順')).toBeFocused();
+    await button(page, '直前の並びに戻す').focus();
+    await page.keyboard.press('Enter');
+    await expect.poll(() => shapeOf(page)).toEqual(['キー二', 'キー三', 'キー一']);
+    await expect(button(page, '直前の並びに戻す')).toHaveCount(0);
+    expect(await page.evaluate(() => document.activeElement === document.body)).toBe(false);
+  });
+});
+
+/** 行が、一覧の枠と窓の両方の中に収まっているか（はみ出した高さ。0 なら全部見える） */
+async function hiddenOf(row: Locator): Promise<number> {
+  return row.evaluate((el) => {
+    const list = el.closest('.memo-scroll')!.getBoundingClientRect();
+    const { top, bottom } = el.getBoundingClientRect();
+    return Math.max(0, Math.max(list.top, 0) - top) + Math.max(0, bottom - Math.min(list.bottom, innerHeight));
+  });
+}
+
+async function addMany(page: Page, count: number, body = '内容'): Promise<void> {
+  // 続けて足せる枠（10 件）に収める
+  for (let i = 1; i <= count; i += 1) await addMemo(page, `キー${i}`, `${i} 件目の${body}`);
+}
+
+test.describe('読んでいる位置と、直している行', () => {
+  test('Given 末尾を見ている / When ほかの人が並べ直し、知らせが消えた後に足す / Then 足された 1 件が見える', async ({ page, openPeer }) => {
+    await page.setViewportSize({ width: 390, height: 640 });
+    const url = await openMemoTool(page, NAME_A);
+    const peer = await openPeer('memo-follow-b');
+    await joinMemoTool(peer.page, url, NAME_B);
+    await addMany(page, 8);
+    await expect(memoRows(peer.page)).toHaveCount(8);
+
+    // 足した順なので並びは変わらないように、先に 1 件を手で動かす
+    await editButton(peer.page, 'キー1').click();
+    await peer.page.waitForTimeout(600);
+    await button(peer.page, '下へ').click();
+    await button(peer.page, 'やめる').click();
+    const list = page.locator('.memo-scroll');
+    const tray = page.locator('.memo-tray');
+    // 動かした知らせが消えて、一覧の大きさが戻ってから測る
+    await expect(tray).toBeEmpty({ timeout: 10_000 });
+    const end = await list.evaluate((el) => ({ top: el.scrollTop, max: el.scrollHeight - el.clientHeight }));
+    expect(end.max).toBeGreaterThan(50);
+    expect(end.top).toBeGreaterThanOrEqual(end.max - 1);
+    // 見出しの行が伸びると送り位置は変わるので、見えている行の位置で測る
+    const position = () => memoRows(page).last().evaluate((el) => el.getBoundingClientRect().top);
+    const before = await position();
+
+    await button(peer.page, '時刻の順').click();
+    await expect(tray).toContainText('並べ直しました');
+    // 知らせが出ている間も、読んでいる所は動かない
+    await page.waitForTimeout(300);
+    expect(Math.abs((await position()) - before)).toBeLessThanOrEqual(1);
+    // 知らせは 5 秒で消える
+    await expect(tray).not.toContainText('並べ直しました', { timeout: 10_000 });
+
+    await addMemo(peer.page, '最後', 'ほかの人の 1 件');
+    await expect(memoRows(page)).toHaveCount(9);
+    await expect.poll(() => hiddenOf(memoRows(page).last())).toBeLessThanOrEqual(1);
+  });
+
+  test('Given 末尾を見ている / When 末尾の 1 つ上の行を直してやめ、ほかの人が足す / Then 足された 1 件が見える', async ({ page, openPeer }) => {
+    await page.setViewportSize({ width: 390, height: 640 });
+    const url = await openMemoTool(page, NAME_A);
+    const peer = await openPeer('memo-edit-follow-b');
+    await joinMemoTool(peer.page, url, NAME_B);
+    await addMany(page, 8);
+    await expect(memoRows(peer.page)).toHaveCount(8);
+
+    // 送らずに見えている行（直し始めても一覧を送らない）
+    await editButton(page, 'キー7').click();
+    await page.waitForTimeout(600);
+    await button(page, 'やめる').click();
+
+    await addMemo(peer.page, '最後', 'ほかの人の 1 件');
+    await expect(memoRows(page)).toHaveCount(9);
+    await expect.poll(() => hiddenOf(memoRows(page).last())).toBeLessThanOrEqual(1);
+  });
+
+  test('Given 844×390 の横向き / When 直し始めて上へを続けて押す / Then 直している行が一覧と窓の中にある', async ({ page }) => {
+    await page.setViewportSize({ width: 844, height: 390 });
+    await openMemoTool(page, NAME_A);
+    // 1 件を 2 行以上にして、一覧を十分に長くする（短いと、行が一覧の上端まで来ず窓の外に出ない）
+    await addMany(page, 10, '長い内容'.repeat(15));
+    await editButton(page, 'キー9').click();
+    const editing = page.locator('.memo-item[data-editing]');
+    await expect.poll(() => hiddenOf(editing)).toBeLessThanOrEqual(1);
+    await page.waitForTimeout(600);
+    // 帯と欄が見える所までページを送る。一覧の上の方は窓の外へ出る
+    await page.evaluate(() => window.scrollTo(0, window.scrollY + document.querySelector('.memo-scroll')!.getBoundingClientRect().top + 90));
+    const listTop = await page.locator('.memo-scroll').evaluate((el) => el.getBoundingClientRect().top);
+    expect(listTop).toBeLessThan(-60);
+    for (let i = 0; i < 6; i += 1) {
+      await button(page, '上へ').click();
+      await expect.poll(() => shapeIndex(page)).toBe(7 - i);
+      await expect.poll(() => hiddenOf(editing)).toBeLessThanOrEqual(1);
+    }
+  });
+
+  test('Given 欄で書いている途中 / When 「ぶら下げる」を押す / Then 欄のフォーカスと選択範囲は残る', async ({ page }) => {
+    await openMemoTool(page, NAME_A);
+    await addMemo(page, 'キー一', '一の内容');
+    const field = bodyField(page);
+    await field.fill('書いている途中');
+    await field.evaluate((el: HTMLTextAreaElement) => {
+      el.focus();
+      el.setSelectionRange(2, 4);
+    });
+    await page.waitForTimeout(600);
+    await button(page, 'ぶら下げる').click();
+    await expect(button(page, 'ぶら下げる')).toHaveAttribute('aria-pressed', 'true');
+    await expect(field).toBeFocused();
+    expect(await field.evaluate((el: HTMLTextAreaElement) => [el.selectionStart, el.selectionEnd])).toEqual([2, 4]);
+  });
+});
+
+/** 直している行が、一覧の何番目か */
+async function shapeIndex(page: Page): Promise<number> {
+  return memoRows(page).evaluateAll((rows) => rows.findIndex((row) => row.hasAttribute('data-editing')));
+}

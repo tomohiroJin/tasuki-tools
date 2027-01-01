@@ -1,10 +1,10 @@
 diff --git a/apps/memo-web/src/hooks/use-memo-edit.ts b/apps/memo-web/src/hooks/use-memo-edit.ts
-index 2df7654f0..c83a1528c 100644
+index 99ee89ff5..d773a8c35 100644
 --- a/apps/memo-web/src/hooks/use-memo-edit.ts
 +++ b/apps/memo-web/src/hooks/use-memo-edit.ts
-@@ -184,7 +184,7 @@ export function useMemoEdit(screen: EditScreen) {
-     else {
-       const reason = undoFailed(outcome as Exclude<typeof outcome, 'saved' | 'removed'>);
+@@ -210,7 +210,7 @@ export function useMemoEdit(screen: EditScreen) {
+       }
+       const reason = undoFailed(outcome as MemoRejectedOutcome);
        // もう戻せないものは下ろす。混み合い・件数の上限は、後で押し直せる
 -      if (outcome !== 'MEMO_GONE') notRestored(op, reason);
 +      if (outcome === 'RATE_LIMITED') notRestored(op, reason);

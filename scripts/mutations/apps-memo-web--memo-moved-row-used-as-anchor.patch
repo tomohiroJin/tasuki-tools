@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/components/MemoList.tsx b/apps/memo-web/src/components/MemoList.tsx
+index 57b959dac..f60773527 100644
+--- a/apps/memo-web/src/components/MemoList.tsx
++++ b/apps/memo-web/src/components/MemoList.tsx
+@@ -179,7 +179,7 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
+       return;
+     }
+     const moved = reordered ? movedIds(before, items) : new Set<string>();
+-    const steady = anchors.current.filter((anchor) => !moved.has(anchor.id));
++    const steady = anchors.current.filter(() => moved !== null);
+     list.scrollTop += shiftFor(steady, new Map(boxesOf(list).map((row) => [row.id, row.top])));
+     decide('revealed');
+     if (!reordered) return;

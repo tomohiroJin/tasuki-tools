@@ -15,12 +15,25 @@ export interface Unsent {
   readonly failure: string | null;
   /** 返事が遅い（画面に出して待つ） */
   readonly slow: boolean;
+  /** ぶら下げる先。一覧の 1 件の id か、返事を待っている足すコマンドの番号 */
+  readonly parent?: string | number;
 }
 
-export const sending = (list: readonly Unsent[], seq: number, keyword: string, body: string): readonly Unsent[] => [
-  ...list,
-  { seq, keyword, body, failure: null, slow: false },
-];
+export const sending = (
+  list: readonly Unsent[],
+  seq: number,
+  keyword: string,
+  body: string,
+  parent?: string | number,
+): readonly Unsent[] => [...list, { seq, keyword, body, failure: null, slow: false, ...(parent !== undefined && { parent }) }];
+
+/** 番号で待っていた先が足せた。id に置き換える */
+export const adopted = (list: readonly Unsent[], seq: number, id: string): readonly Unsent[] =>
+  list.map((u) => (u.parent === seq ? { ...u, parent: id } : u));
+
+/** 返事待ちの指定した番号に、理由を付ける */
+export const failSome = (list: readonly Unsent[], seqs: ReadonlySet<number>, reason: string): readonly Unsent[] =>
+  list.map((u) => (seqs.has(u.seq) && u.failure === null ? { ...u, failure: reason } : u));
 
 export const without = (list: readonly Unsent[], seq: number): readonly Unsent[] => list.filter((u) => u.seq !== seq);
 

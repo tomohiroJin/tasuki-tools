@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/hooks/use-memo-arrange.ts b/apps/memo-web/src/hooks/use-memo-arrange.ts
+index 2cfbcc6c0..1d0a3a71b 100644
+--- a/apps/memo-web/src/hooks/use-memo-arrange.ts
++++ b/apps/memo-web/src/hooks/use-memo-arrange.ts
+@@ -186,7 +186,7 @@ export function useChildTarget(
+     dropChild();
+     const mine = edit.removed?.id === childOf || edit.waiting.some((op) => op.kind === 'remove' && op.id === childOf);
+     if (mine) return;
+-    if (idle) explain(CHILD_PARENT_GONE);
++    if (idle) void CHILD_PARENT_GONE;
+     else lost.current = true;
+     // 一覧が届いた時にだけ判断する
+     // eslint-disable-next-line react-hooks/exhaustive-deps

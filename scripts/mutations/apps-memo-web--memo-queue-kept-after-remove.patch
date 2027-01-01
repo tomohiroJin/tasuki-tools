@@ -1,0 +1,12 @@
+diff --git a/apps/memo-web/src/screens/MemoRoom.tsx b/apps/memo-web/src/screens/MemoRoom.tsx
+index 55be76c82..ea1d5c45d 100644
+--- a/apps/memo-web/src/screens/MemoRoom.tsx
++++ b/apps/memo-web/src/screens/MemoRoom.tsx
+@@ -218,7 +218,6 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
+     if (swallowed({ source: 'remove' }) || !online() || current === undefined || busy) return;
+     setProblem(null);
+     const seq = sync.change({ command: 'memo.remove', id: current.id });
+-    edit.dropQueued(current.id);
+     edit.wait({ kind: 'remove', seq, id: current.id, from, since: null, content: { keyword: current.keyword, body: current.body } });
+   };
+ 

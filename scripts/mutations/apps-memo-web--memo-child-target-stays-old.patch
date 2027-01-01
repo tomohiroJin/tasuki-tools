@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/hooks/use-memo-arrange.ts b/apps/memo-web/src/hooks/use-memo-arrange.ts
+index 2cfbcc6c0..4c7dd07d0 100644
+--- a/apps/memo-web/src/hooks/use-memo-arrange.ts
++++ b/apps/memo-web/src/hooks/use-memo-arrange.ts
+@@ -166,7 +166,7 @@ export function useChildTarget(
+   const { childOf, dropChild, show } = arrange;
+ 
+   /** 先の指し方（切っている間は、入れたらなる先） */
+-  const wanted = childOf ?? (pending === undefined ? lastId : (pending.parent ?? pending.seq));
++  const wanted = childOf ?? lastId;
+   const targetOf = (): { ref: string | number; name: string } | undefined => {
+     if (typeof wanted === 'number') {
+       const own = sync.unsent.find((u) => u.seq === wanted);

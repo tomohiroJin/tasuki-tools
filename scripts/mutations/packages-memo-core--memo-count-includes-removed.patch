@@ -1,13 +1,13 @@
 diff --git a/packages/memo-core/src/memo.ts b/packages/memo-core/src/memo.ts
-index 52bc7ed37..09df3c4fd 100644
+index 3be09da68..0470e3476 100644
 --- a/packages/memo-core/src/memo.ts
 +++ b/packages/memo-core/src/memo.ts
-@@ -46,7 +46,7 @@ export function addMemo(
-   state: MemoState,
-   { keyword, body, at, by }: MemoText & { readonly at: number; readonly by: string },
+@@ -57,7 +57,7 @@ export function addMemo(
+   }: MemoText & { readonly at: number; readonly by: string; readonly parentId?: string | null },
  ): Result<MemoState, MemoError> {
--  return checkMemo(visibleItems(state).length, keyword, body).map((text) => ({
-+  return checkMemo(state.entries.length, keyword, body).map((text) => ({
-     entries: [...state.entries, { item: { id: `m-${state.nextId}`, ...text, at, by } }],
-     nextId: state.nextId + 1,
-   }));
+   const visible = visibleItems(state);
+-  return checkMemo(visible.length, keyword, body).andThen((text) => {
++  return checkMemo(state.entries.length, keyword, body).andThen((text) => {
+     const item: MemoItem = { id: `m-${state.nextId}`, ...text, at, by, parentId: null };
+     const nextId = state.nextId + 1;
+     if (parentId === null) return ok({ ...state, entries: [...state.entries, { item }], nextId });

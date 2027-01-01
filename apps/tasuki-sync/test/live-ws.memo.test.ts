@@ -126,6 +126,29 @@ describe("直す・消す・戻すと編集中の知らせ（実 WebSocket）", 
   });
 });
 
+describe("動かす・並べ直す（実 WebSocket）", () => {
+  it("Given 2 人 / When 片方が子にして並べ直す / Then 親子の形が両方に届き、相手には「だれが・何を」が届く", async () => {
+    const hub = await server.connectHub("owner");
+    const code = await hubCreate(hub, "あや");
+    const aya = await server.connectMemo("aya");
+    const ken = await server.connectMemo("ken");
+    await memoJoin(aya, code, "いち");
+    await memoJoin(ken, code, "けん");
+    for (const [seq, keyword] of [["b"], ["c"], ["a"]].entries()) {
+      aya.send({ command: "memo.add", seq, keyword: keyword[0]!, body: "" });
+    }
+    await ken.take(isMemo(3), "3 件");
+
+    aya.send({ command: "memo.move", seq: 10, id: "m-2", parentId: "m-1", afterId: null });
+    await ken.take((m) => m.type === "memo" && m.state.items.some((i) => i.parentId === "m-1"), "子にした一覧");
+    expect(await ken.take((m) => m.type === "memo.notice", "動かした知らせ")).toEqual({ type: "memo.notice", name: "いち", action: "move" });
+    aya.send({ command: "memo.sort", seq: 11, by: "keyword" });
+    const sorted = await ken.take((m) => m.type === "memo" && m.state.canUnsort, "並べ直した一覧");
+    expect(v.parse(MemoFrameSchema, sorted).state.items.map((i) => i.keyword)).toEqual(["a", "b", "c"]);
+    expect(await ken.take((m) => m.type === "memo.notice", "並べ直した知らせ")).toEqual({ type: "memo.notice", name: "いち", action: "keyword" });
+  });
+});
+
 describe("足すコマンドの枠（本番の組み立て）", () => {
   it("Given 止まっていた人 / When 続けて足す / Then 10 件まで通り、その後は 1 秒に 1 件だけ戻る", async () => {
     const hub = await server.connectHub("owner");

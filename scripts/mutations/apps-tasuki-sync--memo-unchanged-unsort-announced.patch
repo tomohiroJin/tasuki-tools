@@ -1,0 +1,13 @@
+diff --git a/apps/tasuki-sync/src/application/memo-handlers.ts b/apps/tasuki-sync/src/application/memo-handlers.ts
+index f22f9e5bb..d5ef28b8c 100644
+--- a/apps/tasuki-sync/src/application/memo-handlers.ts
++++ b/apps/tasuki-sync/src/application/memo-handlers.ts
+@@ -215,7 +215,7 @@ export function makeMemoHandlers(deps: MemoHandlerDeps): MemoHandlers {
+       memos.put(room.code, result.value);
+       broadcaster.publish(room.code);
+       const action = noticeOf(cmd);
+-      if (action !== null && !unchanged) announce(room, connId, me.displayName, action);
++      if (action !== null) announce(room, connId, me.displayName, action);
+     }
+     if (cmd.command === "memo.edit") putEditors(room.code, stopEditing(editorsOf(room.code), me.id, connId, cmd.id));
+     if (cmd.command === "memo.remove") putEditors(room.code, clearEditingOf(editorsOf(room.code), cmd.id));

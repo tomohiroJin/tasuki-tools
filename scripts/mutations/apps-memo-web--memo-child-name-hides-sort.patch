@@ -1,0 +1,12 @@
+diff --git a/apps/memo-web/src/hooks/use-memo-arrange.ts b/apps/memo-web/src/hooks/use-memo-arrange.ts
+index 8172564a5..bb615354e 100644
+--- a/apps/memo-web/src/hooks/use-memo-arrange.ts
++++ b/apps/memo-web/src/hooks/use-memo-arrange.ts
+@@ -107,7 +107,6 @@ export function useMemoArrange() {
+         ? { text: ALREADY_SORTED, undo: false, items }
+         : { text: op.kind === 'sort' ? SORTED : UNSORTED, undo: true, items },
+     );
+-    setChildFront(false);
+     edit.forgetUndone();
+     // 新しい結果が出る。前の「元に戻す」の理由は下ろす
+     edit.forgetUndoFailure();

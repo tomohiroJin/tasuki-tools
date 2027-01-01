@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/hooks/use-memo-sync.ts b/apps/memo-web/src/hooks/use-memo-sync.ts
+index 1baa7ca18..233f680a0 100644
+--- a/apps/memo-web/src/hooks/use-memo-sync.ts
++++ b/apps/memo-web/src/hooks/use-memo-sync.ts
+@@ -142,7 +142,7 @@ export function useMemoSync(
+ 
+   /** `seq` が足せなかった。下の分は送らない（違う先へは入れない）。ほかは送る */
+   const abandon = (seq: number): void => {
+-    const below = held.current.filter((h) => h.parent === seq);
++    const below = held.current.filter((h) => h.parent === -1);
+     held.current = held.current.filter((h) => h.parent !== seq);
+     if (below.length > 0) setUnsent((list) => failSome(list, new Set(below.map((h) => h.command.seq)), CHILD_NOT_ADDED));
+     release(seq);

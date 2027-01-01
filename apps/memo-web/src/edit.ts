@@ -11,6 +11,7 @@ import {
   UNDO_FAILED_FULL,
   UNDO_FAILED_GONE,
 } from './copy';
+import type { MoveAction } from './move';
 
 /** 入力欄の 2 つの字 */
 export interface Draft {
@@ -70,13 +71,17 @@ interface Sent {
   readonly id: string;
   /** 押した場所。返事の時にフォーカスがここ（か body）にある時だけ、移す */
   readonly from: Element | null;
+}
+
+/** 返事が分からなくなったら、後の一覧で通ったかを確かめる操作 */
+interface Checked extends Sent {
   /** 返事が分からなくなった時の一覧。待っている間は null */
   readonly since: readonly MemoItem[] | null;
 }
 
 /** 返事を待っている操作。**返事はこの `id` にだけ当てる**（遅れて届いた返事が、別の 1 件に当たらない） */
 export type Waiting =
-  | (Sent & {
+  | (Checked & {
       readonly kind: 'save';
       /** 送った時の編集の、比べる元（開き直した 1 件かを見分ける） */
       readonly base: Draft;
@@ -85,15 +90,45 @@ export type Waiting =
       /** サーバーに残る字（整えた後） */
       readonly text: Draft;
     })
-  | (Sent & { readonly kind: 'remove'; readonly content: Draft })
-  | (Sent & { readonly kind: 'restore' });
+  | (Checked & { readonly kind: 'remove'; readonly content: Draft })
+  | (Checked & { readonly kind: 'restore' })
+  | (Sent & {
+      readonly kind: 'move';
+      /** 返事の後に、最新の一覧から数えて送る続き */
+      readonly queue: readonly QueuedMove[];
+    })
+  /** 並べ直し・直前の並びに戻す。相手は一覧の全部なので `id` は空 */
+  | (Sent & { readonly kind: 'sort' | 'unsort' });
+
+/** 動かす・並べ直すの返事待ち。結果は一覧に出るので、切れたら確かめ直さずに捨てる */
+export type Arranging = Extract<Waiting, { kind: 'move' | 'sort' | 'unsort' }>;
+export type Confirmable = Exclude<Waiting, Arranging>;
+
+/** 種類を足したら、ここで型が落ちる（どちらに入れるかを決める） */
+export function isConfirmable(op: Waiting): op is Confirmable {
+  switch (op.kind) {
+    case 'save':
+    case 'remove':
+    case 'restore':
+      return true;
+    case 'move':
+    case 'sort':
+    case 'unsort':
+      return false;
+  }
+}
+
+export interface QueuedMove {
+  readonly id: string;
+  readonly action: MoveAction;
+}
 
 export type WaitingSave = Extract<Waiting, { kind: 'save' }>;
 export type WaitingRemove = Extract<Waiting, { kind: 'remove' }>;
 
 /** その 1 件の保存・消すの返事を待っている（もう一度は送らない） */
 export function isBusy(waiting: readonly Waiting[], id: string): boolean {
-  return waiting.some((op) => op.id === id && op.kind !== 'restore' && op.since === null);
+  return waiting.some((op) => (op.kind === 'save' || op.kind === 'remove') && op.id === id && op.since === null);
 }
 
 export type AfterSaved =
@@ -114,7 +149,7 @@ export function afterSaved(editing: Editing | null, save: WaitingSave): AfterSav
  * 返事の分からなくなった操作を、後から届いた一覧で確かめる。切れた時のままの一覧なら、まだ分からない。
  * 通ったとみなすのは、保存は送った字になっている・消すはその 1 件が無い・戻すはその 1 件がある、の時
  */
-export function lostResult(op: Waiting, items: readonly MemoItem[]): 'wait' | 'passed' | 'not' {
+export function lostResult(op: Confirmable, items: readonly MemoItem[]): 'wait' | 'passed' | 'not' {
   if (items === op.since) return 'wait';
   const current = items.find((item) => item.id === op.id);
   const passed =

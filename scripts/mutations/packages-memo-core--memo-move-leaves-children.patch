@@ -1,0 +1,13 @@
+diff --git a/packages/memo-core/src/arrange.ts b/packages/memo-core/src/arrange.ts
+index a6d381f5d..3c0d89257 100644
+--- a/packages/memo-core/src/arrange.ts
++++ b/packages/memo-core/src/arrange.ts
+@@ -47,7 +47,7 @@ export function moveMemo(state: MemoState, { id, parentId, afterId }: MoveComman
+   // 移り先の親が、消した親から上がってきた 1 件なら、ここで本当に親なしにする
+   const entries = state.entries.map((entry) => (itemOf(entry).id === parentId ? withParent(entry, null) : entry));
+   const start = entries.findIndex((entry) => itemOf(entry).id === id);
+-  const end = blockEnd(entries, start);
++  const end = start + 1;
+   const rest = [...entries.slice(0, start), ...entries.slice(end)];
+   // 子の列（控えを含む）は一緒に動く。子になるなら、控えの子は同じ親の子にする
+   const block = entries

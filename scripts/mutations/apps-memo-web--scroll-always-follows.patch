@@ -1,13 +1,13 @@
 diff --git a/apps/memo-web/src/components/MemoList.tsx b/apps/memo-web/src/components/MemoList.tsx
-index e18504b73..c9197cd48 100644
+index 36e7ff142..a27a371d6 100644
 --- a/apps/memo-web/src/components/MemoList.tsx
 +++ b/apps/memo-web/src/components/MemoList.tsx
-@@ -76,7 +76,7 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext }: Props)
- 
-   const follow = (): void => {
-     const list = ref.current;
--    if (list !== null && atEnd.current) list.scrollTop = list.scrollHeight;
-+    if (list !== null) list.scrollTop = list.scrollHeight;
-   };
- 
-   const mark = (): void => {
+@@ -147,7 +147,7 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
+   const follow = useCallback(
+     (slack = 0): void => {
+       const list = ref.current;
+-      if (list === null || !end.current.atEnd) return;
++      if (list === null) return;
+       const row = editingRow(list);
+       const offset = row === null ? null : row.getBoundingClientRect().top - visibleRange(list).head;
+       list.scrollTop = followTop(list, slack, offset);

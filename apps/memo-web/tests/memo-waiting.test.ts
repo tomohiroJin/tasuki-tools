@@ -46,7 +46,7 @@ describe('afterSaved（保存が通った後の、いまの編集）', () => {
 });
 
 describe('lostResult（返事の分からなくなった操作）', () => {
-  const before = [{ id: 'a', keyword: 'k', body: '送った', at: 0, by: 'x' }];
+  const before = [{ id: 'a', keyword: 'k', body: '送った', at: 0, by: 'x', parentId: null }];
   const lost = save('a', { since: before });
   it('Given 切れた時のままの一覧 / When 見る / Then まだ分からない', () => {
     expect(lostResult(lost, before)).toBe('wait');
@@ -79,7 +79,7 @@ describe('一覧の読んでいる位置', () => {
 });
 
 describe('lostResult（消す・戻す）', () => {
-  const here = [{ id: 'a', keyword: 'k', body: 'b', at: 0, by: 'x' }];
+  const here = [{ id: 'a', keyword: 'k', body: 'b', at: 0, by: 'x', parentId: null }];
   const remove = (since: typeof here) => ({ kind: 'remove', seq: 1, id: 'a', from: null, content: draft(''), since }) as const;
   const restore = (since: typeof here) => ({ kind: 'restore', seq: 1, id: 'a', from: null, since }) as const;
   it('Given 消す / When 新しい一覧に無い・ある / Then 通った・通っていない', () => {

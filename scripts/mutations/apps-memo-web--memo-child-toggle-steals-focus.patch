@@ -1,0 +1,12 @@
+diff --git a/apps/memo-web/src/components/StatusLine.tsx b/apps/memo-web/src/components/StatusLine.tsx
+index fb9606e3e..b72981f0f 100644
+--- a/apps/memo-web/src/components/StatusLine.tsx
++++ b/apps/memo-web/src/components/StatusLine.tsx
+@@ -101,7 +101,6 @@ export function StatusLine({ ref, problem, connection, presses, notice, remove,
+           type="button"
+           className="ui-button ui-button--quiet ui-button--sm memo-child"
+           aria-pressed={child.pressed}
+-          onMouseDown={(e) => e.preventDefault()}
+           onClick={child.run}
+           {...focusProps('child')}
+         >

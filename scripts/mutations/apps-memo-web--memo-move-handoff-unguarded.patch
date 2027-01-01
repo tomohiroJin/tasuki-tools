@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/components/MoveBar.tsx b/apps/memo-web/src/components/MoveBar.tsx
+index 0dc904b97..d4e30e0af 100644
+--- a/apps/memo-web/src/components/MoveBar.tsx
++++ b/apps/memo-web/src/components/MoveBar.tsx
+@@ -53,7 +53,7 @@ export function MoveBar({ items, id, disabled, onMove, onCancel, onLostFocus }:
+   const press = (action: MoveAction, event: MouseEvent): void => {
+     const keyboard = event.detail === 0;
+     if (!keyboard && Date.now() - shownAt.current < SETTLE_MS) return;
+-    if (keyboard && handed.current?.action === action && Date.now() - handed.current.at < SETTLE_MS) return;
++    if (keyboard && handed.current === undefined) return;
+     onMove(action);
+   };
+ 

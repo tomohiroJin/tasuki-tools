@@ -2632,4 +2632,25 @@ export const PKG_MUTATIONS = [
     tests: ["test/memo-handlers.test.ts"],
     note: "#956",
   },
+  {
+    label: "動かした・並べ直した知らせを、送り主にも送る",
+    patch: "apps-tasuki-sync--memo-notice-to-sender.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/memo-handlers.test.ts"],
+    note: "#956。自分の操作が、ほかの人の操作として知らされる",
+  },
+  {
+    label: "並びが変わらなくても「並べ直した」と返す",
+    patch: "apps-tasuki-sync--memo-unchanged-sort-reported-sorted.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/memo-handlers.test.ts"],
+    note: "#956。何も起きていないのに、並べ直したと出る",
+  },
+  {
+    label: "並びが変わらない戻すも知らせる",
+    patch: "apps-tasuki-sync--memo-unchanged-unsort-announced.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/memo-handlers.test.ts"],
+    note: "#956。何も起きていないのに知らせが出る",
+  },
 ];

@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/hooks/use-memo-sync.ts b/apps/memo-web/src/hooks/use-memo-sync.ts
+index 1baa7ca18..3f2118178 100644
+--- a/apps/memo-web/src/hooks/use-memo-sync.ts
++++ b/apps/memo-web/src/hooks/use-memo-sync.ts
+@@ -249,7 +249,7 @@ export function useMemoSync(
+       slowTimers.current.add(slow);
+       // 先の返事がまだなら待つ。待たせた分があれば、順を保って後ろに並ぶ
+       const own = typeof parent === 'number' && !added.current.has(parent) ? parent : 0;
+-      const wait = Math.max(held.current.at(-1)?.wait ?? 0, own);
++      const wait = Math.max(held.current.at(-1)?.command.seq ?? 0, own);
+       const next = { command, parent, wait };
+       if (wait > 0) held.current = [...held.current, next];
+       else dispatch(next);

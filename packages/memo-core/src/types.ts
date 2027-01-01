@@ -14,6 +14,8 @@ export interface MemoItem {
   readonly at: number;
   /** 足した時の表示名の写し */
   readonly by: string;
+  /** 親の `id`。null は親なし。子は 1 段まで */
+  readonly parentId: string | null;
 }
 
 /**
@@ -29,10 +31,18 @@ export type MemoEntry =
       readonly removedAt: number;
     };
 
-/** 並びは配列の順。`nextId` は次に振る番号 */
+/** 「直前の並びに戻す」の控え。並べ直す前の、親なしの 1 件の順（控えの 1 件も含む） */
+export interface SavedOrder {
+  readonly order: readonly string[];
+  /** この後に手で親なしの順を変えた（次の並べ直しで取り直す） */
+  readonly stale: boolean;
+}
+
+/** 並びは配列の順で、親の直後に子が続く（`tree.ts`）。`nextId` は次に振る番号 */
 export interface MemoState {
   readonly entries: readonly MemoEntry[];
   readonly nextId: number;
+  readonly saved: SavedOrder | null;
 }
 
-export const INITIAL_MEMO_STATE: MemoState = { entries: [], nextId: 1 };
+export const INITIAL_MEMO_STATE: MemoState = { entries: [], nextId: 1, saved: null };

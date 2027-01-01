@@ -1,0 +1,12 @@
+diff --git a/apps/memo-web/src/hooks/use-memo-arrange.ts b/apps/memo-web/src/hooks/use-memo-arrange.ts
+index 2cfbcc6c0..8ad944674 100644
+--- a/apps/memo-web/src/hooks/use-memo-arrange.ts
++++ b/apps/memo-web/src/hooks/use-memo-arrange.ts
+@@ -145,7 +145,6 @@ export function useMemoArrange() {
+     toggleChild: (target: string | number) => {
+       screen.current!.calm();
+       setChildOf((current) => (current === null ? target : null));
+-      setChildFront(true);
+     },
+     dropChild: () => setChildOf(null),
+   };

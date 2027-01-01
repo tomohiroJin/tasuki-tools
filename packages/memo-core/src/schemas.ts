@@ -32,30 +32,66 @@ export const MemoCommandSchema = v.variant("command", [
     seq: seqNum,
     keyword: keywordField,
     body: bodyField,
+    // この 1 件の子にする（省くか null は親なし）
+    parentId: v.optional(v.nullable(memoId)),
   }),
   v.strictObject({ command: v.literal("memo.edit"), seq: seqNum, id: memoId, keyword: keywordField, body: bodyField }),
   v.strictObject({ command: v.literal("memo.remove"), seq: seqNum, id: memoId }),
   v.strictObject({ command: v.literal("memo.restore"), seq: seqNum, id: memoId }),
+  // `id` を、親 `parentId`（null は親なし）の中の `afterId`（null は先頭）の後ろへ。位置では指さない
+  v.strictObject({
+    command: v.literal("memo.move"),
+    seq: seqNum,
+    id: memoId,
+    parentId: v.nullable(memoId),
+    afterId: v.nullable(memoId),
+  }),
+  v.strictObject({ command: v.literal("memo.sort"), seq: seqNum, by: v.picklist(["time", "keyword"]) }),
+  v.strictObject({ command: v.literal("memo.unsort"), seq: seqNum }),
   // 直し始めた（`id`）・終えた（null）の知らせ。返事は返さないので、通し番号を持たない
   v.strictObject({ command: v.literal("memo.editing"), id: v.nullable(memoId) }),
 ]);
 export type MemoCommand = v.InferOutput<typeof MemoCommandSchema>;
 
-/** 直す・消す・戻すが通ったときの返事（`id` は持たない。画面は送った番号で分かる） */
-const DONE_OUTCOMES = ["saved", "removed", "restored"] as const;
+/**
+ * 直す・消す・戻す・動かす・並べ直すが通ったときの返事（`id` は持たない。画面は送った番号で分かる）。
+ * `unchanged` は、並べ直す・戻すで並びが変わらなかった時
+ */
+const DONE_OUTCOMES = ["saved", "removed", "restored", "moved", "sorted", "unsorted", "unchanged"] as const;
 
 /** 断った理由のコード */
 const REJECTED_OUTCOMES = [...MEMO_DOMAIN_ERROR_CODES, "RATE_LIMITED", "NOT_IN_ROOM"] as const;
 export type MemoRejectedOutcome = (typeof REJECTED_OUTCOMES)[number];
 
-/** 返事の中身: 足せた（`added`）・直せた・消せた・戻せた・断った理由のコード */
+/** 返事の中身: 足せた（`added`）・直せた・消せた・戻せた・動かせた・並べ直せた・戻した・断った理由のコード */
 export const MEMO_ACK_OUTCOMES = ["added", ...DONE_OUTCOMES, ...REJECTED_OUTCOMES] as const;
 export type MemoAckOutcome = (typeof MEMO_ACK_OUTCOMES)[number];
 
 // 受けるフレームは**非 strict**（サーバーが項目を足しても古い web がフレームごと捨てない）。
-const itemSchema = v.object({ id: v.string(), keyword: v.string(), body: v.string(), at: v.number(), by: v.string() });
+const itemSchema = v.object({
+  id: v.string(),
+  keyword: v.string(),
+  body: v.string(),
+  at: v.number(),
+  by: v.string(),
+  parentId: v.nullable(v.string()),
+});
 
-export const MemoFrameSchema = v.object({ type: v.literal("memo"), state: v.object({ items: v.array(itemSchema) }) });
+export const MemoFrameSchema = v.object({
+  type: v.literal("memo"),
+  state: v.object({ items: v.array(itemSchema), canUnsort: v.boolean() }),
+});
+
+/**
+ * ほかの人が動かした・並べ直した・直前の並びに戻した知らせ。**だれが・何を、を 1 つのフレームで送る**
+ * （画面は配った一覧の差から推し量らない・#784）。送り主の接続には返事があるので送らない。参加者 ID は持たない。
+ */
+export const MemoNoticeFrameSchema = v.object({
+  type: v.literal("memo.notice"),
+  name: v.string(),
+  action: v.picklist(["move", "time", "keyword", "unsort"]),
+});
+export type MemoNotice = v.InferOutput<typeof MemoNoticeFrameSchema>;
 
 /** 編集中の 1 人（どの 1 件を・いまの表示名）。参加者 ID は配らない */
 const editorSchema = v.object({ id: v.string(), name: v.string() });

@@ -78,6 +78,10 @@ export const REMOVE_FAILED = '消せませんでした';
 /** 別の 1 件を直している時に、前の保存が断られた */
 export const PREVIOUS_SAVE_FAILED = '前は保存できませんでした';
 
+/** 下げる先の返事を待たせていた 1 件が、送れなかった理由（受け皿） */
+export const CHILD_NOT_ADDED = '下げる先が足せなかったので、送っていません';
+export const CHILD_NOT_SENT = '下げる先を確かめられなかったので、送っていません';
+
 /** 受け皿に置く中身 */
 export const currentContent = (summary: string): string => `いまの中身: ${summary}`;
 export const goneContent = (summary: string): string => `消された中身: ${summary}`;
@@ -86,3 +90,55 @@ export const removedDetail = (summary: string): string => `「${summary}」を�
 /** ほかの人が足した知らせ（画面の読み上げ） */
 export const ADDED_ONE = (name: string, text: string): string => `${name}さんが足しました: ${text}`;
 export const addedMany = (count: number): string => `ほかの人が ${count} 件足しました`;
+
+/** 一覧の先頭の見出しの行 */
+export const SORT_LABEL = '並べ直す';
+export const SORT_TIME = '時刻の順';
+export const SORT_KEYWORD = 'キーワードの順';
+export const UNSORT_BUTTON = '直前の並びに戻す';
+/** 並べ直した人の状態の行の結果と操作 */
+export const SORTED = '並べ直しました';
+export const UNSORTED = '並びを戻しました';
+export const ALREADY_SORTED = 'もうその順です';
+export const UNSORT_SHORT = '戻す';
+export const SORT_FAILED = '並べ直せませんでした';
+
+/** 直している 1 件を動かす帯 */
+export const MOVE_BAR_LABEL = 'このメモを動かす';
+export const MOVE_UP = '上へ';
+export const MOVE_DOWN = '下へ';
+export const NEST = 'ぶら下げる';
+export const UNNEST = '外に出す';
+/** 押せない理由（状態の行で「このメモを消す」と並ぶので短く） */
+export const AT_TOP = 'いちばん上です';
+export const AT_BOTTOM = 'いちばん下です';
+export const HAS_CHILDREN = '下にメモがあります';
+export const NO_ABOVE = '上にメモがありません';
+export const MOVE_FAILED = '動かせませんでした';
+
+/** ぶら下げて足す（切り替えの名前は {@link NEST}） */
+export const CHILD_TARGET = { open: '「', close: '」', tail: 'の下に足します' } as const;
+export const childTarget = (name: string): string => `${CHILD_TARGET.open}${name}${CHILD_TARGET.close}${CHILD_TARGET.tail}`;
+export const CHILD_PARENT_GONE = '下げる先が消されました';
+
+/** ほかの人が動かした・並べ直した知らせ（読み上げと受け皿） */
+export const movedBy = (name: string): string => `${name}さんがメモを動かしました`;
+export const MOVED_MANY = 'メモが動かされました';
+export const sortedBy = (name: string, by: 'time' | 'keyword' | 'unsort'): string => {
+  if (by === 'unsort') return `${name}さんが並びを戻しました`;
+  return `${name}さんが${by === 'time' ? SORT_TIME : SORT_KEYWORD}に並べ直しました`;
+};
+
+/**
+ * 状態の行に出る文の全部（長さは `tests/status-lines.test.ts` が守る）。
+ * 右端の「このメモを消す」「ぶら下げる」と並ぶもの・さらに操作のボタンが並ぶもの・ほかに何も並ばないもの。
+ */
+export const STATUS_BESIDE: readonly string[] = [
+  EDITING_NOW, SAVE_OR_CANCEL_FIRST, CHANGED_BY_OTHER, UNCONFIRMED_CHANGE, BUSY, NOTHING_WRITTEN, REMOVE_FAILED,
+  PREVIOUS_SAVE_FAILED, UNDO_FAILED, SORT_FAILED, MOVE_FAILED, ALREADY_SORTED, AT_TOP, AT_BOTTOM, HAS_CHILDREN,
+  NO_ABOVE, CHILD_PARENT_GONE, UNDONE, REJOINING,
+];
+export const STATUS_WITH_ACTION: readonly string[] = [
+  REMOVED_ONE, UNDO_FAILED_GONE, UNDO_FAILED_FULL, UNDO_FAILED_BUSY, UNDO_FAILED, SORTED, UNSORTED,
+];
+export const STATUS_ALONE: readonly string[] = [GONE];

@@ -1,11 +1,11 @@
 diff --git a/apps/memo-web/src/hooks/use-memo-sync.ts b/apps/memo-web/src/hooks/use-memo-sync.ts
-index f5265d4a4..5378b7268 100644
+index 1baa7ca18..404d29a40 100644
 --- a/apps/memo-web/src/hooks/use-memo-sync.ts
 +++ b/apps/memo-web/src/hooks/use-memo-sync.ts
-@@ -109,7 +109,6 @@ export function useMemoSync(roomCode: string, takeBack: TakeBack, onChange: (res
-           } else if (msg.outcome !== 'saved' && msg.outcome !== 'removed' && msg.outcome !== 'restored') {
+@@ -199,7 +199,6 @@ export function useMemoSync(
+             abandon(msg.seq);
              const item = unsentRef.current.find((u) => u.seq === msg.seq);
-             if (item !== undefined && takeBack(item, memoErrorMessageFor(msg.outcome))) {
+             if (item !== undefined && takeBack(item, rejected)) {
 -              setUnsent((list) => without(list, msg.seq));
                return;
              }

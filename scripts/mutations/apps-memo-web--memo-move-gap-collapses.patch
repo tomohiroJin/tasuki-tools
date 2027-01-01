@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/index.css b/apps/memo-web/src/index.css
+index 1f298f0f5..614cc8dc9 100644
+--- a/apps/memo-web/src/index.css
++++ b/apps/memo-web/src/index.css
+@@ -305,7 +305,7 @@ html {
+ }
+ /* 部品の `::before`（当たりの拡張）とは別の擬似要素にする */
+ .memo-move-gap::after {
+-  content: attr(data-label);
++  content: '';
+ }
+ .memo-moves > .ui-button[aria-disabled='true'] {
+   border-style: dashed;

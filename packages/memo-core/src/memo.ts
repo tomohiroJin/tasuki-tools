@@ -7,8 +7,8 @@
 import { err, ok, type Result } from "neverthrow";
 import type { MemoError } from "./errors.js";
 import { MAX_BODY_LENGTH, MAX_ITEMS, MAX_KEYWORD_LENGTH, MAX_REMOVED, REMOVED_TTL_MS } from "./limits.js";
-import { visibleItems } from "./projection.js";
-import type { MemoState } from "./types.js";
+import { blockEnd, itemOf, settle, visibleItems, withParent } from "./tree.js";
+import type { MemoItem, MemoState } from "./types.js";
 
 /** 整えた後の 2 つの欄の字 */
 export interface MemoText {
@@ -41,15 +41,38 @@ export function checkMemo(count: number, keyword: string, body: string): Result<
   return count >= MAX_ITEMS ? err({ code: "MEMO_FULL" }) : checkMemoText(keyword, body);
 }
 
-/** 末尾に 1 件足す。`at` はサーバーが受けた時刻、`by` はその時の表示名 */
+/**
+ * 1 件足す。親の指定が無ければ末尾へ、あればその親の子の末尾へ。子を親に指したら、その親の子にする
+ * （画面は親を送るが、古い画面に備える）。指した 1 件が無ければ `MEMO_PARENT_GONE`。
+ * `at` はサーバーが受けた時刻、`by` はその時の表示名。
+ */
 export function addMemo(
   state: MemoState,
-  { keyword, body, at, by }: MemoText & { readonly at: number; readonly by: string },
+  {
+    keyword,
+    body,
+    at,
+    by,
+    parentId = null,
+  }: MemoText & { readonly at: number; readonly by: string; readonly parentId?: string | null },
 ): Result<MemoState, MemoError> {
-  return checkMemo(visibleItems(state).length, keyword, body).map((text) => ({
-    entries: [...state.entries, { item: { id: `m-${state.nextId}`, ...text, at, by } }],
-    nextId: state.nextId + 1,
-  }));
+  const visible = visibleItems(state);
+  return checkMemo(visible.length, keyword, body).andThen((text) => {
+    const item: MemoItem = { id: `m-${state.nextId}`, ...text, at, by, parentId: null };
+    const nextId = state.nextId + 1;
+    if (parentId === null) return ok({ ...state, entries: [...state.entries, { item }], nextId });
+    const target = visible.find((candidate) => candidate.id === parentId);
+    if (target === undefined) return err<MemoState, MemoError>({ code: "MEMO_PARENT_GONE" });
+    const headId = target.parentId ?? target.id;
+    // 消した親から上がった 1 件を親にするなら、ここで本当に親なしにする
+    const entries = state.entries.map((entry) => (itemOf(entry).id === headId ? withParent(entry, null) : entry));
+    const end = blockEnd(
+      entries,
+      entries.findIndex((entry) => itemOf(entry).id === headId),
+    );
+    const child = { item: { ...item, parentId: headId } };
+    return ok({ ...state, entries: settle([...entries.slice(0, end), child, ...entries.slice(end)]), nextId });
+  });
 }
 
 /** 直す。時刻と書いた人は、足した時のまま。字が変わらなければ同じ参照を返す */
@@ -74,14 +97,15 @@ export function editMemo(
 /** 期限の過ぎた消した 1 件を取り除く（持ち続けない・`docs/adr/0011`）。取り除くものが無ければ同じ参照を返す */
 export function pruneRemoved(state: MemoState, now: number): MemoState {
   const entries = state.entries.filter((entry) => "item" in entry || now - entry.removedAt <= REMOVED_TTL_MS);
-  return entries.length === state.entries.length ? state : { ...state, entries };
+  return entries.length === state.entries.length ? state : { ...state, entries: settle(entries) };
 }
 
 /** 消した 1 件が {@link MAX_REMOVED} 件を超えたら、消した時の古いものから取り除く */
 function capRemoved(state: MemoState): MemoState {
   const removed = state.entries.flatMap((entry) => ("removed" in entry ? [entry] : []));
   const excess = new Set([...removed].sort((a, b) => a.removedAt - b.removedAt).slice(0, -MAX_REMOVED));
-  return { ...state, entries: state.entries.filter((entry) => !("removed" in entry && excess.has(entry))) };
+  if (excess.size === 0) return state;
+  return { ...state, entries: settle(state.entries.filter((entry) => !("removed" in entry && excess.has(entry)))) };
 }
 
 /** 消した印をつける（並びの中に残すので、戻すと元の場所になる）。`now` は単調時計 */

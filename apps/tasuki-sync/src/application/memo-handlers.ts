@@ -7,37 +7,44 @@
  *
  * - 書いた人は名簿から接続 ID で引く（wire から受けない）。**足した時点の表示名の写し**を持つ
  * - 時刻はサーバーの**壁時計**（`deps.clock`）。端末の時計は使わない
- * - **足す・直す・消す・戻すコマンドには、どの結果でも、送り主にだけ `memo.ack { seq, outcome }` を 1 つ返す**（足せた返事は、
- *   足した 1 件の `id` も持つ。断った理由も同じ形。画面は届いた中身から返事を推論しない・`docs/guides/architecture.md` の #784）。
- *   通ったときは、一覧を配ったあとに返す。字の変わらない保存も成功で、一覧は配らない
+ * - **足す・直す・消す・戻す・動かす・並べ直す・直前の並びに戻すコマンドには、どの結果でも、送り主にだけ `memo.ack { seq, outcome }` を
+ *   1 つ返す**（足せた返事は、足した 1 件の `id` も持つ。断った理由も同じ形。画面は届いた中身から返事を推論しない・
+ *   `docs/guides/architecture.md` の #784）。通ったときは、一覧を配ったあとに返す。何も変わらない操作も成功で、一覧は配らない
+ * - **動かした・並べ直した・戻したときは、送り主でないメモの接続へ `memo.notice`（名前と操作）を 1 つ送る**（一覧の後）。
+ *   画面は並びの差から「だれが」を推し量らない（#784）。参加者 ID は載せない
  * - **消した 1 件の控えは、期限（`memo-core` の `REMOVED_TTL_MS`）を単調時計で測る。** 過ぎた控えは、そのルームの次の操作で捨てる
  * - 編集中の知らせ（`memo.editing`）には返事を返さない。印は「参加者 → 1 件」で、保存・消す・終える・接続が居なくなるで下りる
  * - 連打の歯止めは、ルームと参加者ごとのトークンバケツ（設計 §2 の 12）。容量 {@link MEMO_ADD_CAPACITY}・補充
  *   {@link MEMO_ADD_REFILL_INTERVAL_MS} に 1 件。話しながら次々に足す使い方（2 秒に 1 件が続く）は、補充の半分の速さなので
  *   当たらない。止まっていた後の書きためは 10 件まで続けて送れる。判定 → 操作 → **成功したときだけ消費**
- * - 直す・消す・戻すと直し始めの知らせは、**足すのとは別の 1 つの枠**（容量 {@link MEMO_CHANGE_CAPACITY}・補充
+ * - 直す・消す・戻す・動かす・並べ直すと直し始めの知らせは、**足すのとは別の 1 つの枠**（容量 {@link MEMO_CHANGE_CAPACITY}・補充
  *   {@link MEMO_CHANGE_REFILL_INTERVAL_MS} に 1 回）。「終えた」の知らせには掛けない（断ると印が残り続ける。始めが枠の内なら、終わりも高が知れる）
  * - **ログを書かない。** キーワード・内容・表示名は利用者の入力で、ログへ出さない（`docs/adr/0012`）
  */
-import { findParticipantByConnId } from "@tasuki/room-core";
+import { connectionsIn, findParticipantByConnId, type Room } from "@tasuki/room-core";
 import type { RateLimiter } from "@tasuki/rate-limit";
 import {
   addMemo,
   editMemo,
   INITIAL_MEMO_STATE,
   memoErrorMessageFor,
+  moveMemo,
   pruneRemoved,
   removeMemo,
   restoreMemo,
+  sortMemos,
+  unsortMemos,
   visibleItems,
+  sameShape,
   MemoCommandSchema,
   type MemoCommand,
   type MemoErrorCode,
   type MemoError,
+  type MemoNotice,
   type MemoRejectedOutcome,
   type MemoState,
 } from "@tasuki/memo-core";
-import type { Result } from "neverthrow";
+import { ok, type Result } from "neverthrow";
 import type { MemoServerMsg } from "../ports/memo-server-msg.js";
 import type { RoomStateStore } from "../ports/room-state-store.js";
 import type { JoinRoomDeps } from "./join-room.js";
@@ -73,10 +80,24 @@ export interface MemoHandlers {
   rosterChanged(roomCode: string): void;
 }
 
-/** 直す・消す・戻すの返事の種類 */
-const DONE_OUTCOME = { "memo.edit": "saved", "memo.remove": "removed", "memo.restore": "restored" } as const;
+/** 足す以外の返事の種類 */
+const DONE_OUTCOME = {
+  "memo.edit": "saved",
+  "memo.remove": "removed",
+  "memo.restore": "restored",
+  "memo.move": "moved",
+  "memo.sort": "sorted",
+  "memo.unsort": "unsorted",
+} as const;
 
 type ItemCommand = Exclude<MemoCommand, { command: "memo.editing" }>;
+
+/** ほかの人へ知らせる操作（それ以外は null） */
+function noticeOf(cmd: ItemCommand): MemoNotice["action"] | null {
+  if (cmd.command === "memo.move") return "move";
+  if (cmd.command === "memo.sort") return cmd.by;
+  return cmd.command === "memo.unsort" ? "unsort" : null;
+}
 
 export function makeMemoHandlers(deps: MemoHandlerDeps): MemoHandlers {
   const { memos, broadcaster, editors, editingBroadcaster, send, addLimiter, changeLimiter, clock, monotonicClock } = deps;
@@ -106,13 +127,26 @@ export function makeMemoHandlers(deps: MemoHandlerDeps): MemoHandlers {
   function apply(state: MemoState, cmd: ItemCommand, by: string, now: number): Result<MemoState, MemoError> {
     switch (cmd.command) {
       case "memo.add":
-        return addMemo(state, { keyword: cmd.keyword, body: cmd.body, at: clock.now(), by });
+        return addMemo(state, { keyword: cmd.keyword, body: cmd.body, at: clock.now(), by, parentId: cmd.parentId ?? null });
       case "memo.edit":
         return editMemo(state, { id: cmd.id, keyword: cmd.keyword, body: cmd.body });
       case "memo.remove":
         return removeMemo(state, { id: cmd.id, now });
       case "memo.restore":
         return restoreMemo(state, { id: cmd.id, now });
+      case "memo.move":
+        return moveMemo(state, { id: cmd.id, parentId: cmd.parentId, afterId: cmd.afterId });
+      case "memo.sort":
+        return ok(sortMemos(state, { by: cmd.by }));
+      case "memo.unsort":
+        return ok(unsortMemos(state));
+    }
+  }
+
+  /** 送り主でないメモの接続へ、だれが・何をしたかを送る */
+  function announce(room: Room, from: string, name: string, action: MemoNotice["action"]): void {
+    for (const connId of connectionsIn(room, TOOL_MEMO)) {
+      if (connId !== from) send(connId, { type: "memo.notice", name, action });
     }
   }
 
@@ -174,19 +208,28 @@ export function makeMemoHandlers(deps: MemoHandlerDeps): MemoHandlers {
       return;
     }
     limiter.consume(limitKey, now);
+    // 並べ直す・戻すで並びが変わらなかった（戻すは、控えを捨てるので状態は替わりうる）
+    const unchanged = (cmd.command === "memo.sort" || cmd.command === "memo.unsort") && sameShape(state, result.value);
     if (result.value !== state) {
       // 保管してから配る。**保管と配信は必ず対にする。**
       memos.put(room.code, result.value);
       broadcaster.publish(room.code);
+      const action = noticeOf(cmd);
+      if (action !== null && !unchanged) announce(room, connId, me.displayName, action);
     }
     if (cmd.command === "memo.edit") putEditors(room.code, stopEditing(editorsOf(room.code), me.id, connId, cmd.id));
     if (cmd.command === "memo.remove") putEditors(room.code, clearEditingOf(editorsOf(room.code), cmd.id));
     send(
       connId,
       cmd.command === "memo.add"
-        ? // 足した 1 件は末尾にある（`addMemo` は末尾に足す）
-          { type: "memo.ack", seq: cmd.seq, outcome: "added", id: visibleItems(result.value).at(-1)!.id }
-        : { type: "memo.ack", seq: cmd.seq, outcome: DONE_OUTCOME[cmd.command] },
+        ? // 足した 1 件には、足す前の次の番号が付く（子は末尾に入るとは限らない）
+          { type: "memo.ack", seq: cmd.seq, outcome: "added", id: `m-${state.nextId}` }
+        : {
+            type: "memo.ack",
+            seq: cmd.seq,
+            // 並べ直す・戻すは、変わらなかったことを返事で伝える（画面に並びの差から推し量らせない）
+            outcome: unchanged ? "unchanged" : DONE_OUTCOME[cmd.command],
+          },
     );
   }
 

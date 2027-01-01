@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/view.ts b/apps/memo-web/src/view.ts
+index 95b40cd91..c15a6c8cd 100644
+--- a/apps/memo-web/src/view.ts
++++ b/apps/memo-web/src/view.ts
+@@ -147,7 +147,7 @@ export function followTop(
+   // 知らせが無ければ scrollHeight を渡す（端はブラウザが決める。引き算すると端数が残る）
+   const end = slack === 0 ? now.scrollHeight : now.scrollHeight - now.clientHeight - slack;
+   // 1px 未満の上へのはみ出しは丸めの分
+-  const limit = rowOffset === null || rowOffset < -1 ? end : now.scrollTop + rowOffset;
++  const limit = rowOffset === null ? end : now.scrollTop + rowOffset;
+   return Math.max(now.scrollTop, Math.min(end, limit));
+ }
+ 

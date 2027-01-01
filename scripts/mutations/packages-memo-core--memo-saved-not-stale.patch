@@ -1,0 +1,13 @@
+diff --git a/packages/memo-core/src/arrange.ts b/packages/memo-core/src/arrange.ts
+index a6d381f5d..f8643f28f 100644
+--- a/packages/memo-core/src/arrange.ts
++++ b/packages/memo-core/src/arrange.ts
+@@ -57,7 +57,7 @@ export function moveMemo(state: MemoState, { id, parentId, afterId }: MoveComman
+   const anchor = afterId ?? parentId;
+   const at = anchor === null ? 0 : parentId === null ? blockEnd(rest, indexOf(anchor)) : indexOf(anchor) + 1;
+   const next = { ...state, entries: settle([...rest.slice(0, at), ...block, ...rest.slice(at)]) };
+-  const saved = next.saved !== null && topIds(state) !== topIds(next) ? { ...next.saved, stale: true } : next.saved;
++  const saved = next.saved !== null && topIds(state) !== topIds(next) ? next.saved : next.saved;
+   return ok({ ...next, saved });
+ }
+ 

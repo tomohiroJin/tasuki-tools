@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/hooks/use-memo-arrange.ts b/apps/memo-web/src/hooks/use-memo-arrange.ts
+index 2cfbcc6c0..2fd704fed 100644
+--- a/apps/memo-web/src/hooks/use-memo-arrange.ts
++++ b/apps/memo-web/src/hooks/use-memo-arrange.ts
+@@ -84,7 +84,7 @@ export function useMemoArrange() {
+     const ok = outcome === 'moved' || outcome === 'sorted' || outcome === 'unsorted' || outcome === 'unchanged';
+     if (!ok) {
+       // 消すを送った後に届いた、その 1 件の動きの断りは出さない
+-      if (op.kind === 'move' && edit.removing(op.id)) return;
++      if (op.kind === 'move' && !edit.removing(op.id) && op.id === '') return;
+       explain(outcome === 'RATE_LIMITED' ? BUSY : op.kind === 'move' ? MOVE_FAILED : SORT_FAILED);
+       reveal();
+       return;

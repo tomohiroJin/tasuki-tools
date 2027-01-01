@@ -27,7 +27,7 @@ describe('ツールの部屋の同期の文', () => {
     const waiting = retryNoticeLine(TOOL_ROOM_SYNC_TEXT.retryWaiting);
     const exhausted = retryNoticeLine(TOOL_ROOM_SYNC_TEXT.retryExhausted);
     expect(waiting).toBe('参加を待っています…');
-    expect(exhausted).toBe('参加できません。再読込してください');
+    expect(exhausted).toBe('参加できません。再読込を');
     expect(outsideBase([waiting, exhausted])).toEqual([]);
   });
 

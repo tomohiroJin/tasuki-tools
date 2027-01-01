@@ -40,7 +40,7 @@ describe("editMemo", () => {
   it("Given 1 件 / When 直す / Then 字だけが整えて替わり、id・時刻・書いた人・並びは変わらない", () => {
     const state = listOf("a", "b", "c");
     const next = edit(state, "m-2", " B\n2 ", "中身")._unsafeUnwrap();
-    expect(visibleItems(next)[1]).toEqual({ id: "m-2", keyword: "B 2", body: "中身", at: 101, by: "p1" });
+    expect(visibleItems(next)[1]).toEqual({ id: "m-2", keyword: "B 2", body: "中身", at: 101, by: "p1", parentId: null });
     expect(visibleItems(next).filter((_, i) => i !== 1)).toEqual(visibleItems(state).filter((_, i) => i !== 1));
     expect(next.nextId).toBe(state.nextId);
   });
@@ -74,7 +74,7 @@ describe("removeMemo と restoreMemo", () => {
   it("Given 3 件 / When 真ん中を消す / Then 一覧から消え、配る形には消した 1 件が載らない", () => {
     const next = remove(listOf("a", "b", "c"), "m-2");
     expect(ids(next)).toEqual(["m-1", "m-3"]);
-    expect(toView(next)).toEqual({ items: visibleItems(next) });
+    expect(toView(next)).toEqual({ items: visibleItems(next), canUnsort: false });
     expect(JSON.stringify(toView(next))).not.toContain('"b"');
   });
 

@@ -1,0 +1,12 @@
+diff --git a/apps/memo-web/src/components/MemoList.tsx b/apps/memo-web/src/components/MemoList.tsx
+index 131402bbf..096d8fa2b 100644
+--- a/apps/memo-web/src/components/MemoList.tsx
++++ b/apps/memo-web/src/components/MemoList.tsx
+@@ -192,6 +192,7 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
+     const reordered = isReordered(before, items);
+     // 中身が減ってブラウザが端で丸めた分を、この後の送りと混ぜない
+     decide('observed');
++    if (reordered && ownSort !== null) return;
+     if (end.current.atEnd && !reordered) {
+       // 直している行は、上の 1 件が消えても動かさない（その後で末尾へ）
+       const own = anchors.current.filter((anchor) => anchor.id === editing.current);

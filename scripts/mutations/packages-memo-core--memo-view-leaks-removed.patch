@@ -1,13 +1,14 @@
-diff --git a/packages/memo-core/src/projection.ts b/packages/memo-core/src/projection.ts
-index 561f44d4f..3b1f712ca 100644
---- a/packages/memo-core/src/projection.ts
-+++ b/packages/memo-core/src/projection.ts
-@@ -9,7 +9,7 @@ export interface MemoView {
- 
- /** 見せる・数える・直す相手になる 1 件（消した印の無いもの）を、並びの順に返す */
+diff --git a/packages/memo-core/src/tree.ts b/packages/memo-core/src/tree.ts
+index 67878ad3e..d79b168a9 100644
+--- a/packages/memo-core/src/tree.ts
++++ b/packages/memo-core/src/tree.ts
+@@ -41,8 +41,7 @@ export function liveIds(entries: readonly MemoEntry[]): ReadonlySet<string> {
  export function visibleItems(state: MemoState): readonly MemoItem[] {
--  return state.entries.flatMap((entry) => ("item" in entry ? [entry.item] : []));
-+  return state.entries.flatMap((entry) => ["item" in entry ? entry.item : entry.removed]);
+   const live = liveIds(state.entries);
+   return state.entries.flatMap((entry) => {
+-    if (!("item" in entry)) return [];
+-    const { item } = entry;
++    const item = itemOf(entry);
+     return [item.parentId === null || live.has(item.parentId) ? item : { ...item, parentId: null }];
+   });
  }
- 
- export function toView(state: MemoState): MemoView {

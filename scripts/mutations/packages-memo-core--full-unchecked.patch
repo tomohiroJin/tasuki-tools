@@ -1,8 +1,8 @@
 diff --git a/packages/memo-core/src/memo.ts b/packages/memo-core/src/memo.ts
-index 563da9b28..32ca6067d 100644
+index 3be09da68..888ebb345 100644
 --- a/packages/memo-core/src/memo.ts
 +++ b/packages/memo-core/src/memo.ts
-@@ -37,7 +37,7 @@ export function checkMemoText(keyword: string, body: string): Result<MemoText, M
+@@ -38,7 +38,7 @@ export function checkMemoText(keyword: string, body: string): Result<MemoText, M
   * 通れば、整えた字を返す。
   */
  export function checkMemo(count: number, keyword: string, body: string): Result<MemoText, MemoError> {
@@ -10,4 +10,4 @@ index 563da9b28..32ca6067d 100644
 +  return count > MAX_ITEMS ? err({ code: "MEMO_FULL" }) : checkMemoText(keyword, body);
  }
  
- /** 末尾に 1 件足す。`at` はサーバーが受けた時刻、`by` はその時の表示名 */
+ /**
