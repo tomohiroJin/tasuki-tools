@@ -152,6 +152,8 @@ export const DOMAIN_ERROR_TARGETS = [
   { file: "packages/vote-core/src/errors.ts", type: "VoteError" },
   // amida-core（#735）。判別子 `code` だけを持つ
   { file: "packages/amida-core/src/errors.ts", type: "AmidaError" },
+  // memo-core（#956）。判別子 `code` だけを持つ
+  { file: "packages/memo-core/src/errors.ts", type: "MemoError" },
   // room-core（#364）。名簿を変える関数の失敗。判別子 `code` だけを持つ
   { file: "packages/room-core/src/room.ts", type: "RoomError" },
   // topic-core（#91）。AI へ渡す材料の検証の失敗。判別子 `kind` と、許可リストの外だった項目の名前だけを持つ

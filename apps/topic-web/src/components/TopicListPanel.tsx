@@ -8,7 +8,7 @@
  */
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { isOnStage, MAX_LIST_ITEMS, topicListRejectMessageFor, type Topic, type TopicList } from '@tasuki/topic-core';
-import { InlineConfirm, TakeawayPutButton, type TakeawayPort } from '@tasuki/web-kit/room';
+import { InlineConfirm, isComposingEnter, TakeawayPutButton, type TakeawayPort } from '@tasuki/web-kit/room';
 import {
   CLOSE,
   LIST_ADD_BUTTON,
@@ -50,7 +50,7 @@ import {
   type EditState,
 } from '../topic-list-view';
 import { topicMarkdown } from '../topic-markdown';
-import { isComposingEnter, TopicListRow } from './TopicListRow';
+import { TopicListRow } from './TopicListRow';
 
 /** 足す欄を広げる行の上限（これより長い貼り付けは欄の中でスクロールする） */
 const MAX_ADD_ROWS = 8;

@@ -1,0 +1,12 @@
+diff --git a/apps/memo-web/src/index.css b/apps/memo-web/src/index.css
+index edc121156..f9853b27c 100644
+--- a/apps/memo-web/src/index.css
++++ b/apps/memo-web/src/index.css
+@@ -174,7 +174,6 @@
+   flex: 1 1 100%;
+   display: flex;
+   align-items: center;
+-  min-block-size: 1lh;
+   min-inline-size: 0;
+   font-size: var(--font-size-sm);
+ }

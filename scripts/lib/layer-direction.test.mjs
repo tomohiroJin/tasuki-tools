@@ -255,7 +255,8 @@ test("宣言の形: 許可表は ADR 0015 の追記の行を持ち、I/O の宣�
   // #849・ADR 0044: ダイスの 3D を Worker で描く 3 本（stage/dice-renderer.ts・worker-runtime.ts・stage-worker.ts）を足した（49 本）。
   // #898: ダイスの数字の盤の知らせを閉じた記録の保存（storage/stage-note.ts）を足した（50 本）。
   // #914: ダイスの目の表記の保存（storage/stage-numerals.ts）を足した（51 本）。
-  assert.equal(WEB_IO_FILES.size, 51);
+  // #956: メモ（memo-web）の router.ts を足した（52 本）。
+  assert.equal(WEB_IO_FILES.size, 52);
   for (const f of [
     "apps/agenda-web/src/platform/wall-clock.ts",
     "apps/poker-web/src/platform/entry-time.ts",

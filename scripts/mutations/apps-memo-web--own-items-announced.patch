@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/view.ts b/apps/memo-web/src/view.ts
+index 314b1d994..43a45c967 100644
+--- a/apps/memo-web/src/view.ts
++++ b/apps/memo-web/src/view.ts
+@@ -11,7 +11,7 @@ export function addedSince(seen: ReadonlySet<string>, items: readonly MemoItem[]
+ 
+ /** 自分が足した id を除いた分。表示名では見分けない（同じ名前の人がいる） */
+ export function byOthers(items: readonly MemoItem[], ownIds: ReadonlySet<string>): MemoItem[] {
+-  return items.filter((item) => !ownIds.has(item.id));
++  return [...items];
+ }
+ 
+ /** まとまりの知らせの文。1 件なら中身、2 件以上は件数 */

@@ -5,7 +5,7 @@
  * （札の上では線の太さが世界観に直結する）。
  */
 interface Props {
-  readonly kind: "ring" | "spade" | "flag" | "wheel" | "watch" | "cards" | "bars" | "ballot" | "ladder";
+  readonly kind: "ring" | "spade" | "flag" | "wheel" | "watch" | "cards" | "bars" | "ballot" | "ladder" | "note";
 }
 
 export function ToolMark({ kind }: Props) {
@@ -19,6 +19,19 @@ export function ToolMark({ kind }: Props) {
           <path d="M18.5 17.5l4 4 7-8" strokeWidth="3.5" />
           <path d="M6 30h36" />
           <path d="M9 30v10a2 2 0 0 0 2 2h26a2 2 0 0 0 2-2V30" />
+        </g>
+      </svg>
+    );
+  }
+
+  if (kind === "note") {
+    // メモの 1 枚。右上の角を折った紙に、長さの違う 3 行（#956）。線の太さは他の意匠と同じ 2.5。
+    return (
+      <svg viewBox="0 0 48 48" className="tool-mark" aria-hidden="true" focusable="false">
+        <g fill="none" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M10 8a2 2 0 0 1 2-2h18l8 8v26a2 2 0 0 1-2 2H12a2 2 0 0 1-2-2z" />
+          <path d="M30 6v8h8" />
+          <path d="M16 22h16M16 29h16M16 36h9" />
         </g>
       </svg>
     );

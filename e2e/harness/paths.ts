@@ -52,6 +52,8 @@ export const WEB_ROOTS: readonly WebRoot[] = [
   { link: '/var/www/tasuki-vote', dist: path.join(REPO_ROOT, 'apps/vote-web/dist') },
   // #735
   { link: '/var/www/tasuki-amida', dist: path.join(REPO_ROOT, 'apps/amida-web/dist') },
+  // #956
+  { link: '/var/www/tasuki-memo', dist: path.join(REPO_ROOT, 'apps/memo-web/dist') },
 ];
 
 /** 経路の正本。ローカルコピーの上流と配信元だけを変換する。 */
@@ -77,6 +79,8 @@ export const FRAGMENT_SOURCES: readonly string[] = [
   'deploy/vote/caddy/87-vote.conf',
   // #735
   'deploy/amida/caddy/88-amida.conf',
+  // #956
+  'deploy/memo/caddy/89-memo.conf',
   'deploy/landing/caddy/90-landing.conf',
 ].map((rel) => path.join(REPO_ROOT, rel));
 

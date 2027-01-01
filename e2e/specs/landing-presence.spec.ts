@@ -310,6 +310,8 @@ test.describe('持ち帰りのページの経路（#766）', () => {
   test('Given 持ち帰りのページ / When Tab で進む / Then 戻るリンクにも入口にも届き、フォーカスの輪が見える', async ({ page }) => {
     await createHubRoom(page, 'route-b');
     const tray = page.getByRole('link', { name: /^持ち帰り/ });
+    // 札を配る動きと傾きの戻りが終わってから測る（途中は隣り合う札の矩形が重なる）
+    await settle(page);
     await expectTouchTargets(page, '持ち帰りの入口', 1, '.table-zone[data-zone="record"]');
     await tray.focus();
     // キーボードで来たことにする（スクリプトのフォーカスだけでは :focus-visible にならない）

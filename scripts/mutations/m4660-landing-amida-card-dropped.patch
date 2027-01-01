@@ -1,5 +1,5 @@
 diff --git a/apps/landing/src/tools.ts b/apps/landing/src/tools.ts
-index 28bba62c..39e8895f 100644
+index d4a6748c3..3ae50a79c 100644
 --- a/apps/landing/src/tools.ts
 +++ b/apps/landing/src/tools.ts
 @@ -117,16 +117,6 @@ export const TOOLS = [
@@ -16,6 +16,6 @@ index 28bba62c..39e8895f 100644
 -    zone: "decide",
 -    mark: "ladder",
 -  },
- ] as const satisfies readonly ToolSpec[];
-
- /**
+   {
+     // メモは揮発で、端末にも残さないので recordsView を持たない（#956・docs/adr/0045）。
+     // 「調べた」「決めた」を会の場で残すので、区画は「記録する」。

@@ -11,6 +11,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { INITIAL_AGENDA_STATE, replaceScenario, start as startAgenda } from "@tasuki/agenda-core";
 import { INITIAL_AMIDA_STATE } from "@tasuki/amida-core";
+import { INITIAL_MEMO_STATE } from "@tasuki/memo-core";
 import { chooseMethod, INITIAL_CHECKIN_STATE, playCard } from "@tasuki/checkin-core";
 import { INITIAL_DICE_STATE } from "@tasuki/dice-core";
 import { createRound, type CardGame } from "@tasuki/poker-core";
@@ -32,6 +33,7 @@ import { TOOL_IDS, type KnownToolId } from "../src/application/tool-id.js";
 import { TopicGenerator } from "../src/application/topic-generation.js";
 import { assembleAgenda } from "../src/assembly/agenda.js";
 import { assembleAmida } from "../src/assembly/amida.js";
+import { assembleMemo } from "../src/assembly/memo.js";
 import { assembleCheckin } from "../src/assembly/checkin.js";
 import { late, type AssemblyBase, type TimerSide, type ToolPartBase } from "../src/assembly/context.js";
 import { assembleDice } from "../src/assembly/dice.js";
@@ -234,6 +236,10 @@ const SUBJECTS: Record<ToolKey, () => Subject> = {
   amida: () => {
     const part = assembleAmida(makeBase(), timerSide);
     return { part, seed: (code) => part.states.put(code, INITIAL_AMIDA_STATE), arm: null };
+  },
+  memo: () => {
+    const part = assembleMemo(makeBase(), timerSide);
+    return { part, seed: (code) => part.states.put(code, INITIAL_MEMO_STATE), arm: null };
   },
   poker: () => {
     const base = makeBase();

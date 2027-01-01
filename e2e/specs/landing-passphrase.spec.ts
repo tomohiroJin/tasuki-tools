@@ -119,6 +119,8 @@ const TOOL_ENTRIES = [
   { name: 'vote', path: '/vote/', landmark: /^はい／いいえ$/ },
   // あみだくじ（#735）。用意の画面の「テンプレート」ボタン（`apps/amida-web/src/copy.ts` の TEMPLATE_TOGGLE。「行き先を足す」は #764 で入力欄になった）
   { name: 'amida', path: '/amida/', landmark: /^テンプレート$/ },
+  // メモ（#956）。入力欄の「足す」
+  { name: 'memo', path: '/memo/', landmark: /^足す$/ },
 ] as const;
 
 // 道具を足して、この表へ足し忘れたら落とす。ダイス（札に載せない道具）は、この表に元から無い

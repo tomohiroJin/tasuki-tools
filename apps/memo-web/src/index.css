@@ -1,0 +1,235 @@
+/* ============================================================
+   Tasuki メモ（#956）
+   共通の世界観「夜のカードテーブル」は @tasuki/ui が持つ。ここにはメモ固有のものだけを置く。
+   **Tailwind と併用しない**（#297）。**生の色を書かない**（語彙のトークンを使う）。字の大きさは 5 段のトークン。
+   縦の間は親の `gap` が持ち、子は縦の外側の余白を持たない（ADR 0035）。
+
+   画面の組み方（設計 §5）: 上から見出し・面・入力欄。面の中は一覧と受け皿（知らせと残った 1 件）の 2 つ。
+   入力欄の一番上は状態の行で、中身が無くても 1 行分を取る。字が大きく文が折れるときは入力欄が上へ伸びて面が縮み、
+   面が下限の画面だけ、その分ページが伸びる。**入力欄は画面の下端に置き、送るのは一覧だけ**。
+   固定（`position: fixed`・`sticky`）は使わない。根を画面の高さの縦の列にし、一覧の面が余りを取る。
+   面は大きさを中身から決めない（`contain: size`）ので、件数や知らせが増えても面の中で収まり、入力欄は動かない。
+   **画面が足りないとき（低い画面・狭い幅で字が 200%）は、固定をやめて流す**: 面の下限（`--memo-stage-min`）と
+   見出し・入力欄の合計が画面を超えると、根がその分だけ高くなり、ページ全体が送れる。入力欄が一覧を覆うことは無い。
+   ============================================================ */
+
+@import '@tasuki/ui';
+
+/* 根は画面の高さ以上の縦の列（フッターのある根の規則は @tasuki/ui の reset）。一覧の面が余りを取れるよう、高さを決める */
+#root {
+  block-size: 100dvh;
+}
+
+.memo-page {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-block: var(--space-4) var(--space-3);
+  min-inline-size: 0;
+  /* 器の既定（72rem）より狭く、読み物の器（40rem）より広い。1 件ごとの操作が横に並ぶ余地を持つ */
+  max-inline-size: 60rem;
+}
+
+/* 一覧の面。大きさは中身でなく、列の余りが決める（下限だけを持つ）。下限は、知らせの受け皿が半分を取っても一覧が 2 件ほど読める高さ */
+.memo-stage {
+  --memo-stage-min: 14rem;
+  contain: size;
+  flex: 1 1 0;
+  min-block-size: var(--memo-stage-min);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* 一覧（送れる）。受け皿がどれだけ多くても、面の半分以上を持つ */
+.memo-scroll {
+  flex: 1 1 0;
+  min-block-size: 50%;
+  overflow-y: auto;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--felt-950);
+}
+
+.memo-empty {
+  margin: 0;
+}
+
+.memo-list,
+.memo-unsent ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+
+/* 1 件: 狭い幅は「時刻・書いた人」の下に中身。広い幅は 時刻 | 中身 | 書いた人 */
+.memo-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'time by'
+    'text text';
+  align-items: baseline;
+  column-gap: var(--space-3);
+  row-gap: var(--space-1);
+}
+.memo-time,
+.memo-by {
+  font-size: var(--font-size-sm);
+  color: var(--ivory-dim);
+}
+.memo-time {
+  grid-area: time;
+}
+.memo-text {
+  margin: 0;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.memo-item .memo-text {
+  grid-area: text;
+}
+/* 書いた人は 1 行で省略し、省略した名前は押して全文に開ける（`ClampedName`） */
+.memo-by {
+  grid-area: by;
+  justify-self: end;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.memo-by[data-expanded] {
+  display: block;
+}
+.memo-by[role='button'] {
+  cursor: pointer;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+@media (width >= 40rem) {
+  .memo-item {
+    /* 名前の列は行ごとに同じ幅（中身の列の右端が揃う）。字が大きいときは、行の 1/4 までに抑える */
+    grid-template-columns: auto minmax(0, 1fr) min(9rem, 25%);
+    grid-template-areas: 'time text by';
+  }
+}
+
+/* 受け皿。知らせと残った 1 件を全部ここに入れる。面の半分まで取り、超えたら中で送る。中身が無ければ出さない */
+.memo-tray {
+  flex: 0 1 auto;
+  min-block-size: 0;
+  max-block-size: 50%;
+  overflow-y: auto;
+  display: grid;
+  grid-auto-rows: max-content;
+  align-content: start;
+  gap: var(--space-2);
+}
+.memo-tray:empty {
+  display: none;
+}
+/* 受け皿の中では張り付かせない（張り付くと、送った先の知らせを覆う） */
+.memo-tray > .ui-call {
+  position: static;
+}
+.memo-note {
+  margin: 0;
+}
+
+.memo-unsent {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--gold-edge);
+  border-radius: var(--radius-md);
+}
+.memo-unsent li {
+  display: grid;
+  gap: var(--space-2);
+}
+.memo-unsent-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* 入力欄。折り返しの並びで、幅や字が足りないときは自然に段が増える。
+   狭い幅: キーワード / 内容＋足す / 注意。広い幅: キーワード＋内容＋足す / 注意。欄の上端を揃え、「足す」は内容の欄の下端に揃える */
+.memo-composer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+/* 状態の行。高さは 1 行分を常に持つ（出入りで欄を動かさない）。文が折れるときだけ伸びる */
+.memo-status {
+  flex: 1 1 100%;
+  display: flex;
+  align-items: center;
+  min-block-size: 1lh;
+  min-inline-size: 0;
+  font-size: var(--font-size-sm);
+}
+.memo-status > p {
+  min-inline-size: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+/* 「見る」は行の高さに収め、押せる高さは部品の当たりの拡張（`::before`）を広げて 44px にする */
+.ui-button.memo-see {
+  flex: none;
+  white-space: nowrap;
+  block-size: 1lh;
+  min-height: 0;
+  padding-block: 0;
+  margin-inline-start: var(--space-2);
+  border-block-width: 0;
+}
+.ui-button.memo-see::before {
+  inset-block: calc((100% - var(--tap-target)) / 2);
+}
+.memo-field {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+.memo-field--keyword {
+  flex: 1 1 100%;
+}
+.memo-field--body {
+  flex: 1 1 10rem;
+}
+/* 部品の複数行の欄の規則（大きさ変更あり・0,1,1）に勝つ詳細度にする */
+.ui-input.memo-body {
+  resize: none;
+}
+.memo-add {
+  align-self: flex-end;
+  margin-inline-start: auto;
+}
+.memo-notice {
+  flex: 1 1 100%;
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--ivory-dim);
+}
+/* 文の途中で折れにくくする（1 文が 1 行に入る幅なら、文の切れ目で折れる） */
+.memo-notice > span {
+  display: inline-block;
+}
+@media (width >= 40rem) {
+  .memo-field--keyword {
+    flex: 1 1 10rem;
+  }
+  .memo-field--body {
+    flex: 2 1 14rem;
+  }
+}

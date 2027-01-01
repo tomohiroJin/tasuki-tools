@@ -17,7 +17,7 @@ describe('tableLayout（#739）', () => {
       ['roulette', 'checkin'],
       ['poker', 'vote', 'amida'],
       ['timer', 'topic', 'agenda'],
-      ['track'],
+      ['track', 'memo'],
     ]);
   });
 

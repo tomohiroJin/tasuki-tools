@@ -80,6 +80,9 @@ export const TOOL_VOTE = "vote";
 /** あみだくじ（当番を決める）の入口から来た接続（#735）。 */
 export const TOOL_AMIDA = "amida";
 
+/** メモ（全員で同時に取るメモ）の入口から来た接続（#956）。 */
+export const TOOL_MEMO = "memo";
+
 /**
  * ハブの接続が宣言するツール。**どれでもない**（設計正本 D14・S5a の裁定）。
  *
@@ -90,7 +93,7 @@ export const TOOL_AMIDA = "amida";
 export const TOOL_HUB: ToolId | null = null;
 
 /** このサーバーが載せている道具の一覧。綴りの正本。道具を足すときは定数とこの配列に足す。 */
-export const TOOL_IDS = [TOOL_TIMER, TOOL_POKER, TOOL_TOPIC, TOOL_ROULETTE, TOOL_AGENDA, TOOL_CHECKIN, TOOL_TRACK, TOOL_DICE, TOOL_VOTE, TOOL_AMIDA] as const;
+export const TOOL_IDS = [TOOL_TIMER, TOOL_POKER, TOOL_TOPIC, TOOL_ROULETTE, TOOL_AGENDA, TOOL_CHECKIN, TOOL_TRACK, TOOL_DICE, TOOL_VOTE, TOOL_AMIDA, TOOL_MEMO] as const;
 
 /** 一覧にある道具の識別子（リテラルの共用体）。`ToolId`（room-core・不透明な string）の部分型。 */
 export type KnownToolId = (typeof TOOL_IDS)[number];

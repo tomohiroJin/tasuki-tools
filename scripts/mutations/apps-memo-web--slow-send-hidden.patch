@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/unsent.ts b/apps/memo-web/src/unsent.ts
+index 888379c17..bb52c917c 100644
+--- a/apps/memo-web/src/unsent.ts
++++ b/apps/memo-web/src/unsent.ts
+@@ -27,7 +27,7 @@ export const without = (list: readonly Unsent[], seq: number): readonly Unsent[]
+ /** 返事がまだ無い 1 件に、遅れの印を付ける。当てる相手が無ければ同じ参照を返す */
+ export function markSlow(list: readonly Unsent[], seq: number): readonly Unsent[] {
+   if (!list.some((u) => u.seq === seq && u.failure === null)) return list;
+-  return list.map((u) => (u.seq === seq ? { ...u, slow: true } : u));
++  return list.map((u) => (u.seq === seq ? u : u));
+ }
+ 
+ /** 画面に出す 1 件: 理由が付いたものと、返事が遅いもの */

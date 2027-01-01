@@ -20,6 +20,7 @@
     "@tasuki/track-web": "workspace:*",
     "@tasuki/vote-web": "workspace:*",
     "@tasuki/landing": "workspace:*",
+    "@tasuki/memo-web": "workspace:*",
     "@tasuki/poker-web": "workspace:*",
     "@tasuki/roulette-web": "workspace:*",
     "@tasuki/timer-web": "workspace:*",

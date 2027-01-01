@@ -21,6 +21,7 @@ describe('道具の行き先の表', () => {
     ['track', 'Uchiwake', '/track/'],
     ['vote', 'Quick Vote', '/vote/'],
     ['amida', 'Amida', '/amida/'],
+    ['memo', 'Memo', '/memo/'],
     ['dice', 'Dice', '/dice/'],
   ];
 

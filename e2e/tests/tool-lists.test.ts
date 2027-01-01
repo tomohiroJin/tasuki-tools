@@ -40,6 +40,7 @@ describe('持ち帰りに入れる手順の表', () => {
     // Given: 同期サーバーの道具の一覧 / When: 表の道具を読む
     const listed = PUT_TOOLS.map((tool) => tool.id);
     // Then: 抜けた道具は takeaway-put-*.spec.ts が 1 件も流さないまま緑になる
-    expect([...listed].sort()).toEqual([...TOOL_IDS].sort());
+    // メモ（#956）は、持ち帰りに入れる口がまだ無い。口を足す変更で、PUT_TOOLS に足してこの除外を外す
+    expect([...listed].sort()).toEqual(TOOL_IDS.filter((id) => id !== 'memo').sort());
   });
 });

@@ -2555,4 +2555,25 @@ export const PKG_MUTATIONS = [
     tests: ["test/roulette-handlers.test.ts"],
     note: "#940。分け方を押しても誰の画面も変わらない",
   },
+  {
+    label: "足せた後に頻度の枠を使わない",
+    patch: "apps-tasuki-sync--memo-rate-not-consumed.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/memo-handlers.test.ts"],
+    note: "#956。1 人が続けて足し放題になり、一覧の全部を配り続ける",
+  },
+  {
+    label: "メモの頻度の枠の鍵を接続ごとにする",
+    patch: "apps-tasuki-sync--memo-rate-key-per-connection.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/memo-handlers.test.ts"],
+    note: "#956。タブを開き直すたびに枠が戻り、歯止めにならない",
+  },
+  {
+    label: "メモの足す枠の補充が、本番の組み立てで速すぎる",
+    patch: "apps-tasuki-sync--memo-refill-too-fast.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/live-ws.memo.test.ts"],
+    note: "#956。連打の歯止めが値どおりに効かない",
+  },
 ];

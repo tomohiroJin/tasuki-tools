@@ -27,7 +27,7 @@ describe('TOOLS', () => {
     expect(allIds.filter((id) => !tableIds.includes(id))).toEqual([]);
     expect(tableIds.filter((id) => !allIds.includes(id))).toEqual([]);
     expect(allIds).toEqual(tableIds);
-    expect(allIds).toEqual(['timer', 'poker', 'roulette', 'topic', 'agenda', 'checkin', 'track', 'vote', 'amida', 'dice']);
+    expect(allIds).toEqual(['timer', 'poker', 'roulette', 'topic', 'agenda', 'checkin', 'track', 'vote', 'amida', 'memo', 'dice']);
     for (const tool of all) {
       expect({ name: tool.name, href: tool.href }).toEqual(toolDestination(tool.id));
     }
@@ -45,6 +45,20 @@ describe('TOOLS', () => {
       mark: 'ballot',
     });
     expect('recordsView' in vote).toBe(false);
+  });
+
+  it('Given 札の 10 枚目 / When 読む / Then Memo（一語は「メモ」・区画は記録する・意匠は note・記録の道を持たない・#956）', () => {
+    const memo = TOOLS[9];
+    expect(memo).toEqual({
+      id: 'memo',
+      pip: 'メモ',
+      name: 'Memo',
+      summary: '調べたことを全員で書き残す',
+      href: '/memo/',
+      zone: 'record',
+      mark: 'note',
+    });
+    expect(toolNameOf('memo')).toBe('Memo');
   });
 
   it('OFF_HAND_TOOLS は札（TOOLS）の ID と重ならない', () => {

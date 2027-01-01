@@ -6,7 +6,7 @@
  * `apps/tasuki-sync/test/default-error-text.test.ts` が見る。
  */
 import { describe, expect, it } from 'vitest';
-import { TOOL_ROOM_SYNC_TEXT } from '../src/sync/tool-room-sync-copy.js';
+import { TOOL_ROOM_SYNC_TEXT, retryNoticeLine } from '../src/sync/tool-room-sync-copy.js';
 import { baseFaces, outsideBase } from '@tasuki/test-css/font-base';
 
 describe('ツールの部屋の同期の文', () => {
@@ -21,6 +21,14 @@ describe('ツールの部屋の同期の文', () => {
 
   it('Given fonts.css / When 常用の層の面を読む / Then 3 つの太さが見つかる', () => {
     expect([...baseFaces().keys()].sort()).toEqual(['zkgn-400-base.woff2', 'zkgn-500-base.woff2', 'zkgn-700-base.woff2']);
+  });
+
+  it('Given 混雑の知らせ 2 つ / When 1 行の文にする / Then 待ちと使い切りを短く言い分け、常用の層に収まる', () => {
+    const waiting = retryNoticeLine(TOOL_ROOM_SYNC_TEXT.retryWaiting);
+    const exhausted = retryNoticeLine(TOOL_ROOM_SYNC_TEXT.retryExhausted);
+    expect(waiting).toBe('参加を待っています…');
+    expect(exhausted).toBe('参加できません。再読込してください');
+    expect(outsideBase([waiting, exhausted])).toEqual([]);
   });
 
   it('Given 同期の文 3 つ / When 常用の層の範囲に当てる / Then 外れる字は無く、件数は 3', () => {

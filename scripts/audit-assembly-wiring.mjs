@@ -147,6 +147,7 @@ export const ASSEMBLY_TARGETS = [
       { file: "apps/tasuki-sync/src/assembly/dice.ts", fns: ["assembleDice"] },
       { file: "apps/tasuki-sync/src/assembly/vote.ts", fns: ["assembleVote"] },
       { file: "apps/tasuki-sync/src/assembly/amida.ts", fns: ["assembleAmida"] },
+      { file: "apps/tasuki-sync/src/assembly/memo.ts", fns: ["assembleMemo"] },
       { file: "apps/tasuki-sync/src/assembly/poker.ts", fns: ["assemblePoker"] },
     ],
   },

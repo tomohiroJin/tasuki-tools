@@ -72,6 +72,7 @@ Michael Nygard 形式（背景 / 決定 / 影響 / ステータス）に従い�
 - [0040](./0040-takeaway-box.md) — 持ち帰り（道具の結果をルームの揮発の箱に預け、玄関で 1 本の Markdown にまとめる）
 - [0041](./0041-vote.md) — 投票（その場で問いを立てて票を集める。締め切るまで票の中身を伏せる）
 - [0042](./0042-amida.md) — あみだくじ（進行役や係を一度に割り振る）
+- [0045](./0045-memo.md) — メモ（全員で同時に取るメモ）
 - [0044](./0044-dice-stage-offscreen-worker.md) — ダイスの 3D の舞台を Worker の OffscreenCanvas で描く（0039 決定 4 の Worker の禁止を改める）
 - 道具が足すデータの分類と脅威表の射程は [0011](./0011-threat-model-and-data-classification.md) の追記にあります
 - timer・poker に閉じた決定は [`docs/timer/adr/`](../timer/adr/README.md)・[`docs/poker/adr/`](../poker/adr/README.md)
@@ -181,6 +182,7 @@ Michael Nygard 形式（背景 / 決定 / 影響 / ステータス）に従い�
 | [0042](./0042-amida.md) | あみだくじを 11 個目の文脈にし、横線は開く時にサーバーが引き、伏せた行き先は送らないことで守る | Accepted | 2026-12-14 に採択。0011・0017・0018 の追記（#735）も同時に採択 |
 | [0043](./0043-mutation-id-from-patch-name.md) | 変異の ID を通しの連番から外し、パッチのファイル名から導く | Proposed |
 | [0044](./0044-dice-stage-offscreen-worker.md) | ダイスの 3D の舞台の描画を、同じ配信元の Worker の OffscreenCanvas へ移す | Accepted | 0039 決定 4 の Worker の禁止の部分を改める（CSP は変えない） |
+| [0045](./0045-memo.md) | メモを 12 個目の文脈にし、固定の入力欄から 1 件ずつ全員で 1 つの一覧に積み、操作は id で指す | Proposed | 0011・0017・0018 の追記（#956）はこの ADR を指す |
 
 ## 追記の索引
 

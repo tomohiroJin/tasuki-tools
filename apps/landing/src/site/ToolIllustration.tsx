@@ -221,6 +221,26 @@ const ILLUSTRATIONS: Readonly<Record<string, () => ReactNode>> = {
       <rect className="il-gold" x="86" y="124" width="28" height="12" rx="6" />
     </Frame>
   ),
+  // メモ: 全員の一覧（時刻・中身の行）と、下の入力欄
+  memo: () => (
+    <Frame>
+      {(
+        [
+          [96, 'il-gold'],
+          [140, 'il-jade'],
+          [72, 'il-ivory-dim'],
+        ] as const
+      ).map(([w, c], i) => (
+        <g key={c}>
+          <rect className="il-line" x="20" y={24 + i * 26} width="28" height="10" rx="5" />
+          <rect className={c} x="58" y={23 + i * 26} width={w} height="12" rx="6" />
+          <circle className="il-seat" cx="208" cy={29 + i * 26} r="6" />
+        </g>
+      ))}
+      <rect className="il-row" x="20" y="108" width="162" height="28" rx="6" />
+      <rect className="il-gold" x="190" y="108" width="30" height="28" rx="6" />
+    </Frame>
+  ),
   // 2 つの賽
   dice: () => (
     <Frame>

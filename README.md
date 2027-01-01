@@ -170,6 +170,16 @@ Tasuki は二本柱で成り立つ。**実用ツール集**（timer・poker 等�
   - [`apps/tasuki-sync`](apps/tasuki-sync/) — リアルタイム同期サーバー（共用。`?tool=amida`。並べ替えと横線は同期サーバーが開く時に引く）
 - 設計判断: [`docs/adr/0042`](docs/adr/0042-amida.md)・設計正本 [`docs/superpowers/specs/2026-12-07-amida-design.md`](docs/superpowers/specs/2026-12-07-amida-design.md)
 
+### 12. メモ（Memo）
+
+ルームの全員で同時に取るメモの道具。下の固定の入力欄から、キーワードと内容の 1 件を足すと、全員の画面の一覧に書いた人の名前と並ぶ。ほかの人が足しても、自分の入力欄の位置・書きかけの字・日本語入力の変換は変わらない。ルームが消えると消える（端末にも残さない）。玄関の札の「記録する」の区画から開く。**未公開**（[#956](https://github.com/tomohiroJin/tasuki-tools/issues/956)。配る手順は [`deploy/memo/NOTES.md`](deploy/memo/NOTES.md)）。
+
+- **構成**
+  - [`packages/memo-core`](packages/memo-core/) — ドメインロジック（1 件の検め・足す・境界のスキーマ・上限）
+  - [`apps/memo-web`](apps/memo-web/) — フロントエンド（React + Vite・`base=/memo/`・dev は :5184）
+  - [`apps/tasuki-sync`](apps/tasuki-sync/) — リアルタイム同期サーバー（共用。`?tool=memo`）
+- 設計判断: [`docs/adr/0045`](docs/adr/0045-memo.md)・設計正本 [`docs/superpowers/specs/2027-01-01-memo-design.md`](docs/superpowers/specs/2027-01-01-memo-design.md)
+
 ## 🔗 ライブデモ
 
 **<https://tasuki.niku9.click/>** — 玄関（ツール選択 LP）が開きます。玄関でルームを作り、札からツールを選んでください
@@ -269,6 +279,7 @@ TypeScript / React 19 + Vite / Bun / WebSocket / Valibot / neverthrow / Vitest /
 | Dice（ダイス） | `/dice/` | 本番公開中 |
 | Quick Vote（投票） | `/vote/` | 本番公開中 |
 | Amida（あみだくじ） | `/amida/` | 本番公開中 |
+| Memo（メモ） | `/memo/` | 未公開 |
 
 公開の履歴は次のとおりです（GitHub Releases は使っていません。大きめの配布には注釈付きタグを打ち、変更点の要約をタグの本文に書いています。配布の詳しい記録は各 Issue と [`deploy/RELEASES.md`](deploy/RELEASES.md) にあります）。
 

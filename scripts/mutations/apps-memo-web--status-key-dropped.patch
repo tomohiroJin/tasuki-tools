@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/components/StatusLine.tsx b/apps/memo-web/src/components/StatusLine.tsx
+index 0f50f012a..da44d58ac 100644
+--- a/apps/memo-web/src/components/StatusLine.tsx
++++ b/apps/memo-web/src/components/StatusLine.tsx
+@@ -38,7 +38,7 @@ export function StatusLine({ ref, problem, connection, presses, failed, onSee }:
+         {alert !== null && <span key={alert.n}>{alert.text}</span>}
+       </p>
+       <p className={problem === null ? 'ui-note' : 'ui-note ui-note--error'} role="status">
+-        {note !== '' && <span key={problem?.n ?? `press-${presses}`}>{note}</span>}
++        {note !== '' && <span>{note}</span>}
+       </p>
+       {count && (
+         <button type="button" className="ui-button ui-button--quiet ui-button--sm memo-see" onClick={onSee}>

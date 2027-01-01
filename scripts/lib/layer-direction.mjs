@@ -110,6 +110,7 @@ export const WEB_IO_FILES = new Set([
   "apps/amida-web/src/platform/download.ts",
   "apps/amida-web/src/platform/timezone.ts",
   "apps/amida-web/src/storage/templates.ts",
+  "apps/memo-web/src/router.ts",
 ]);
 
 /**

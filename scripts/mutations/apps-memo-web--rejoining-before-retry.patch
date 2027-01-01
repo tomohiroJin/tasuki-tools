@@ -1,0 +1,14 @@
+diff --git a/apps/memo-web/src/hooks/use-memo-sync.ts b/apps/memo-web/src/hooks/use-memo-sync.ts
+index d478ae3cc..de337fc1f 100644
+--- a/apps/memo-web/src/hooks/use-memo-sync.ts
++++ b/apps/memo-web/src/hooks/use-memo-sync.ts
+@@ -35,8 +35,8 @@ export type TakeBack = (item: Unsent, reason: string) => boolean;
+ /** 状態の行に出す接続の状態（無ければ null）。上ほど先: 切断 → 混雑の待ち → 入り直し中 → 表示が古い */
+ function connectionLineOf({ notice, retryNotice, joined }: Pick<ToolRoomSync, 'notice' | 'retryNotice' | 'joined'>): string | null {
+   if (notice === 'reconnecting' || notice === 'unreachable') return connectionNoticeLine(notice);
+-  if (retryNotice !== null) return retryNoticeLine(retryNotice);
+   if (!joined) return REJOINING;
++  if (retryNotice !== null) return retryNoticeLine(retryNotice);
+   return notice === 'stale' ? connectionNoticeLine(notice) : null;
+ }
+ 

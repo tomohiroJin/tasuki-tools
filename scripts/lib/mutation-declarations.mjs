@@ -23,6 +23,7 @@ import { PKG_MUTATIONS as appsAmidaWeb } from "./mutation-declarations/apps-amid
 import { PKG_MUTATIONS as appsCheckinWeb } from "./mutation-declarations/apps-checkin-web.mjs";
 import { PKG_MUTATIONS as appsDiceWeb } from "./mutation-declarations/apps-dice-web.mjs";
 import { PKG_MUTATIONS as appsLanding } from "./mutation-declarations/apps-landing.mjs";
+import { PKG_MUTATIONS as appsMemoWeb } from "./mutation-declarations/apps-memo-web.mjs";
 import { PKG_MUTATIONS as appsPokerWeb } from "./mutation-declarations/apps-poker-web.mjs";
 import { PKG_MUTATIONS as appsRouletteWeb } from "./mutation-declarations/apps-roulette-web.mjs";
 import { PKG_MUTATIONS as appsTasukiSync } from "./mutation-declarations/apps-tasuki-sync.mjs";
@@ -37,6 +38,7 @@ import { PKG_MUTATIONS as packagesCheckinCore } from "./mutation-declarations/pa
 import { PKG_MUTATIONS as packagesDiceCore } from "./mutation-declarations/packages-dice-core.mjs";
 import { PKG_MUTATIONS as packagesInviteUi } from "./mutation-declarations/packages-invite-ui.mjs";
 import { PKG_MUTATIONS as packagesMarkdown } from "./mutation-declarations/packages-markdown.mjs";
+import { PKG_MUTATIONS as packagesMemoCore } from "./mutation-declarations/packages-memo-core.mjs";
 import { PKG_MUTATIONS as packagesPokerCore } from "./mutation-declarations/packages-poker-core.mjs";
 import { PKG_MUTATIONS as packagesRateLimit } from "./mutation-declarations/packages-rate-limit.mjs";
 import { PKG_MUTATIONS as packagesRoomCore } from "./mutation-declarations/packages-room-core.mjs";
@@ -72,6 +74,7 @@ export const MUTATIONS = [
   ...appsCheckinWeb,
   ...appsDiceWeb,
   ...appsLanding,
+  ...appsMemoWeb,
   ...appsPokerWeb,
   ...appsRouletteWeb,
   ...appsTasukiSync,
@@ -86,6 +89,7 @@ export const MUTATIONS = [
   ...packagesDiceCore,
   ...packagesInviteUi,
   ...packagesMarkdown,
+  ...packagesMemoCore,
   ...packagesPokerCore,
   ...packagesRateLimit,
   ...packagesRoomCore,

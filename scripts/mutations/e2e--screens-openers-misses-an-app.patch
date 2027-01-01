@@ -1,10 +1,11 @@
 diff --git a/e2e/screenshots/openers.ts b/e2e/screenshots/openers.ts
+index fd092836c..2ac91ef5b 100644
 --- a/e2e/screenshots/openers.ts
 +++ b/e2e/screenshots/openers.ts
-@@ -54,15 +54,4 @@ export const OPENERS: Readonly<Record<string, readonly ShotState[]>> = {
-   track: [{ state: 'room', open: (page) => discard(openTrackTool(page, NAME)) }],
-   dice: [{ state: 'room', open: (page) => discard(createRoomAndOpenDice(page, NAME)) }],
-   amida: [{ state: 'room', open: (page) => discard(openAmidaTool(page, NAME)) }],
+@@ -81,15 +81,4 @@ export const OPENERS: Readonly<Record<string, readonly ShotState[]>> = {
+       },
+     },
+   ],
 -  vote: [
 -    { state: 'room', open: (page) => discard(openVoteTool(page, NAME)) },
 -    {

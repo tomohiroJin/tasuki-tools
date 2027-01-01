@@ -1,0 +1,13 @@
+diff --git a/apps/tasuki-sync/src/application/memo-handlers.ts b/apps/tasuki-sync/src/application/memo-handlers.ts
+index 21b755207..4efede8a8 100644
+--- a/apps/tasuki-sync/src/application/memo-handlers.ts
++++ b/apps/tasuki-sync/src/application/memo-handlers.ts
+@@ -72,7 +72,7 @@ export function makeMemoHandlers(deps: MemoHandlerDeps): MemoHandlers {
+     }
+ 
+     // 鍵は IP でなくルーム + 参加者（同じ事務所の人たちが 1 つの枠を食い合わない）
+-    const limitKey = `${room.code}:${me.id}`;
++    const limitKey = `${room.code}:${connId}`;
+     const now = monotonicClock.now();
+     if (addLimiter.shouldReject(limitKey, now)) {
+       reject("RATE_LIMITED");

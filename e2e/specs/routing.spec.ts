@@ -14,6 +14,7 @@ import { TOOL_PATHS } from '../support/tool-lists';
 const ROUTED_PATHS = TOOL_PATHS.filter((toolPath) => toolPath !== '/roulette/');
 
 /**
+ * `/memo/` は #956 で足した（メモ。`deploy/memo`）。`/dice/` と同じく本番へ配る前の `pnpm e2e:prod` では落ちる。
  * `/amida/` は #735 で足した（あみだくじ。`deploy/amida`）。`/dice/` と同じく本番へ配る前の `pnpm e2e:prod` では落ちる。
  * `/vote/` は #573 で足した（投票。`deploy/vote`）。`/dice/` と同じく本番へ配る前の `pnpm e2e:prod` では落ちる。
  * `/dice/` は #725 で足した（ダイス。`deploy/dice`）。`/track/` と同じく本番へ配る前の `pnpm e2e:prod` では落ちる。

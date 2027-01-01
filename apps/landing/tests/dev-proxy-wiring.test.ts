@@ -42,5 +42,6 @@ describe('玄関の dev の転送', () => {
 
   it('Given あみだくじ / When 転送を引く / Then dev のポート 5183 へ行く（5182 は投票が先に取った・#735）', () => {
     expect(proxies.get('/amida')).toBe(5183);
+    expect(proxies.get('/memo')).toBe(5184);
   });
 });
