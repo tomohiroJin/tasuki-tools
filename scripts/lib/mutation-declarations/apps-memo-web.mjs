@@ -352,4 +352,11 @@ export const PKG_MUTATIONS = [
     tests: ["tests/memo-change.test.tsx"],
     note: "#956",
   },
+  {
+    label: "状態の行のボタンが消えて欄へ移す時に送る",
+    patch: "apps-memo-web--memo-lost-button-focus-scrolls.patch",
+    pkg: "apps/memo-web",
+    tests: ["tests/memo-change.test.tsx"],
+    note: "#956 のレビュー。文字を大きくして上を読んでいる時に、ほかの人が直している 1 件を消すと、ページが欄まで飛ぶ",
+  },
 ];

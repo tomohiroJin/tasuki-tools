@@ -784,6 +784,15 @@ describe('フォーカスを移す時に、勝手に送らない', () => {
     expect(last()).toEqual([keyword(), true]);
   });
 
+  it('Given 「このメモを消す」にフォーカス / When ほかの人がその 1 件を消して欄へ移す / Then 送らない', () => {
+    enter();
+    startEdit(2);
+    act(() => button(REMOVE_BUTTON).focus());
+    const last = watchFocus();
+    deliver(memoFrame([item(1), item(3)]));
+    expect(last()).toEqual([keyword(), true]);
+  });
+
   it('Given 返事の分からなくなった保存 / When 繋ぎ直して通ったと分かり行へ返す / Then 送らない', () => {
     enter();
     startEdit(2);

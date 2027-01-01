@@ -1,0 +1,12 @@
+diff --git a/apps/memo-web/src/screens/MemoRoom.tsx b/apps/memo-web/src/screens/MemoRoom.tsx
+--- a/apps/memo-web/src/screens/MemoRoom.tsx
++++ b/apps/memo-web/src/screens/MemoRoom.tsx
+@@ -312,7 +312,7 @@
+                 ? { label: REMOVE_BUTTON, disabled: !sync.joined || busy, run: remove }
+                 : null
+             }
+-            onLostFocus={rescueToKeyword}
++            onLostFocus={toKeyword}
+           />
+         }
+         mode={editing === null ? 'add' : gone ? 'gone' : 'edit'}
