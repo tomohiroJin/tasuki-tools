@@ -93,7 +93,7 @@ html {
 .memo-sections {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-4);
+  gap: var(--space-5);
 }
 .memo-section {
   min-inline-size: 0;
@@ -102,6 +102,12 @@ html {
 .memo-section:empty {
   display: none;
 }
+/* 見出しと最初の行の間（見出しの無い区切りには足さない） */
+.memo-section:has(> .memo-section-head:not(:only-child)) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: var(--space-2);
+}
 /* 区切りの見出し: 開閉と題と件数、その後ろ（狭ければ下の段）に並べ直すボタン */
 .memo-section-head {
   display: flex;
@@ -109,7 +115,7 @@ html {
   align-items: center;
   column-gap: var(--space-3);
   row-gap: var(--space-4);
-  padding-block-end: var(--space-3);
+  padding-block-end: var(--space-2);
   border-block-end: 1px solid var(--line);
 }
 /* 題が長ければ、並べ直すボタンは下の段へ回し、題は行いっぱいを使う。ボタンは題のすぐ後ろから左寄せ（題の側は伸ばさない） */
@@ -121,7 +127,7 @@ html {
 }
 /* 印の右に、題とそれに続く件数。長い題は折り返す */
 .ui-button.memo-section-toggle {
-  align-items: baseline;
+  align-items: center;
   justify-content: flex-start;
   column-gap: var(--space-3);
   text-decoration: none;
@@ -135,6 +141,17 @@ html {
 .memo-section-text {
   min-inline-size: 0;
   overflow-wrap: anywhere;
+  display: flex;
+  align-items: last baseline;
+  column-gap: var(--space-2);
+}
+/* 長い題は 2 行まで（文字を大きくした携帯で、見出しが一覧を埋めない）。全部の題は読み上げ名と title に残る */
+.memo-section-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  min-inline-size: 0;
 }
 .memo-section-count {
   font-size: var(--font-size-sm);
@@ -499,6 +516,10 @@ html {
 }
 .memo-label-row > label {
   flex: none;
+}
+/* 足す先を出さない時は、ラベルが段いっぱいを持つ（押せる幅を減らさない） */
+.memo-label-row > label:only-child {
+  flex: 1 1 auto;
 }
 .memo-destination {
   min-inline-size: 0;

@@ -81,7 +81,8 @@ export function Composer({ status, mode, draft, destination, onChange, onSubmit,
     >
       {status}
       <div className="memo-field memo-field--keyword">
-        <div className="memo-label-row">
+        {/* span: 字だけの見出しとして欄と詰める（e2e の block-gaps の分け方。div だと箱と見なされる） */}
+        <span className="memo-label-row">
           <label htmlFor={keywordId}>{KEYWORD_LABEL}</label>
           {destination !== null && (
             <span id={destinationId} className="memo-destination" title={destination}>
@@ -89,7 +90,7 @@ export function Composer({ status, mode, draft, destination, onChange, onSubmit,
               {destination}
             </span>
           )}
-        </div>
+        </span>
         <input
           id={keywordId}
           ref={keywordRef}

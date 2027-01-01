@@ -495,7 +495,9 @@ export function MemoList({
           >
             <span className="memo-chevron" aria-hidden="true" />
             <span className="memo-section-text">
-              <span className="memo-section-name">{name}</span>{' '}
+              <span className="memo-section-name" title={name}>
+                {name}
+              </span>{' '}
               <span className="memo-section-count">{countOf(section.items.length)}</span>
             </span>
           </button>
