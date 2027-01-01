@@ -257,14 +257,15 @@ describe("親子とも消した後の並べ直し", () => {
   it("Given 子を消してから親を消した / When キーワードの順にして両方戻す / Then 子は親の下に戻る", () => {
     const add = (state: MemoState, keyword: string, parentId: string | null = null): MemoState =>
       addMemo(state, { keyword, body: "x", at: 0, by: "x", parentId })._unsafeUnwrap();
-    let state = add(add(add(INITIAL_MEMO_STATE, "い"), "う", "m-1"), "あ");
+    let state = add(add(add(add(INITIAL_MEMO_STATE, "い"), "う", "m-1"), "え"), "あ");
     for (const id of ["m-2", "m-1"]) state = removeMemo(state, { id, now: 0 })._unsafeUnwrap();
     state = sortMemos(state, { by: "keyword" });
     for (const id of ["m-1", "m-2"]) state = restoreMemo(state, { id, now: 0 })._unsafeUnwrap();
     expect(visibleItems(state).map((i) => [i.id, i.parentId])).toEqual([
-      ["m-3", null],
+      ["m-4", null],
       ["m-1", null],
       ["m-2", "m-1"],
+      ["m-3", null],
     ]);
   });
 });
