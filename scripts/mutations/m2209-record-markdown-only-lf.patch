@@ -1,9 +1,13 @@
-diff --git a/apps/timer-web/src/records/record-markdown.ts b/apps/timer-web/src/records/record-markdown.ts
---- a/apps/timer-web/src/records/record-markdown.ts
-+++ b/apps/timer-web/src/records/record-markdown.ts
-@@ -35,4 +35,4 @@
- function markdownText(text: string): string {
+diff --git a/packages/web-kit/src/pure/markdown-text.ts b/packages/web-kit/src/pure/markdown-text.ts
+index e87f65379..4f6b12671 100644
+--- a/packages/web-kit/src/pure/markdown-text.ts
++++ b/packages/web-kit/src/pure/markdown-text.ts
+@@ -32,7 +32,7 @@ function urlWithoutTrailingPunctuation(token: string): string {
+ 
+ /** 改行は空白 1 つに畳み、URL は `<…>` で囲んで中を変えず、ほかは記法になる字だけを逃がす */
+ export function markdownText(text: string): string {
 -  const line = text.replace(/\s*[\r\n\u2028\u2029]+\s*/g, " ");
 +  const line = text.replace(/\s*\n+\s*/g, " ");
    // 自動リンクの構文で囲み、エスケープや隣の本文がリンクの行き先に入るのを防ぐ。
    // 空白と日本語の句読点を境界にし、対応する丸括弧は URL 内に残す。
+   let markdown = "";

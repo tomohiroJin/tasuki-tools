@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/hooks/use-memo-arrange.ts b/apps/memo-web/src/hooks/use-memo-arrange.ts
+index 767bd3294..a0e578eb3 100644
+--- a/apps/memo-web/src/hooks/use-memo-arrange.ts
++++ b/apps/memo-web/src/hooks/use-memo-arrange.ts
+@@ -234,7 +234,7 @@ export function useMemoArrange() {
+       return;
+     }
+     const text = sortedBy(happened.name, happened.action, happened.section);
+-    setToasts((current) => ({ ...current, other: { n, text } }));
++    setToasts({ other: { n, text } });
+   };
+ 
+   /** 場の話題が自分の操作でなく替わった。`title` は替わった後の足す先 */

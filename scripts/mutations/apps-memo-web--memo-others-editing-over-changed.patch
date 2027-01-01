@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/screens/MemoRoom.tsx b/apps/memo-web/src/screens/MemoRoom.tsx
+index 4fb855567..6ee8a55b2 100644
+--- a/apps/memo-web/src/screens/MemoRoom.tsx
++++ b/apps/memo-web/src/screens/MemoRoom.tsx
+@@ -324,7 +324,7 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
+     : gone
+     ? { text: GONE }
+     : changed
+-      ? { text: CHANGED_BY_OTHER }
++      ? (othersNotice ?? { text: CHANGED_BY_OTHER })
+       : arrange.childFront && childNotice !== null
+         ? childNotice
+         : edit.undone

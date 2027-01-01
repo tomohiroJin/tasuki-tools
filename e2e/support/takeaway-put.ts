@@ -1,5 +1,5 @@
 /**
- * 「持ち帰りに入れる」のボタンが出る画面まで、10 の道具を 1 人で進める手順と、字の折れを数える補助（#763）。
+ * 「持ち帰りに入れる」のボタンが出る画面まで、11 の道具を 1 人で進める手順と、字の折れを数える補助（#763）。
  *
  * 利用者の言葉:「持ち帰りに入れるのボタンがすべての機能でサイズあっていない」。
  * 共通の部品（`TakeawayPutButton`）は同じだが、置き場の CSS（横いっぱいに伸びる・小さい変種の隣で背が違う）で道具ごとに大きさが変わっていた。
@@ -15,6 +15,7 @@ import { chooseCard, createRoom as createPokerRoom } from './poker';
 import { addRouletteGuest, openRouletteTool, spinButton, spinWaitMs } from './roulette';
 import { createRoom as createTimerRoom } from './timer';
 import { openTopicTool, setTopic } from './topic';
+import { addMemo, openMemoTool } from './memo';
 import { nowPanel, openTrackTool, startWork } from './track';
 import { castVote, openPoll, openVoteTool } from './vote';
 
@@ -39,6 +40,13 @@ export const PUT_TOOLS: readonly PutTool[] = [
       await createRoomAndOpenDice(page, NAME);
       await roll(page, '2d6');
       // ダイスの帯は脇のログの外（主の列の盤の下）にあるので、ログを開かなくても見える（#766・2026-12-14）
+    },
+  },
+  {
+    id: 'memo',
+    open: async (page) => {
+      await openMemoTool(page, NAME);
+      await addMemo(page, '認可', '確かめる');
     },
   },
   {

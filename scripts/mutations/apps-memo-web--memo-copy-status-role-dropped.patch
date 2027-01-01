@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/components/TakeOut.tsx b/apps/memo-web/src/components/TakeOut.tsx
+index 1ed6696bd..a5fe84bdd 100644
+--- a/apps/memo-web/src/components/TakeOut.tsx
++++ b/apps/memo-web/src/components/TakeOut.tsx
+@@ -46,7 +46,7 @@ export function TakeOut({ items, topics, takeaway }: Props) {
+         >
+           {COPY_BUTTON}
+         </button>
+-        <p role="status" className="ui-note memo-copy-status">
++        <p className="ui-note memo-copy-status">
+           {state === 'done' ? COPY_DONE : state === 'failed' ? COPY_FAILED : ''}
+         </p>
+       </div>

@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/hooks/use-memo-arrange.ts b/apps/memo-web/src/hooks/use-memo-arrange.ts
+index 767bd3294..529e26f2b 100644
+--- a/apps/memo-web/src/hooks/use-memo-arrange.ts
++++ b/apps/memo-web/src/hooks/use-memo-arrange.ts
+@@ -219,7 +219,7 @@ export function useMemoArrange() {
+     const happened: Happened =
+       message.type === 'memo.released'
+         ? { action: 'released', count: message.count }
+-        : { name: message.name, action: message.action, section: sectionName(message.topicId) };
++        : { name: message.name, action: message.action, section: sectionName(undefined) && message.topicId };
+     record(n, happened);
+     if (happened.action === 'move') return;
+     // 自分の結果と「戻す」は、ここでは下ろさない。並べ直した区切りの並びが替わったかは、一覧を見て決める

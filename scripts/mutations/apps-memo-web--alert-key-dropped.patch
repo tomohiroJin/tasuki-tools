@@ -1,8 +1,8 @@
 diff --git a/apps/memo-web/src/components/StatusLine.tsx b/apps/memo-web/src/components/StatusLine.tsx
-index fb9606e3e..1802b8fa6 100644
+index bb3bab095..c169fce18 100644
 --- a/apps/memo-web/src/components/StatusLine.tsx
 +++ b/apps/memo-web/src/components/StatusLine.tsx
-@@ -54,7 +54,7 @@ export function StatusLine({ ref, problem, connection, presses, notice, remove,
+@@ -100,7 +100,7 @@ export function StatusLine({ ref, problem, connection, presses, notice, remove,
    return (
      <div ref={ref} className="memo-status">
        <p className="ui-note ui-note--error" role="alert">
@@ -10,4 +10,4 @@ index fb9606e3e..1802b8fa6 100644
 +        {alert !== null && <span>{alert.text}</span>}
        </p>
        <p
-         className={`${problem === null ? 'ui-note' : 'ui-note ui-note--error'}${shown?.clip !== undefined ? ' memo-oneline' : ''}`}
+         ref={line}

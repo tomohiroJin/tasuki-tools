@@ -15,16 +15,23 @@ import {
   ALREADY_SORTED,
   BUSY,
   CHILD_PARENT_GONE,
+  destinationChanged,
   MOVE_FAILED,
+  MOVED_DOWN,
+  MOVED_UP,
+  NESTED,
   MOVED_TO,
   movedTo,
   releasedTo,
   ROOM_SECTION,
   SORT_FAILED,
   SORTED,
+  SORTED_IN,
   sortedBy,
   STAGE_CHANGED,
   UNSORTED,
+  UNSORTED_IN,
+  UNNESTED,
 } from '../copy';
 import type { Arranging, QueuedMove } from '../edit';
 import { moveOf, targetParentOf, type MoveAction, type SortAction } from '../move';
@@ -35,6 +42,10 @@ import type { MemoSync } from './use-memo-sync';
 
 /** ほかの人が並べ直した知らせを、受け皿に出す時間 */
 export const TOAST_MS = 5_000;
+
+/** 自分が動かした結果を読むまでの間。続けて押した分は、最後の 1 つだけを読む */
+const SAID_DELAY_MS = 300;
+const SAID: Record<MoveAction, string> = { up: MOVED_UP, down: MOVED_DOWN, nest: NESTED, unnest: UNNESTED };
 
 interface ArrangeScreen {
   readonly sync: MemoSync;
@@ -54,10 +65,21 @@ export function useMemoArrange() {
   const [sorted, setSorted] = useState<{
     text: string;
     undo?: string | null;
-    clip?: typeof MOVED_TO & { readonly name: string };
+    clip?: { readonly open: string; readonly name: string; readonly close: string; readonly particle?: string; readonly tail: string };
     since?: { readonly items: readonly MemoItem[]; readonly topicId: string | null };
   } | null>(null);
-  const [toast, setToast] = useState<{ n: number; text: string } | null>(null);
+  /**
+   * 受け皿の知らせ。`stage` は足す先が替わった知らせで、ほかの知らせでは上書きしない。話題が消えて移った件数と重なれば 1 つにまとめる。
+   * **2 つを 1 つの state で持ち、まとめるかは更新関数の中で決める**（描き直す前に次のフレームが届くと、描いた時の値は古い）
+   */
+  const [toasts, setToasts] = useState<{
+    stage?: { n: number; title: string; released?: number | undefined } | undefined;
+    other?: { n: number; text: string; released?: number | undefined } | undefined;
+  }>({});
+  const { stage: stageToast, other: toast } = toasts;
+  /** 自分が動かした結果（読み上げだけ） */
+  const [said, setSaid] = useState({ n: 0, text: '' });
+  const saying = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [notices, setNotices] = useState<readonly (Happened & { n: number })[]>([]);
   /** 見える所へ送る 1 件 */
   const [shownRow, setShownRow] = useState<{ id: string; n: number } | null>(null);
@@ -72,10 +94,35 @@ export function useMemoArrange() {
   const next = (): number => (counter.current += 1);
 
   useEffect(() => {
-    if (toast === null) return;
-    const timer = setTimeout(() => setToast(null), TOAST_MS);
+    if (toast === undefined) return;
+    // 描く前に次の知らせが届いていたら消さない
+    const timer = setTimeout(
+      () => setToasts((current) => (current.other === toast ? { ...current, other: undefined } : current)),
+      TOAST_MS,
+    );
     return () => clearTimeout(timer);
   }, [toast]);
+
+  useEffect(() => {
+    if (stageToast === undefined) return;
+    // 描く前に次の知らせが届いていたら消さない
+    const timer = setTimeout(
+      () => setToasts((current) => (current.stage === stageToast ? { ...current, stage: undefined } : current)),
+      TOAST_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [stageToast]);
+
+  const unsay = (): void => {
+    if (saying.current !== null) clearTimeout(saying.current);
+    saying.current = null;
+  };
+  useEffect(() => unsay, []);
+
+  const say = (text: string): void => {
+    unsay();
+    saying.current = setTimeout(() => setSaid({ n: next(), text }), SAID_DELAY_MS);
+  };
 
   /** 移り先を最新の一覧から数えて送る。押せない時は理由を出して false */
   const send = ({ id, action }: QueuedMove, from: Element | null, queue: readonly QueuedMove[]): boolean => {
@@ -94,14 +141,14 @@ export function useMemoArrange() {
     const { topicId } = move.move;
     const across = items.find((item) => item.id === id)!.topicId !== topicId;
     const to = across ? (topics.find((topic) => topic.id === topicId)?.title ?? ROOM_SECTION) : undefined;
-    edit.wait({ kind: 'move', seq, id, from, queue, to });
+    edit.wait({ kind: 'move', seq, id, from, queue, to, action });
     return true;
   };
 
   const move = (id: string, action: MoveAction): void => {
     screen.current!.calm();
     // 前の移り先は下ろす（並べ直した結果の「戻す」は残す）
-    setSorted((current) => (current?.clip === undefined ? current : null));
+    setSorted((current) => (current?.since === undefined ? null : current));
     if (!screen.current!.edit.enqueue({ id, action })) send({ id, action }, null, []);
   };
 
@@ -113,6 +160,16 @@ export function useMemoArrange() {
       action === 'unsort' ? { command: 'memo.unsort', topicId } : { command: 'memo.sort', by: action, topicId },
     );
     edit.wait({ kind: action === 'unsort' ? 'unsort' : 'sort', seq, id: '', from: null, topicId });
+  };
+
+  /** 並べ直し・戻した結果の文。区切りのあるルームでは区切りの名前を入れる（1 行に収まらない名前は縮める） */
+  const sortedIn = (sorting: boolean, topicId: string | null) => {
+    const { sync } = screen.current!;
+    const { topics, stage } = sync.latestTopics();
+    const sections = sectionsOf(placed(sync.latest(), topics), topics, stage);
+    if (!sections.some((section) => section.key !== null)) return { text: sorting ? SORTED : UNSORTED };
+    const clip = { ...(sorting ? SORTED_IN : UNSORTED_IN), name: topics.find((topic) => topic.id === topicId)?.title ?? ROOM_SECTION };
+    return { text: `${clip.open}${clip.name}${clip.close}${clip.tail}`, clip };
   };
 
   const arranged = (op: Arranging, outcome: MemoAckOutcome): void => {
@@ -127,6 +184,9 @@ export function useMemoArrange() {
     }
     if (op.kind === 'move') {
       setShownRow({ id: op.id, n: next() });
+      // 区切りをまたいだ時は状態の行が読み上げる。何も変わらなければ言わない
+      if (op.to !== undefined) unsay();
+      else if (outcome === 'moved') say(SAID[op.action]);
       if (op.to !== undefined) {
         setSorted({ text: movedTo(op.to), clip: { ...MOVED_TO, name: op.to } });
         edit.forgetUndone();
@@ -141,11 +201,8 @@ export function useMemoArrange() {
     // サーバーは一覧を配ってすぐ返事を返すので、いまの一覧が自分の分の結果である
     const items = screen.current!.sync.latest();
     if (outcome !== 'unchanged') setOwnSort({ items, n: next() });
-    setSorted(
-      outcome === 'unchanged'
-        ? { text: ALREADY_SORTED, since: { items, topicId: op.topicId } }
-        : { text: op.kind === 'sort' ? SORTED : UNSORTED, undo: op.topicId, since: { items, topicId: op.topicId } },
-    );
+    const since = { items, topicId: op.topicId };
+    setSorted(outcome === 'unchanged' ? { text: ALREADY_SORTED, since } : { ...sortedIn(op.kind === 'sort', op.topicId), undo: op.topicId, since });
     setChildFront(false);
     edit.forgetUndone();
     // 新しい結果が出る。前の「元に戻す」の理由は下ろす
@@ -154,17 +211,49 @@ export function useMemoArrange() {
     reveal();
   };
 
+  const record = (n: number, happened: Happened): void => setNotices((list) => [...list.slice(-19), { n, ...happened }]);
+
+  /** 知らせに付ける区切りの名前。区切りの無いルームと、一覧に無い話題には付けない */
+  const sectionName = (topicId: string | null | undefined): string | undefined => {
+    if (topicId === undefined) return undefined;
+    const { sync } = screen.current!;
+    const { topics, stage } = sync.latestTopics();
+    if (!sectionsOf(placed(sync.latest(), topics), topics, stage).some((section) => section.key !== null)) return undefined;
+    return topicId === null ? ROOM_SECTION : topics.find((topic) => topic.id === topicId)?.title;
+  };
+
   const notice = (message: MemoNotice | MemoReleased): void => {
     const n = next();
     const happened: Happened =
       message.type === 'memo.released'
         ? { action: 'released', count: message.count }
-        : { name: message.name, action: message.action };
-    setNotices((list) => [...list.slice(-19), { n, ...happened }]);
+        : { name: message.name, action: message.action, section: sectionName(message.topicId) };
+    record(n, happened);
     if (happened.action === 'move') return;
     // 自分の結果と「戻す」は、ここでは下ろさない。並べ直した区切りの並びが替わったかは、一覧を見て決める
     // （`useSortedWhileUnmoved`。知らせは区切りを持たず、ほかの区切りの並べ直しでも届く）
-    setToast({ n, text: happened.action === 'released' ? releasedTo(happened.count) : sortedBy(happened.name, happened.action) });
+    if (happened.action === 'released') {
+      const { count } = happened;
+      setToasts((current) =>
+        current.stage === undefined
+          ? { ...current, other: { n, text: releasedTo(count), released: count } }
+          : { ...current, stage: { ...current.stage, n, released: count } },
+      );
+      return;
+    }
+    const text = sortedBy(happened.name, happened.action, happened.section);
+    setToasts((current) => ({ ...current, other: { n, text } }));
+  };
+
+  /** 場の話題が自分の操作でなく替わった。`title` は替わった後の足す先 */
+  const stageChanged = (title: string): void => {
+    const n = next();
+    record(n, { action: 'stage', title });
+    setToasts(({ stage, other }) => ({
+      stage: { n, title, released: other?.released ?? stage?.released },
+      // 移った件数の知らせは、こちらにまとめる
+      other: other?.released === undefined ? other : undefined,
+    }));
   };
 
   return {
@@ -177,6 +266,17 @@ export function useMemoArrange() {
     /** 切り替えの先の名前を、新しい結果より後ろへ回す（切り替えは入れたまま） */
     yieldChild: () => setChildFront(false),
     toast: toast?.text ?? null,
+    stageToast:
+      stageToast === undefined
+        ? null
+        : [
+            destinationChanged(stageToast.title),
+            stageToast.released === undefined ? null : releasedTo(stageToast.released),
+          ]
+            .filter((text) => text !== null)
+            .join('。'),
+    stageChanged,
+    said,
     notices,
     notice,
     arranged,
@@ -196,6 +296,14 @@ export function useMemoArrange() {
       setChildFront(true);
     },
     dropChild: () => setChildOf(null),
+    /**
+     * 断られて字を欄へ戻す時は、選びも戻す字の送り方に合わせる。親なしで送った字なら、後から入れた選びは外す。
+     * 親がもう無ければ選ばない（返事を待っていた番号の親は、子が戻る時には id に替わったか、足せていない）
+     */
+    restoreChild: (parent: string | number | undefined) => {
+      const there = screen.current!.sync.latest().find((item) => item.id === parent);
+      setChildOf(there?.id ?? null);
+    },
   };
 }
 

@@ -660,6 +660,19 @@ describe("並べ直す・直前の並びに戻す", () => {
     expect(h.notices("c1")).toEqual([{ name: "けん", action: "unsort" }]);
   });
 
+  it("Given 話題の区切り / When 並べ直して戻す / Then 知らせはその区切りを持つ", async () => {
+    const h = await twoPeople();
+    h.setTopics("t-1");
+    await h.addTo("c1", "b", "t-1");
+    h.advance(MEMO_ADD_REFILL_INTERVAL_MS);
+    await h.addTo("c1", "a", "t-1");
+    h.sent.length = 0;
+    await h.sort("c1", "keyword", "t-1");
+    await h.unsort("c1", "t-1");
+    const topicIds = h.sent.flatMap((s) => (s.msg.type === "memo.notice" ? [s.msg.topicId] : []));
+    expect(topicIds).toEqual(["t-1", "t-1"]);
+  });
+
   it("Given もう並んでいる・戻すものが無い / When 送る / Then 返事だけで知らせない", async () => {
     const h = await threeItems();
     await h.sort("c1", "time");

@@ -6,7 +6,7 @@
  * （`docs/adr/0021` 決定 2 の MUST）。
  */
 import { parseBoundaryMessage } from '@tasuki/protocol';
-import { HubServerMsgSchema, RoomCallFrameSchema, type HubServerMsg, type RoomCall } from '@tasuki/room-core';
+import { HubServerMsgSchema, RoomCallFrameSchema, TakeawayReceiptFrameSchema, type HubServerMsg, type RoomCall } from '@tasuki/room-core';
 import { isOnStage, TopicFrameSchema } from '@tasuki/topic-core';
 import { MemoAckFrameSchema, MemoEditingFrameSchema, MemoFrameSchema, MemoNoticeFrameSchema, MemoReleasedFrameSchema, type MemoAckFrame, type MemoEditor, type MemoItem, type MemoNotice, type MemoReleased } from '@tasuki/memo-core';
 import type { Topic } from './sections';
@@ -44,6 +44,12 @@ export function parseMemoWebMessage(raw: string): MemoWebMessage | null {
   if (ack.isOk()) return ack.value;
   const hub = parseBoundaryMessage(HubServerMsgSchema, raw);
   return hub.isOk() ? hub.value : null;
+}
+
+/** 持ち帰りの受け取り（`takeaway.receipt`・#741）なら中身を返す。そうでなければ `null`（同期フックが契約より先に呼ぶ）。 */
+export function parseMemoTakeawayReceipt(raw: string): { slot?: string | undefined; result: string } | null {
+  const parsed = parseBoundaryMessage(TakeawayReceiptFrameSchema, raw);
+  return parsed.isOk() ? parsed.value : null;
 }
 
 /** 呼びかけの知らせ（`room.call`・#677）なら中身を返す。そうでなければ `null`（同期フックが契約より先に呼ぶ）。 */

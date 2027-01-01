@@ -8,7 +8,8 @@
  * 右端には「このメモを消す」（直している間）か「ぶら下げる」の切り替え（足している間）を置ける（文とは役割が違う操作なので、離す）。
  * 行のボタンにフォーカスがある時にそのボタンが消えたら、body へ落とさず {@link Props.onLostFocus} へ渡す。
  */
-import type { Ref } from 'react';
+import { useLayoutEffect, useRef, type Ref } from 'react';
+import { CHILD_BUTTON } from '../copy';
 import { useHeldFocus } from '../hooks/use-held-focus';
 
 /** 欄の字の理由。`alert` は送る前の判定、そうでなければ断られて欄へ戻した理由 */
@@ -24,7 +25,14 @@ export interface StatusNotice {
   readonly text: string;
   readonly action?: { readonly label: string; readonly run: (from: Element) => void };
   /** `text` の中の長くなりうる名前。1 行に収める時は、ここだけを縮める */
-  readonly clip?: { readonly open: string; readonly name: string; readonly close: string; readonly tail: string };
+  readonly clip?: {
+    readonly open: string;
+    readonly name: string;
+    readonly close: string;
+    /** あれば、名前が読めない幅では名前と一緒に見た目から外す（読み上げには残す） */
+    readonly particle?: string;
+    readonly tail: string;
+  };
 }
 
 interface Props {
@@ -37,9 +45,47 @@ interface Props {
   /** 右端の危ない操作（直している間の「このメモを消す」） */
   readonly remove: { readonly label: string; readonly disabled: boolean; readonly run: (from: Element) => void } | null;
   /** 右端の切り替え（足している間の「ぶら下げる」） */
-  readonly child: { readonly label: string; readonly pressed: boolean; readonly run: () => void } | null;
+  readonly child: {
+    readonly label: string;
+    /** 読み上げ名（相手を含む） */
+    readonly name: string;
+    /** 相手の 1 件の字。見た目は幅がある時だけ出す */
+    readonly to: string;
+    readonly pressed: boolean;
+    readonly run: () => void;
+  } | null;
   /** 行のボタンがフォーカスを持ったまま消えた */
   readonly onLostFocus: () => void;
+}
+
+/** 名前を読むのに要る幅（字の大きさの何倍か。2 字と省略記号） */
+const NAME_MIN_EM = 3;
+
+/** 名前が切れていて、読める幅も無ければ、行に `data-tight` を付ける */
+function useTightName(particle: string | undefined) {
+  const line = useRef<HTMLParagraphElement>(null);
+  useLayoutEffect(() => {
+    const el = line.current;
+    if (el === null || particle === undefined) return;
+    const measure = (): void => {
+      // 外した状態で測ると、いつも読めないと判る
+      el.removeAttribute('data-tight');
+      const name = el.querySelector('.memo-clip');
+      if (name === null) return;
+      const em = Number.parseFloat(getComputedStyle(name).fontSize) || 16;
+      if (name.clientWidth < name.scrollWidth && name.clientWidth < NAME_MIN_EM * em) el.setAttribute('data-tight', '');
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    // 行の文は中身の幅なので、短くした後は広げても大きさが替わらない。幅いっぱいを取る親を見る
+    observer.observe(el.parentElement!);
+    return () => {
+      observer.disconnect();
+      el.removeAttribute('data-tight');
+    };
+  });
+  return line;
 }
 
 export function StatusLine({ ref, problem, connection, presses, notice, remove, child, onLostFocus }: Props) {
@@ -50,6 +96,7 @@ export function StatusLine({ ref, problem, connection, presses, notice, remove, 
 
   // どのボタンも、フォーカスを持ったまま消えうる
   const focusProps = useHeldFocus<string>(onLostFocus);
+  const line = useTightName(shown?.clip?.particle);
 
   return (
     <div ref={ref} className="memo-status">
@@ -57,6 +104,7 @@ export function StatusLine({ ref, problem, connection, presses, notice, remove, 
         {alert !== null && <span key={alert.n}>{alert.text}</span>}
       </p>
       <p
+        ref={line}
         className={`${problem === null ? 'ui-note' : 'ui-note ui-note--error'}${shown?.clip !== undefined ? ' memo-oneline' : ''}`}
         role="status"
       >
@@ -70,6 +118,7 @@ export function StatusLine({ ref, problem, connection, presses, notice, remove, 
                 <span className="memo-clip">{shown.clip.name}</span>
                 {shown.clip.close}
               </span>
+              {shown.clip.particle !== undefined && <span className="memo-particle">{shown.clip.particle}</span>}
               <span>{shown.clip.tail}</span>
             </>
           ))}
@@ -101,11 +150,17 @@ export function StatusLine({ ref, problem, connection, presses, notice, remove, 
           type="button"
           className="ui-button ui-button--quiet ui-button--sm memo-child"
           aria-pressed={child.pressed}
+          aria-label={child.name}
           onMouseDown={(e) => e.preventDefault()}
           onClick={child.run}
           {...focusProps('child')}
         >
           <span className="memo-check" aria-hidden="true" />
+          <span className="memo-child-to">
+            {CHILD_BUTTON.open}
+            <span className="memo-child-name">{child.to}</span>
+            {CHILD_BUTTON.close}
+          </span>
           {child.label}
         </button>
       )}

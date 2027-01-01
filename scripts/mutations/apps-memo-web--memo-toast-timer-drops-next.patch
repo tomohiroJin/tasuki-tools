@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/hooks/use-memo-arrange.ts b/apps/memo-web/src/hooks/use-memo-arrange.ts
+index 4057dc97a..04953794e 100644
+--- a/apps/memo-web/src/hooks/use-memo-arrange.ts
++++ b/apps/memo-web/src/hooks/use-memo-arrange.ts
+@@ -97,7 +97,7 @@ export function useMemoArrange() {
+     if (toast === undefined) return;
+     // 描く前に次の知らせが届いていたら消さない
+     const timer = setTimeout(
+-      () => setToasts((current) => (current.other === toast ? { ...current, other: undefined } : current)),
++      () => setToasts((current) => (current.other !== undefined ? { ...current, other: undefined } : current)),
+       TOAST_MS,
+     );
+     return () => clearTimeout(timer);

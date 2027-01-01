@@ -1,0 +1,12 @@
+diff --git a/apps/memo-web/src/hooks/use-site-footer-height.ts b/apps/memo-web/src/hooks/use-site-footer-height.ts
+index 72f39c2cc..35ef3a301 100644
+--- a/apps/memo-web/src/hooks/use-site-footer-height.ts
++++ b/apps/memo-web/src/hooks/use-site-footer-height.ts
+@@ -14,7 +14,6 @@ export function useSiteFooterHeight(): void {
+     const root = document.documentElement;
+     const apply = (): void => root.style.setProperty('--memo-footer', `${footer.getBoundingClientRect().height}px`);
+     const observer = new ResizeObserver(apply);
+-    observer.observe(footer);
+     apply();
+     return () => {
+       observer.disconnect();

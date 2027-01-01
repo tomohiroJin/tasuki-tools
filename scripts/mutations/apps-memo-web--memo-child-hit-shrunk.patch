@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/index.css b/apps/memo-web/src/index.css
+index 7c04d1eed..4ab87217a 100644
+--- a/apps/memo-web/src/index.css
++++ b/apps/memo-web/src/index.css
+@@ -543,7 +543,7 @@ html {
+   white-space: nowrap;
+ }
+ .ui-button.memo-child::before {
+-  inset-block: calc((100% - var(--tap-target)) / 2);
++  inset-block: 0;
+ }
+ .ui-button.memo-child[aria-pressed='true'] {
+   border-color: var(--gold);

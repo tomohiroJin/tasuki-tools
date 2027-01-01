@@ -1,0 +1,12 @@
+diff --git a/apps/memo-web/src/index.css b/apps/memo-web/src/index.css
+index 54ec58e52..86e1b2940 100644
+--- a/apps/memo-web/src/index.css
++++ b/apps/memo-web/src/index.css
+@@ -103,7 +103,6 @@ html {
+ /* 一覧（送れる）。受け皿がどれだけ多くても、面の半分以上を持つ */
+ .memo-scroll {
+   overflow-anchor: none;
+-  overscroll-behavior: contain;
+   container-type: inline-size;
+   flex: 1 1 0;
+   min-block-size: 50%;

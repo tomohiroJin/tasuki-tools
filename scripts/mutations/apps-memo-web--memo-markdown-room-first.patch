@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/memo-markdown.ts b/apps/memo-web/src/memo-markdown.ts
+index 9f1b6843a..f16edb1c2 100644
+--- a/apps/memo-web/src/memo-markdown.ts
++++ b/apps/memo-web/src/memo-markdown.ts
+@@ -30,7 +30,7 @@ function line(item: MemoItem, names: boolean): string {
+ }
+ 
+ export function memoMarkdown(items: readonly MemoItem[], topics: readonly Topic[], { names }: { readonly names: boolean }): string {
+-  const sections = sectionsOf(placed(items, topics), topics, null).filter((section) => section.items.length > 0);
++  const sections = sectionsOf(placed(items, topics), topics, null).filter((section) => section.items.length > 0).reverse();
+   const titled = sections.some((section) => section.key !== null);
+   const parts = [`## ${PAGE_HEADING}`];
+   for (const section of sections) {

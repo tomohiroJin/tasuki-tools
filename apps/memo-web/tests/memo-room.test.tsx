@@ -438,12 +438,13 @@ describe('状態の行', () => {
     refuseKept(2, 'MEMO_FULL');
     expect(status()).toHaveTextContent(unsentCount(2));
     const first = screen.getAllByRole('listitem').find((li) => li.closest('.memo-unsent'))!;
-    const scrolled: Element[] = [];
-    Element.prototype.scrollIntoView = function (this: Element) {
-      scrolled.push(this);
+    const scrolled: [Element, unknown][] = [];
+    Element.prototype.scrollIntoView = function (this: Element, options?: unknown) {
+      scrolled.push([this, options]);
     };
     fireEvent.click(screen.getByRole('button', { name: SEE_BUTTON }));
-    expect(scrolled).toEqual([first]);
+    // ページは最小に送る。上端へ送ると、持ち出しの分だけ長いページが動いて欄がずれる
+    expect(scrolled).toEqual([[first, { block: 'nearest' }]]);
     expect(first).toHaveFocus();
     delete (Element.prototype as Partial<Element>).scrollIntoView;
   });
@@ -708,5 +709,69 @@ describe('ほかの人が足した知らせ', () => {
     deliver(memoFrame([item(1, { by: 'あや' }), item(2, { by: 'あや' })]));
     act(() => vi.advanceTimersByTime(2000));
     expect(live()).toBe(ADDED_ONE('あや', 'K2 B2'));
+  });
+});
+
+describe('画面 1 枚分の大きさ', () => {
+  /** jsdom は大きさを持たないので、フッターと画面 1 枚分の高さを差し込む */
+  function sized(pageHeight: number): () => void {
+    const footer = document.createElement('footer');
+    footer.className = 'ui-site-footer';
+    document.body.append(footer);
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe(): void {}
+        disconnect(): void {}
+      },
+    );
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      if (this.classList.contains('ui-site-footer')) return new DOMRect(0, 0, 320, 112);
+      return new DOMRect(0, 0, 320, this.classList.contains('memo-page') ? pageHeight : 0);
+    });
+    vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(800);
+    return () => footer.remove();
+  }
+  const page = () => document.querySelector('.memo-page')!;
+
+  it('Given フッターのある画面 / Then 測った高さを CSS の変数へ渡す', () => {
+    const remove = sized(688);
+    enter();
+    expect(document.documentElement.style.getPropertyValue('--memo-footer')).toBe('112px');
+    remove();
+  });
+
+  it('Given 画面 1 枚分が「窓 − フッター」に収まる / Then 流す印を付けない', () => {
+    const remove = sized(688);
+    enter();
+    expect(page()).not.toHaveAttribute('data-flow');
+    remove();
+  });
+
+  it('Given 画面 1 枚分が収まらない / Then 流す印を付け、窓が高くなって収まれば外す', () => {
+    const remove = sized(700);
+    enter();
+    expect(page()).toHaveAttribute('data-flow');
+    vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(900);
+    act(() => {
+      window.dispatchEvent(new Event('resize'));
+    });
+    expect(page()).not.toHaveAttribute('data-flow');
+    remove();
+  });
+});
+
+describe('「見る」の受け皿の送り', () => {
+  it('Given 受け皿の下にある残った 1 件 / When 「見る」 / Then 受け皿の中を、その 1 件が上端に来るまで送る', () => {
+    enter();
+    add('一', '');
+    refuseKept(1, 'MEMO_FULL');
+    const tray = document.querySelector<HTMLElement>('.memo-tray')!;
+    tray.scrollTop = 10;
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      return new DOMRect(0, this === tray ? 100 : 260, 100, 40);
+    });
+    fireEvent.click(screen.getByRole('button', { name: SEE_BUTTON }));
+    expect(tray.scrollTop).toBe(170);
   });
 });

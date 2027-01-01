@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/hooks/use-memo-sync.ts b/apps/memo-web/src/hooks/use-memo-sync.ts
+index 47518242b..0caf356cb 100644
+--- a/apps/memo-web/src/hooks/use-memo-sync.ts
++++ b/apps/memo-web/src/hooks/use-memo-sync.ts
+@@ -198,7 +198,7 @@ export function useMemoSync(
+           setUnsortable(msg.state.unsortable);
+           return;
+         case 'topic':
+-          if (agendaSeen.current && msg.stage !== agendaRef.current.stage) onStage(msg.topics, msg.stage);
++          if (msg.stage !== agendaRef.current.stage) onStage(msg.topics, msg.stage);
+           agendaSeen.current = true;
+           agendaRef.current = { topics: msg.topics, stage: msg.stage };
+           setAgenda(agendaRef.current);

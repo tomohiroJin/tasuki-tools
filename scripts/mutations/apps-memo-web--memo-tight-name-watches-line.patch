@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/components/StatusLine.tsx b/apps/memo-web/src/components/StatusLine.tsx
+index 7fd3caef2..11f9ea569 100644
+--- a/apps/memo-web/src/components/StatusLine.tsx
++++ b/apps/memo-web/src/components/StatusLine.tsx
+@@ -79,7 +79,7 @@ function useTightName(particle: string | undefined) {
+     if (typeof ResizeObserver === 'undefined') return;
+     const observer = new ResizeObserver(measure);
+     // 行の文は中身の幅なので、短くした後は広げても大きさが替わらない。幅いっぱいを取る親を見る
+-    observer.observe(el.parentElement!);
++    observer.observe(el);
+     return () => {
+       observer.disconnect();
+       el.removeAttribute('data-tight');

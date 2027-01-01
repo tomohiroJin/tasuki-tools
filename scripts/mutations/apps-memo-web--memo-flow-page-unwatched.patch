@@ -1,0 +1,12 @@
+diff --git a/apps/memo-web/src/hooks/use-page-flow.ts b/apps/memo-web/src/hooks/use-page-flow.ts
+index daf80fc0e..74586cdad 100644
+--- a/apps/memo-web/src/hooks/use-page-flow.ts
++++ b/apps/memo-web/src/hooks/use-page-flow.ts
+@@ -16,7 +16,6 @@ export function usePageFlow(): (page: HTMLElement | null) => (() => void) | unde
+       page.toggleAttribute('data-flow', page.getBoundingClientRect().height > room + 1);
+     };
+     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(apply);
+-    observer?.observe(page);
+     if (footer !== null) observer?.observe(footer);
+     // 中身が画面より高い時は、窓を縮めても大きさが替わらない
+     window.addEventListener('resize', apply);

@@ -1,4 +1,5 @@
 import type { CompletionRecord } from "@tasuki/timer-core";
+import { markdownText } from "@tasuki/web-kit/pure";
 import { extensionCountAt, extensionSummary } from "./record-extension.js";
 
 export const NO_TOPIC_LABEL = "お題なし";
@@ -12,47 +13,6 @@ export function formatDuration(seconds: number): string {
 export function agentWaitLine(record: CompletionRecord): string | null {
   const wait = record.agentWait;
   return wait === undefined ? null : `エージェント待ち：${wait.count}回（合計${formatDuration(wait.totalSeconds)}）`;
-}
-
-function escapeMarkdownText(text: string): string {
-  return text
-    // 単語中の下線は強調にならない。表示名や URL をそのまま保つ。
-    .replace(/(?<=[\p{L}\p{N}])(_+)(?=[\p{L}\p{N}])|[<>[\]*_`~\\]/gu, (symbol, wordUnderscores: string | undefined) =>
-      wordUnderscores ?? `\\${symbol}`,
-    )
-    // R&D などの & は保ち、Markdown で文字参照として読まれる形だけを保護する。
-    .replace(/&(?=(?:[a-z][a-z0-9]*|#[0-9]+|#x[0-9a-f]+);)/gi, "\\&");
-}
-
-function urlWithoutTrailingPunctuation(token: string): string {
-  let depth = 0;
-  let end = 0;
-  for (let i = 0; i < token.length; i++) {
-    const char = token[i];
-    if (char === "(") depth++;
-    if (char === ")") {
-      if (depth === 0) break;
-      depth--;
-    }
-    if (depth === 0) end = i + 1;
-  }
-  return token.slice(0, end).replace(/[.,;:!?]+$/, "");
-}
-
-function markdownText(text: string): string {
-  const line = text.replace(/\s*[\r\n\u2028\u2029]+\s*/g, " ");
-  // 自動リンクの構文で囲み、エスケープや隣の本文がリンクの行き先に入るのを防ぐ。
-  // 空白と日本語の句読点を境界にし、対応する丸括弧は URL 内に残す。
-  let markdown = "";
-  let plainTextStart = 0;
-  for (const match of line.matchAll(/(?<![a-z0-9])https?:\/\/[^\s\p{Cc}<>"'`\\「」『』（）【】、。！？；：]+/giu)) {
-    const url = urlWithoutTrailingPunctuation(match[0]);
-    if (!URL.canParse(url)) continue;
-    // URL として消費しなかった部分は、続く本文とまとめてエスケープする。
-    markdown += escapeMarkdownText(line.slice(plainTextStart, match.index)) + `<${url}>`;
-    plainTextStart = match.index + url.length;
-  }
-  return markdown + escapeMarkdownText(line.slice(plainTextStart));
 }
 
 export function formatRecordMarkdown(record: CompletionRecord): string {

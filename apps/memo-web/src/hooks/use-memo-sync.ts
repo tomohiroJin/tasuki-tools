@@ -16,17 +16,18 @@
  *   返事待ちの全部が分からなくなったとして番号なしで渡す
  * - ほかの人の編集中の印（`memo.editing`）を持つ
  * - ほかの人が動かした・並べ直した知らせ（`memo.notice`）と、話題が消えて移った件数（`memo.released`）は、そのまま画面へ渡す
+ * - 持ち帰り（`takeaway.put` と受け取り）は共通の口（`takeaway`）をそのまま使う
  * - お題の一覧と、場に出ている話題を持つ（区切りに使う。お題は全道具の接続へ届き、入った時にも届く）
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { connectionNoticeLine } from '@tasuki/web-kit/room';
-import type { RoomCall } from '@tasuki/room-core';
+import { connectionNoticeLine, type TakeawayPort } from '@tasuki/web-kit/room';
+import { takeawayPutCommand, type RoomCall } from '@tasuki/room-core';
 import { buildSyncUrl } from '@tasuki/sync-client';
 import { retryNoticeLine, useToolRoomSync, type ToolRoomSync, type ToolRoomView } from '@tasuki/web-kit/sync';
 import { type MemoRejectedOutcome, type MemoAckOutcome, type MemoCommand, type MemoEditor, type MemoItem, type MemoNotice, type MemoReleased } from '@tasuki/memo-core';
 import { CHILD_NOT_ADDED, CHILD_NOT_SENT, REJOINING, UNCONFIRMED, UNCONFIRMED_CHANGE } from '../copy';
 import type { Topic } from '../sections';
-import { parseMemoRoomCall, parseMemoWebMessage } from '../server-message';
+import { parseMemoRoomCall, parseMemoTakeawayReceipt, parseMemoWebMessage } from '../server-message';
 import { acked, adopted, failPending, failSome, markSlow, sending, without, type Unsent } from '../unsent';
 
 /** 返事がこれだけ来なければ「送っています」と出す */
@@ -67,6 +68,8 @@ function connectionLineOf({ notice, retryNotice, joined }: Pick<ToolRoomSync, 'n
 }
 
 export interface MemoSync extends ToolRoomView<RoomCall> {
+  /** 持ち帰りに入れる口（#741） */
+  readonly takeaway: TakeawayPort;
   /** 状態の行に出す接続の状態（無ければ null） */
   readonly connectionLine: string | null;
   /** 一覧（最初の `memo` フレームまで null） */
@@ -120,10 +123,14 @@ export function useMemoSync(
   /** 足すコマンドの結果（足せなければ `id` は null。番号が null なら、返事待ちの全部が分からなくなった） */
   onAdd: (seq: number | null, id: string | null) => void,
   onReleased: (released: MemoReleased) => void,
+  /** 場の話題が替わった（入った時の最初の 1 通は含まない。繋ぎ直しの前後で替わっていれば含む） */
+  onStage: (topics: readonly Topic[], stage: string | null) => void,
 ): MemoSync {
   const [unsortable, setUnsortable] = useState<readonly (string | null)[]>([]);
   const [agenda, setAgenda] = useState<{ topics: readonly Topic[]; stage: string | null }>({ topics: [], stage: null });
   const agendaRef = useRef(agenda);
+  /** お題の枠を一度でも受けたか */
+  const agendaSeen = useRef(false);
   const latestRef = useRef<readonly MemoItem[]>([]);
   const [editors, setEditors] = useState<readonly MemoEditor[]>([]);
   // 自分が送った足すコマンドの番号（返事が、足すのか直すのかを分ける）
@@ -181,6 +188,7 @@ export function useMemoSync(
     roomCode,
     syncUrl: memoSyncUrl,
     parseCall: parseMemoRoomCall,
+    takeaway: { encode: takeawayPutCommand, parseReceipt: parseMemoTakeawayReceipt },
     parse: parseMemoWebMessage,
     onFrame: (msg, handlers) => {
       switch (msg.type) {
@@ -190,6 +198,8 @@ export function useMemoSync(
           setUnsortable(msg.state.unsortable);
           return;
         case 'topic':
+          if (agendaSeen.current && msg.stage !== agendaRef.current.stage) onStage(msg.topics, msg.stage);
+          agendaSeen.current = true;
           agendaRef.current = { topics: msg.topics, stage: msg.stage };
           setAgenda(agendaRef.current);
           return;

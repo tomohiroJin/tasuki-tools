@@ -218,6 +218,8 @@ describe('sectionLabel: 全道具・全部の枠の見出し', () => {
     ['checkin', 'checkin', '## チェックイン・チェックアウトの記録（2026-12-07 10:02）', 'チェックインの記録（2026-12-07 10:02）'],
     ['checkin', 'checkout', '## チェックイン・チェックアウトの記録（2026-12-07 10:30）', 'チェックアウトの記録（2026-12-07 10:30）'],
     ['dice', 'log', '## ダイスのログ（2026-12-07 14:05）', 'ダイスのログ（2026-12-07 14:05）'],
+    // memo-web の memoMarkdown の 1 行目を手で写した
+    ['memo', 'memo', '## メモ', 'メモ'],
     ['poker', 'estimates', '## 見積もりの記録', '見積もりの記録'],
     ['roulette', 'result', '## 進行役ルーレットの結果（2026-12-07 11:00）', '進行役ルーレットの結果（2026-12-07 11:00）'],
     ['timer', 'session', 'セッションまとめ', 'セッションまとめ'],
@@ -231,8 +233,7 @@ describe('sectionLabel: 全道具・全部の枠の見出し', () => {
   it('Given 全道具の枠 / When 見出しを引く / Then 手で書いた見出しと一致し、表に道具の抜けが無い', () => {
     expect(labels).toEqual(TABLE.map((row) => row[3]));
     const listed: string[] = [...TOOLS, ...OFF_HAND_TOOLS].map((tool) => tool.id);
-    // メモ（#956）は、持ち帰りに入れる口がまだ無いので、表に行を持たない。口を足す変更で、行を足してこの除外を外す
-    expect([...new Set(TABLE.map((row) => row[0]))].sort()).toEqual(listed.filter((id) => id !== 'memo').sort());
+    expect([...new Set(TABLE.map((row) => row[0]))].sort()).toEqual(listed.sort());
   });
 
   it('Given 全部の見出し / When 比べる / Then 重複が無い（チェックインとチェックアウトも別の字）', () => {

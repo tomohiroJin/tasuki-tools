@@ -98,6 +98,7 @@ export type Waiting =
       readonly queue: readonly QueuedMove[];
       /** 区切りをまたぐ時の、移り先の名前 */
       readonly to?: string | undefined;
+      readonly action: MoveAction;
     })
   /** 並べ直し・直前の並びに戻す。相手は区切りの全部なので `id` は空 */
   | (Sent & { readonly kind: 'sort' | 'unsort'; readonly topicId: string | null });

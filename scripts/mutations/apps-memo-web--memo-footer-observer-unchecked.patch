@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/hooks/use-site-footer-height.ts b/apps/memo-web/src/hooks/use-site-footer-height.ts
+index 72f39c2cc..beb654b18 100644
+--- a/apps/memo-web/src/hooks/use-site-footer-height.ts
++++ b/apps/memo-web/src/hooks/use-site-footer-height.ts
+@@ -10,7 +10,7 @@ export function useSiteFooterHeight(): void {
+   useLayoutEffect(() => {
+     // フッターは App の外（`main.tsx`）にある。無い環境（単体の試験）では何もしない
+     const footer = document.querySelector<HTMLElement>('.ui-site-footer');
+-    if (footer === null || typeof ResizeObserver === 'undefined') return;
++    if (footer === null) return;
+     const root = document.documentElement;
+     const apply = (): void => root.style.setProperty('--memo-footer', `${footer.getBoundingClientRect().height}px`);
+     const observer = new ResizeObserver(apply);

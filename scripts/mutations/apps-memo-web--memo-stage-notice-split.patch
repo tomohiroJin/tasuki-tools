@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/hooks/use-memo-arrange.ts b/apps/memo-web/src/hooks/use-memo-arrange.ts
+index 767bd3294..c71f41da7 100644
+--- a/apps/memo-web/src/hooks/use-memo-arrange.ts
++++ b/apps/memo-web/src/hooks/use-memo-arrange.ts
+@@ -227,7 +227,7 @@ export function useMemoArrange() {
+     if (happened.action === 'released') {
+       const { count } = happened;
+       setToasts((current) =>
+-        current.stage === undefined
++        current.stage === undefined || n > 0
+           ? { ...current, other: { n, text: releasedTo(count), released: count } }
+           : { ...current, stage: { ...current.stage, n, released: count } },
+       );

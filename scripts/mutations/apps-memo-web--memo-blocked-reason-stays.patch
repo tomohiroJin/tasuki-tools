@@ -1,12 +1,12 @@
 diff --git a/apps/memo-web/src/hooks/use-memo-arrange.ts b/apps/memo-web/src/hooks/use-memo-arrange.ts
-index 08a4fa913..cf6d80c63 100644
+index bcabf41c1..288e8047e 100644
 --- a/apps/memo-web/src/hooks/use-memo-arrange.ts
 +++ b/apps/memo-web/src/hooks/use-memo-arrange.ts
-@@ -92,7 +92,6 @@ export function useMemoArrange() {
+@@ -102,7 +102,6 @@ export function useMemoArrange() {
    };
  
    const move = (id: string, action: MoveAction): void => {
 -    screen.current!.calm();
      // 前の移り先は下ろす（並べ直した結果の「戻す」は残す）
-     setSorted((current) => (current?.clip === undefined ? current : null));
+     setSorted((current) => (current?.since === undefined ? null : current));
      if (!screen.current!.edit.enqueue({ id, action })) send({ id, action }, null, []);

@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/hooks/use-memo-arrange.ts b/apps/memo-web/src/hooks/use-memo-arrange.ts
+index fc44dfaab..10e542666 100644
+--- a/apps/memo-web/src/hooks/use-memo-arrange.ts
++++ b/apps/memo-web/src/hooks/use-memo-arrange.ts
+@@ -287,7 +287,7 @@ export function useMemoArrange() {
+      */
+     restoreChild: (parent: string | number | undefined) => {
+       const there = screen.current!.sync.latest().find((item) => item.id === parent);
+-      setChildOf(there?.id ?? null);
++      setChildOf(there?.id ?? (typeof parent === 'string' ? parent : null));
+     },
+   };
+ }

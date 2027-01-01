@@ -9,19 +9,20 @@
    面が下限の画面だけ、その分ページが伸びる。**入力欄は画面の下端に置き、送るのは一覧だけ**。
    固定（`position: fixed`・`sticky`）は使わない。根を画面の高さの縦の列にし、一覧の面が余りを取る。
    面は大きさを中身から決めない（`contain: size`）ので、件数や知らせが増えても面の中で収まり、入力欄は動かない。
+   **持ち出し（コピー・持ち帰り）は、画面 1 枚分の下に置く**（ページを送って届く。設計 §11）。画面 1 枚分は
+   「窓の高さ − サイトのフッター」で、入力欄の位置と一覧の高さは、持ち出しが無い時と同じ。
    **画面が足りないとき（低い画面・狭い幅で字が 200%）は、固定をやめて流す**: 面の下限（`--memo-stage-min`）と
    見出し・入力欄の合計が画面を超えると、根がその分だけ高くなり、ページ全体が送れる。入力欄が一覧を覆うことは無い。
    ============================================================ */
 
 @import '@tasuki/ui';
 
-/* 根は画面の高さ以上の縦の列（フッターのある根の規則は @tasuki/ui の reset）。一覧の面が余りを取れるよう、高さを決める */
-#root {
-  block-size: 100dvh;
-}
-
+/* 根は画面の高さ以上の縦の列（フッターのある根の規則は @tasuki/ui の reset）。一覧の面が余りを取れるよう、
+   画面 1 枚分の下限は .memo-page が持つ */
 .memo-page {
   flex: 1 0 auto;
+  /* `--memo-footer` は画面が測って渡す（`use-site-footer-height.ts`） */
+  min-block-size: calc(100dvh - var(--memo-footer, var(--site-footer-block-size)));
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -29,6 +30,55 @@
   min-inline-size: 0;
   /* 器の既定（72rem）より狭く、読み物の器（40rem）より広い。1 件ごとの操作が横に並ぶ余地を持つ */
   max-inline-size: 60rem;
+}
+
+/* 一覧と受け皿の端で、送りをページへ渡さない（渡すと持ち出しの分だけページが動き、入力欄がずれる）。
+   画面 1 枚分が収まらない画面はページを送って欄へ届くので、渡したままにする（印は `use-page-flow.ts`） */
+.memo-page[data-flow] :is(.memo-scroll, .memo-tray) {
+  overscroll-behavior: auto;
+}
+
+/* 持ち出し: 入力欄の下。列と字の端は .memo-page に揃える（`.ui-page` の器の幅と左右の余白） */
+.memo-takeout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  inline-size: 100%;
+  max-inline-size: 60rem;
+  margin-inline: auto;
+  padding-inline: clamp(var(--space-4), 4vw, calc(var(--space-6) * 1.5));
+}
+.memo-takeout-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-4);
+  row-gap: var(--space-2);
+}
+/* 欄の見出しの規則（縦に積む）を、横の 1 行にする。当たりは 44px */
+.memo-names {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--tap-target);
+  cursor: pointer;
+}
+/* ui-exempt: チェックボックスの大きさだけ（部品に checkbox は無い。ブラウザの既定は、文字を大きくしても 13px のまま） */
+.memo-names > input {
+  inline-size: 1em;
+  block-size: 1em;
+  margin: 0;
+}
+/* 空でも消さない（読み上げの領域は、字が入る前から在る必要がある）。1 行分を先に取り、結果の文で下の操作を動かさない */
+.memo-copy-status {
+  flex: 1 0 100%;
+  min-block-size: 1lh;
+  margin: 0;
+  min-inline-size: 0;
+  font-size: var(--font-size-sm);
+}
+.ui-input.memo-takeout-manual {
+  inline-size: 100%;
 }
 
 /* 一覧の面。大きさは中身でなく、列の余りが決める（下限だけを持つ）。下限は、知らせの受け皿が半分を取っても一覧が 2 件ほど読める高さ */
@@ -53,6 +103,7 @@ html {
 /* 一覧（送れる）。受け皿がどれだけ多くても、面の半分以上を持つ */
 .memo-scroll {
   overflow-anchor: none;
+  overscroll-behavior: contain;
   container-type: inline-size;
   flex: 1 1 0;
   min-block-size: 50%;
@@ -340,6 +391,7 @@ html {
   min-block-size: 0;
   max-block-size: 50%;
   overflow-y: auto;
+  overscroll-behavior: contain;
   display: grid;
   grid-auto-rows: max-content;
   align-content: start;
@@ -453,8 +505,33 @@ html {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* 区切りの名前が読めない幅では、名前と括弧と助詞を見た目から外す（読み上げには残す） */
+.memo-status > p[data-tight] > :is(.memo-quoted, .memo-particle) {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+/* 切り替えの相手の名前は、幅がある時だけ見せる（読み上げ名にはいつも含む） */
+.memo-child-to {
+  display: none;
+}
+.memo-child-name {
+  max-inline-size: 8em;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+@container (width >= 34rem) {
+  .memo-child-to {
+    display: inline-flex;
+  }
+}
 /* 「ぶら下げる」の切り替え。状態の行の右端で、行の高さに収めて当たりを広げる。入り切りは四角の塗りでも分かる */
 .ui-button.memo-child {
+  /* 相手の名前と「ぶら下げる」は 1 つの文なので、間を空けない */
+  gap: 0;
   line-height: inherit;
   flex: none;
   margin-inline-start: auto;

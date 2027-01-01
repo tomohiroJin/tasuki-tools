@@ -97,6 +97,8 @@ export const MemoNoticeFrameSchema = v.object({
   type: v.literal("memo.notice"),
   name: v.string(),
   action: v.picklist(["move", "time", "keyword", "unsort"]),
+  // 並べ直した・戻した区切り。任意（古い同期サーバーの知らせには無い）。動かした知らせには付けない
+  topicId: v.optional(topicId),
 });
 export type MemoNotice = v.InferOutput<typeof MemoNoticeFrameSchema>;
 

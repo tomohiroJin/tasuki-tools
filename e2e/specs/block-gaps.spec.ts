@@ -264,7 +264,7 @@ test.describe('主な画面は隣り合うブロックが重ならず、縦の�
     await expect(page.getByRole('button', { name: '外に出す', exact: true })).toBeVisible();
     await expectBlocksSeparated(page, 'メモ（子がある・直している）');
     await page.getByRole('button', { name: 'やめる', exact: true }).click();
-    await page.getByRole('button', { name: 'ぶら下げる', exact: true }).click();
+    await page.getByRole('button', { name: /」にぶら下げる$/ }).click();
     await expectBlocksSeparated(page, 'メモ（ぶら下げて足す）');
   });
 

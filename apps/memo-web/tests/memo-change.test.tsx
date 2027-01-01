@@ -40,6 +40,7 @@ import {
   UNDO_FAILED,
   UNDO_FAILED_BUSY,
   UNDO_FAILED_FULL,
+  LIST_LABEL,
 } from '../src/copy';
 import { SETTLE_MS } from '../src/press-guard';
 import { JOINED, RESUME, ROSTER_FRAME, ScriptedWebSocket, ack, editingFrame, item, latestSocket, memoFrame } from './support/memo-states';
@@ -552,7 +553,7 @@ describe('返事で、打っている場所を奪わない', () => {
     enter();
     startEdit(2);
     press(SAVE_BUTTON);
-    const list = screen.getByRole('region');
+    const list = screen.getByRole('region', { name: LIST_LABEL });
     list.focus();
     deliver(ack(1, 'saved'));
     expect(button(ADD_BUTTON)).toBeInTheDocument();

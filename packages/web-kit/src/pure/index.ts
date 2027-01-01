@@ -18,3 +18,4 @@
  * **`export *` を書かない**（`scripts/audit-public-surface.mjs`）。
  */
 export { formatDateTime } from './date-time.js';
+export { markdownText } from './markdown-text.js';

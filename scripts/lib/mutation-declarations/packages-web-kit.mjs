@@ -1274,4 +1274,18 @@ export const PKG_MUTATIONS = [
     tests: ["tests/composing-enter.test.ts"],
     note: "#956。Safari で変換を確定する Enter が、書きかけを送る",
   },
+  {
+    label: "「www.」を自動のリンクのままにする",
+    patch: "packages-web-kit--markdown-text-www-autolink.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/markdown-text.test.ts"],
+    note: "#956。直後の逃がしが行き先に入り、後ろの HTML が生きる",
+  },
+  {
+    label: "囲まずに残った「://」を自動のリンクのままにする",
+    patch: "packages-web-kit--markdown-text-bare-scheme-autolink.patch",
+    pkg: "packages/web-kit",
+    tests: ["tests/markdown-text.test.ts"],
+    note: "#956。直後の逃がしが行き先に取り込まれ、後ろの HTML が生きる",
+  },
 ];
