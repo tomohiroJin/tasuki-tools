@@ -184,4 +184,11 @@ export const PKG_MUTATIONS = [
     tests: ["tests/topics.test.ts"],
     note: "#956。移った分の順が「戻す」で戻らない",
   },
+  {
+    label: "ルーム全体の並びが変わらなくても、控えを取り直す",
+    patch: "packages-memo-core--memo-release-always-stales-saved.patch",
+    pkg: "packages/memo-core",
+    tests: ["tests/topics.test.ts"],
+    note: "#956。消した印の分だけが移った時に、最初の手の順へ戻れない",
+  },
 ];
