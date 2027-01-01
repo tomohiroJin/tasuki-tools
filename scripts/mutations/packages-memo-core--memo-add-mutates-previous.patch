@@ -1,0 +1,13 @@
+diff --git a/packages/memo-core/src/memo.ts b/packages/memo-core/src/memo.ts
+index 3be09da68..f7a6f9c1b 100644
+--- a/packages/memo-core/src/memo.ts
++++ b/packages/memo-core/src/memo.ts
+@@ -60,7 +60,7 @@ export function addMemo(
+   return checkMemo(visible.length, keyword, body).andThen((text) => {
+     const item: MemoItem = { id: `m-${state.nextId}`, ...text, at, by, parentId: null };
+     const nextId = state.nextId + 1;
+-    if (parentId === null) return ok({ ...state, entries: [...state.entries, { item }], nextId });
++    if (parentId === null) return ok({ ...state, entries: ((state.entries as unknown[]).push({ item }), state.entries), nextId });
+     const target = visible.find((candidate) => candidate.id === parentId);
+     if (target === undefined) return err<MemoState, MemoError>({ code: "MEMO_PARENT_GONE" });
+     const headId = target.parentId ?? target.id;

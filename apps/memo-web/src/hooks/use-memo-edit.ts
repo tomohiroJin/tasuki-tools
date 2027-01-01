@@ -4,7 +4,8 @@
  *
  * - **直すのは入力欄で行う**（行の中に欄を開かない）。足す欄の書きかけは呼び出し側が別に持つので、閉じれば戻る
  * - 保存・消すは、返事が来るまで閉じない。断られたら字を残す。保存を送った後に書き足していれば、閉じずに直し続ける
- * - 返事を待つ操作は相手の `id` を持ち（`Waiting`）、返事はその 1 件にだけ当てる。返事の分からなくなった保存は、次の一覧で確かめる
+ * - 返事を待つ操作は相手の `id` を持ち（`Waiting`）、返事はその 1 件にだけ当てる。返事の分からなくなった操作は、次の一覧で確かめる
+ * - 断られた「元に戻す」がまだ押せる時は、理由を操作の横に出す（`undoFailure`。欄の字の理由に回すと、ボタンが隠れる）
  * - 返事でフォーカスを移すのは、押した場所か body にある時だけ
  * - **フォーカスを移しても、一覧やページを勝手に送らない**（`preventScroll`）。送ってよいのは、自分が押した直後に
  *   移る先が見えない所にある場合だけ（「やめる」・保存や消すの返事）。ほかの人の操作や繋ぎ直しがきっかけなら送らない
@@ -15,14 +16,15 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { REMOVED_TTL_MS, type MemoAckOutcome, type MemoItem, type MemoRejectedOutcome } from '@tasuki/memo-core';
-import { PREVIOUS_SAVE_FAILED, SAVE_OR_CANCEL_FIRST } from '../copy';
+import { PREVIOUS_SAVE_FAILED, REMOVE_FAILED, SAVE_OR_CANCEL_FIRST, UNDO_FAILED } from '../copy';
 import {
   afterSaved,
   changedByOther,
   draftOf,
   editReason,
   isBusy,
-  lostSaveResult,
+  isConfirmable,
+  lostResult,
   sameText,
   undoFailed,
   type Arranging,
@@ -30,6 +32,7 @@ import {
   type QueuedMove,
   type Editing,
   type Waiting,
+  type WaitingRemove,
   type WaitingSave,
 } from '../edit';
 import type { Switched } from '../press-guard';
@@ -45,13 +48,15 @@ export interface EditScreen {
   readonly calm: () => void;
   /** 自分の操作の結果が出た（状態の行を窓の中へ送る） */
   readonly reveal: () => void;
-  readonly focusKeyword: () => void;
+  readonly focusKeyword: (preventScroll?: boolean) => void;
   /** 一覧の 1 件の「直す」へ。無ければキーワードの欄へ */
   readonly focusRow: (id: string, preventScroll: boolean) => void;
   /** いまの一覧 */
   readonly items: () => readonly MemoItem[] | null;
   /** 動かす・並べ直すの返事 */
   readonly arranged: (op: Arranging, outcome: MemoAckOutcome) => void;
+  /** 動かす・並べ直すの返事が来なくなった（待ちと続きは捨てた） */
+  readonly dropped: () => void;
 }
 
 /** 状態と、返事が届いた瞬間にも読める写し */
@@ -74,7 +79,9 @@ export function useMemoEdit(screen: EditScreen) {
   const [undone, setUndone] = useState(false);
   /** 画面が替わった直後の印（二度押しの守り） */
   const switched = useRef<Switched | null>(null);
-  const pendingFocus = useRef<{ to: 'keyword' } | { to: 'row'; id: string; quiet?: boolean } | null>(null);
+  const pendingFocus = useRef<{ to: 'keyword'; quiet?: boolean } | { to: 'row'; id: string; quiet?: boolean } | null>(null);
+  /** 断られた「元に戻す」の理由 */
+  const [undoFailure, setUndoFailure] = useState<string | null>(null);
   /** 印を知らせ直す合図 */
   const [resend, setResend] = useState(0);
 
@@ -82,11 +89,17 @@ export function useMemoEdit(screen: EditScreen) {
     switched.current = { at: Date.now(), kind, draft: draftKey(shown), row };
   };
 
+  /** 状態の行の理由を下ろす */
+  const calm = (): void => {
+    screen.calm();
+    setUndoFailure(null);
+  };
+
   /** 直すのを終えて足す欄へ戻る。`focus` が null なら、フォーカスは動かさない */
   const close = (focus: typeof pendingFocus.current): void => {
     setEditing(null);
     switchTo('layout', screen.addDraft(), focus?.to === 'row' ? focus.id : undefined);
-    screen.calm();
+    calm();
     pendingFocus.current = focus;
   };
 
@@ -99,7 +112,7 @@ export function useMemoEdit(screen: EditScreen) {
     if (focus === null) return;
     pendingFocus.current = null;
     if (focus.to === 'row') screen.focusRow(focus.id, focus.quiet === true);
-    else screen.focusKeyword();
+    else screen.focusKeyword(focus.quiet === true);
   });
 
   const start = (item: MemoItem): void => {
@@ -116,7 +129,7 @@ export function useMemoEdit(screen: EditScreen) {
     }
     setEditing({ id: item.id, base: draftOf(item), draft: draftOf(item) });
     setUndone(false);
-    screen.calm();
+    calm();
     screen.focusKeyword();
   };
 
@@ -149,7 +162,7 @@ export function useMemoEdit(screen: EditScreen) {
     if (next.kind === 'close') close(ifStillThere(save.from, { to: 'row', id: save.id, quiet }));
     else if (next.kind === 'keep') {
       setEditing(next.editing);
-      screen.calm();
+      calm();
       // サーバーは印を下ろしているので、知らせ直す
       setResend((n) => n + 1);
     }
@@ -164,10 +177,13 @@ export function useMemoEdit(screen: EditScreen) {
   const settle = (result: ChangeResult): void => {
     const all = waitingRef.current;
     if (result.seq === null) {
-      if (!all.some((op) => op.kind !== 'save' || op.since === null)) return;
-      // 保存は、次の一覧で通ったかを確かめる。消す・戻すは待つのをやめる
+      const checked = all.filter(isConfirmable);
+      const lost = checked.length < all.length;
+      if (!lost && !checked.some((op) => op.since === null)) return;
+      // 直す・消す・戻すは、次の一覧で通ったかを確かめる。動かす・並べ直すは、続きの押下ごと捨てて理由を出す
       const since = screen.items() ?? [];
-      setWaiting(all.flatMap((op) => (op.kind === 'save' ? [{ ...op, since: op.since ?? since }] : [])));
+      setWaiting(checked.map((op) => ({ ...op, since: op.since ?? since })));
+      if (lost) screen.dropped();
       failed(result.reason);
       return;
     }
@@ -175,7 +191,7 @@ export function useMemoEdit(screen: EditScreen) {
     const op = all.find((candidate) => candidate.seq === seq);
     if (op === undefined) return;
     setWaiting(all.filter((candidate) => candidate !== op));
-    if (op.kind === 'move' || op.kind === 'sort' || op.kind === 'unsort') {
+    if (!isConfirmable(op)) {
       screen.arranged(op, outcome);
     } else if (op.kind === 'save') {
       if (outcome === 'saved') saved(op, false);
@@ -186,34 +202,71 @@ export function useMemoEdit(screen: EditScreen) {
         failed(editReason(outcome as MemoRejectedOutcome));
         return;
       }
-      setRemoved({ id: op.id, content: op.content });
-      setUndone(false);
-      if (editingRef.current?.id === op.id) close(ifStillThere(op.from, { to: 'keyword' }));
-      screen.reveal();
-    } else if (outcome === 'restored') {
-      // 後から別の 1 件を消していれば、そちらの「元に戻す」は残す
-      if (removedRef.current !== null && removedRef.current.id !== op.id) return;
-      setRemoved(null);
-      setUndone(true);
-      screen.calm();
-      pendingFocus.current = ifStillThere(op.from, { to: 'keyword' });
-      screen.reveal();
-    } else {
+      removedNow(op, false);
+    } else if (op.kind === 'restore') {
+      if (outcome === 'restored') {
+        restoredNow(op, false);
+        return;
+      }
+      const reason = undoFailed(outcome as MemoRejectedOutcome);
       // もう戻せないものは下ろす。混み合い・件数の上限は、後で押し直せる
-      if (outcome === 'MEMO_GONE' && removedRef.current?.id === op.id) setRemoved(null);
-      failed(undoFailed(outcome as MemoRejectedOutcome));
-    }
+      if (outcome !== 'MEMO_GONE') notRestored(op, reason);
+      else {
+        if (removedRef.current?.id === op.id) setRemoved(null);
+        failed(reason);
+      }
+    } else op satisfies never;
   };
 
-  /** 一覧が届いた。返事の分からなくなった保存は、送った字になっていれば通ったとみなす */
+  /** 消すが通った。`quiet` はフォーカスを移しても送らない */
+  const removedNow = (op: WaitingRemove, quiet: boolean): void => {
+    setRemoved({ id: op.id, content: op.content });
+    setUndone(false);
+    // 前の理由が残っていると「元に戻す」が隠れる
+    calm();
+    if (editingRef.current?.id === op.id) close(ifStillThere(op.from, { to: 'keyword', quiet }));
+    screen.reveal();
+  };
+
+  const restoredNow = (op: Waiting, quiet: boolean): void => {
+    // 後から別の 1 件を消していれば、そちらの「元に戻す」は残す
+    if (removedRef.current !== null && removedRef.current.id !== op.id) return;
+    setRemoved(null);
+    setUndone(true);
+    calm();
+    pendingFocus.current = ifStillThere(op.from, { to: 'keyword', quiet });
+    screen.reveal();
+  };
+
+  /** 戻せなかったが、まだ押せる。理由は「元に戻す」の横に出す */
+  const notRestored = (op: Waiting, reason: string): void => {
+    // 後から別の 1 件を消していれば、そちらの「消しました」を残す
+    if (removedRef.current !== null && removedRef.current.id !== op.id) return;
+    if (removedRef.current === null) {
+      failed(reason);
+      return;
+    }
+    screen.calm();
+    setUndoFailure(reason);
+    screen.reveal();
+  };
+
+  /** 一覧が届いた。返事の分からなくなった操作が通ったかを確かめる（押してから時間が経っているので、送らない） */
   const received = (items: readonly MemoItem[]): void => {
     for (const op of waitingRef.current) {
-      if (op.kind !== 'save' || op.since === null) continue;
-      const result = lostSaveResult(op, items);
+      if (!isConfirmable(op) || op.since === null) continue;
+      const result = lostResult(op, items);
       if (result === 'wait') continue;
       setWaiting(waitingRef.current.filter((candidate) => candidate !== op));
-      // 押してから時間が経っているので、送らない
-      if (result === 'saved') saved(op, true);
+      if (op.kind === 'save') {
+        if (result === 'passed') saved(op, true);
+      } else if (op.kind === 'remove') {
+        if (result === 'passed') removedNow(op, true);
+        else failed(REMOVE_FAILED);
+      } else if (op.kind === 'restore') {
+        if (result === 'passed') restoredNow(op, true);
+        else notRestored(op, UNDO_FAILED);
+      } else op satisfies never;
     }
   };
 
@@ -230,6 +283,8 @@ export function useMemoEdit(screen: EditScreen) {
     waiting,
     removed,
     undone,
+    undoFailure,
+    forgetUndoFailure: () => setUndoFailure(null),
     resend,
     switched,
     switchTo,
@@ -257,6 +312,7 @@ export function useEditedItem(
   const current = editing === null ? undefined : sync.items?.find((item) => item.id === editing.id);
   const mine = (kind: Waiting['kind']): boolean =>
     waiting.some((op) => op.kind === kind && op.id === editing?.id && (op.kind !== 'save' || op.since === null));
+  // 返事の分からなくなった消すも数える（確かめる前に「消されました」と言わない）
   const gone = editing !== null && current === undefined && !mine('remove');
   const changed = editing !== null && current !== undefined && !mine('save') && changedByOther(editing, current);
   const busy = editing !== null && isBusy(waiting, editing.id);

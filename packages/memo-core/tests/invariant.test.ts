@@ -22,33 +22,52 @@ const nearlyFull = (length: number): MemoState => {
   return state;
 };
 
+/**
+ * 状態を凍らせる。**当てる前の状態を書き換える操作は、ここで投げる**（ES モジュールは strict）。
+ * 凍っている所は飛ばすので、1 手ごとに払うのは足された分と並びの 1 周だけ（全体を写して比べると件数の 2 乗になる）
+ */
+const freeze = <T>(value: T): T => {
+  if (typeof value === "object" && value !== null && !Object.isFrozen(value)) {
+    for (const child of Object.values(value)) freeze(child);
+    Object.freeze(value);
+  }
+  return value;
+};
+
+/** 中身が同じか。同じ参照の 1 件は比べない */
+const sameContent = (a: MemoState, b: MemoState): boolean =>
+  a.nextId === b.nextId &&
+  a.entries.length === b.entries.length &&
+  a.entries.every((entry, i) => entry === b.entries[i] || JSON.stringify(entry) === JSON.stringify(b.entries[i]));
+
+const uniqueIds = (state: MemoState): boolean => new Set(visibleItems(state).map((i) => i.id)).size === visibleItems(state).length;
+
 describe("足し続けた列の性質", () => {
-  it("Given 任意の入力の列 / When 順に足す / Then id は重ならず・上限を超えず・断った操作では状態が同じ参照のまま", () => {
+  it("Given 任意の入力の列 / When 順に足す / Then id は重ならず・上限を超えず・断った操作は状態を書き換えず・前の並びは変えない", () => {
+    const starts = new Map([0, MAX_ITEMS - 3].map((length) => [length, freeze(nearlyFull(length))]));
     fc.assert(
-      fc.property(fc.constantFrom(0, MAX_ITEMS - 3), inputs, (start, list) => {
-        let state = nearlyFull(start);
+      fc.property(fc.constantFrom(...starts.keys()), inputs, (start, list) => {
+        let state = starts.get(start)!;
+        let items = visibleItems(state);
+        let appendedOnly = true;
         for (const input of list) {
-          const before = state;
-          const snapshot = JSON.stringify(before);
-          const result = addMemo(before, input);
-          if (result.isErr()) {
-            expect(state).toBe(before);
-            expect(JSON.stringify(before)).toBe(snapshot);
-            continue;
-          }
-          state = result.value;
-          expect(visibleItems(state)).toHaveLength(visibleItems(before).length + 1);
-          // 足しても前の並びは変えない
-          expect(visibleItems(state).slice(0, -1)).toEqual(visibleItems(before));
+          const result = addMemo(state, input);
+          if (result.isErr()) continue;
+          state = freeze(result.value);
+          const next = visibleItems(state);
+          // 足した 1 件のほかは、同じ 1 件が同じ順のまま
+          appendedOnly &&= next.length === items.length + 1 && items.every((item, i) => next[i] === item);
+          items = next;
         }
-        expect(visibleItems(state).length).toBeLessThanOrEqual(MAX_ITEMS);
-        expect(new Set(visibleItems(state).map((i) => i.id)).size).toBe(visibleItems(state).length);
+        expect(appendedOnly).toBe(true);
+        expect(items.length).toBeLessThanOrEqual(MAX_ITEMS);
+        expect(uniqueIds(state)).toBe(true);
       }),
       { numRuns: 60 },
     );
   });
 
-  it("Given 足す・直す・消す・戻すの任意の列 / When 順に当てる / Then id は重ならず・上限を超えず・断った操作と何も変えない操作は同じ参照", () => {
+  it("Given 足す・直す・消す・戻すの任意の列 / When 順に当てる / Then id は重ならず・上限を超えず・前の状態を書き換えず・何も変えない操作は同じ参照", () => {
     const pick = fc.nat({ max: 40 });
     const op = fc.oneof(
       fc.record({ kind: fc.constant("add" as const), keyword: field }),
@@ -58,10 +77,10 @@ describe("足し続けた列の性質", () => {
     );
     fc.assert(
       fc.property(fc.array(op, { maxLength: 80, size: "max" }), (ops) => {
-        let state = INITIAL_MEMO_STATE;
+        let state = freeze(INITIAL_MEMO_STATE);
+        let held = true;
         for (const o of ops) {
           const before = state;
-          const snapshot = JSON.stringify(before);
           const id = o.kind === "add" ? "" : `m-${(o.n % before.nextId) + 1}`;
           const result =
             o.kind === "add"
@@ -71,14 +90,11 @@ describe("足し続けた列の性質", () => {
                 : o.kind === "remove"
                   ? removeMemo(before, { id, now: 0 })
                   : restoreMemo(before, { id, now: 0 });
-          // 当てる前の状態は書き換えない
-          expect(JSON.stringify(before)).toBe(snapshot);
-          if (result.isErr()) continue;
-          state = result.value;
-          if (JSON.stringify(state) === snapshot) expect(state).toBe(before);
-          expect(new Set(visibleItems(state).map((i) => i.id)).size).toBe(visibleItems(state).length);
-          expect(visibleItems(state).length).toBeLessThanOrEqual(MAX_ITEMS);
+          if (result.isErr() || result.value === before) continue;
+          state = freeze(result.value);
+          held &&= !sameContent(before, state) && uniqueIds(state) && visibleItems(state).length <= MAX_ITEMS;
         }
+        expect(held).toBe(true);
       }),
     );
   });

@@ -36,6 +36,10 @@ import {
   NOTHING_WRITTEN,
   UNDO_FAILED_GONE,
   PREVIOUS_SAVE_FAILED,
+  REMOVE_FAILED,
+  UNDO_FAILED,
+  UNDO_FAILED_BUSY,
+  UNDO_FAILED_FULL,
 } from '../src/copy';
 import { SETTLE_MS } from '../src/press-guard';
 import { JOINED, RESUME, ROSTER_FRAME, ScriptedWebSocket, ack, editingFrame, item, latestSocket, memoFrame } from './support/memo-states';
@@ -88,8 +92,8 @@ const status = () => document.querySelector<HTMLElement>('.memo-status')!;
 const tray = () => document.querySelector<HTMLElement>('.memo-tray')!;
 const row = (n: number) => document.querySelector<HTMLElement>(`.memo-item[data-id="m-${n}"]`)!;
 const drop = () => act(() => latestSocket().drop());
-const reconnect = () => {
-  wait(60_000);
+const reconnect = (ms = 60_000) => {
+  wait(ms);
   act(() => latestSocket().open());
   deliver(JOINED);
 };
@@ -855,5 +859,146 @@ describe('返事の分からなくなった・断られた、消すと戻す', (
     deliver(ack(2, 'MEMO_FULL'));
     type(keyword(), 'a');
     expect(button(UNDO_BUTTON)).toBeInTheDocument();
+  });
+});
+
+const removeSecond = () => {
+  enter();
+  startEdit(2);
+  press(REMOVE_BUTTON);
+  deliver(memoFrame([item(1), item(3)]));
+  deliver(ack(1, 'removed'));
+};
+
+describe('断られた「元に戻す」は、理由と操作が並ぶ', () => {
+  it.each([
+    ['RATE_LIMITED', UNDO_FAILED_BUSY],
+    ['MEMO_FULL', UNDO_FAILED_FULL],
+  ])('Given %s で断られた / When 字を打たずにもう一度押す / Then 理由の横の「元に戻す」で戻せる', (outcome, reason) => {
+    removeSecond();
+    press(UNDO_BUTTON);
+    deliver(ack(2, outcome));
+    expect(status()).toHaveTextContent(reason);
+    press(UNDO_BUTTON);
+    expect(sent('memo.restore')).toHaveLength(2);
+    expect(status()).not.toHaveTextContent(reason);
+    deliver(memoFrame(THREE));
+    deliver(ack(3, 'restored'));
+    expect(status()).toHaveTextContent(UNDONE);
+  });
+
+  it('Given 戻すの返事待ちで別の 1 件を直し、先に直された / When 断られる / Then 理由と「元に戻す」が出る', () => {
+    removeSecond();
+    press(UNDO_BUTTON);
+    wait();
+    startEdit(3);
+    deliver(memoFrame([item(1), item(3, { body: '別の人' })]));
+    deliver(ack(2, 'RATE_LIMITED'));
+    expect(status()).toHaveTextContent(UNDO_FAILED_BUSY);
+    expect(button(UNDO_BUTTON)).toBeInTheDocument();
+  });
+
+  it('Given 戻せなかった理由が出ている / When 字を打つ / Then 理由を下ろして「消しました」に戻る', () => {
+    removeSecond();
+    press(UNDO_BUTTON);
+    deliver(ack(2, 'RATE_LIMITED'));
+    type(keyword(), 'a');
+    expect(status()).not.toHaveTextContent(UNDO_FAILED_BUSY);
+    expect(status()).toHaveTextContent(REMOVED_ONE);
+  });
+
+  it('Given 戻すを断られた理由が出ている / When 別の 1 件を消す / Then 前の理由でなく「消しました」', () => {
+    removeSecond();
+    press(UNDO_BUTTON);
+    deliver(ack(2, 'RATE_LIMITED'));
+    wait();
+    startEdit(3);
+    press(REMOVE_BUTTON);
+    deliver(memoFrame([item(1)]));
+    deliver(ack(3, 'removed'));
+    expect(status()).toHaveTextContent(REMOVED_ONE);
+    expect(status()).not.toHaveTextContent(UNDO_FAILED_BUSY);
+  });
+
+  it('Given 前の理由が出ている / When 消すが通る / Then 理由を下ろして「元に戻す」を出す', () => {
+    enter();
+    startEdit(2);
+    press(REMOVE_BUTTON);
+    press(CANCEL_BUTTON);
+    startEdit(1);
+    type(body(), '直した');
+    startEdit(3);
+    deliver(memoFrame([item(1), item(3)]));
+    deliver(ack(1, 'removed'));
+    expect(button(UNDO_BUTTON)).toBeInTheDocument();
+  });
+});
+
+describe('消す・戻すの返事の前に切れた', () => {
+  const lostRemove = () => {
+    enter();
+    startEdit(2);
+    button(REMOVE_BUTTON).focus();
+    press(REMOVE_BUTTON);
+    drop();
+    reconnect();
+  };
+
+  it('Given 消すが通っていた / When 繋ぎ直して一覧が届く / Then 閉じて「元に戻す」を出し、消されたとは言わない', () => {
+    lostRemove();
+    const spy = vi.spyOn(HTMLElement.prototype, 'focus');
+    deliver(memoFrame([item(1), item(3)]));
+    expect(status()).toHaveTextContent(REMOVED_ONE);
+    expect(status()).not.toHaveTextContent(GONE);
+    expect(button(ADD_BUTTON)).toBeInTheDocument();
+    expect(keyword()).toHaveFocus();
+    expect(spy.mock.calls.every(([options]) => options?.preventScroll === true)).toBe(true);
+    press(UNDO_BUTTON);
+    expect(sent('memo.restore')).toMatchObject([{ id: 'm-2' }]);
+  });
+
+  it('Given 消すが通っていなかった / When 一覧が届く / Then 直し続けて理由を出し、もう一度消せる', () => {
+    lostRemove();
+    deliver(memoFrame(THREE));
+    expect(status()).toHaveTextContent(REMOVE_FAILED);
+    expect(button(SAVE_BUTTON)).toBeInTheDocument();
+    wait();
+    press(REMOVE_BUTTON);
+    expect(sent('memo.remove')).toHaveLength(1);
+  });
+
+  const lostRestore = () => {
+    removeSecond();
+    press(UNDO_BUTTON);
+    drop();
+    // 「元に戻す」の期限（60 秒）より前に繋ぎ直す
+    reconnect(30_000);
+  };
+
+  it('Given 戻すが通っていた / When 一覧に戻っている / Then 「元に戻しました」', () => {
+    lostRestore();
+    deliver(memoFrame(THREE));
+    expect(status()).toHaveTextContent(UNDONE);
+    expect(queryButton(UNDO_BUTTON)).toBeNull();
+  });
+
+  it('Given 戻すが通っていた・フォーカスはどこにも無い / When 一覧が届いて欄へ移す / Then 送らない', () => {
+    removeSecond();
+    press(UNDO_BUTTON);
+    act(() => (document.activeElement as HTMLElement).blur());
+    drop();
+    reconnect(30_000);
+    const spy = vi.spyOn(HTMLElement.prototype, 'focus');
+    deliver(memoFrame(THREE));
+    expect(keyword()).toHaveFocus();
+    expect(spy.mock.calls.at(-1)?.[0]?.preventScroll).toBe(true);
+  });
+
+  it('Given 戻すが通っていなかった / When 一覧に無いまま / Then 理由と「元に戻す」が出る', () => {
+    lostRestore();
+    deliver(memoFrame([item(1), item(3)]));
+    expect(status()).toHaveTextContent(UNDO_FAILED);
+    press(UNDO_BUTTON);
+    expect(sent('memo.restore')).toHaveLength(1);
   });
 });

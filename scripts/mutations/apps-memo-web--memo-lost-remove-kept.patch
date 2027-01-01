@@ -1,13 +1,13 @@
 diff --git a/apps/memo-web/src/hooks/use-memo-edit.ts b/apps/memo-web/src/hooks/use-memo-edit.ts
-index d2b973436..dd86307a9 100644
+index 99ee89ff5..8d38c0396 100644
 --- a/apps/memo-web/src/hooks/use-memo-edit.ts
 +++ b/apps/memo-web/src/hooks/use-memo-edit.ts
-@@ -152,7 +152,7 @@ export function useMemoEdit(screen: EditScreen) {
-       if (!all.some((op) => op.kind !== 'save' || op.since === null)) return;
-       // 保存は、次の一覧で通ったかを確かめる。消す・戻すは待つのをやめる
+@@ -182,7 +182,7 @@ export function useMemoEdit(screen: EditScreen) {
+       if (!lost && !checked.some((op) => op.since === null)) return;
+       // 直す・消す・戻すは、次の一覧で通ったかを確かめる。動かす・並べ直すは、続きの押下ごと捨てて理由を出す
        const since = screen.items() ?? [];
--      setWaiting(all.flatMap((op) => (op.kind === 'save' ? [{ ...op, since: op.since ?? since }] : [])));
-+      setWaiting(all.flatMap((op) => (op.kind === 'save' ? [{ ...op, since: op.since ?? since }] : [op])));
+-      setWaiting(checked.map((op) => ({ ...op, since: op.since ?? since })));
++      setWaiting(checked.map((op) => (op.kind === 'save' ? { ...op, since: op.since ?? since } : op)));
+       if (lost) screen.dropped();
        failed(result.reason);
        return;
-     }

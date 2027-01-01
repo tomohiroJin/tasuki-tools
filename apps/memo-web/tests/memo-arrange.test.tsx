@@ -30,7 +30,10 @@ import {
   SORT_TIME,
   sortedBy,
   SORTED,
+  UNCONFIRMED_CHANGE,
   UNDO_BUTTON,
+  UNDO_FAILED_BUSY,
+  UNDONE,
   UNNEST,
   UNSORT_BUTTON,
   UNSORT_SHORT,
@@ -518,6 +521,69 @@ describe('並びが替わる時の、一覧で読んでいる位置', () => {
     expect(list.scrollTop).toBe(0);
     deliver(ack(1, 'moved'));
     expect(list.scrollTop).toBe(50);
+  });
+});
+
+describe('返事の前に切れた動かす・並べ直す', () => {
+  /** 切って、繋ぎ直して、最初の一覧を届ける */
+  const reconnect = (items: readonly MemoItem[]) => {
+    act(() => latestSocket().drop());
+    expect(status()).toHaveTextContent(UNCONFIRMED_CHANGE);
+    wait(60_000);
+    act(() => latestSocket().open());
+    deliver(JOINED);
+    deliver(memoFrame(items, true));
+  };
+
+  it('Given 積んだ移動の返事待ち / When 切れて繋ぎ直す / Then 理由を出し、続きは送らず、また押せる', () => {
+    enter();
+    startEdit(3);
+    press(MOVE_UP);
+    press(MOVE_UP);
+    reconnect([item(1), item(3), item(2)]);
+    expect(moves()).toEqual([]);
+    expect(status()).not.toHaveTextContent(UNDONE);
+    press(MOVE_UP);
+    expect(moves()).toEqual([['m-3', null, null]]);
+  });
+
+  it.each([
+    ['並べ直し', SORT_KEYWORD, 'memo.sort'],
+    ['直前の並びに戻す', UNSORT_BUTTON, 'memo.unsort'],
+  ])('Given %sの返事待ち / When 切れて繋ぎ直す / Then 「元に戻しました」を出さず、また押せる', (_, name, command) => {
+    enter(THREE, true);
+    fireEvent.click(button(name));
+    reconnect([item(3), item(2), item(1)]);
+    expect(status()).not.toHaveTextContent(UNDONE);
+    expect(status()).not.toHaveTextContent(SORTED);
+    fireEvent.click(button(name));
+    // 繋ぎ直した後の接続に、1 通だけ
+    expect(sent(command)).toHaveLength(1);
+  });
+
+  it('Given 移動の返事待ち / When 境界の失敗の知らせが届く / Then 待ちを捨てて、また押せる', () => {
+    enter();
+    startEdit(3);
+    press(MOVE_UP);
+    deliver({ type: 'error', code: 'INVALID_MESSAGE', message: '受け付けられません' });
+    press(MOVE_UP);
+    expect(moves()).toHaveLength(2);
+  });
+
+  it('Given 「元に戻す」が断られて理由が出ている / When 並べ直しが通る / Then 前の断りの理由は下りる（「元に戻す」は残る）', () => {
+    enter();
+    startEdit(3);
+    fireEvent.click(button(REMOVE_BUTTON));
+    deliver(memoFrame([item(1), item(2)]));
+    deliver(ack(1, 'removed'));
+    wait();
+    fireEvent.click(button(UNDO_BUTTON));
+    deliver(ack(2, 'RATE_LIMITED'));
+    expect(status()).toHaveTextContent(UNDO_FAILED_BUSY);
+    fireEvent.click(button(SORT_KEYWORD));
+    deliver(ack(3, 'sorted'));
+    expect(status()).not.toHaveTextContent(UNDO_FAILED_BUSY);
+    expect(status()).toHaveTextContent(REMOVED_ONE);
   });
 });
 

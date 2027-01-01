@@ -104,6 +104,8 @@ export function useMemoArrange() {
     setSorted(op.kind === 'sort' ? SORTED : UNSORTED);
     setChildFront(false);
     edit.forgetUndone();
+    // 新しい結果が出る。前の「元に戻す」の理由は下ろす
+    edit.forgetUndoFailure();
     calm();
     reveal();
   };
@@ -121,8 +123,6 @@ export function useMemoArrange() {
     /** 描くたびに、画面の持ち物を渡す */
     bind: (value: ArrangeScreen) => {
       screen.current = value;
-      // 切れたら返事は来ない。後から届く並べ替えを、自分の分と取り違えない
-      if (!value.sync.joined) ownReorder.current = false;
     },
     sorted,
     forget: () => setSorted(null),
@@ -130,6 +130,10 @@ export function useMemoArrange() {
     notices,
     notice,
     arranged,
+    /** 返事が来なくなった。後から届く並べ替えを、自分の分と取り違えない */
+    dropped: () => {
+      ownReorder.current = false;
+    },
     move,
     sort,
     ownReorder,

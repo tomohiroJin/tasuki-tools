@@ -1,12 +1,15 @@
 diff --git a/apps/memo-web/src/hooks/use-memo-arrange.ts b/apps/memo-web/src/hooks/use-memo-arrange.ts
-index 2b8e5f8f8..00cb7fde4 100644
+index d3b9a04ae..494c69dd4 100644
 --- a/apps/memo-web/src/hooks/use-memo-arrange.ts
 +++ b/apps/memo-web/src/hooks/use-memo-arrange.ts
-@@ -123,7 +123,6 @@ export function useMemoArrange() {
-     bind: (value: ArrangeScreen) => {
-       screen.current = value;
-       // 切れたら返事は来ない。後から届く並べ替えを、自分の分と取り違えない
--      if (!value.sync.joined) ownReorder.current = false;
-     },
-     sorted,
-     forget: () => setSorted(null),
+@@ -131,9 +131,7 @@ export function useMemoArrange() {
+     notice,
+     arranged,
+     /** 返事が来なくなった。後から届く並べ替えを、自分の分と取り違えない */
+-    dropped: () => {
+-      ownReorder.current = false;
+-    },
++    dropped: () => {},
+     move,
+     sort,
+     ownReorder,
