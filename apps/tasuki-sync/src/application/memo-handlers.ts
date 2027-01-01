@@ -49,7 +49,7 @@ import {
   type MemoRejectedOutcome,
   type MemoState,
 } from "@tasuki/memo-core";
-import { err, ok, type Result } from "neverthrow";
+import { ok, type Result } from "neverthrow";
 import type { TopicState } from "@tasuki/topic-core";
 import type { TopicBroadcaster } from "./topic-broadcast.js";
 import type { MemoServerMsg } from "../ports/memo-server-msg.js";
@@ -174,7 +174,6 @@ export function makeMemoHandlers(deps: MemoHandlerDeps): MemoHandlers {
       case "memo.restore":
         return restoreMemo(state, { id: cmd.id, now });
       case "memo.move":
-        if (vanished(roomCode, cmd.topicId)) return err({ code: "MEMO_GONE" });
         return moveMemo(state, {
           id: cmd.id,
           parentId: cmd.parentId,
@@ -245,6 +244,11 @@ export function makeMemoHandlers(deps: MemoHandlerDeps): MemoHandlers {
     const limiter = cmd.command === "memo.add" ? addLimiter : changeLimiter;
     if (limiter.shouldReject(limitKey, now)) {
       reject("RATE_LIMITED");
+      return;
+    }
+    // 消えた話題への移動は、相手が無くなった時と同じ返事で断る
+    if (cmd.command === "memo.move" && vanished(room.code, cmd.topicId)) {
+      reject("MEMO_GONE");
       return;
     }
     const state = currentState(room.code, now);
