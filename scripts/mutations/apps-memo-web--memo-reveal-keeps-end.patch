@@ -1,12 +1,13 @@
-diff --git a/apps/memo-web/src/components/MemoList.tsx b/apps/memo-web/src/components/MemoList.tsx
-index 57b959dac..9b5620801 100644
---- a/apps/memo-web/src/components/MemoList.tsx
-+++ b/apps/memo-web/src/components/MemoList.tsx
-@@ -228,7 +228,6 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
-     const { top, bottom } = row.getBoundingClientRect();
-     if (top < head) list.scrollTop += top - head;
-     else if (bottom > foot) list.scrollTop += Math.min(bottom - foot, top - head);
--    decide('revealed');
-     mark();
-   };
- 
+diff --git a/apps/memo-web/src/view.ts b/apps/memo-web/src/view.ts
+index 5e67b2b4e..b3f9e366c 100644
+--- a/apps/memo-web/src/view.ts
++++ b/apps/memo-web/src/view.ts
+@@ -125,7 +125,7 @@ export function judgeEnd(
+   const top = now.scrollTop;
+   const moved = top !== previous.top;
+   if (trigger === 'followed') return { atEnd: true, top };
+-  if (trigger === 'revealed') return { atEnd: moved ? isAtEnd(now, slack) : previous.atEnd, top };
++  if (trigger === 'revealed') return { atEnd: previous.atEnd, top };
+   if (moved) return { atEnd: isAtEnd(now), top };
+   return { atEnd: previous.atEnd || isAtEnd(now, slack), top };
+ }

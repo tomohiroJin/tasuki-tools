@@ -566,7 +566,7 @@ export const PKG_MUTATIONS = [
     label: "行を見える所へ送った後も末尾扱いのまま",
     patch: "apps-memo-web--memo-reveal-keeps-end.patch",
     pkg: "apps/memo-web",
-    tests: ["tests/memo-arrange.test.tsx"],
+    tests: ["tests/view.test.ts"],
     note: "#956。直している行から末尾へ飛ぶ",
   },
   {

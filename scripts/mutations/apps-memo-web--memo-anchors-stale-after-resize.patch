@@ -1,8 +1,8 @@
 diff --git a/apps/memo-web/src/components/MemoList.tsx b/apps/memo-web/src/components/MemoList.tsx
-index 57b959dac..d74cc2314 100644
+index b6834bd1c..b86b3c7a1 100644
 --- a/apps/memo-web/src/components/MemoList.tsx
 +++ b/apps/memo-web/src/components/MemoList.tsx
-@@ -299,7 +299,6 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
+@@ -300,7 +300,6 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
          list.scrollTop = Math.max(list.scrollTop, list.scrollHeight - list.clientHeight - slack);
          decide('followed');
        }
