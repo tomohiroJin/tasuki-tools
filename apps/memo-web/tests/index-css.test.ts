@@ -163,3 +163,25 @@ describe('持ち出しと送りの約束', () => {
     expect(rule('.memo-copy-status')).toMatch(/min-block-size:\s*1lh;/);
   });
 });
+
+describe('狭い時の区切りの名前と、切り替えの相手', () => {
+  const rule = (selector: string) => foundBody(rulesOf(code, selector), selector);
+
+  it('Given 名前が読めない行 / Then 名前と括弧と助詞は見た目だけから外す（消さない）', () => {
+    const hidden = rule('.memo-status > p[data-tight] > :is(.memo-quoted, .memo-particle)');
+    expect(hidden).toMatch(/position:\s*absolute;/);
+    expect(hidden).toMatch(/clip-path:\s*inset\(50%\);/);
+    expect(hidden).not.toMatch(/display:\s*none/);
+  });
+
+  it('Given 切り替えの相手 / Then 狭い幅では出さず、広い幅で出して長い名前は切る', () => {
+    expect(rule('.memo-child-to')).toMatch(/display:\s*none;/);
+    expect(code).toMatch(/@container \(width >= 34rem\)\s*\{\s*\.memo-child-to\s*\{\s*display:\s*inline-flex;/);
+    expect(rule('.memo-child-name')).toMatch(/max-inline-size:\s*8em;/);
+    expect(rule('.memo-child-name')).toMatch(/text-overflow:\s*ellipsis;/);
+    expect(rule('.ui-button.memo-child')).toMatch(/gap:\s*0;/);
+    // 見た目は 1 行分のまま、押せる高さは当たりを広げて保つ
+    expect(rule('.ui-button.memo-child::before')).toMatch(/inset-block:\s*calc\(\(100% - var\(--tap-target\)\) \/ 2\);/);
+    expect(rule('.ui-button.memo-see::before')).toMatch(/inset-block:\s*calc\(\(100% - var\(--tap-target\)\) \/ 2\);/);
+  });
+});

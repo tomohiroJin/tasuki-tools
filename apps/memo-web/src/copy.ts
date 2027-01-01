@@ -131,6 +131,14 @@ export const MOVE_FAILED = '動かせませんでした';
 /** ぶら下げて足す（切り替えの名前は {@link NEST}） */
 export const CHILD_TARGET = { open: '「', close: '」', tail: 'の下に足します' } as const;
 export const childTarget = (name: string): string => `${CHILD_TARGET.open}${name}${CHILD_TARGET.close}${CHILD_TARGET.tail}`;
+/** 切り替えの名前。相手を含める（読み上げ名は頭だけ。見た目の長い名前は CSS で切る） */
+export const CHILD_BUTTON = { open: '「', close: '」に' } as const;
+const CHILD_HEAD = 20;
+export const childButtonName = (name: string): string => {
+  const chars = [...name.replace(/\s+/g, ' ')];
+  const head = chars.length > CHILD_HEAD ? `${chars.slice(0, CHILD_HEAD).join('')}…` : chars.join('');
+  return `${CHILD_BUTTON.open}${head}${CHILD_BUTTON.close}${NEST}`;
+};
 export const CHILD_PARENT_GONE = '下げる先が消されました';
 
 /** お題の話題ごとの区切り（PR 4） */
@@ -144,8 +152,9 @@ export const DESTINATION_PREFIX = '足す先:';
 export const MOVED_TO = { open: '「', close: '」', tail: 'へ移しました' } as const;
 export const movedTo = (name: string): string => `${MOVED_TO.open}${name}${MOVED_TO.close}${MOVED_TO.tail}`;
 /** 区切りのあるルームの、自分の並べ直しの結果（ほかの人の知らせの下で、相手の分を戻すように読めないように、どの区切りかを言う） */
-export const SORTED_IN = { ...MOVED_TO, tail: 'を並べ直しました' } as const;
-export const UNSORTED_IN = { ...MOVED_TO, tail: 'の並びを戻しました' } as const;
+// `particle` は、名前が読めない幅で名前と一緒に見た目から外す助詞
+export const SORTED_IN = { ...MOVED_TO, particle: 'を', tail: '並べ直しました' } as const;
+export const UNSORTED_IN = { ...MOVED_TO, particle: 'の', tail: '並びを戻しました' } as const;
 export const STAGE_CHANGED = '場の話題が替わりました';
 /** 話題が消えて移った知らせ（読み上げと受け皿。だれが消したかは言わない） */
 export const releasedTo = (count: number): string => `話題が消えたので、${count} 件を${ROOM_SECTION}へ移しました`;
@@ -153,10 +162,21 @@ export const releasedTo = (count: number): string => `話題が消えたので�
 /** ほかの人が動かした・並べ直した知らせ（読み上げと受け皿） */
 export const movedBy = (name: string): string => `${name}さんがメモを動かしました`;
 export const MOVED_MANY = 'メモが動かされました';
-export const sortedBy = (name: string, by: 'time' | 'keyword' | 'unsort'): string => {
-  if (by === 'unsort') return `${name}さんが並びを戻しました`;
-  return `${name}さんが${by === 'time' ? SORT_TIME : SORT_KEYWORD}に並べ直しました`;
+export const sortedBy = (name: string, by: 'time' | 'keyword' | 'unsort', section?: string): string => {
+  const what = section === undefined ? '' : `「${section}」`;
+  if (by === 'unsort') return `${name}さんが${what === '' ? '' : `${what}の`}並びを戻しました`;
+  return `${name}さんが${what === '' ? '' : `${what}を`}${by === 'time' ? SORT_TIME : SORT_KEYWORD}に並べ直しました`;
 };
+/** 足す先が、自分の操作でなく替わった知らせ（読み上げと受け皿） */
+export const destinationChanged = (title: string): string => `足す先が「${title}」に替わりました`;
+/** ほかの人が同じ 1 件を直している（状態の行。人数が複数なら名前は言わない） */
+export const OTHERS_EDITING = { open: '', close: '', tail: 'さんも直しています' } as const;
+export const othersEditing = (count: number): string => `ほかの ${count} 人も直しています`;
+/** 自分が動かした結果（読み上げだけ） */
+export const MOVED_UP = '上へ動かしました';
+export const MOVED_DOWN = '下へ動かしました';
+export const NESTED = 'ぶら下げました';
+export const UNNESTED = '外に出しました';
 
 /**
  * 状態の行に出る文の全部（長さは `tests/status-lines.test.ts` が守る）。

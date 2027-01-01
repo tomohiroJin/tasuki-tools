@@ -16,7 +16,6 @@ import {
   MOVE_DOWN,
   MOVE_UP,
   movedTo,
-  NEST,
   releasedTo,
   CANCEL_BUTTON,
   ROOM_SECTION,
@@ -85,8 +84,8 @@ function enter(items: readonly MemoItem[] = [], stage: string | null = null, top
 const keyword = () => screen.getByLabelText<HTMLInputElement>(KEYWORD_LABEL);
 const body = () => screen.getByLabelText<HTMLTextAreaElement>(BODY_LABEL);
 const type = (field: HTMLElement, value: string) => fireEvent.change(field, { target: { value } });
-const button = (name: string) => screen.getByRole('button', { name });
-const queryButton = (name: string) => screen.queryByRole('button', { name });
+const button = (name: string | RegExp) => screen.getByRole('button', { name });
+const queryButton = (name: string | RegExp) => screen.queryByRole('button', { name });
 const sent = (command: string) => latestSocket().sentJson().filter((m) => m.command === command);
 const status = () => document.querySelector<HTMLElement>('.memo-status')!;
 const tray = () => document.querySelector<HTMLElement>('.memo-tray')!;
@@ -172,7 +171,7 @@ describe('足す先', () => {
     deliver(memoFrame([item(1, { topicId: 't-1' })]));
     deliver(ack(1, 'added', 'm-1'));
     wait();
-    fireEvent.click(button(NEST));
+    fireEvent.click(button(/」にぶら下げる$/));
     expect(destination()).toBe('足す先: 認証');
     add('b');
     expect(sent('memo.add')[1]).toMatchObject({ parentId: 'm-1', topicId: 't-1' });
@@ -184,9 +183,9 @@ describe('足す先', () => {
     deliver(memoFrame([item(1, { topicId: 't-1' })]));
     deliver(ack(1, 'added', 'm-1'));
     wait();
-    fireEvent.click(button(NEST));
+    fireEvent.click(button(/」にぶら下げる$/));
     deliver(topicFrame(TOPICS, '配布'));
-    expect(button(NEST)).toHaveAttribute('aria-pressed', 'false');
+    expect(button(/」にぶら下げる$/)).toHaveAttribute('aria-pressed', 'false');
     expect(status()).toHaveTextContent(STAGE_CHANGED);
     expect(destination()).toBe('足す先: 配布');
     add('b');
@@ -199,7 +198,7 @@ describe('足す先', () => {
     deliver(memoFrame([item(9, { topicId: 't-1' }), item(1, { topicId: 't-1' })]));
     deliver(ack(1, 'added', 'm-1'));
     wait();
-    fireEvent.click(button(NEST));
+    fireEvent.click(button(/」にぶら下げる$/));
     startEdit(9);
     deliver(topicFrame(TOPICS, '配布'));
     expect(status()).toHaveTextContent(EDITING_NOW);
@@ -443,7 +442,7 @@ describe('ぶら下げる親の区切りが、場の話題と違う', () => {
       wait();
     }
     deliver(topicFrame(TOPICS, '配布'));
-    fireEvent.click(button(NEST));
+    fireEvent.click(button(/」にぶら下げる$/));
   };
 
   it('Given 足した後に場が替わった / When 「ぶら下げる」を入れて足す / Then 先の表示も送る先も、親の区切り', () => {
@@ -492,5 +491,87 @@ describe('自分の並べ直しの結果の区切り', () => {
     press(CANCEL_BUTTON);
     expect(status()).toHaveTextContent('「認証」を並べ直しました');
     expect(button(UNSORT_SHORT)).toBeInTheDocument();
+  });
+});
+
+describe('足す先が替わった知らせ', () => {
+  const toasts = () => [...tray().querySelectorAll('.memo-toast')].map((el) => el.textContent);
+  const stageNotice = (title: string) => `足す先が「${title}」に替わりました`;
+
+  it('Given 入った時 / Then 場に話題が出ていても知らせない', () => {
+    enter([item(1)], '認証');
+    expect(toasts()).toEqual([]);
+  });
+
+  it('Given 書きかけ / When 場の話題が替わる・下がる / Then 受け皿と読み上げで知らせ、字は残り、少しして下ろす', () => {
+    enter([item(1)], '認証');
+    type(body(), '書きかけ');
+    deliver(topicFrame(TOPICS, '配布'));
+    expect(toasts()).toEqual([stageNotice('配布')]);
+    expect(body()).toHaveValue('書きかけ');
+    wait(ANNOUNCE_DELAY_MS);
+    expect(live()).toHaveTextContent(stageNotice('配布'));
+    wait(TOAST_MS);
+    expect(toasts()).toEqual([]);
+    deliver(topicFrame(TOPICS, null));
+    expect(toasts()).toEqual([stageNotice(ROOM_SECTION)]);
+  });
+
+  it('Given 同じ話題のまま一覧だけ替わる / Then 知らせない', () => {
+    enter([item(1)], '認証');
+    deliver(topicFrame([...TOPICS, ['t-4', '追加']], '認証'));
+    expect(toasts()).toEqual([]);
+  });
+
+  it('Given 場の話題が消えて 1 件が移る / Then 知らせは 1 つにまとめる', () => {
+    enter([item(1, { topicId: 't-1' })], '認証');
+    deliver(topicFrame([TOPICS[1]]));
+    deliver(memoFrame([item(1)]));
+    deliver(releasedFrame(1));
+    expect(toasts()).toEqual([`${stageNotice(ROOM_SECTION)}。${releasedTo(1)}`]);
+    wait(ANNOUNCE_DELAY_MS);
+    expect(live()).toHaveTextContent(`${stageNotice(ROOM_SECTION)}。${releasedTo(1)}`);
+  });
+
+  it.each([
+    ['替わっていた', '配布', [stageNotice('配布')]],
+    ['同じ', '認証', []],
+  ])('Given 繋ぎ直しの前後で場の話題が%s / Then 替わっていた時だけ知らせる', (_, after, expected) => {
+    enter([item(1)], '認証');
+    act(() => latestSocket().drop());
+    wait(30_000);
+    act(() => latestSocket().open());
+    deliver(JOINED);
+    deliver(ROSTER_FRAME);
+    deliver(topicFrame(TOPICS, after));
+    deliver(memoFrame([item(1)]));
+    expect(toasts()).toEqual(expected);
+  });
+});
+
+describe('ほかの人の並べ直しの区切り', () => {
+  const notice = (action: 'time' | 'keyword' | 'unsort', topicId?: string | null) => ({
+    ...noticeFrame('けんじ', action),
+    ...(topicId !== undefined && { topicId }),
+  });
+  const toasts = () => [...tray().querySelectorAll('.memo-toast')].map((el) => el.textContent);
+  const ITEMS_OF = [item(1, { topicId: 't-1' }), item(2)];
+
+  it.each([
+    ['keyword', 't-1', 'けんじさんが「認証」をキーワードの順に並べ直しました'],
+    ['time', null, `けんじさんが「${ROOM_SECTION}」を時刻の順に並べ直しました`],
+    ['unsort', 't-1', 'けんじさんが「認証」の並びを戻しました'],
+    ['keyword', 't-9', 'けんじさんがキーワードの順に並べ直しました'],
+    ['unsort', undefined, 'けんじさんが並びを戻しました'],
+  ] as const)('Given 区切りのあるルーム / When %s（%s） / Then %s', (action, topicId, text) => {
+    enter(ITEMS_OF);
+    deliver(notice(action, topicId));
+    expect(toasts()).toEqual([text]);
+  });
+
+  it('Given 話題を使わないルーム / Then 区切りの名前は付けない', () => {
+    enter([item(1), item(2)], null, []);
+    deliver(notice('keyword', null));
+    expect(toasts()).toEqual(['けんじさんがキーワードの順に並べ直しました']);
   });
 });

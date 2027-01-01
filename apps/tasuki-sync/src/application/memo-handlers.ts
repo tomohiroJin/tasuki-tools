@@ -189,9 +189,9 @@ export function makeMemoHandlers(deps: MemoHandlerDeps): MemoHandlers {
   }
 
   /** 送り主でないメモの接続へ、だれが・何をしたかを送る */
-  function announce(room: Room, from: string, name: string, action: MemoNotice["action"]): void {
+  function announce(room: Room, from: string, name: string, action: MemoNotice["action"], topicId?: string | null): void {
     for (const connId of connectionsIn(room, TOOL_MEMO)) {
-      if (connId !== from) send(connId, { type: "memo.notice", name, action });
+      if (connId !== from) send(connId, { type: "memo.notice", name, action, ...(topicId !== undefined && { topicId }) });
     }
   }
 
@@ -265,7 +265,7 @@ export function makeMemoHandlers(deps: MemoHandlerDeps): MemoHandlers {
       memos.put(room.code, result.value);
       broadcaster.publish(room.code);
       const action = noticeOf(cmd);
-      if (action !== null && !unchanged) announce(room, connId, me.displayName, action);
+      if (action !== null && !unchanged) announce(room, connId, me.displayName, action, cmd.command === "memo.sort" || cmd.command === "memo.unsort" ? cmd.topicId : undefined);
     }
     if (cmd.command === "memo.edit") putEditors(room.code, stopEditing(editorsOf(room.code), me.id, connId, cmd.id));
     if (cmd.command === "memo.remove") putEditors(room.code, clearEditingOf(editorsOf(room.code), cmd.id));

@@ -179,3 +179,12 @@ describe('手で並びが変わったかの判断', () => {
     expect(isRearranged(before, after, null)).toBe(expected);
   });
 });
+
+describe('知らせの文のつなぎ', () => {
+  it('Given 中身が「。」で終わる 1 件と並べ直し / Then 句点を重ねない', () => {
+    const added = { id: 'm-1', keyword: '', body: '高い。', at: 0, by: 'ゆう', parentId: null, topicId: null };
+    expect(announcementFor([added], [{ name: 'けんじ', action: 'keyword' }])).toBe(
+      'ゆうさんが足しました: 高い。けんじさんがキーワードの順に並べ直しました',
+    );
+  });
+});

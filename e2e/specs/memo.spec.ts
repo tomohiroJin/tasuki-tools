@@ -509,6 +509,9 @@ async function shapeOf(page: Page): Promise<string[]> {
 
 const button = (page: Page, name: string): Locator => page.getByRole('button', { name, exact: true });
 
+/** 入力欄の「ぶら下げる」。読み上げ名は相手を含む（動かす帯の「ぶら下げる」とは別） */
+const childToggle = (page: Page): Locator => page.getByRole('button', { name: /」にぶら下げる$/ });
+
 /** 二・一・三の順に足す（キーワードの順に並べ直すと、順が変わる） */
 async function addThree(page: Page): Promise<void> {
   for (const name of ['二', '一', '三']) await addMemo(page, `キー${name}`, `${name}の内容`);
@@ -713,8 +716,8 @@ test.describe('読んでいる位置と、直している行', () => {
       el.setSelectionRange(2, 4);
     });
     await page.waitForTimeout(600);
-    await button(page, 'ぶら下げる').click();
-    await expect(button(page, 'ぶら下げる')).toHaveAttribute('aria-pressed', 'true');
+    await childToggle(page).click();
+    await expect(childToggle(page)).toHaveAttribute('aria-pressed', 'true');
     await expect(field).toBeFocused();
     expect(await field.evaluate((el: HTMLTextAreaElement) => [el.selectionStart, el.selectionEnd])).toEqual([2, 4]);
   });
@@ -769,6 +772,48 @@ test.describe('お題の話題ごとの区切り', () => {
     await expect(memoSection(page, '認証の方式')).toHaveCount(0);
     await expect(page.locator('.memo-tray')).toContainText('話題が消えたので、1 件をルーム全体へ移しました');
     await expect(memoRows(page)).toHaveCount(2);
+    await expectComposerStill(page, before);
+  });
+});
+
+test.describe('役に分けた試しで出た困りごと', () => {
+  test('Given 書きかけのあるメモの人 / When ほかの人が場の話題を替える / Then 受け皿と読み上げで知らせ、書きかけと欄は動かない', async ({
+    page,
+    openPeer,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const url = await openMemoTool(page, NAME_A);
+    const topic = await openPeer('memo-stage-notice');
+    const { act } = await stageFirstTopic(topic.page, url, NAME_B, ['認証の方式', '配布の順']);
+    await expect(page.locator('.memo-destination')).toHaveText('足す先: 認証の方式');
+    // 入った時の分は知らせない
+    await expect(page.locator('.memo-toast')).toHaveCount(0);
+    await bodyField(page).fill('書いている途中');
+    const before = await composerBox(page);
+
+    await act('配布の順', '場に出す');
+    const notice = '足す先が「配布の順」に替わりました';
+    await expect(page.locator('.memo-toast')).toHaveText(notice);
+    await expect(page.locator('.memo-live')).toHaveText(notice);
+    await expect(bodyField(page)).toHaveValue('書いている途中');
+    await expectComposerStill(page, before);
+  });
+
+  test('Given 1 件 / When 「ぶら下げる」を入れて子を足し、続けて足す / Then 子は 1 件ずつで、押し直すと同じ親に付き、欄は動かない', async ({ page }) => {
+    await openMemoTool(page, NAME_A);
+    await addMemo(page, 'キー一', '一の内容');
+    const before = await composerBox(page);
+
+    await expect(childToggle(page)).toHaveAccessibleName('「キー一」にぶら下げる');
+    await childToggle(page).click();
+    await addMemo(page, 'キー二', '二の内容');
+    await expect(childToggle(page)).toHaveAttribute('aria-pressed', 'false');
+    // 直前に足したのが子なので、押し直すと同じ親に付く
+    await expect(childToggle(page)).toHaveAccessibleName('「キー一」にぶら下げる');
+    await childToggle(page).click();
+    await addMemo(page, 'キー三', '三の内容');
+    await addMemo(page, 'キー四', '四の内容');
+    await expect.poll(() => shapeOf(page)).toEqual(['キー一', '>キー二', '>キー三', '?']);
     await expectComposerStill(page, before);
   });
 });

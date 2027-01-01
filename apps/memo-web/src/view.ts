@@ -2,7 +2,7 @@
  * 一覧の見せ方の判断（#956・純粋）。
  */
 import type { MemoItem, MemoNotice, MemoReleased } from '@tasuki/memo-core';
-import { ADDED_ONE, addedMany, MOVED_MANY, movedBy, releasedTo, sortedBy } from './copy';
+import { ADDED_ONE, addedMany, MOVED_MANY, movedBy, destinationChanged, releasedTo, sortedBy } from './copy';
 
 /** 前に見た id に無い分 */
 export function addedSince(seen: ReadonlySet<string>, items: readonly MemoItem[]): MemoItem[] {
@@ -15,7 +15,11 @@ export function byOthers(items: readonly MemoItem[], ownIds: ReadonlySet<string>
 }
 
 /** 知らせのうち、読み上げに使う分。`released` は話題が消えて移った件数 */
-export type Happened = Pick<MemoNotice, 'name' | 'action'> | { readonly action: 'released'; readonly count: MemoReleased['count'] };
+export type Happened =
+  | (Pick<MemoNotice, 'name' | 'action'> & { readonly section?: string | undefined })
+  | { readonly action: 'released'; readonly count: MemoReleased['count'] }
+  /** 足す先が替わった。`title` は替わった後の先 */
+  | { readonly action: 'stage'; readonly title: string };
 
 /** 足した分の文。1 件なら中身、2 件以上は件数 */
 function addedText(items: readonly MemoItem[]): string {
@@ -27,22 +31,29 @@ function addedText(items: readonly MemoItem[]): string {
 
 /** 動かした分は 1 文（同じ人なら名前を言う）、並べ直しは最後の 1 回だけ */
 function noticeTexts(all: readonly Happened[]): string[] {
-  const notices = all.flatMap((n) => (n.action === 'released' ? [] : [n]));
+  const notices = all.flatMap((n) => (n.action === 'released' || n.action === 'stage' ? [] : [n]));
+  const stage = all.flatMap((n) => (n.action === 'stage' ? [n.title] : [])).at(-1);
   const released = all.reduce((sum, n) => sum + (n.action === 'released' ? n.count : 0), 0);
   const movers = new Set(notices.filter((n) => n.action === 'move').map((n) => n.name));
   const [mover] = movers;
   const moved = mover === undefined ? '' : movers.size === 1 ? movedBy(mover) : MOVED_MANY;
   const last = notices.filter((n) => n.action !== 'move').at(-1);
   return [
+    stage === undefined ? '' : destinationChanged(stage),
     released === 0 ? '' : releasedTo(released),
     moved,
-    last === undefined || last.action === 'move' ? '' : sortedBy(last.name, last.action),
+    last === undefined || last.action === 'move' ? '' : sortedBy(last.name, last.action, last.section),
   ];
 }
 
 /** まとまりの知らせの文（足した・動かした・並べ直したを 1 つにする） */
 export function announcementFor(items: readonly MemoItem[], notices: readonly Happened[] = []): string {
-  return [addedText(items), ...noticeTexts(notices)].filter((text) => text !== '').join('。');
+  return (
+    [addedText(items), ...noticeTexts(notices)]
+      .filter((text) => text !== '')
+      // 中身が「。」で終わる時は、重ねない
+      .reduce((all, text) => (all === '' ? text : `${all.replace(/。+$/, '')}。${text}`), '')
+  );
 }
 
 /** 親の直後に子が続く並びを、入れ子にする */

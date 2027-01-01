@@ -123,10 +123,14 @@ export function useMemoSync(
   /** 足すコマンドの結果（足せなければ `id` は null。番号が null なら、返事待ちの全部が分からなくなった） */
   onAdd: (seq: number | null, id: string | null) => void,
   onReleased: (released: MemoReleased) => void,
+  /** 場の話題が替わった（入った時の最初の 1 通は含まない。繋ぎ直しの前後で替わっていれば含む） */
+  onStage: (topics: readonly Topic[], stage: string | null) => void,
 ): MemoSync {
   const [unsortable, setUnsortable] = useState<readonly (string | null)[]>([]);
   const [agenda, setAgenda] = useState<{ topics: readonly Topic[]; stage: string | null }>({ topics: [], stage: null });
   const agendaRef = useRef(agenda);
+  /** お題の枠を一度でも受けたか */
+  const agendaSeen = useRef(false);
   const latestRef = useRef<readonly MemoItem[]>([]);
   const [editors, setEditors] = useState<readonly MemoEditor[]>([]);
   // 自分が送った足すコマンドの番号（返事が、足すのか直すのかを分ける）
@@ -194,6 +198,8 @@ export function useMemoSync(
           setUnsortable(msg.state.unsortable);
           return;
         case 'topic':
+          if (agendaSeen.current && msg.stage !== agendaRef.current.stage) onStage(msg.topics, msg.stage);
+          agendaSeen.current = true;
           agendaRef.current = { topics: msg.topics, stage: msg.stage };
           setAgenda(agendaRef.current);
           return;

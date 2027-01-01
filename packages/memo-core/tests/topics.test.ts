@@ -1,3 +1,5 @@
+import { MemoNoticeFrameSchema } from "../src/index.js";
+import * as v from "valibot";
 /**
  * お題の話題ごとの区切り（#956・PR 4・設計 §10）。
  *
@@ -317,5 +319,12 @@ describe("話題が消えた", () => {
   it("Given 控えだけが残る話題が消えた / When 反映する / Then 控えを捨てる", () => {
     const sorted = moved(moved(sortMemos(build("t1:b", "t1:a"), { by: "keyword", topicId: "t1" }), "a", null), "b", null);
     expect(releaseTopics(sorted, new Set()).saved.size).toBe(0);
+  });
+});
+
+describe('並べ直しの知らせの区切り', () => {
+  it.each([[undefined], [null], ['t-1']])('Given topicId が %s の知らせ / Then 受ける（古いサーバーの知らせには無い）', (topicId) => {
+    const frame = { type: 'memo.notice', name: 'ゆう', action: 'keyword', ...(topicId !== undefined && { topicId }) };
+    expect(v.parse(MemoNoticeFrameSchema, frame)).toEqual(frame);
   });
 });

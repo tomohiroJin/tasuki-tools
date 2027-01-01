@@ -31,6 +31,7 @@ import { UnsentList } from '../components/UnsentList';
 import {
   CHANGED_BY_OTHER,
   CHILD_TARGET,
+  childButtonName,
   childTarget,
   CLOSE_BUTTON,
   currentContent,
@@ -38,6 +39,8 @@ import {
   GONE,
   goneContent,
   NEST,
+  OTHERS_EDITING,
+  othersEditing,
   PAGE_HEADING,
   removedDetail,
   REMOVE_BUTTON,
@@ -138,6 +141,7 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
       const { keyword, body } = draftRef.current;
       if (edit.editing !== null || keyword !== '' || body !== '') return false;
       put({ keyword: item.keyword, body: item.body });
+      arrange.restoreChild(item.parent);
       explain(editReason(code), false);
       return true;
     },
@@ -145,6 +149,7 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
     arrange.notice,
     arrange.addSettled,
     arrange.notice,
+    (topics, stage) => arrange.stageChanged(topics.find((topic) => topic.id === stage)?.title ?? ROOM_SECTION),
   );
   const { current, gone, changed, busy } = useEditedItem(edit, sync);
   arrange.bind({ sync, edit, explain: (text) => explain(text, false), calm: () => setProblem(null), reveal });
@@ -220,6 +225,8 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
     if (swallowed({ source: source === 'button' ? 'submit' : 'enter' }) || !online()) return;
     if (editing === null) {
       if (!add(draft, child.parent)) return;
+      // 子にするのは 1 件ずつ。続けて足す時は押し直す（同じ親に付く）
+      arrange.dropChild();
       put(EMPTY_DRAFT);
       edit.switchTo('added', EMPTY_DRAFT);
       toKeyword();
@@ -264,6 +271,7 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
 
   const restore = (item: Unsent): void => {
     put({ keyword: item.keyword, body: item.body });
+    arrange.restoreChild(item.parent);
     setProblem(null);
     sync.discard(item.seq);
     toKeyword();
@@ -298,6 +306,15 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
         }
       : null;
 
+  /** 直している 1 件を、ほかにも直している人がいる */
+  const others = editing === null ? [] : sync.editors.filter((editor) => editor.id === editing.id);
+  const othersNotice: StatusNotice | null =
+    others.length === 0
+      ? null
+      : others.length === 1
+        ? { text: `${others[0]!.name}${OTHERS_EDITING.tail}`, clip: { ...OTHERS_EDITING, name: others[0]!.name } }
+        : { text: othersEditing(others.length) };
+
   /** 理由と接続の状態の下に出す一言（上が先）。断られた「元に戻す」は、押し直せるように理由と操作を並べて先に出す */
   const notice: StatusNotice | null = removed !== null && edit.undoFailure !== null
     ? { text: edit.undoFailure, action: { label: UNDO_BUTTON, run: undo } }
@@ -305,6 +322,8 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
     ? { text: GONE }
     : changed
       ? { text: CHANGED_BY_OTHER }
+      : othersNotice !== null
+        ? othersNotice
       : arrange.childFront && childNotice !== null
         ? childNotice
         : edit.undone
@@ -360,6 +379,7 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
               </button>
             </p>
           )}
+          {arrange.stageToast !== null && <p className="ui-note memo-note memo-toast">{arrange.stageToast}</p>}
           {arrange.toast !== null && <p className="ui-note memo-note memo-toast">{arrange.toast}</p>}
           {details.map((text) => (
             <p key={text} className="ui-note memo-note memo-detail">
@@ -411,7 +431,7 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
             }
             child={
               child.target !== undefined
-                ? { label: NEST, pressed: arrange.childOf !== null, run: toggleChild }
+                ? { label: NEST, name: childButtonName(child.target.name), to: child.target.name, pressed: arrange.childOf !== null, run: toggleChild }
                 : null
             }
             onLostFocus={rescueToKeyword}
@@ -430,6 +450,10 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
         bodyRef={bodyRef}
       />
       <Announcer items={sync.items} ownIds={sync.ownIds} notices={arrange.notices} />
+      {/* 自分が動かした結果は、目で見れば分かるので読み上げだけにする */}
+      <p className="ui-visually-hidden memo-said" aria-live="polite">
+        <span key={arrange.said.n}>{arrange.said.text}</span>
+      </p>
     </main>
     <TakeOut items={sync.items ?? NO_ITEMS} topics={sync.topics} takeaway={sync.takeaway} />
     </>

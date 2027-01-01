@@ -505,8 +505,33 @@ html {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* 区切りの名前が読めない幅では、名前と括弧と助詞を見た目から外す（読み上げには残す） */
+.memo-status > p[data-tight] > :is(.memo-quoted, .memo-particle) {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+/* 切り替えの相手の名前は、幅がある時だけ見せる（読み上げ名にはいつも含む） */
+.memo-child-to {
+  display: none;
+}
+.memo-child-name {
+  max-inline-size: 8em;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+@container (width >= 34rem) {
+  .memo-child-to {
+    display: inline-flex;
+  }
+}
 /* 「ぶら下げる」の切り替え。状態の行の右端で、行の高さに収めて当たりを広げる。入り切りは四角の塗りでも分かる */
 .ui-button.memo-child {
+  /* 相手の名前と「ぶら下げる」は 1 つの文なので、間を空けない */
+  gap: 0;
   line-height: inherit;
   flex: none;
   margin-inline-start: auto;
