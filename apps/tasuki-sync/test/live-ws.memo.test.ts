@@ -145,7 +145,7 @@ describe("動かす・並べ直す（実 WebSocket）", () => {
     aya.send({ command: "memo.sort", seq: 11, by: "keyword", topicId: null });
     const sorted = await ken.take((m) => m.type === "memo" && m.state.unsortable.length > 0, "並べ直した一覧");
     expect(v.parse(MemoFrameSchema, sorted).state.items.map((i) => i.keyword)).toEqual(["a", "b", "c"]);
-    expect(await ken.take((m) => m.type === "memo.notice", "並べ直した知らせ")).toEqual({ type: "memo.notice", name: "いち", action: "keyword" });
+    expect(await ken.take((m) => m.type === "memo.notice", "並べ直した知らせ")).toEqual({ type: "memo.notice", name: "いち", action: "keyword", topicId: null });
   });
 });
 
