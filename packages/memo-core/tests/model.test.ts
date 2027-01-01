@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import * as c from "../src/index.js";
 import type { MemoError, MemoItem, MemoState } from "../src/index.js";
 
-/** 流す列の数と、1 列の操作の数（CI で 1 秒に収まる大きさ） */
+/** 流す列の数と、1 列の操作の数（手元で 0.2 秒） */
 const RUNS = 400;
 const STEPS = 50;
 const KEYWORDS = ["", "a", "b", "あ", "10", "2", "い"];
@@ -156,7 +156,8 @@ function run(): string[] {
   return [...bad];
 }
 
-describe("見える木のモデルとの突き合わせ", () => {
+// 混んだ CI では手元の 25 倍かかり、既定の 5 秒を超えた。列の数を減らさず、制限を延ばす
+describe("見える木のモデルとの突き合わせ", { timeout: 60_000 }, () => {
   it("Given 固定の種の操作の列 / When 規則に流す / Then 並び・親子・控えの扱いがモデルと食い違わない", () => {
     expect(run()).toEqual([]);
   });

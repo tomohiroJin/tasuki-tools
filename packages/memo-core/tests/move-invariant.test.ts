@@ -59,7 +59,8 @@ const op = fc.oneof(
   { weight: 1, arbitrary: fc.record({ kind: fc.constant("prune" as const) }) },
 );
 
-describe("親子と並びの性質", () => {
+// 混んだ CI では手元の 25 倍かかり、既定の 5 秒を超えた。列の数を減らさず、制限を延ばす
+describe("親子と並びの性質", { timeout: 60_000 }, () => {
   it("Given 任意の操作の列 / When 順に当てる / Then 1 段・子は親の直後・並べ替えで増減しない・消してすぐ戻すと元の形", () => {
     fc.assert(
       fc.property(fc.array(op, { maxLength: 30, size: "max" }), (ops) => {
