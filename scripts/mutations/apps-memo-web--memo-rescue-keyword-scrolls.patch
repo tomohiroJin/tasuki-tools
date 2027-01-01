@@ -1,13 +1,13 @@
 diff --git a/apps/memo-web/src/screens/MemoRoom.tsx b/apps/memo-web/src/screens/MemoRoom.tsx
-index f69e8abf8..c50db2e2d 100644
+index 212d6da05..7de4bf393 100644
 --- a/apps/memo-web/src/screens/MemoRoom.tsx
 +++ b/apps/memo-web/src/screens/MemoRoom.tsx
-@@ -91,7 +91,7 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
+@@ -96,7 +96,7 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
    const toKeyword = useCallback((): void => keywordRef.current?.focus(), []);
  
    /** ほかの人の操作でフォーカスの行き場が無くなった時。送らない */
 -  const rescueToKeyword = useCallback((): void => keywordRef.current?.focus({ preventScroll: true }), []);
 +  const rescueToKeyword = useCallback((): void => keywordRef.current?.focus(), []);
  
-   const edit = useMemoEdit({
-     addDraft: () => draftRef.current,
+   const arrange = useMemoArrange();
+ 

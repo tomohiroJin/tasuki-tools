@@ -1,0 +1,13 @@
+diff --git a/packages/memo-core/src/arrange.ts b/packages/memo-core/src/arrange.ts
+index a6d381f5d..08e2df354 100644
+--- a/packages/memo-core/src/arrange.ts
++++ b/packages/memo-core/src/arrange.ts
+@@ -107,7 +107,7 @@ export function sortMemos(state: MemoState, { by }: { readonly by: SortKey }): M
+   const next = { ...state, entries: arranged(sorted) };
+   if (sameShape(state, next)) return state;
+   const saved =
+-    state.saved !== null && !state.saved.stale
++    false && state.saved !== null
+       ? state.saved
+       : { order: units.map((unit) => itemOf(unit.head).id), stale: false };
+   return { ...next, saved };

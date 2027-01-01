@@ -1,0 +1,13 @@
+diff --git a/packages/memo-core/src/tree.ts b/packages/memo-core/src/tree.ts
+index 67878ad3e..838334d50 100644
+--- a/packages/memo-core/src/tree.ts
++++ b/packages/memo-core/src/tree.ts
+@@ -43,7 +43,7 @@ export function visibleItems(state: MemoState): readonly MemoItem[] {
+   return state.entries.flatMap((entry) => {
+     if (!("item" in entry)) return [];
+     const { item } = entry;
+-    return [item.parentId === null || live.has(item.parentId) ? item : { ...item, parentId: null }];
++    return [item];
+   });
+ }
+ 

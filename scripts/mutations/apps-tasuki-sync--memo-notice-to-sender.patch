@@ -1,0 +1,13 @@
+diff --git a/apps/tasuki-sync/src/application/memo-handlers.ts b/apps/tasuki-sync/src/application/memo-handlers.ts
+index 517841a7c..26c8de74a 100644
+--- a/apps/tasuki-sync/src/application/memo-handlers.ts
++++ b/apps/tasuki-sync/src/application/memo-handlers.ts
+@@ -145,7 +145,7 @@ export function makeMemoHandlers(deps: MemoHandlerDeps): MemoHandlers {
+   /** 送り主でないメモの接続へ、だれが・何をしたかを送る */
+   function announce(room: Room, from: string, name: string, action: MemoNotice["action"]): void {
+     for (const connId of connectionsIn(room, TOOL_MEMO)) {
+-      if (connId !== from) send(connId, { type: "memo.notice", name, action });
++      send(connId, { type: "memo.notice", name, action });
+     }
+   }
+ 

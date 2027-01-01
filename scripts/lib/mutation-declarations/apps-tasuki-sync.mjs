@@ -2632,4 +2632,11 @@ export const PKG_MUTATIONS = [
     tests: ["test/memo-handlers.test.ts"],
     note: "#956",
   },
+  {
+    label: "動かした・並べ直した知らせを、送り主にも送る",
+    patch: "apps-tasuki-sync--memo-notice-to-sender.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/memo-handlers.test.ts"],
+    note: "#956。自分の操作が、ほかの人の操作として知らされる",
+  },
 ];

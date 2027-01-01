@@ -1,0 +1,13 @@
+diff --git a/packages/memo-core/src/arrange.ts b/packages/memo-core/src/arrange.ts
+index a6d381f5d..a5515f2ec 100644
+--- a/packages/memo-core/src/arrange.ts
++++ b/packages/memo-core/src/arrange.ts
+@@ -93,7 +93,7 @@ const COMPARE: Record<SortKey, (a: MemoItem, b: MemoItem) => number> = {
+   // キーワードの無い 1 件は末尾。同じなら今の順（安定な並べ替え）
+   keyword: (a, b) =>
+     a.keyword === "" || b.keyword === ""
+-      ? Number(a.keyword === "") - Number(b.keyword === "")
++      ? Number(b.keyword === "") - Number(a.keyword === "")
+       : collator.compare(a.keyword, b.keyword),
+ };
+ 

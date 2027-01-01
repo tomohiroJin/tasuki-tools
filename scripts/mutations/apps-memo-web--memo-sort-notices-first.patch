@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/view.ts b/apps/memo-web/src/view.ts
+index e9c61c5ef..908f745d5 100644
+--- a/apps/memo-web/src/view.ts
++++ b/apps/memo-web/src/view.ts
+@@ -30,7 +30,7 @@ function noticeTexts(notices: readonly Happened[]): string[] {
+   const movers = new Set(notices.filter((n) => n.action === 'move').map((n) => n.name));
+   const [mover] = movers;
+   const moved = mover === undefined ? '' : movers.size === 1 ? movedBy(mover) : MOVED_MANY;
+-  const last = notices.filter((n) => n.action !== 'move').at(-1);
++  const last = notices.filter((n) => n.action !== 'move').at(0);
+   return [moved, last === undefined || last.action === 'move' ? '' : sortedBy(last.name, last.action)];
+ }
+ 

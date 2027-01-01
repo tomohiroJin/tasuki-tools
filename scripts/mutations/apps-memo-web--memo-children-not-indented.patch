@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/index.css b/apps/memo-web/src/index.css
+index ab1dadea6..defae9616 100644
+--- a/apps/memo-web/src/index.css
++++ b/apps/memo-web/src/index.css
+@@ -84,7 +84,7 @@ html {
+   min-inline-size: 0;
+ }
+ .memo-children {
+-  padding-inline-start: var(--space-3);
++  padding-inline-start: 0;
+   border-inline-start: 2px solid var(--gold-edge);
+   margin-inline-start: var(--space-2);
+ }

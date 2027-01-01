@@ -1,0 +1,12 @@
+diff --git a/apps/memo-web/src/components/MemoList.tsx b/apps/memo-web/src/components/MemoList.tsx
+index e368932ac..896aa5f9e 100644
+--- a/apps/memo-web/src/components/MemoList.tsx
++++ b/apps/memo-web/src/components/MemoList.tsx
+@@ -109,7 +109,6 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
+     if (held === null) return;
+     const { id, part } = held;
+     if (items.some((item) => item.id === id)) {
+-      if (document.activeElement === document.body) focusIn(id, part);
+       return;
+     }
+     focused.current = null;
