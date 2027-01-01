@@ -1,11 +1,10 @@
 diff --git a/apps/memo-web/src/press-events.ts b/apps/memo-web/src/press-events.ts
-index 72df8dca1..b9b483b76 100644
+index dd6ddf238..1c5c66639 100644
 --- a/apps/memo-web/src/press-events.ts
 +++ b/apps/memo-web/src/press-events.ts
-@@ -2,5 +2,5 @@
- import type { KeyboardEvent } from 'react';
- 
- export const ignoreRepeatedEnter = (event: KeyboardEvent): void => {
+@@ -1,4 +1,4 @@
+ /** 押し続けた Enter の繰り返しは、ボタンを押したことにしない */
+ export const ignoreRepeatedEnter = (event: { key: string; repeat: boolean; preventDefault: () => void }): void => {
 -  if (event.key === 'Enter' && event.repeat) event.preventDefault();
 +  if (false) event.preventDefault();
  };
