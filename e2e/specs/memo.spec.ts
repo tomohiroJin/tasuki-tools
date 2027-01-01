@@ -361,7 +361,10 @@ test.describe('直す・消す・元に戻す', () => {
     for (const name of ['一', '二', '三']) await addMemo(page, name, `${name}の内容`);
     await expect(memoRows(peer.page)).toHaveCount(3);
 
+    const widths = async () => [(await keywordField(page).boundingBox())?.width, (await bodyField(page).boundingBox())?.width];
+    const adding = await widths();
     await editButton(page, '三').click();
+    expect(await widths()).toEqual(adding);
     const field = bodyField(page);
     await field.fill('まだ保存しない内容');
     await field.evaluate((el: HTMLTextAreaElement) => {
@@ -379,7 +382,7 @@ test.describe('直す・消す・元に戻す', () => {
     for (let i = 1; i <= 5; i += 1) await addMemo(peer.page, `K${i}`, `B${i}`);
     for (const name of ['一', '二']) {
       await editButton(peer.page, name).click();
-      await peer.page.getByRole('button', { name: '消す', exact: true }).click();
+      await peer.page.getByRole('button', { name: 'このメモを消す', exact: true }).click();
       await expect(memoRow(peer.page, `${name}の内容`)).toHaveCount(0);
       // 役割が替わった直後の押下は受けないので、次の「直す」まで間を置く
       await peer.page.waitForTimeout(600);
@@ -400,12 +403,28 @@ test.describe('直す・消す・元に戻す', () => {
     for (const name of ['一', '二', '三']) await addMemo(page, name, `${name}の内容`);
 
     await editButton(peer.page, '二').click();
-    await peer.page.getByRole('button', { name: '消す', exact: true }).click();
+    await peer.page.getByRole('button', { name: 'このメモを消す', exact: true }).click();
     await expect(memoRows(page)).toHaveCount(2);
     await expect(keywordField(peer.page)).toBeFocused();
     await peer.page.getByRole('button', { name: '元に戻す', exact: true }).click();
 
     for (const screen of [page, peer.page]) await expect(memoRows(screen)).toHaveText([/一の内容/, /二の内容/, /三の内容/]);
+  });
+
+  test('Given 続けて 2 件消した / When 戻す / Then 元の並びになる', async ({ page }) => {
+    await openMemoTool(page, NAME_A);
+    for (const name of ['一', '二', '三']) await addMemo(page, name, `${name}の内容`);
+
+    for (const name of ['二', '一']) {
+      await editButton(page, name).click();
+      await page.getByRole('button', { name: 'このメモを消す', exact: true }).click();
+      await expect(memoRow(page, `${name}の内容`)).toHaveCount(0);
+      // 役割が替わった直後の押下は受けない
+      await page.waitForTimeout(600);
+    }
+    // 画面が持つ「元に戻す」は後に消した 1 件（先に消した方は、ほかの人が戻せる。順は単体の性質テストが持つ）
+    await page.getByRole('button', { name: '元に戻す', exact: true }).click();
+    await expect(memoRows(page)).toHaveText([/一の内容/, /三の内容/]);
   });
 
   test('Given キーボードだけ / When 直す・消す・戻す / Then それぞれ通り、フォーカスが body に落ちない', async ({ page }) => {
@@ -432,8 +451,9 @@ test.describe('直す・消す・元に戻す', () => {
     await page.waitForTimeout(600);
     await page.keyboard.press('Enter');
     await expect(keywordField(page)).toBeFocused();
-    await page.keyboard.press('Tab');
-    await expect(page.getByRole('button', { name: '消す', exact: true })).toBeFocused();
+    // 「このメモを消す」は状態の行（キーワードの欄の 1 つ前）
+    await page.keyboard.press('Shift+Tab');
+    await expect(page.getByRole('button', { name: 'このメモを消す', exact: true })).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(memoRows(page)).toHaveCount(0);
     await expect(keywordField(page)).toBeFocused();
