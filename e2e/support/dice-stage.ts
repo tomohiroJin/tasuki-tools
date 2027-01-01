@@ -45,6 +45,14 @@ export const QUALITY_LABEL = 'ダイスの見た目';
 /** 軽い表示の入り切りのラベル */
 export const LITE_LABEL = '軽い表示にする';
 
+/** ダイスの目の表記の選択のラベル */
+export const NUMERALS_LABEL = 'ダイスの目';
+
+/** 目の表記の選択（`select`。3D を描いているときだけ在る）。 */
+export function numeralsSelect(page: Page): Locator {
+  return page.getByLabel(NUMERALS_LABEL, { exact: true });
+}
+
 /** 舞台の根（3D を描いているときだけ在る）。 */
 export function stageRoot(page: Page): Locator {
   return page.locator('.dice-stage3d');
@@ -639,7 +647,7 @@ async function dumpStage(page: Page): Promise<readonly DumpedElement[]> {
 }
 
 /** 舞台の DOM に出てよい属性の名前。ここに無い属性（`data-value` など）が付いたら赤になる。 */
-const ALLOWED_ATTRIBUTES = new Set(['class', 'style', 'aria-hidden', 'aria-label', 'role', 'width', 'height', 'data-layout', 'data-slot', 'data-color', 'data-engine', 'data-material', 'data-lite', 'data-renderer', 'data-painted']);
+const ALLOWED_ATTRIBUTES = new Set(['class', 'style', 'aria-hidden', 'aria-label', 'role', 'width', 'height', 'data-layout', 'data-slot', 'data-color', 'data-engine', 'data-material', 'data-lite', 'data-numerals', 'data-renderer', 'data-painted']);
 
 /**
  * 他人が伏せた振りの 3D の舞台の DOM（属性と字）に、出目が出ていない。
@@ -658,6 +666,7 @@ export async function expectStageDomHidesValues(page: Page, owners: readonly str
       if (name === 'style') expect(value, `style は区画の位置だけ（${el.tag}）`).toMatch(/^left: [\d.]+px; top: [\d.]+px;$/);
       if (name === 'data-material') expect(value, `data-material は材質の名前だけ（${el.tag}）`).toMatch(/^(standard|crystal|gem|metal|stone|wood|bone)$/);
       if (name === 'data-lite') expect(value, `data-lite は true か false だけ（${el.tag}）`).toMatch(/^(true|false)$/);
+      if (name === 'data-numerals') expect(value, `data-numerals は表記の名前だけ（${el.tag}）`).toMatch(/^(digits|kanji|daiji)$/);
       // 描き方と描き終えの合図。値は 2 語ずつだけ（出目を含む値は通さない）
       if (name === 'data-renderer') expect(value, `data-renderer は worker か main だけ（${el.tag}）`).toMatch(/^(worker|main)$/);
       if (name === 'data-painted') expect(value, `data-painted は true か false だけ（${el.tag}）`).toMatch(/^(true|false)$/);

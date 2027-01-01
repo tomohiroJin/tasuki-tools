@@ -49,6 +49,7 @@ const TOKENS: Record<string, string> = {
   '--felt-950': '#071f18',
   '--ivory': '#f5efdd',
   '--coal': '#26231c',
+  '--font-body': "'Zen', sans-serif",
   '--font-display': "'Fraunces', serif",
   '--space-2': '0.5rem',
   '--dice-ruby': '#e0405a',
@@ -105,6 +106,7 @@ function stage(trays: readonly StageTray[]) {
       trays={trays}
       quality={{ material: 'standard', lite: false }}
       layout="single"
+      numerals="digits"
       onContextLost={vi.fn()}
       onLabelFailed={vi.fn()}
       onRenderFailed={vi.fn()}

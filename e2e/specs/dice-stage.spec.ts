@@ -53,6 +53,7 @@ import {
   numbersSlotOf,
   numbersValues,
   liteToggle,
+  numeralsSelect,
   qualityToggle,
   pressInPlace,
   shootBoard,
@@ -351,12 +352,15 @@ test.describe('他人が伏せて振った振りは、3D の舞台の DOM に出
     test.setTimeout(120_000);
 
     // Given: A がふせて振り、B（時計は実時間のまま）も A も止まった。A の行に「みんなに見せる」が出ている
+    // B は目の表記に漢数字を選んでいる（#914。どの表記でも、公開までは面に字を出さず、公開で字が足される）
     const inviteUrl = await createRoomAndOpenDice(page, NAME_A);
     const peer = await openPeer('stage-b');
     const b = peer.page;
+    await b.addInitScript(() => localStorage.setItem('tasuki.dice.numerals', JSON.stringify({ version: 1, items: ['kanji'] })));
     await joinRoomAndOpenDice(b, inviteUrl, NAME_B);
     await expectStage3d(page);
     await expectStage3d(b);
+    await expect(stageRoot(b)).toHaveAttribute('data-numerals', 'kanji');
     await roll(page, '2D6', { secret: true });
     const reading = await settledEntry(page);
     await openLog(b);
@@ -708,6 +712,54 @@ test.describe('3D のダイスの材質と軽い表示は別々に選べ、端�
 });
 
 /**
+ * @requirements #914（目の表記はその人の端末だけの選び。ログ・合計の数字は変えない）
+ */
+test.describe('3D のダイスの目の表記は選べて、端末に覚え、その人だけが替わる', () => {
+  test('Given ふたりで 3D / When A が漢数字・大字を選んで再読み込み / Then A の盤だけが替わって残り、B の盤とログの数字は変わらない', async ({ page, openPeer }) => {
+    // Given: 初めは「数字」
+    const inviteUrl = await createRoomAndOpenDice(page, NAME_A);
+    const peer = await openPeer('stage-b');
+    await joinRoomAndOpenDice(peer.page, inviteUrl, NAME_B);
+    await expectStage3d(page);
+    await expectStage3d(peer.page);
+    await roll(page, '2D6');
+    const reading = await settledEntry(page);
+    await expect(stageRoot(page)).toHaveAttribute('data-numerals', 'digits');
+    await expectPainted(page);
+    const digitsBoard = await shootBoard(page);
+
+    // When / Then: 選ぶと盤の字が替わり、再読み込みしても残る
+    await openPanel(page);
+    await expect(numeralsSelect(page)).toHaveValue('digits');
+    await expect(numeralsSelect(page).locator('option')).toHaveText(['数字（1・2・3）', '漢数字（一・二・三）', '大字（壱・弐・参）']);
+    await numeralsSelect(page).selectOption('kanji');
+    await expect(stageRoot(page)).toHaveAttribute('data-numerals', 'kanji');
+    await closeSheets(page);
+    await expectPainted(page);
+    await expect.poll(async () => (await shootBoard(page)).equals(digitsBoard), { message: '盤の絵が数字のときから替わる' }).toBe(false);
+
+    await openPanel(page);
+    await numeralsSelect(page).selectOption('daiji');
+    await expect(stageRoot(page)).toHaveAttribute('data-numerals', 'daiji');
+    await page.reload();
+    await settleStageFirstPaint(page);
+    await expectStage3d(page);
+    await openPanel(page);
+    await expect(numeralsSelect(page)).toHaveValue('daiji');
+    await expect(stageRoot(page)).toHaveAttribute('data-numerals', 'daiji');
+    await closeSheets(page);
+
+    // Then: ログの出目は算用数字のまま。B の画面は数字のまま
+    await roll(page, '2D6');
+    const after = await settledEntry(page);
+    for (const value of [...reading.values, ...after.values]) expect(Number.isInteger(value)).toBe(true);
+    await expect(stageRoot(peer.page)).toHaveAttribute('data-numerals', 'digits');
+    const peerReading = await settledEntry(peer.page);
+    expect(peerReading.values).toEqual(after.values);
+  });
+});
+
+/**
  * @requirements #725 設計 §4.5（盤が増える向き）・Task 8（区画の名前と数字の盤の slot が同じ人を指す）
  */
 test.describe('複数の人が振っても、盤は重ならず、区画は数字の盤と同じ並びになる', () => {
@@ -864,7 +916,7 @@ test.describe('3D の舞台はどの幅でも、横にはみ出さない', () =>
       await expect
         .poll(
           async () => {
-            const [board, canvas, label, lite, check, scrollWidth, frame] = await Promise.all([
+            const [board, canvas, label, lite, check, scrollWidth, frame, numerals] = await Promise.all([
               stageBoard(page).boundingBox(),
               stageCanvas(page).boundingBox(),
               toggleLabel.boundingBox(),
@@ -872,8 +924,11 @@ test.describe('3D の舞台はどの幅でも、横にはみ出さない', () =>
               liteToggle(page).boundingBox(),
               page.evaluate(() => document.documentElement.scrollWidth),
               panel.boundingBox(),
+              numeralsSelect(page).boundingBox(),
             ]);
-            if (board === null || canvas === null || label === null || lite === null || check === null || frame === null) return 'no-box';
+            if (board === null || canvas === null || label === null || lite === null || check === null || frame === null || numerals === null) return 'no-box';
+            if (numerals.height < 44 - 0.05) return `numerals-small ${numerals.height}`;
+            if (numerals.x < frame.x - 0.5 || numerals.x + numerals.width > frame.x + frame.width + 0.5) return `numerals-out ${numerals.x} ${numerals.width}`;
             if (scrollWidth > width) return `page-overflow ${scrollWidth}>${width}`;
             if (board.x < -0.5 || board.x + board.width > width + 0.5) return `board-out ${board.x} ${board.width}`;
             if (Math.abs(canvas.width - board.width) > 1 || Math.abs(canvas.height - board.height) > 1) return `canvas-size ${canvas.width}x${canvas.height} board ${board.width}x${board.height}`;

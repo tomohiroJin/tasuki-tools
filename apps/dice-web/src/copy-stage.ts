@@ -5,7 +5,7 @@
  * 3D を出せない理由の文は、「応・描・絵」を足さず、今の言い回しのまま（足す字は実際に使う分だけ）。
  */
 
-import type { DiceMaterial } from './stage/types';
+import type { DiceMaterial, DiceNumerals } from './stage/types';
 
 /** ダイスの材質の選択（`select`）。「ふつう」は初めからの見た目・「クリスタル」は透きとおった色ガラス・「宝石」は中がきらめく・「金属」は磨き筋と稜の光・「石」は深い地に淡い筋（無色は白い大理石）・「木」は染めた木目・「骨」は淡く染めた骨 */
 export const QUALITY_LABEL = 'ダイスの見た目';
@@ -17,6 +17,13 @@ export const MATERIAL_LABELS: Readonly<Record<DiceMaterial, string>> = {
   stone: '石',
   wood: '木',
   bone: '骨',
+};
+/** ダイスの目の表記の選択（`select`。#914） */
+export const NUMERALS_LABEL = 'ダイスの目';
+export const NUMERALS_OPTIONS: Readonly<Record<DiceNumerals, string>> = {
+  digits: '数字（1・2・3）',
+  kanji: '漢数字（一・二・三）',
+  daiji: '大字（壱・弐・参）',
 };
 /** 軽い表示の入り切り。どの見た目とも組める（#913） */
 export const LITE_LABEL = '軽い表示にする';

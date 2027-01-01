@@ -30,7 +30,7 @@ import {
 import type { BoardSize } from './board';
 import { fitDistance, type SlotRect } from './camera-fit';
 import { lookOf } from './die-looks';
-import type { FaceText, TrayLabels } from './face-labels';
+import { labelsSignatureOf, type FaceText, type TrayLabels } from './face-labels';
 import type { PlateInk } from './face-atlas';
 import { plateInkOf, type RenderSettings } from './quality-settings';
 import { createResourceBag } from './resource-bag';
@@ -91,7 +91,7 @@ export interface TrayScene {
   readonly camera: PerspectiveCamera;
   /** ダイスを足したか（盤だけの空の状態から、選び終えた後に足す） */
   readonly hasDice: boolean;
-  /** 1 度だけ足す。例外は、数字なしで足した後に数字つきが来たとき（公開）で、ダイスを組み直す。姿は次の `applyPose` が当てる */
+  /** 1 度だけ足す。例外は、数字なしで足した後に数字つきが来たとき（公開）と、貼る字が替わったとき（表記の切り替え。#914）で、ダイスを組み直す。姿は次の `applyPose` が当てる */
   addDice(build: DieBuild): void;
   /** 記録 1 コマ（ダイスごとに位置 3・向き 4）を当てる */
   applyPose(pose: Float32Array): void;
@@ -156,7 +156,9 @@ export function createTrayScene(assets: SceneAssets, settings: RenderSettings, t
   const meshes: Mesh[] = [];
   const blobs: Mesh[] = [];
   let added = false;
-  let numbered = false;
+  /** いま貼っている字（同じ組み立ては比べ直さない。別の参照でも字が同じなら組み直さない） */
+  let shown: TrayLabels | null = null;
+  let shownSignature = '';
   // ダイスの材質は、数字つきに組み直すときに解けるよう、盤とは別の袋に持つ
   let diceBag = createResourceBag();
 
@@ -169,7 +171,11 @@ export function createTrayScene(assets: SceneAssets, settings: RenderSettings, t
     addDice(build: DieBuild): void {
       const hasNumbers = build.labels.kind === 'labels';
       if (added) {
-        if (numbered || !hasNumbers) return;
+        if (!hasNumbers || build.labels === shown) return;
+        if (labelsSignatureOf(build.labels) === shownSignature) {
+          shown = build.labels;
+          return;
+        }
         dice.clear();
         meshes.length = 0;
         blobs.length = 0;
@@ -177,7 +183,8 @@ export function createTrayScene(assets: SceneAssets, settings: RenderSettings, t
         diceBag = createResourceBag();
       }
       added = true;
-      numbered = hasNumbers;
+      shown = build.labels;
+      shownSignature = labelsSignatureOf(build.labels);
       build.physical.forEach((die, i) => {
         const name = build.colors[i] as DiceColor;
         const color = tokens.dice[name];

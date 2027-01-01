@@ -24,7 +24,7 @@ function harness(): { readonly engine: TrayEngine; frame(): void; readonly draws
   let now = 0;
   const engine = createTrayEngine(
     { now: () => (now += 4), requestFrame: (callback) => queue.push(callback), cancelFrame: () => {}, visibility: () => 'visible', random: seeded(1) },
-    { draw: (frames) => (draws.push(frames), true), atlasFor: null, onLabelFailed: () => {}, onFailure: () => {} },
+    { draw: (frames) => (draws.push(frames), true), atlasFor: null, numerals: 'digits' as const, onLabelFailed: () => {}, onFailure: () => {} },
   );
   return {
     engine,
@@ -124,7 +124,7 @@ describe('材質がフックから描くループへ届く', () => {
   });
 
   function Probe({ trays, material }: { readonly trays: readonly StageTray[]; readonly material: DiceMaterial }) {
-    useTrayRolls({ trays, material, draw: () => true, atlasFor: null, onLabelFailed: () => {}, onFailure: () => {} });
+    useTrayRolls({ trays, material, draw: () => true, atlasFor: null, numerals: 'digits' as const, onLabelFailed: () => {}, onFailure: () => {} });
     return null;
   }
 

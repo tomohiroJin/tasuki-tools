@@ -20,6 +20,7 @@ const tokens = {
   outline: color,
   dice: { ruby: color, sapphire: color, emerald: color, amethyst: color, amber: color, clear: color },
   fontDisplay: 'Fraunces, serif',
+  fontBody: 'Zen, serif',
 };
 const settings = { antialias: true, maxPixelRatio: 2, shadows: true, transmission: true, material: 'standard', plate: false, blobShadow: false, labelPx: 256 };
 

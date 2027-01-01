@@ -59,6 +59,10 @@ export interface StageTray {
 export const DICE_MATERIALS = ['standard', 'crystal', 'gem', 'metal', 'stone', 'wood', 'bone'] as const;
 export type DiceMaterial = (typeof DICE_MATERIALS)[number];
 
+/** ダイスの目の表記（#914）。`digits` は算用数字（既定）・`kanji` は漢数字・`daiji` は大字。字の作り方は `numerals.ts` の表が持つ。端末に覚える（`storage/stage-numerals.ts`） */
+export const DICE_NUMERALS = ['digits', 'kanji', 'daiji'] as const;
+export type DiceNumerals = (typeof DICE_NUMERALS)[number];
+
 /** ダイスの見た目の選び。`lite` は透過も影の地図も使わない軽い表示で、どの材質とも組める。端末に覚える（`storage/stage-quality.ts`） */
 export interface StageQuality {
   readonly material: DiceMaterial;
@@ -73,5 +77,7 @@ export interface StageQuality {
 export interface StageProps {
   readonly trays: readonly StageTray[];
   readonly quality: StageQuality;
+  /** 面の字の表記。見た目（`quality`）とは別の選び（#914） */
+  readonly numerals: DiceNumerals;
   readonly layout: StageLayout;
 }
