@@ -1,0 +1,13 @@
+diff --git a/apps/dice-web/src/stage/render-mode.ts b/apps/dice-web/src/stage/render-mode.ts
+index 3a3e1d85f..df7a056dd 100644
+--- a/apps/dice-web/src/stage/render-mode.ts
++++ b/apps/dice-web/src/stage/render-mode.ts
+@@ -251,7 +251,7 @@ export function createSender(deps: SenderDeps): Sender {
+             withPose = true;
+           } else {
+             // 数字つきで載せ済みなら、画像を待つ間も前の字のまま転がす
+-            withPose = sent !== undefined && sent !== 'none';
++            withPose = false;
+           }
+         }
+       }

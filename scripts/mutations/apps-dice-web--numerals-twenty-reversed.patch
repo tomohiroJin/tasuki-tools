@@ -1,0 +1,13 @@
+diff --git a/apps/dice-web/src/stage/numerals.ts b/apps/dice-web/src/stage/numerals.ts
+index 7d1f52370..5f201cdff 100644
+--- a/apps/dice-web/src/stage/numerals.ts
++++ b/apps/dice-web/src/stage/numerals.ts
+@@ -52,7 +52,7 @@ function roman(n: number): string {
+ export const NUMERAL_STYLES: Readonly<Record<DiceNumerals, NumeralStyle>> = {
+   digits: { single: String, tens: (label) => String(label * 10).padStart(2, '0'), ones: String, underlined: ['6', '9'], font: 'fontDisplay', loadText: undefined },
+   // 20 は「二〇」。「二十」と書くと、逆さの「十二」とほぼ同じ形になる
+-  kanji: kanjiStyle('〇', '一二三四五六七八九', '十', '二〇'),
++  kanji: kanjiStyle('〇', '一二三四五六七八九', '十', '十二'),
+   daiji: kanjiStyle('零', '壱弐参四五六七八九', '拾', '弐拾'),
+   // ローマ数字に 0 は無いので、D100 の 00 と 0 は数字のまま。IX と XI は 180 度回すと互いに入れ替わって見える。
+   // 字は ASCII の I・V・X・L・C で、数字と同じ面が持つ。読み込みに渡す字を省くと、ブラウザは空白（U+0020）の面を読み、それが同じ面

@@ -1,0 +1,13 @@
+diff --git a/apps/dice-web/src/stage/DiceStage3D.tsx b/apps/dice-web/src/stage/DiceStage3D.tsx
+index 014413ade..fcd71ef16 100644
+--- a/apps/dice-web/src/stage/DiceStage3D.tsx
++++ b/apps/dice-web/src/stage/DiceStage3D.tsx
+@@ -102,7 +102,7 @@ export default function DiceStage3D({ trays, quality, numerals, layout, onContex
+     material: quality.material,
+     draw,
+     atlasFor,
+-    numerals: shownNumerals ?? 'digits',
++    numerals,
+     onLabelFailed,
+     onFailure: failOnce,
+     onDrew: mode === 'main' ? mainPaint.drew : undefined,
