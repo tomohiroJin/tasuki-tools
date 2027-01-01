@@ -42,7 +42,8 @@ const sameContent = (a: MemoState, b: MemoState): boolean =>
 
 const uniqueIds = (state: MemoState): boolean => new Set(visibleItems(state).map((i) => i.id)).size === visibleItems(state).length;
 
-describe("足し続けた列の性質", () => {
+// 混んだ CI では手元の 25 倍かかり、既定の 5 秒を超えた。列の数を減らさず、制限を延ばす
+describe("足し続けた列の性質", { timeout: 60_000 }, () => {
   it("Given 任意の入力の列 / When 順に足す / Then id は重ならず・上限を超えず・断った操作は状態を書き換えず・前の並びは変えない", () => {
     const starts = new Map([0, MAX_ITEMS - 3].map((length) => [length, freeze(nearlyFull(length))]));
     fc.assert(
