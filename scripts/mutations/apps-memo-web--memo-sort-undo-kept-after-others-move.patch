@@ -1,0 +1,14 @@
+diff --git a/apps/memo-web/src/hooks/use-memo-arrange.ts b/apps/memo-web/src/hooks/use-memo-arrange.ts
+index 1275f7d44..15b9ee76f 100644
+--- a/apps/memo-web/src/hooks/use-memo-arrange.ts
++++ b/apps/memo-web/src/hooks/use-memo-arrange.ts
+@@ -118,8 +118,8 @@ export function useMemoArrange() {
+     const n = next();
+     setNotices((list) => [...list.slice(-19), { n, name, action }]);
+     // 並びはもう自分の操作の結果ではない（手で動かされた時も。「戻す」は、その分まで戻してしまう）
+-    setSorted(null);
+     if (action === 'move') return;
++    setSorted(null);
+     setToast({ n, text: sortedBy(name, action) });
+   };
+ 

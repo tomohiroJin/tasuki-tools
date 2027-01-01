@@ -835,4 +835,18 @@ export const PKG_MUTATIONS = [
     tests: ["tests/memo-arrange.test.tsx"],
     note: "#956",
   },
+  {
+    label: "ほかの人が動かした後も「戻す」が残り、その分まで戻る",
+    patch: "apps-memo-web--memo-sort-undo-kept-after-others-move.patch",
+    pkg: "apps/memo-web",
+    tests: ["tests/memo-arrange.test.tsx"],
+    note: "#956",
+  },
+  {
+    label: "返事の前に切れた動かすの後も「戻す」が残る",
+    patch: "apps-memo-web--memo-sort-undo-kept-after-lost-move.patch",
+    pkg: "apps/memo-web",
+    tests: ["tests/memo-arrange.test.tsx"],
+    note: "#956",
+  },
 ];
