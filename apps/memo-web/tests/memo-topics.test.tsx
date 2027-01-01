@@ -376,6 +376,22 @@ describe('ほかの区切りをほかの人が並べ直しても、自分の「�
   });
 });
 
+describe('別の話題が消えても、自分の「戻す」は残る', () => {
+  const ITEMS = [item(1, { topicId: 't-1' }), item(2, { topicId: 't-1' }), item(3), item(5, { topicId: 't-2' })];
+
+  it('Given 認証を並べ直した / When 配布が消える（お題・一覧・知らせ） / Then 「戻す」は残り、認証を戻せる', () => {
+    enter(ITEMS);
+    press(`${SORT_KEYWORD}（認証）`);
+    deliver(memoFrame(ITEMS, ['t-1']));
+    deliver(ack(1, 'sorted'));
+    deliver(topicFrame(TOPICS.filter(([id]) => id !== 't-2')));
+    deliver(memoFrame([...ITEMS.slice(0, 3), { ...ITEMS[3]!, topicId: null }], ['t-1']));
+    deliver(releasedFrame(1));
+    press(UNSORT_SHORT);
+    expect(sent('memo.unsort')[0]).toMatchObject({ topicId: 't-1' });
+  });
+});
+
 describe('ほかの人の操作で区切りが作り直されても、フォーカスは落ちない', () => {
   const ITEMS = [item(1), item(2), item(3, { topicId: 't-1' }), item(4, { topicId: 't-1' })];
   const focus = (element: HTMLElement) => act(() => element.focus());

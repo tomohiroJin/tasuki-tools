@@ -227,10 +227,18 @@ describe("話題が消えた", () => {
     expect(keywords(unsortMemos(sorted, { topicId: null }))).toEqual(["a", "b", "y", "x"]);
   });
 
+  it("Given 並べ直したルーム全体 / When 消した 1 件だけを持つ話題が消え、並べ直して戻す / Then 最初の手の順へ戻る", () => {
+    const first = sortMemos(remove(build("b", "a", "t1:x"), "x"), { by: "keyword", topicId: null });
+    const more = add(releaseTopics(first, new Set()), "0");
+    const again = sortMemos(more, { by: "keyword", topicId: null });
+    expect(section(again, null)).toEqual(["0", "a", "b"]);
+    expect(section(unsortMemos(again, { topicId: null }), null)).toEqual(["b", "a", "0"]);
+  });
+
   it("性質: 話題の出入りを混ぜても、並べ直した後の「戻す」は、並びを手で変える前の直前の並びへ戻る", () => {
     const keys = ["t1", "t2", null] as const;
     const op = fc.record({
-      kind: fc.constantFrom("add", "add", "add", "sort", "sort", "sort", "release", "front", "unsort"),
+      kind: fc.constantFrom("add", "add", "add", "sort", "sort", "sort", "release", "front", "unsort", "remove"),
       key: fc.constantFrom(...keys),
       pick: fc.nat(20),
     });
@@ -255,6 +263,12 @@ describe("話題が消えた", () => {
           } else if (kind === "unsort") {
             state = unsortMemos(state, { topicId: key });
             base.delete(key);
+          } else if (kind === "remove") {
+            // 消すのは手の並べ替えではない（戻る先は変わらない）
+            const items = visibleItems(state);
+            const target = items[pick % Math.max(items.length, 1)];
+            if (target === undefined) continue;
+            state = removeMemo(state, { id: target.id, now: 0 })._unsafeUnwrap();
           } else if (kind === "release") {
             const next = releaseTopics(state, new Set(["t1", "t2"].filter((t) => t !== key)));
             forgetChanged(next);
