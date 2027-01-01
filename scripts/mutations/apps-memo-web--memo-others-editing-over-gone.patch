@@ -1,0 +1,16 @@
+diff --git a/apps/memo-web/src/screens/MemoRoom.tsx b/apps/memo-web/src/screens/MemoRoom.tsx
+index 4fb855567..ac8bf127a 100644
+--- a/apps/memo-web/src/screens/MemoRoom.tsx
++++ b/apps/memo-web/src/screens/MemoRoom.tsx
+@@ -321,8 +321,10 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
+    */
+   const notice: StatusNotice | null = removed !== null && edit.undoFailure !== null
+     ? { text: edit.undoFailure, action: { label: UNDO_BUTTON, run: undo } }
+-    : gone
++    : gone && othersNotice === null
+     ? { text: GONE }
++    : othersNotice !== null
++    ? othersNotice
+     : changed
+       ? { text: CHANGED_BY_OTHER }
+       : arrange.childFront && childNotice !== null

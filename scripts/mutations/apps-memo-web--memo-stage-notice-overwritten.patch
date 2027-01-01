@@ -1,0 +1,12 @@
+diff --git a/apps/memo-web/src/hooks/use-memo-arrange.ts b/apps/memo-web/src/hooks/use-memo-arrange.ts
+index fc44dfaab..f28b0ecd9 100644
+--- a/apps/memo-web/src/hooks/use-memo-arrange.ts
++++ b/apps/memo-web/src/hooks/use-memo-arrange.ts
+@@ -222,6 +222,7 @@ export function useMemoArrange() {
+     }
+     // 自分の結果と「戻す」は、ここでは下ろさない。並べ直した区切りの並びが替わったかは、一覧を見て決める
+     // （`useSortedWhileUnmoved`。知らせは区切りを持たず、ほかの区切りの並べ直しでも届く）
++    setStageToast(null);
+     setToast(
+       happened.action === 'released'
+         ? { n, text: releasedTo(happened.count), released: happened.count }

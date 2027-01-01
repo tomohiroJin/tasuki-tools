@@ -1,5 +1,5 @@
 diff --git a/apps/memo-web/src/hooks/use-memo-arrange.ts b/apps/memo-web/src/hooks/use-memo-arrange.ts
-index 086c2a899..c217a9348 100644
+index fc44dfaab..0b8e24fb7 100644
 --- a/apps/memo-web/src/hooks/use-memo-arrange.ts
 +++ b/apps/memo-web/src/hooks/use-memo-arrange.ts
 @@ -278,7 +278,6 @@ export function useMemoArrange() {
@@ -9,4 +9,4 @@ index 086c2a899..c217a9348 100644
 -      setChildFront(true);
      },
      dropChild: () => setChildOf(null),
-     /** 断られて字を欄へ戻す時に、付けるはずだった親も選び直す。もう無い親は選ばない */
+     /**

@@ -1,0 +1,12 @@
+diff --git a/apps/memo-web/src/hooks/use-memo-arrange.ts b/apps/memo-web/src/hooks/use-memo-arrange.ts
+index fc44dfaab..75da22365 100644
+--- a/apps/memo-web/src/hooks/use-memo-arrange.ts
++++ b/apps/memo-web/src/hooks/use-memo-arrange.ts
+@@ -106,7 +106,6 @@ export function useMemoArrange() {
+   useEffect(() => unsay, []);
+ 
+   const say = (text: string): void => {
+-    unsay();
+     saying.current = setTimeout(() => setSaid({ n: next(), text }), SAID_DELAY_MS);
+   };
+ 
