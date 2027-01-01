@@ -32,6 +32,11 @@ describe('markdownText', () => {
     ['www.example.com<br>', 'www\\.example.com\\<br\\>'],
     ['WWW.Example.com', 'WWW\\.Example.com'],
     ['(www.a.jp) と https://www.a.jp', '(www\\.a.jp) と <https://www.a.jp>'],
+    // 囲まれずに地の文へ残った「://」（英数字の直後・URL として読めない・ftp）
+    ['1https://x.com<img src=x>', '1https\\://x.com\\<img src=x\\>'],
+    ['https://exa%<img src=x>', 'https\\://exa%\\<img src=x\\>'],
+    ['ftp://x.com<img src=x>', 'ftp\\://x.com\\<img src=x\\>'],
+    ['FTP://x.com HTTP://[', 'FTP\\://x.com HTTP\\://\\['],
   ])('Given 記法になる字 %j / Then 働かない形にする', (text, expected) => {
     expect(markdownText(text)).toBe(expected);
   });

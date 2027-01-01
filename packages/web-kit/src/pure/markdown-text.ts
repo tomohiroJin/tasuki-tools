@@ -13,6 +13,8 @@ function escapeMarkdownText(text: string): string {
     )
     // 「www.」で始まる字は自動でリンクになり、直後のエスケープの「\」まで行き先に取り込む（後ろの HTML が生きる）。
     .replace(/(?<=www)\./gi, "\\.")
+    // 地の文に残った「http://」なども同じ（英数字の直後・URL として読めない・ftp）。囲んだ URL はここを通らない。
+    .replace(/(?<=https?|ftp):(?=\/\/)/gi, "\\:")
     // R&D などの & は保ち、Markdown で文字参照として読まれる形だけを保護する。
     .replace(/&(?=(?:[a-z][a-z0-9]*|#[0-9]+|#x[0-9a-f]+);)/gi, "\\&");
 }

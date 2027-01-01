@@ -8,7 +8,7 @@ describe("完成記録の Markdown の URL（#408）", () => {
     ["資料はhttps://example.com/a。次へ", "資料は<https://example.com/a>。次へ"],
     ["https://example.com/a、次へ", "<https://example.com/a>、次へ"],
     ["メモ_https://example.com/a*b*c", "メモ\\_<https://example.com/a*b*c>"],
-    ["~b~=http://#&amp;」~", "\\~b\\~=http://#\\&amp;」\\~"],
+    ["~b~=http://#&amp;」~", "\\~b\\~=http\\://#\\&amp;」\\~"],
   ])("URL と隣の本文を区別する（%s）", (topicTitle, expected) => {
     const markdown = formatRecordMarkdown({
       id: "record",
