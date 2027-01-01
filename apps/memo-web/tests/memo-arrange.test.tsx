@@ -918,6 +918,18 @@ describe('末尾を見ている人は、直して終えても末尾を見てい�
     expect(list.scrollTop).toBe(212);
   });
 
+  it('Given 末尾の下に余白がある / When 末尾の行を直している間に足されて、やめる / Then 足された分が見える', () => {
+    const view = pane();
+    enter(FIVE);
+    const list = view.attach(162, 0, 100, 40, 12);
+    startEdit(5);
+    view.resize();
+    deliver(memoFrame([...FIVE, item(6)]));
+    fireEvent.click(button(CANCEL_BUTTON));
+    view.resize();
+    expect(list.scrollTop).toBe(212);
+  });
+
   it.each(['描き直し', '大きさの変化'])('Given 途中へ送って scroll の知らせがまだ / When %sが重なってから足される / Then 末尾へ引き戻さない', (what) => {
     const view = pane();
     enter(FIVE);
