@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/components/TakeOut.tsx b/apps/memo-web/src/components/TakeOut.tsx
+index 1ed6696bd..9cee26c59 100644
+--- a/apps/memo-web/src/components/TakeOut.tsx
++++ b/apps/memo-web/src/components/TakeOut.tsx
+@@ -41,7 +41,7 @@ export function TakeOut({ items, topics, takeaway }: Props) {
+           className="ui-button ui-button--secondary"
+           aria-disabled={empty}
+           onClick={() => {
+-            if (!empty) void copy();
++            void copy();
+           }}
+         >
+           {COPY_BUTTON}

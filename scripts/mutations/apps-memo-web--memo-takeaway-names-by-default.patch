@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/components/TakeOut.tsx b/apps/memo-web/src/components/TakeOut.tsx
+index 1ed6696bd..7e16d6554 100644
+--- a/apps/memo-web/src/components/TakeOut.tsx
++++ b/apps/memo-web/src/components/TakeOut.tsx
+@@ -24,7 +24,7 @@ interface Props {
+ }
+ 
+ export function TakeOut({ items, topics, takeaway }: Props) {
+-  const [names, setNames] = useState(false);
++  const [names, setNames] = useState(true);
+   const markdown = memoMarkdown(items, topics, { names });
+   const { copy, state, manualOpen } = useManualCopy(markdown);
+   const empty = items.length === 0;

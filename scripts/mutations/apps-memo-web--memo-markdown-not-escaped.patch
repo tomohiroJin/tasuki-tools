@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/memo-markdown.ts b/apps/memo-web/src/memo-markdown.ts
+index 9f1b6843a..d5e211e7f 100644
+--- a/apps/memo-web/src/memo-markdown.ts
++++ b/apps/memo-web/src/memo-markdown.ts
+@@ -15,7 +15,7 @@ function inline(text: string): string {
+   return text
+     .replace(/\s*[\r\n\u2028\u2029]+\s*/g, ' ')
+     .trim()
+-    .replace(/[\\`*_[\]<>#~&!.:@|]/g, '\\$&');
++    ;
+ }
+ 
+ /** 行の先頭に来た字が、箇条書き・区切り線・番号の記法にならないようにする */

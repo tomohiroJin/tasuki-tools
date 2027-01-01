@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/memo-markdown.ts b/apps/memo-web/src/memo-markdown.ts
+index 9f1b6843a..297fb27ea 100644
+--- a/apps/memo-web/src/memo-markdown.ts
++++ b/apps/memo-web/src/memo-markdown.ts
+@@ -26,7 +26,7 @@ function atStart(line: string): string {
+ function line(item: MemoItem, names: boolean): string {
+   const text = [item.keyword, item.body].map(inline).filter((part) => part !== '').join(` ${SEPARATOR} `);
+   const by = names ? `（${inline(item.by)}）` : '';
+-  return `${item.parentId === null ? '' : '    '}- ${atStart(text)}${by}`;
++  return `- ${atStart(text)}${by}`;
+ }
+ 
+ export function memoMarkdown(items: readonly MemoItem[], topics: readonly Topic[], { names }: { readonly names: boolean }): string {
