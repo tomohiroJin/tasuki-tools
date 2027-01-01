@@ -1,0 +1,12 @@
+diff --git a/apps/memo-web/src/screens/MemoRoom.tsx b/apps/memo-web/src/screens/MemoRoom.tsx
+index f5d4c920c..5e3f4f6f7 100644
+--- a/apps/memo-web/src/screens/MemoRoom.tsx
++++ b/apps/memo-web/src/screens/MemoRoom.tsx
+@@ -271,7 +271,6 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
+ 
+   const restore = (item: Unsent): void => {
+     put({ keyword: item.keyword, body: item.body });
+-    arrange.restoreChild(item.parent);
+     setProblem(null);
+     sync.discard(item.seq);
+     toKeyword();

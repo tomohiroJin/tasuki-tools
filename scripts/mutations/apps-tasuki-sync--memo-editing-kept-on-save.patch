@@ -1,10 +1,10 @@
 diff --git a/apps/tasuki-sync/src/application/memo-handlers.ts b/apps/tasuki-sync/src/application/memo-handlers.ts
-index f22f9e5bb..0ac0c268e 100644
+index 115dcb6f9..13605bf15 100644
 --- a/apps/tasuki-sync/src/application/memo-handlers.ts
 +++ b/apps/tasuki-sync/src/application/memo-handlers.ts
-@@ -217,7 +217,7 @@ export function makeMemoHandlers(deps: MemoHandlerDeps): MemoHandlers {
+@@ -267,7 +267,7 @@ export function makeMemoHandlers(deps: MemoHandlerDeps): MemoHandlers {
        const action = noticeOf(cmd);
-       if (action !== null && !unchanged) announce(room, connId, me.displayName, action);
+       if (action !== null && !unchanged) announce(room, connId, me.displayName, action, cmd.command === "memo.sort" || cmd.command === "memo.unsort" ? cmd.topicId : undefined);
      }
 -    if (cmd.command === "memo.edit") putEditors(room.code, stopEditing(editorsOf(room.code), me.id, connId, cmd.id));
 +    if (cmd.command === "memo.add") putEditors(room.code, stopEditing(editorsOf(room.code), me.id, connId, cmd.id));

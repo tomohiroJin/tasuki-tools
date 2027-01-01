@@ -1,12 +1,12 @@
 diff --git a/apps/memo-web/src/hooks/use-memo-arrange.ts b/apps/memo-web/src/hooks/use-memo-arrange.ts
-index 2cfbcc6c0..8ad944674 100644
+index 086c2a899..c217a9348 100644
 --- a/apps/memo-web/src/hooks/use-memo-arrange.ts
 +++ b/apps/memo-web/src/hooks/use-memo-arrange.ts
-@@ -145,7 +145,6 @@ export function useMemoArrange() {
+@@ -278,7 +278,6 @@ export function useMemoArrange() {
      toggleChild: (target: string | number) => {
        screen.current!.calm();
        setChildOf((current) => (current === null ? target : null));
 -      setChildFront(true);
      },
      dropChild: () => setChildOf(null),
-   };
+     /** 断られて字を欄へ戻す時に、付けるはずだった親も選び直す。もう無い親は選ばない */

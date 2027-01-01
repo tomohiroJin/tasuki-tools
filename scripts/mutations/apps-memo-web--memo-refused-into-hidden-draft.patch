@@ -1,13 +1,13 @@
 diff --git a/apps/memo-web/src/screens/MemoRoom.tsx b/apps/memo-web/src/screens/MemoRoom.tsx
-index 55be76c82..aa3cd8ddc 100644
+index f5d4c920c..93781f1f2 100644
 --- a/apps/memo-web/src/screens/MemoRoom.tsx
 +++ b/apps/memo-web/src/screens/MemoRoom.tsx
-@@ -123,7 +123,7 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
+@@ -139,7 +139,7 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
      (item, code) => {
        reveal();
        const { keyword, body } = draftRef.current;
 -      if (edit.editing !== null || keyword !== '' || body !== '') return false;
 +      if (keyword !== '' || body !== '') return false;
        put({ keyword: item.keyword, body: item.body });
+       arrange.restoreChild(item.parent);
        explain(editReason(code), false);
-       return true;

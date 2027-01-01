@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/components/StatusLine.tsx b/apps/memo-web/src/components/StatusLine.tsx
+index bb3bab095..268eeb3ce 100644
+--- a/apps/memo-web/src/components/StatusLine.tsx
++++ b/apps/memo-web/src/components/StatusLine.tsx
+@@ -73,7 +73,7 @@ function useTightName(particle: string | undefined) {
+       const name = el.querySelector('.memo-clip');
+       if (name === null) return;
+       const em = Number.parseFloat(getComputedStyle(name).fontSize) || 16;
+-      if (name.clientWidth < name.scrollWidth && name.clientWidth < NAME_MIN_EM * em) el.setAttribute('data-tight', '');
++      if (name.clientWidth < name.scrollWidth && name.clientWidth < NAME_MIN_EM * em) el.removeAttribute('data-tight');
+     };
+     measure();
+     if (typeof ResizeObserver === 'undefined') return;

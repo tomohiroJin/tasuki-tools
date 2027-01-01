@@ -2688,4 +2688,11 @@ export const PKG_MUTATIONS = [
     tests: ["test/memo-handlers.test.ts"],
     note: "#956。指していない区切りへ移る",
   },
+  {
+    label: "並べ直しの知らせに区切りを載せない",
+    patch: "apps-tasuki-sync--memo-notice-topic-dropped.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/memo-handlers.test.ts"],
+    note: "#956。知らせに区切りが載らない",
+  },
 ];

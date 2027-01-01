@@ -1,13 +1,13 @@
 diff --git a/apps/memo-web/src/view.ts b/apps/memo-web/src/view.ts
-index c7d6a2e46..83afd5505 100644
+index 814d50545..bc185d5b2 100644
 --- a/apps/memo-web/src/view.ts
 +++ b/apps/memo-web/src/view.ts
-@@ -32,7 +32,7 @@ function noticeTexts(all: readonly Happened[]): string[] {
+@@ -37,7 +37,7 @@ function noticeTexts(all: readonly Happened[]): string[] {
    const movers = new Set(notices.filter((n) => n.action === 'move').map((n) => n.name));
    const [mover] = movers;
    const moved = mover === undefined ? '' : movers.size === 1 ? movedBy(mover) : MOVED_MANY;
 -  const last = notices.filter((n) => n.action !== 'move').at(-1);
 +  const last = notices.filter((n) => n.action !== 'move').at(0);
    return [
+     stage === undefined ? '' : destinationChanged(stage),
      released === 0 ? '' : releasedTo(released),
-     moved,

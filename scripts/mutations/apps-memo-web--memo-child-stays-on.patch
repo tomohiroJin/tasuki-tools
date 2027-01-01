@@ -1,0 +1,12 @@
+diff --git a/apps/memo-web/src/screens/MemoRoom.tsx b/apps/memo-web/src/screens/MemoRoom.tsx
+index f5d4c920c..826383324 100644
+--- a/apps/memo-web/src/screens/MemoRoom.tsx
++++ b/apps/memo-web/src/screens/MemoRoom.tsx
+@@ -226,7 +226,6 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
+     if (editing === null) {
+       if (!add(draft, child.parent)) return;
+       // 子にするのは 1 件ずつ。続けて足す時は押し直す（同じ親に付く）
+-      arrange.dropChild();
+       put(EMPTY_DRAFT);
+       edit.switchTo('added', EMPTY_DRAFT);
+       toKeyword();

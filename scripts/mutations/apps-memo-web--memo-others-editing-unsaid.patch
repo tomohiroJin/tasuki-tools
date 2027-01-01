@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/screens/MemoRoom.tsx b/apps/memo-web/src/screens/MemoRoom.tsx
+index f5d4c920c..31a961d98 100644
+--- a/apps/memo-web/src/screens/MemoRoom.tsx
++++ b/apps/memo-web/src/screens/MemoRoom.tsx
+@@ -307,7 +307,7 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
+       : null;
+ 
+   /** 直している 1 件を、ほかにも直している人がいる */
+-  const others = editing === null ? [] : sync.editors.filter((editor) => editor.id === editing.id);
++  const others = editing === null ? [] : sync.editors.filter(() => false);
+   const othersNotice: StatusNotice | null =
+     others.length === 0
+       ? null

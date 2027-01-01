@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/hooks/use-memo-arrange.ts b/apps/memo-web/src/hooks/use-memo-arrange.ts
+index 086c2a899..3a37b5cd3 100644
+--- a/apps/memo-web/src/hooks/use-memo-arrange.ts
++++ b/apps/memo-web/src/hooks/use-memo-arrange.ts
+@@ -216,7 +216,7 @@ export function useMemoArrange() {
+         : { name: message.name, action: message.action, section: sectionName(message.topicId) };
+     record(n, happened);
+     if (happened.action === 'move') return;
+-    if (happened.action === 'released' && stageToast !== null) {
++    if (happened.action === 'released' && stageToast === undefined) {
+       setStageToast((current) => ({ ...current, n, released: happened.count }));
+       return;
+     }

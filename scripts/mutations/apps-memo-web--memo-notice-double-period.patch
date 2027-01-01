@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/view.ts b/apps/memo-web/src/view.ts
+index 814d50545..528ec4bf0 100644
+--- a/apps/memo-web/src/view.ts
++++ b/apps/memo-web/src/view.ts
+@@ -52,7 +52,7 @@ export function announcementFor(items: readonly MemoItem[], notices: readonly Ha
+     [addedText(items), ...noticeTexts(notices)]
+       .filter((text) => text !== '')
+       // 中身が「。」で終わる時は、重ねない
+-      .reduce((all, text) => (all === '' ? text : `${all.replace(/。+$/, '')}。${text}`), '')
++      .reduce((all, text) => (all === '' ? text : `${all}。${text}`), '')
+   );
+ }
+ 

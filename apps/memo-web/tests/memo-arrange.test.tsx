@@ -1210,11 +1210,17 @@ describe('状態の行は、後から起きた結果を先に出す', () => {
     expect(status()).toHaveTextContent(UNDONE);
   });
 
-  it('Given 「ぶら下げる」を入れている / When 足せずに受け皿に残る / Then 残った件数を出す', () => {
+  it('Given 「欄に戻す」で子の選びが戻った / When 別の分も足せずに受け皿に残る / Then 残った件数を出す', () => {
     nesting();
     addSome('子');
+    wait();
+    addSome('別');
     type(body(), '書きかけ');
     deliver(ack(2, 'MEMO_FULL'));
+    type(body(), '');
+    fireEvent.click(button(RESTORE_BUTTON));
+    expect(status()).toHaveTextContent(childTarget('K2'));
+    deliver(ack(3, 'MEMO_FULL'));
     expect(status()).toHaveTextContent(unsentCount(1));
   });
 

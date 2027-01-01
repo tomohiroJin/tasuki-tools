@@ -1,0 +1,17 @@
+diff --git a/apps/memo-web/src/index.css b/apps/memo-web/src/index.css
+index 7c04d1eed..0ae9b5359 100644
+--- a/apps/memo-web/src/index.css
++++ b/apps/memo-web/src/index.css
+@@ -507,11 +507,7 @@ html {
+ }
+ /* 区切りの名前が読めない幅では、名前と括弧と助詞を見た目から外す（読み上げには残す） */
+ .memo-status > p[data-tight] > :is(.memo-quoted, .memo-particle) {
+-  position: absolute;
+-  inline-size: 1px;
+-  block-size: 1px;
+-  overflow: hidden;
+-  clip-path: inset(50%);
++  display: none;
+ }
+ /* 切り替えの相手の名前は、幅がある時だけ見せる（読み上げ名にはいつも含む） */
+ .memo-child-to {
