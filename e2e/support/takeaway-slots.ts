@@ -2,6 +2,7 @@
  * 持ち帰り箱の枠（道具と枠の綴りの組）を、画面のソースから読む（#956）。
  * 箱の節の上限（`MAX_TAKEAWAY_SECTIONS`）が、全部の枠より小さくならないかを比べるための一覧。
  * **読めない書き方は投げる**（数え落とすと、比べても緑になる）。
+ * 見るのは各アプリの `src` に部品の名前で書かれた所だけ（`takeaway.put` の直接の呼び出しと、`packages/` で包んだ部品は見ない）。
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -107,6 +108,8 @@ export function takeawaySlots(): string[] {
     const src = path.join(apps, app, 'src');
     if (!existsSync(src)) continue;
     for (const file of readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((f) => /\.tsx?$/.test(f))) {
+      // 名前が字として無いファイルに、この部品は出てこない。全部を構文として読むと、CI では 5 秒を超えた
+      if (!readFileSync(path.join(src, file), 'utf8').includes(BUTTON)) continue;
       for (const node of nodesOf(parse(path.join(src, file)))) {
         if (!ts.isIdentifier(node) || node.text !== BUTTON) continue;
         const { parent } = node;
