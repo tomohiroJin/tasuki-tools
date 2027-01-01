@@ -1,0 +1,13 @@
+diff --git a/packages/memo-core/src/arrange.ts b/packages/memo-core/src/arrange.ts
+index a6d381f5d..bf8ec36d9 100644
+--- a/packages/memo-core/src/arrange.ts
++++ b/packages/memo-core/src/arrange.ts
+@@ -74,7 +74,7 @@ function unitsOf(entries: readonly MemoEntry[]): Unit[] {
+   for (const entry of entries) {
+     const { id, parentId } = itemOf(entry);
+     const unit = units.at(-1);
+-    if (unit !== undefined && parentId === itemOf(unit.head).id && (live.has(parentId) || !live.has(id))) {
++    if (unit !== undefined && parentId === itemOf(unit.head).id && live.has(parentId)) {
+       unit.rest.push(entry);
+     } else units.push({ head: entry, rest: [] });
+   }

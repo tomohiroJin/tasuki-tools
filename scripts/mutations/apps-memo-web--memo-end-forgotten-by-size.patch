@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/components/MemoList.tsx b/apps/memo-web/src/components/MemoList.tsx
+index b33f71d62..71b422946 100644
+--- a/apps/memo-web/src/components/MemoList.tsx
++++ b/apps/memo-web/src/components/MemoList.tsx
+@@ -145,7 +145,7 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
+    */
+   const retake = (): void => {
+     const list = ref.current;
+-    if (list === null || list.scrollTop === markedAt.current) return;
++    if (list === null) return;
+     atEnd.current = atEndOf(list);
+     mark();
+   };

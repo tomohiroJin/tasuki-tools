@@ -1,13 +1,13 @@
 diff --git a/apps/tasuki-sync/src/application/memo-handlers.ts b/apps/tasuki-sync/src/application/memo-handlers.ts
-index 042c692b9..1b3a4a0fd 100644
+index f22f9e5bb..f70275fd0 100644
 --- a/apps/tasuki-sync/src/application/memo-handlers.ts
 +++ b/apps/tasuki-sync/src/application/memo-handlers.ts
-@@ -226,7 +226,7 @@ export function makeMemoHandlers(deps: MemoHandlerDeps): MemoHandlers {
-             seq: cmd.seq,
-             // 並べ直す・戻すは、変わらなかったことを返事で伝える（画面に並びの差から推し量らせない）
-             outcome:
--              result.value === state && (cmd.command === "memo.sort" || cmd.command === "memo.unsort")
-+              false && (cmd.command === "memo.sort" || cmd.command === "memo.unsort")
-                 ? "unchanged"
-                 : DONE_OUTCOME[cmd.command],
-           },
+@@ -209,7 +209,7 @@ export function makeMemoHandlers(deps: MemoHandlerDeps): MemoHandlers {
+     }
+     limiter.consume(limitKey, now);
+     // 並べ直す・戻すで並びが変わらなかった（戻すは、控えを捨てるので状態は替わりうる）
+-    const unchanged = (cmd.command === "memo.sort" || cmd.command === "memo.unsort") && sameShape(state, result.value);
++    const unchanged = false && (cmd.command === "memo.sort" || cmd.command === "memo.unsort") && sameShape(state, result.value);
+     if (result.value !== state) {
+       // 保管してから配る。**保管と配信は必ず対にする。**
+       memos.put(room.code, result.value);

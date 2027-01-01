@@ -2646,4 +2646,11 @@ export const PKG_MUTATIONS = [
     tests: ["test/memo-handlers.test.ts"],
     note: "#956。何も起きていないのに、並べ直したと出る",
   },
+  {
+    label: "並びが変わらない戻すも知らせる",
+    patch: "apps-tasuki-sync--memo-unchanged-unsort-announced.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/memo-handlers.test.ts"],
+    note: "#956。何も起きていないのに知らせが出る",
+  },
 ];

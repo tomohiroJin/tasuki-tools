@@ -135,4 +135,18 @@ export const PKG_MUTATIONS = [
     tests: ["tests/invariant.test.ts"],
     note: "#956",
   },
+  {
+    label: "足した後に、途切れた子の列を整えない",
+    patch: "packages-memo-core--memo-add-leaves-raised-child.patch",
+    pkg: "packages/memo-core",
+    tests: ["tests/model.test.ts"],
+    note: "#956",
+  },
+  {
+    label: "消した親から上がった子が、親の塊のまま並ぶ",
+    patch: "packages-memo-core--memo-unit-takes-removed-child.patch",
+    pkg: "packages/memo-core",
+    tests: ["tests/model.test.ts"],
+    note: "#956",
+  },
 ];

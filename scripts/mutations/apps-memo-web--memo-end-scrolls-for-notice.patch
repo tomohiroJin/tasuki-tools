@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/components/MemoList.tsx b/apps/memo-web/src/components/MemoList.tsx
+index b33f71d62..115cd5bbd 100644
+--- a/apps/memo-web/src/components/MemoList.tsx
++++ b/apps/memo-web/src/components/MemoList.tsx
+@@ -294,7 +294,7 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
+     // 大きさが変わると行が折り返し直すので、目印も取り直す（古い目印で戻すと、変わる前の位置へ飛ぶ）
+     const observer = new ResizeObserver(() => {
+       const slack = slackOf(list);
+-      if (slack === 0) follow();
++      if (slack >= 0) follow();
+       // 知らせの分は送らない（知らせが消えれば、そのまま末尾が見える）
+       else if (atEnd.current) list.scrollTop = Math.max(list.scrollTop, list.scrollHeight - list.clientHeight - slack);
+       mark();

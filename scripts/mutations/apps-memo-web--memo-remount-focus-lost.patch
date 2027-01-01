@@ -1,12 +1,12 @@
 diff --git a/apps/memo-web/src/components/MemoList.tsx b/apps/memo-web/src/components/MemoList.tsx
-index e368932ac..896aa5f9e 100644
+index b33f71d62..366a3fc27 100644
 --- a/apps/memo-web/src/components/MemoList.tsx
 +++ b/apps/memo-web/src/components/MemoList.tsx
-@@ -109,7 +109,6 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
-     if (held === null) return;
+@@ -163,7 +163,6 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
      const { id, part } = held;
      if (items.some((item) => item.id === id)) {
--      if (document.activeElement === document.body) focusIn(id, part);
+       // 省略した名前は、描いた後に測ってからフォーカスを受けられるようになる（`ClampedName`）。次の描画でもう一度
+-      if (document.activeElement === document.body && !focusIn(id, part)) setAgain({ id, part });
        return;
      }
      focused.current = null;

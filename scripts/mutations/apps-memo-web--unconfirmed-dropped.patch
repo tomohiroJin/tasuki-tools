@@ -1,12 +1,12 @@
 diff --git a/apps/memo-web/src/hooks/use-memo-sync.ts b/apps/memo-web/src/hooks/use-memo-sync.ts
-index f5265d4a4..848f98639 100644
+index 1baa7ca18..f207082e9 100644
 --- a/apps/memo-web/src/hooks/use-memo-sync.ts
 +++ b/apps/memo-web/src/hooks/use-memo-sync.ts
-@@ -139,7 +139,7 @@ export function useMemoSync(roomCode: string, takeBack: TakeBack, onChange: (res
+@@ -232,7 +232,7 @@ export function useMemoSync(
  
    useEffect(() => {
      if (joined) return;
--    setUnsent((list) => failPending(list, UNCONFIRMED));
+-    giveUpRef.current(UNCONFIRMED);
 +    setUnsent((list) => list.filter((u) => u.failure !== null));
      onChangeRef.current({ seq: null, reason: UNCONFIRMED_CHANGE });
    }, [joined]);

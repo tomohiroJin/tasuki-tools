@@ -1,9 +1,9 @@
 diff --git a/apps/memo-web/src/hooks/use-memo-arrange.ts b/apps/memo-web/src/hooks/use-memo-arrange.ts
-index 1582564ec..39f2b48f7 100644
+index 2cfbcc6c0..d76bb51ce 100644
 --- a/apps/memo-web/src/hooks/use-memo-arrange.ts
 +++ b/apps/memo-web/src/hooks/use-memo-arrange.ts
-@@ -103,7 +103,7 @@ export function useMemoArrange() {
-     }
+@@ -101,7 +101,7 @@ export function useMemoArrange() {
+     if (outcome !== 'unchanged') setOwnSort({ items: screen.current!.sync.latest(), n: next() });
      setSorted(
        outcome === 'unchanged'
 -        ? { text: ALREADY_SORTED, undo: false }

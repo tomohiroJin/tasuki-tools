@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/components/Announcer.tsx b/apps/memo-web/src/components/Announcer.tsx
+index ea2b742a5..0825b9d5f 100644
+--- a/apps/memo-web/src/components/Announcer.tsx
++++ b/apps/memo-web/src/components/Announcer.tsx
+@@ -38,7 +38,7 @@ export function Announcer({ items, ownIds, notices }: Props) {
+   };
+ 
+   useEffect(() => {
+-    const fresh = notices.filter((notice) => notice.n > heard.current);
++    const fresh = notices.filter((notice) => true);
+     if (fresh.length === 0) return;
+     heard.current = fresh.at(-1)!.n;
+     happened.current.push(...fresh);

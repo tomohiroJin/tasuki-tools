@@ -1,0 +1,12 @@
+diff --git a/apps/memo-web/src/hooks/use-memo-sync.ts b/apps/memo-web/src/hooks/use-memo-sync.ts
+index 1baa7ca18..6ecf2ec08 100644
+--- a/apps/memo-web/src/hooks/use-memo-sync.ts
++++ b/apps/memo-web/src/hooks/use-memo-sync.ts
+@@ -155,7 +155,6 @@ export function useMemoSync(
+   /** 返事が来なくなった。待たせた分は送っていない */
+   const giveUp = (reason: string): void => {
+     const waiting = new Set(held.current.map((h) => h.command.seq));
+-    held.current = [];
+     setUnsent((list) => failPending(failSome(list, waiting, CHILD_NOT_SENT), reason));
+     onAddRef.current(null, null);
+   };
