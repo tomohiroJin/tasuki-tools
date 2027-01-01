@@ -760,3 +760,91 @@ describe('返事の前に先へ進んだ時', () => {
     expect(sent('memo.restore').at(-1)).toMatchObject({ id: 'm-3' });
   });
 });
+
+describe('フォーカスを移す時に、勝手に送らない', () => {
+  /** `focus()` に渡した指定を、当てた先ごとに集める */
+  const watchFocus = () => {
+    const spy = vi.spyOn(HTMLElement.prototype, 'focus');
+    return () => spy.mock.contexts.map((target, i) => [target, spy.mock.calls[i]?.[0]?.preventScroll === true] as const).at(-1);
+  };
+
+  it('Given 行の「直す」にフォーカス / When ほかの人が消して隣へ移す / Then 送らない', () => {
+    enter();
+    act(() => editButton(2).focus());
+    const last = watchFocus();
+    deliver(memoFrame([item(1), item(3)]));
+    expect(last()).toEqual([editButton(3), true]);
+  });
+
+  it('Given 最後の 1 行にフォーカス / When 消されてキーワードの欄へ移す / Then 送らない', () => {
+    enter([item(1)]);
+    act(() => editButton(1).focus());
+    const last = watchFocus();
+    deliver(memoFrame([]));
+    expect(last()).toEqual([keyword(), true]);
+  });
+
+  it('Given 返事の分からなくなった保存 / When 繋ぎ直して通ったと分かり行へ返す / Then 送らない', () => {
+    enter();
+    startEdit(2);
+    type(body(), '自分の字');
+    button(SAVE_BUTTON).focus();
+    press(SAVE_BUTTON);
+    drop();
+    reconnect();
+    const last = watchFocus();
+    deliver(memoFrame([item(1), item(2, { body: '自分の字' }), item(3)]));
+    expect(last()).toEqual([row(2).querySelector('.memo-edit'), true]);
+  });
+
+  it.each(['保存の返事', 'やめる'])('Given 自分が押した直後 / When %sで行へ返す / Then 見えない所なら見えるように送ってよい', (how) => {
+    enter();
+    startEdit(2);
+    const last = watchFocus();
+    if (how === 'やめる') press(CANCEL_BUTTON);
+    else {
+      button(SAVE_BUTTON).focus();
+      press(SAVE_BUTTON);
+      deliver(ack(1, 'saved'));
+    }
+    expect(last()).toEqual([editButton(2), false]);
+  });
+});
+
+describe('返事の分からなくなった・断られた、消すと戻す', () => {
+  it('Given 消すの返事の前に切れ、消えていなかった / When 繋ぎ直す / Then 保存も消すも押せる', () => {
+    enter();
+    startEdit(2);
+    press(REMOVE_BUTTON);
+    drop();
+    reconnect();
+    deliver(memoFrame(THREE));
+    expect(button(SAVE_BUTTON)).toHaveAttribute('aria-disabled', 'false');
+    wait();
+    press(REMOVE_BUTTON);
+    expect(sent('memo.remove')).toHaveLength(1);
+  });
+
+  it('Given 消すの返事の前に内容の欄へ移った / When removed / Then フォーカスはそのまま', () => {
+    enter();
+    startEdit(2);
+    button(REMOVE_BUTTON).focus();
+    press(REMOVE_BUTTON);
+    act(() => body().focus());
+    deliver(memoFrame([item(1), item(3)]));
+    deliver(ack(1, 'removed'));
+    expect(body()).toHaveFocus();
+  });
+
+  it('Given 「元に戻す」が上限で断られた / When 字を打つ / Then 「元に戻す」は残る', () => {
+    enter();
+    startEdit(2);
+    press(REMOVE_BUTTON);
+    deliver(memoFrame([item(1), item(3)]));
+    deliver(ack(1, 'removed'));
+    press(UNDO_BUTTON);
+    deliver(ack(2, 'MEMO_FULL'));
+    type(keyword(), 'a');
+    expect(button(UNDO_BUTTON)).toBeInTheDocument();
+  });
+});

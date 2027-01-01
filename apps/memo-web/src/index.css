@@ -42,7 +42,6 @@
   gap: var(--space-2);
 }
 
-/* 一覧（送れる）。受け皿がどれだけ多くても、面の半分以上を持つ */
 /*
  * ブラウザの自動の補正を切る。ページの側は、ほかの人の操作で入力欄が動く（文字を大きくした時）。一覧の側は自前で保つ
  * （`MemoList.tsx`。WebKit は補正を持たない）
@@ -51,6 +50,7 @@ html {
   overflow-anchor: none;
 }
 
+/* 一覧（送れる）。受け皿がどれだけ多くても、面の半分以上を持つ */
 .memo-scroll {
   overflow-anchor: none;
   container-type: inline-size;

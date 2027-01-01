@@ -619,6 +619,37 @@ describe('一覧の位置', () => {
     expect(list.scrollTop).toBe(10);
   });
 
+  it('Given 途中を読んでいて行の高さが変わる（画面を回す） / When 次に足される / Then 回す前の位置へ飛ばない', () => {
+    let resized = (): void => {};
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(private readonly callback: (entries: unknown[]) => void) {}
+        observe(target: Element) {
+          if (target.classList.contains('memo-scroll')) resized = () => this.callback([]);
+        }
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    let rowHeight = 50;
+    enter([item(1), item(2), item(3), item(4)]);
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      const list = document.querySelector<HTMLElement>('.memo-scroll')!;
+      const index = [...list.querySelectorAll('li')].indexOf(this as HTMLLIElement);
+      const top = index < 0 ? 0 : index * rowHeight - list.scrollTop;
+      return { top, bottom: top + (index < 0 ? 100 : rowHeight) } as DOMRect;
+    });
+    const list = sizeList(100);
+    list.scrollTop = 60;
+    fireEvent.scroll(list);
+    rowHeight = 80;
+    resized();
+    deliver(memoFrame([item(1), item(2), item(3), item(4), item(5)]));
+    expect(list.scrollTop).toBe(60);
+    vi.unstubAllGlobals();
+  });
+
   it('Given 途中を読んでいる / When 足される / Then 位置を保つ', () => {
     enter([item(1), item(2)]);
     const list = sizeList(20);

@@ -6,6 +6,8 @@
  * - 保存・消すは、返事が来るまで閉じない。断られたら字を残す。保存を送った後に書き足していれば、閉じずに直し続ける
  * - 返事を待つ操作は相手の `id` を持ち（`Waiting`）、返事はその 1 件にだけ当てる。返事の分からなくなった保存は、次の一覧で確かめる
  * - 返事でフォーカスを移すのは、押した場所か body にある時だけ
+ * - **フォーカスを移しても、一覧やページを勝手に送らない**（`preventScroll`）。送ってよいのは、自分が押した直後に
+ *   移る先が見えない所にある場合だけ（「やめる」・保存や消すの返事）。ほかの人の操作や繋ぎ直しがきっかけなら送らない
  * - 消した 1 件は、次に消すか {@link REMOVED_TTL_MS} まで「元に戻す」を持つ
  * - 直している 1 件が消されたら（自分が消したのでなければ）`gone`。保存は「新しく足す」になる
  * - 直している間は、ほかの人に印を出すために知らせる（繋ぎ直した・戻された時は知らせ直す）
@@ -42,7 +44,7 @@ export interface EditScreen {
   readonly reveal: () => void;
   readonly focusKeyword: () => void;
   /** 一覧の 1 件の「直す」へ。無ければキーワードの欄へ */
-  readonly focusRow: (id: string) => void;
+  readonly focusRow: (id: string, preventScroll: boolean) => void;
   /** いまの一覧 */
   readonly items: () => readonly MemoItem[] | null;
 }
@@ -67,7 +69,7 @@ export function useMemoEdit(screen: EditScreen) {
   const [undone, setUndone] = useState(false);
   /** 画面が替わった直後の印（二度押しの守り） */
   const switched = useRef<Switched | null>(null);
-  const pendingFocus = useRef<{ to: 'keyword' } | { to: 'row'; id: string } | null>(null);
+  const pendingFocus = useRef<{ to: 'keyword' } | { to: 'row'; id: string; quiet?: boolean } | null>(null);
   /** 印を知らせ直す合図 */
   const [resend, setResend] = useState(0);
 
@@ -91,7 +93,7 @@ export function useMemoEdit(screen: EditScreen) {
     const focus = pendingFocus.current;
     if (focus === null) return;
     pendingFocus.current = null;
-    if (focus.to === 'row') screen.focusRow(focus.id);
+    if (focus.to === 'row') screen.focusRow(focus.id, focus.quiet === true);
     else screen.focusKeyword();
   });
 
@@ -127,9 +129,9 @@ export function useMemoEdit(screen: EditScreen) {
   const wait = (op: Waiting): void => setWaiting([...waitingRef.current, op]);
 
   /** 保存が通った。いま直しているのがその 1 件の時だけ、閉じる（書き足していれば開いたまま） */
-  const saved = (save: WaitingSave): void => {
+  const saved = (save: WaitingSave, quiet: boolean): void => {
     const next = afterSaved(editingRef.current, save);
-    if (next.kind === 'close') close(ifStillThere(save.from, { to: 'row', id: save.id }));
+    if (next.kind === 'close') close(ifStillThere(save.from, { to: 'row', id: save.id, quiet }));
     else if (next.kind === 'keep') {
       setEditing(next.editing);
       screen.calm();
@@ -159,7 +161,7 @@ export function useMemoEdit(screen: EditScreen) {
     if (op === undefined) return;
     setWaiting(all.filter((candidate) => candidate !== op));
     if (op.kind === 'save') {
-      if (outcome === 'saved') saved(op);
+      if (outcome === 'saved') saved(op, false);
       else if (editingRef.current?.id !== op.id) failed(PREVIOUS_SAVE_FAILED);
       else failed(editReason(outcome as Exclude<typeof outcome, 'removed' | 'restored'>));
     } else if (op.kind === 'remove') {
@@ -193,7 +195,8 @@ export function useMemoEdit(screen: EditScreen) {
       const result = lostSaveResult(op, items);
       if (result === 'wait') continue;
       setWaiting(waitingRef.current.filter((candidate) => candidate !== op));
-      if (result === 'saved') saved(op);
+      // 押してから時間が経っているので、送らない
+      if (result === 'saved') saved(op, true);
     }
   };
 

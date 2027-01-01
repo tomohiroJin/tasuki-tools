@@ -8,6 +8,7 @@
  * （`overflow-anchor`）は切ってある（`index.css`）。ページの側で入力欄を動かすのと、WebKit が補正を持たないためである。
  *
  * 行の中にフォーカスがある時にその行が消されたら、次の行の「直す」（無ければ前の行、それも無ければ呼び出し側の欄）へ移す。
+ * **この移し替えでは送らない**（ほかの人の操作で、離れた所を読んでいる一覧が隣の行まで飛ばないように）。
  *
  * 行には「直す」を置く。ほかの人が直している間は、書いた人の場所に編集中の印を重ねて出す（列も行の高さも変わらない）。
  * 書いた人は見えなくするだけで、読み上げには両方が残る。
@@ -93,7 +94,7 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext }: Props)
     const alive = new Set(items.map((item) => item.id));
     const next = [...before.slice(at + 1), ...before.slice(0, at).reverse()].find((item) => alive.has(item.id));
     if (next === undefined) onNoNext();
-    else ref.current?.querySelector<HTMLElement>(`[data-id="${next.id}"] .memo-edit`)?.focus();
+    else ref.current?.querySelector<HTMLElement>(`[data-id="${next.id}"] .memo-edit`)?.focus({ preventScroll: true });
   };
 
   useLayoutEffect(() => {
@@ -118,7 +119,11 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext }: Props)
   useEffect(() => {
     const list = ref.current;
     if (list === null || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(follow);
+    // 大きさが変わると行が折り返し直すので、目印も取り直す（古い目印で戻すと、変わる前の位置へ飛ぶ）
+    const observer = new ResizeObserver(() => {
+      follow();
+      mark();
+    });
     observer.observe(list);
     return () => observer.disconnect();
   }, []);

@@ -90,15 +90,18 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
 
   const toKeyword = useCallback((): void => keywordRef.current?.focus(), []);
 
+  /** ほかの人の操作でフォーカスの行き場が無くなった時。送らない */
+  const rescueToKeyword = useCallback((): void => keywordRef.current?.focus({ preventScroll: true }), []);
+
   const edit = useMemoEdit({
     addDraft: () => draftRef.current,
     explain,
     calm: () => setProblem(null),
     reveal,
     focusKeyword: toKeyword,
-    focusRow: (id) => {
+    focusRow: (id, preventScroll) => {
       const target = stageRef.current?.querySelector<HTMLElement>(`[data-id="${id}"] .memo-edit`);
-      if (target) target.focus();
+      if (target) target.focus({ preventScroll });
       else toKeyword();
     },
     items: () => sync.items,
@@ -254,7 +257,7 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
     <main className="ui-page memo-page">
       <RoomHeader title={PAGE_HEADING} backHref={hubPathFor(roomCode)} roomCode={roomCode} inviteUrl={sync.inviteUrl} />
       <div className="memo-stage" ref={stageRef}>
-        <MemoList items={items} editingId={editing?.id ?? null} editors={sync.editors} onEdit={startEdit} onNoNext={toKeyword} />
+        <MemoList items={items} editingId={editing?.id ?? null} editors={sync.editors} onEdit={startEdit} onNoNext={rescueToKeyword} />
         {/* 中身が無ければ出さない（`:empty`）。順は、失敗の知らせ → 直す・消すの中身 → 残った 1 件 → 呼びかけ */}
         <div className="memo-tray" ref={trayRef}>
           {sync.error && (
@@ -309,7 +312,7 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
                 ? { label: REMOVE_BUTTON, disabled: !sync.joined || busy, run: remove }
                 : null
             }
-            onLostFocus={toKeyword}
+            onLostFocus={rescueToKeyword}
           />
         }
         mode={editing === null ? 'add' : gone ? 'gone' : 'edit'}
