@@ -1,7 +1,7 @@
 /**
  * 面の字が、丸めた稜を除いた**平らな面**に収まること（#914）。平らな面は、描く形（`roundedGeometry`）の UV から引く
  * （実装の寸法の定数を読まない）。字の測りは、漢字と数字は 1 字 = 字の大きさ（漢字の全角の幅。実際の字の墨はこれより小さい）。
- * ローマ数字は字ごとの幅の差が大きいので、Fraunces 600 の実測の送り幅（I 0.36・V 0.65・X 0.67・L 0.58・C 0.72）と、大文字の高さ（0.72）を使う。
+ * ローマ数字は字ごとの幅の差が大きいので、Fraunces 600 の実測の送り幅（I 0.36・V 0.65・X 0.67・L 0.58・C 0.66）と、大文字の高さ（実測 0.70〜0.705 に余裕を見た 0.72）を使う。
  *
  * D4 の角の字のうち、**数字は今の見え方を変えないので対象にしない**（字の箱で見ると、平らな面をはみ出す）。
  */
@@ -50,7 +50,7 @@ interface Drawn {
 }
 
 /** Fraunces 600 の大文字の送り幅（字の大きさを 1 とする） */
-const ROMAN_ADVANCE: Readonly<Record<string, number>> = { I: 0.36, V: 0.65, X: 0.67, L: 0.58, C: 0.72 };
+const ROMAN_ADVANCE: Readonly<Record<string, number>> = { I: 0.36, V: 0.65, X: 0.67, L: 0.58, C: 0.66 };
 const isRoman = (text: string): boolean => /^[IVXLC]+$/.test(text);
 const emWidth = (text: string): number => (isRoman(text) ? [...text].reduce((sum, ch) => sum + ROMAN_ADVANCE[ch]!, 0) : text.length);
 
