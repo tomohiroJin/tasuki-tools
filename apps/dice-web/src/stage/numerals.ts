@@ -37,9 +37,31 @@ function kanjiStyle(zero: string, digits: string, ten: string, twenty: string): 
   };
 }
 
+/** ローマ数字の組（大きい順）。面の数は 90 まで */
+const ROMAN = [[90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']] as const;
+
+function roman(n: number): string {
+  let rest = n;
+  let text = '';
+  for (const [value, letters] of ROMAN) {
+    for (; rest >= value; rest -= value) text += letters;
+  }
+  return text;
+}
+
 export const NUMERAL_STYLES: Readonly<Record<DiceNumerals, NumeralStyle>> = {
   digits: { single: String, tens: (label) => String(label * 10).padStart(2, '0'), ones: String, underlined: ['6', '9'], font: 'fontDisplay', loadText: undefined },
   // 20 は「二〇」。「二十」と書くと、逆さの「十二」とほぼ同じ形になる
   kanji: kanjiStyle('〇', '一二三四五六七八九', '十', '二〇'),
   daiji: kanjiStyle('零', '壱弐参四五六七八九', '拾', '弐拾'),
+  // ローマ数字に 0 は無いので、D100 の 00 と 0 は数字のまま。IX と XI は 180 度回すと互いに入れ替わって見える。
+  // 字は ASCII の I・V・X・L・C で、数字と同じ面が持つ。読み込みに渡す字を省くと、ブラウザは空白（U+0020）の面を読み、それが同じ面
+  roman: {
+    single: (label) => roman(label === 0 ? 10 : label),
+    tens: (label) => (label === 0 ? '00' : roman(label * 10)),
+    ones: (label) => (label === 0 ? '0' : roman(label)),
+    underlined: ['IX', 'XI'],
+    font: 'fontDisplay',
+    loadText: undefined,
+  },
 };

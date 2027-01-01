@@ -25,7 +25,7 @@ function sourcesUnder(rel: string, only?: RegExp): string[] {
 }
 
 /** 見た目の項目・名前（材質と軽い表示の選びと、その保存の名前） */
-const QUALITY_NAMES = /stage-?numerals|DiceNumerals|DICE_NUMERALS|\bnumerals\b|\bkanji\b|\bdaiji\b|stage-?quality|StageQuality|DICE_MATERIALS|\bquality\b|\bmaterial\b|\bcrystal\b|\bgem\b|\bmetal\b|\bstone\b|\bwood\b|\bbone\b|'lite'|\blite\??\s*:/i;
+const QUALITY_NAMES = /stage-?numerals|DiceNumerals|DICE_NUMERALS|\bnumerals\b|\bkanji\b|\bdaiji\b|\broman\b|stage-?quality|StageQuality|DICE_MATERIALS|\bquality\b|\bmaterial\b|\bcrystal\b|\bgem\b|\bmetal\b|\bstone\b|\bwood\b|\bbone\b|'lite'|\blite\??\s*:/i;
 
 describe('見た目の選びは wire に乗らない', () => {
   it.each(['material: v.string(),', 'numerals: v.string(),', "v.picklist(['digits', 'kanji'])", "v.picklist(['digits', 'daiji'])", 'lite: v.boolean(),', 'readonly lite?: boolean;', "v.picklist(['standard', 'crystal'])", "look: v.picklist(['standard', 'gem'])", "look: v.picklist(['standard', 'metal'])", "look: v.picklist(['standard', 'stone'])", "look: v.picklist(['standard', 'wood'])", "look: v.picklist(['standard', 'bone'])"])('対照: 漏れた形 %s を検査が拾う', (leak) => {

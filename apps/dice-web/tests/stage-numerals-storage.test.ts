@@ -43,7 +43,7 @@ describe('ダイスの目の表記の記憶', () => {
     expect(NUMERALS_VERSION).toBe(1);
   });
 
-  it.each(['digits', 'kanji', 'daiji'] as const)('Given %s を書く / When 読む / Then 同じ表記で、形は版 1 の 1 語', (numerals) => {
+  it.each(['digits', 'kanji', 'daiji', 'roman'] as const)('Given %s を書く / When 読む / Then 同じ表記で、形は版 1 の 1 語', (numerals) => {
     const storage = new FakeStorage();
     expect(saveStageNumerals(numerals, storage)).toBe(true);
     expect(JSON.parse(storage.getItem(NUMERALS_KEY) as string)).toEqual({ version: 1, items: [numerals] });
@@ -55,7 +55,7 @@ describe('ダイスの目の表記の記憶', () => {
   });
 
   it.each([
-    ['知らない表記', { version: 1, items: ['roman'] }],
+    ['知らない表記', { version: 1, items: ['greek'] }],
     ['空の列', { version: 1, items: [] }],
     ['壊れた JSON', '{not json'],
     ['先の版', { version: 2, items: ['kanji'] }],
