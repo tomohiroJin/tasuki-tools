@@ -3,10 +3,13 @@
  */
 import { InMemoryRoomStateStore } from "../adapters/in-memory-room-state-store.js";
 import type { MemoState } from "@tasuki/memo-core";
-import { makeMemoBroadcaster } from "../application/memo-broadcast.js";
+import { makeMemoBroadcaster, makeMemoEditingBroadcaster } from "../application/memo-broadcast.js";
+import type { MemoEditors } from "../application/memo-editing.js";
 import {
   MEMO_ADD_CAPACITY,
   MEMO_ADD_REFILL_INTERVAL_MS,
+  MEMO_CHANGE_CAPACITY,
+  MEMO_CHANGE_REFILL_INTERVAL_MS,
   makeMemoHandlers,
   type MemoHandlers,
 } from "../application/memo-handlers.js";
@@ -26,8 +29,8 @@ export interface MemoPart extends ToolPartBase {
  * **参加の守りはほかの道具と同じく `join-room.ts` を通し、レート制限のゲートも {@link TimerSide.rateLimitGate}
  * を渡す。新しく作らない**。一覧は全員に同じもの。1 件の時刻は壁時計、枠の計測は単調時計。
  *
- * 名前は足した時の写しなので、名簿が変わっても配り直さない（{@link ToolPartBase.onRosterBroadcast} は持たない）。
- * 猶予・予約が無いので `close` も無い。
+ * 一覧の名前は足した時の写しなので、名簿が変わっても一覧は配り直さない。{@link ToolPartBase.onRosterBroadcast} は
+ * 編集中の印のためにある（切断・退出で下ろす）。猶予・予約が無いので `close` は無い。
  */
 export function assembleMemo(base: AssemblyBase, timer: TimerSide): MemoPart {
   const { store, timers, clock, codeGen, tokens, monotonicClock, ws } = base;
@@ -37,7 +40,15 @@ export function assembleMemo(base: AssemblyBase, timer: TimerSide): MemoPart {
     memos,
     send: (connIds, msg) => ws.get().to.memo.broadcast(connIds, msg),
   });
+  const editors = new InMemoryRoomStateStore<MemoEditors>();
+  const editingBroadcaster = makeMemoEditingBroadcaster({
+    store,
+    editors,
+    send: (connId, msg) => ws.get().to.memo.send(connId, msg),
+  });
   const layer = makeMemoHandlers({
+    editors,
+    editingBroadcaster,
     store,
     timerBroadcaster: base.timerBroadcaster,
     monotonicClock,
@@ -55,6 +66,22 @@ export function assembleMemo(base: AssemblyBase, timer: TimerSide): MemoPart {
       capacity: MEMO_ADD_CAPACITY,
       refillPerSec: 1000 / MEMO_ADD_REFILL_INTERVAL_MS,
     }),
+    // 直す・消す・戻す・直し始めの知らせの枠。足す枠とは分ける
+    changeLimiter: createTokenBucketLimiter({
+      capacity: MEMO_CHANGE_CAPACITY,
+      refillPerSec: 1000 / MEMO_CHANGE_REFILL_INTERVAL_MS,
+    }),
   });
-  return { layer, states: memos, destroy: { stop: () => {}, remove: (roomCode) => memos.remove(roomCode) } };
+  return {
+    layer,
+    states: memos,
+    destroy: {
+      stop: () => {},
+      remove: (roomCode) => {
+        memos.remove(roomCode);
+        editors.remove(roomCode);
+      },
+    },
+    onRosterBroadcast: (roomCode) => layer.rosterChanged(roomCode),
+  };
 }
