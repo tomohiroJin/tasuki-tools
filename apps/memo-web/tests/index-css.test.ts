@@ -57,17 +57,24 @@ describe('直す時に動かさない組み方', () => {
     expect(rule('.memo-body-row')).toMatch(/align-items:\s*flex-end;/);
   });
 
-  it('Given 行の「直す」と編集中の印 / When 規則を読む / Then 行の高さを変えない大きさにする', () => {
+  it('Given 行の「直す」と編集中の印 / When 規則を読む / Then 印は書いた人と同じ場所に重ね（列を増やさない）、行の高さを変えない', () => {
     expect(rule('.ui-button.memo-edit')).toMatch(/block-size:\s*1lh;/);
     expect(rule('.memo-editors')).toMatch(/block-size:\s*1lh;/);
     expect(rule('.memo-editors')).toMatch(/white-space:\s*nowrap;/);
-    // 字の無い印を baseline で揃えると、印がある行とない行で高さが変わる
-    expect(rule('.memo-editors')).toMatch(/align-self:\s*center;/);
+    expect(rule('.memo-who > *')).toMatch(/grid-area:\s*1 \/ 1;/);
+    expect(code).not.toMatch(/grid-template-areas:[^;]*editors/);
+    // 書いた人は見えなくするだけ（読み上げに残し、大きさも変えない）
+    expect(rule('.memo-who:has(.memo-editors) > .memo-by')).toMatch(/opacity:\s*0;/);
   });
 
-  it('Given 字を大きくした狭い幅 / When 規則を読む / Then 見出しを折らず、状態の行は 2 行分を常に取る（消された・先に直されたの文で欄を動かさない）', () => {
-    expect(rule('.memo-field label')).toMatch(/white-space:\s*nowrap;/);
-    expect(code).toMatch(/@container \(width < 16rem\)\s*\{\s*\.memo-status\s*\{\s*min-block-size:\s*2lh;/);
+  it('Given 「このメモを消す」 / When 規則を読む / Then 状態の行の右端に置き、行の高さに収めて折らない', () => {
+    expect(rule('.ui-button.memo-remove')).toMatch(/margin-inline-start:\s*auto;/);
+    expect(rule('.ui-button.memo-remove')).toMatch(/block-size:\s*1lh;/);
+    expect(rule('.ui-button.memo-remove')).toMatch(/white-space:\s*nowrap;/);
+  });
+
+  it('Given 字を大きくした狭い幅 / When 規則を読む / Then 状態の行は文の 2 行とボタンの 1 行を常に取る（文や操作の出入りで欄を動かさない）', () => {
+    expect(code).toMatch(/@container \(width < 16rem\)\s*\{\s*\.memo-status\s*\{[^}]*min-block-size:\s*3lh;/);
   });
 });
 

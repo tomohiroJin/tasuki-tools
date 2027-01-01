@@ -9,9 +9,9 @@
  * - 直している間は、ほかの人に印を出すために知らせる（繋ぎ直した・戻された時は知らせ直す）
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { REMOVED_TTL_MS, memoErrorMessageFor, type MemoItem } from '@tasuki/memo-core';
-import { SAVE_OR_CANCEL_FIRST, undoFailed } from '../copy';
-import { changedByOther, draftOf, sameText, type Draft, type Editing } from '../edit';
+import { REMOVED_TTL_MS, type MemoItem } from '@tasuki/memo-core';
+import { SAVE_OR_CANCEL_FIRST } from '../copy';
+import { changedByOther, draftOf, editReason, sameText, undoFailed, type Draft, type Editing } from '../edit';
 import type { Switched } from '../press-guard';
 import type { ChangeResult, MemoSync } from './use-memo-sync';
 
@@ -134,7 +134,7 @@ export function useMemoEdit(screen: EditScreen) {
     if (waiting.save?.seq === seq) {
       setPending({ ...waiting, save: null });
       if (outcome !== 'saved') {
-        failed(memoErrorMessageFor(outcome as Exclude<typeof outcome, 'removed' | 'restored'>));
+        failed(editReason(outcome as Exclude<typeof outcome, 'removed' | 'restored'>));
         return;
       }
       const current = editingRef.current;
@@ -149,7 +149,7 @@ export function useMemoEdit(screen: EditScreen) {
     } else if (waiting.remove?.seq === seq) {
       setPending({ ...waiting, remove: null });
       if (outcome !== 'removed') {
-        failed(memoErrorMessageFor(outcome as Exclude<typeof outcome, 'saved' | 'restored'>));
+        failed(editReason(outcome as Exclude<typeof outcome, 'saved' | 'restored'>));
         return;
       }
       setRemoved({ id: waiting.remove.id, content: waiting.remove.content });
@@ -168,7 +168,7 @@ export function useMemoEdit(screen: EditScreen) {
       }
       // もう戻せないものは下ろす。混み合い・件数の上限は、後で押し直せる
       if (outcome === 'MEMO_GONE') setRemoved(null);
-      failed(undoFailed(memoErrorMessageFor(outcome as Exclude<typeof outcome, 'saved' | 'removed'>)));
+      failed(undoFailed(outcome as Exclude<typeof outcome, 'saved' | 'removed'>));
     }
   };
 

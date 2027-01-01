@@ -32,9 +32,9 @@ export function connectionNotice(kind: ConnectionNoticeKind): ConnectionNotice {
 
 // 帯を置かず、狭い幅の 1 行に状態を出す画面の文（#956・メモの入力欄の上）。長い文と同じ事実を短く言う。
 const LINES: Record<Exclude<ConnectionNoticeKind, 'none'>, string> = {
-  reconnecting: '切断中です。再接続しています…',
+  reconnecting: '切断中です。再接続中…',
   unreachable: 'サーバーに接続できません',
-  stale: '表示が最新でない可能性があります',
+  stale: '最新でないかもしれません',
 };
 
 export function connectionNoticeLine(kind: Exclude<ConnectionNoticeKind, 'none'>): string {

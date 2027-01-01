@@ -1,8 +1,16 @@
 /**
  * 直す時の判断（#956・純粋）。
  */
-import { checkMemoText } from '@tasuki/memo-core';
-import { SEPARATOR } from './copy';
+import { checkMemoText, memoErrorMessageFor, type MemoRejectedOutcome } from '@tasuki/memo-core';
+import {
+  BUSY,
+  NOTHING_WRITTEN,
+  SEPARATOR,
+  UNDO_FAILED,
+  UNDO_FAILED_BUSY,
+  UNDO_FAILED_FULL,
+  UNDO_FAILED_GONE,
+} from './copy';
 
 /** 入力欄の 2 つの字 */
 export interface Draft {
@@ -41,3 +49,17 @@ export function changedByOther(editing: Editing, current: Draft): boolean {
   const mine = checkMemoText(editing.draft.keyword, editing.draft.body);
   return mine.isErr() || !sameText(current, mine.value);
 }
+
+/** 直している間の理由。状態の行で「このメモを消す」と並ぶので、長いものは短く言う */
+export function editReason(code: MemoRejectedOutcome): string {
+  if (code === 'RATE_LIMITED') return BUSY;
+  return code === 'MEMO_EMPTY' ? NOTHING_WRITTEN : memoErrorMessageFor(code);
+}
+
+const UNDO_FAILURES: Partial<Record<MemoRejectedOutcome, string>> = {
+  MEMO_GONE: UNDO_FAILED_GONE,
+  MEMO_FULL: UNDO_FAILED_FULL,
+  RATE_LIMITED: UNDO_FAILED_BUSY,
+};
+
+export const undoFailed = (code: MemoRejectedOutcome): string => UNDO_FAILURES[code] ?? UNDO_FAILED;

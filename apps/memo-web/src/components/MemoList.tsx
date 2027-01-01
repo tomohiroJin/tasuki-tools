@@ -4,7 +4,8 @@
  * 末尾を見ている人だけ、足された後も末尾へ送る。途中を読んでいる人の位置は動かさない。
  * 欄のそばに 1 件が残って一覧が縮んだときも、末尾を見ていた人は末尾を見たままにする。
  *
- * 行には「直す」と、ほかの人の編集中の印を置く。印は常にある場所に入れるので、出入りで行の高さが変わらない。
+ * 行には「直す」を置く。ほかの人が直している間は、書いた人の場所に編集中の印を重ねて出す（列も行の高さも変わらない）。
+ * 書いた人は見えなくするだけで、読み上げには両方が残る。
  */
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { MemoEditor, MemoItem } from '@tasuki/memo-core';
@@ -23,6 +24,7 @@ function timeOf(at: number): string {
 /** 編集中の印。名前は縮めても「が編集中」は残す */
 function EditingMark({ names }: { names: readonly string[] }) {
   const [first] = names;
+  if (first === undefined) return null;
   return (
     <span className="memo-editors">
       {names.length === 1 && (
@@ -88,8 +90,10 @@ export function MemoList({ items, editingId, editors, onEdit }: Props) {
                 {item.keyword !== '' && item.body !== '' && ` ${SEPARATOR} `}
                 {item.body}
               </p>
-              <ClampedName label={item.by} className="memo-by" />
-              <EditingMark names={editors.filter((editor) => editor.id === item.id).map((editor) => editor.name)} />
+              <span className="memo-who">
+                <ClampedName label={item.by} className="memo-by" />
+                <EditingMark names={editors.filter((editor) => editor.id === item.id).map((editor) => editor.name)} />
+              </span>
               <button
                 type="button"
                 className="ui-button ui-button--quiet ui-button--sm memo-edit"

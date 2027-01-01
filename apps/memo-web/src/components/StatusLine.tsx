@@ -5,6 +5,7 @@
  * 行は中身が無くても 1 行分の高さを持ち（`index.css`）、出入りで欄を動かさない。
  * 読み上げの領域は常に置いて文だけを差し替える。送る前の理由は alert、ほかは status。
  *
+ * 右端には「このメモを消す」を置ける（文とは役割が違う操作なので、離す）。
  * 行のボタンにフォーカスがある時にそのボタンが消えたら、body へ落とさず {@link Props.onLostFocus} へ渡す。
  */
 import { useLayoutEffect, useRef, type Ref } from 'react';
@@ -31,11 +32,13 @@ interface Props {
   /** 切れている間に操作を押した回数（同じ文でも、押すたびに読み上げる） */
   readonly presses: number;
   readonly notice: StatusNotice | null;
+  /** 右端の危ない操作（直している間の「このメモを消す」） */
+  readonly remove: { readonly label: string; readonly disabled: boolean; readonly run: () => void } | null;
   /** 行のボタンがフォーカスを持ったまま消えた */
   readonly onLostFocus: () => void;
 }
 
-export function StatusLine({ ref, problem, connection, presses, notice, onLostFocus }: Props) {
+export function StatusLine({ ref, problem, connection, presses, notice, remove, onLostFocus }: Props) {
   const shown = problem === null && connection === null ? notice : null;
   const alert = problem?.alert === true ? problem : null;
   const note = problem === null ? (connection ?? shown?.text ?? '') : problem.alert ? '' : problem.text;
@@ -48,6 +51,17 @@ export function StatusLine({ ref, problem, connection, presses, notice, onLostFo
     held.current = false;
     onLostFocus();
   });
+
+  // どちらのボタンも、フォーカスを持ったまま消えうる
+  const focusProps = {
+    onKeyDown: ignoreRepeatedEnter,
+    onFocus: () => {
+      held.current = true;
+    },
+    onBlur: () => {
+      held.current = false;
+    },
+  };
 
   return (
     <div ref={ref} className="memo-status">
@@ -63,15 +77,20 @@ export function StatusLine({ ref, problem, connection, presses, notice, onLostFo
           type="button"
           className="ui-button ui-button--quiet ui-button--sm memo-see"
           onClick={action.run}
-          onKeyDown={ignoreRepeatedEnter}
-          onFocus={() => {
-            held.current = true;
-          }}
-          onBlur={() => {
-            held.current = false;
-          }}
+          {...focusProps}
         >
           {action.label}
+        </button>
+      )}
+      {remove !== null && (
+        <button
+          type="button"
+          className="ui-button ui-button--danger ui-button--sm memo-remove"
+          aria-disabled={remove.disabled}
+          onClick={remove.run}
+          {...focusProps}
+        >
+          {remove.label}
         </button>
       )}
     </div>

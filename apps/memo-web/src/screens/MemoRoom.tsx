@@ -32,6 +32,7 @@ import {
   goneContent,
   PAGE_HEADING,
   removedDetail,
+  REMOVE_BUTTON,
   REMOVED_ONE,
   RESTORE_BLOCKED,
   RESTORE_BLOCKED_EDITING,
@@ -40,7 +41,7 @@ import {
   UNDONE,
   unsentCount,
 } from '../copy';
-import { summaryOf, type Draft } from '../edit';
+import { editReason, summaryOf, type Draft } from '../edit';
 import { draftKey, useEditedItem, useMemoEdit } from '../hooks/use-memo-edit';
 import { useMemoSync, type ChangeResult } from '../hooks/use-memo-sync';
 import { swallows } from '../press-guard';
@@ -154,8 +155,8 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
     return false;
   };
 
-  const refuse = (code: Parameters<typeof memoErrorMessageFor>[0]): void => {
-    explain(memoErrorMessageFor(code), true);
+  const refuse = (code: Parameters<typeof editReason>[0]): void => {
+    explain(editing === null ? memoErrorMessageFor(code) : editReason(code), true);
     reveal();
   };
 
@@ -301,6 +302,11 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
             connection={sync.connectionLine}
             presses={presses}
             notice={notice}
+            remove={
+              editing !== null && !gone
+                ? { label: REMOVE_BUTTON, disabled: !sync.joined || pending.save !== null || pending.remove !== null, run: remove }
+                : null
+            }
             onLostFocus={toKeyword}
           />
         }
@@ -311,7 +317,6 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
         onCancel={() => {
           if (!swallowed()) edit.cancel();
         }}
-        onRemove={remove}
         canSend={sync.joined}
         busy={pending.save !== null || pending.remove !== null}
         formRef={formRef}

@@ -32,7 +32,9 @@ import {
   UNCONFIRMED_CHANGE,
   UNDO_BUTTON,
   UNDONE,
-  undoFailed,
+  BUSY,
+  NOTHING_WRITTEN,
+  UNDO_FAILED_GONE,
 } from '../src/copy';
 import { SETTLE_MS } from '../src/press-guard';
 import { JOINED, RESUME, ROSTER_FRAME, ScriptedWebSocket, ack, editingFrame, item, latestSocket, memoFrame } from './support/memo-states';
@@ -198,7 +200,7 @@ describe('保存', () => {
     type(keyword(), '');
     type(body(), '');
     press(SAVE_BUTTON);
-    expect(screen.getByRole('alert')).toHaveTextContent(memoErrorMessageFor('MEMO_EMPTY'));
+    expect(screen.getByRole('alert')).toHaveTextContent(NOTHING_WRITTEN);
     expect(sent('memo.edit')).toEqual([]);
   });
 
@@ -208,7 +210,7 @@ describe('保存', () => {
     type(body(), '直した');
     press(SAVE_BUTTON);
     deliver(ack(1, 'RATE_LIMITED'));
-    expect(status()).toHaveTextContent(memoErrorMessageFor('RATE_LIMITED'));
+    expect(status()).toHaveTextContent(BUSY);
     expect(body()).toHaveValue('直した');
     press(SAVE_BUTTON);
     expect(sent('memo.edit')).toHaveLength(2);
@@ -269,11 +271,10 @@ describe('ほかの人が先に直した・消した', () => {
     expect(body()).toHaveValue('自分の字');
     expect(body()).toHaveFocus();
     expect(queryButton(SAVE_BUTTON)).toBeNull();
-    expect(button(REMOVE_BUTTON)).toHaveAttribute('aria-disabled', 'true');
+    // 消された後は、欄の幅を保つ必要が無いので出さない
+    expect(queryButton(REMOVE_BUTTON)).toBeNull();
     press(ADD_AS_NEW_BUTTON);
     expect(sent('memo.add')).toEqual([]);
-    press(REMOVE_BUTTON);
-    expect(sent('memo.remove')).toEqual([]);
     wait();
     press(ADD_AS_NEW_BUTTON);
     expect(sent('memo.add')).toEqual([{ command: 'memo.add', seq: 1, keyword: 'K2', body: '自分の字' }]);
@@ -341,7 +342,7 @@ describe('消す・元に戻す', () => {
     removeSecond();
     press(UNDO_BUTTON);
     deliver(ack(2, 'MEMO_GONE'));
-    expect(status()).toHaveTextContent(undoFailed(memoErrorMessageFor('MEMO_GONE')));
+    expect(status()).toHaveTextContent(UNDO_FAILED_GONE);
     expect(queryButton(UNDO_BUTTON)).toBeNull();
   });
 
@@ -467,16 +468,40 @@ describe('直している間の控えと足す欄', () => {
   });
 });
 
-describe('編集中の表示と読み上げ', () => {
-  it('Given ほかの人の編集中 / When 知らせが届く / Then その行に 1 人なら名前、2 人以上なら人数を出し、空になれば消す', () => {
+describe('「このメモを消す」の置き場', () => {
+  it('Given 直している / When 画面を読む / Then 状態の行にあり、欄の並びには無い。足す時は無い', () => {
     enter();
+    expect(queryButton(REMOVE_BUTTON)).toBeNull();
+    startEdit(2);
+    expect(status()).toContainElement(button(REMOVE_BUTTON));
+    expect(status()).toHaveTextContent(EDITING_NOW);
+  });
+
+  it('Given 「このメモを消す」にフォーカス / When ほかの人がその 1 件を消す / Then フォーカスは body に落ちず、キーワードの欄へ移る', () => {
+    enter();
+    startEdit(2);
+    button(REMOVE_BUTTON).focus();
+    deliver(memoFrame([item(1), item(3)]));
+    expect(queryButton(REMOVE_BUTTON)).toBeNull();
+    expect(keyword()).toHaveFocus();
+  });
+});
+
+describe('編集中の表示と読み上げ', () => {
+  const who = (n: number) => row(n).querySelector<HTMLElement>('.memo-who')!;
+
+  it('Given ほかの人の編集中 / When 知らせが届く / Then 書いた人の場所に 1 人なら名前、2 人以上なら人数を出し、書いた人も読める。空になれば戻る', () => {
+    enter();
+    const author = who(2).querySelector('.memo-by');
     deliver(editingFrame([['m-2', 'ゆう']]));
-    expect(row(2)).toHaveTextContent('ゆうさんが編集中');
-    expect(row(1)).not.toHaveTextContent('編集中');
+    expect(who(2).querySelector('.memo-editors')).toHaveTextContent('ゆうさんが編集中');
+    // 書いた人は消さない（見えなくするだけで、読み上げには残る。同じ要素のまま）
+    expect(who(2).querySelector('.memo-by')).toBe(author);
+    expect(who(1).querySelector('.memo-editors')).toBeNull();
     deliver(editingFrame([['m-2', 'ゆう'], ['m-2', 'けん']]));
-    expect(row(2)).toHaveTextContent('2 人が編集中');
+    expect(who(2)).toHaveTextContent('2 人が編集中');
     deliver(editingFrame([]));
-    expect(row(2)).not.toHaveTextContent('編集中');
+    expect(who(2).querySelector('.memo-editors')).toBeNull();
   });
 
   it('Given 消された 1 件が戻る / When 少し待つ / Then 足した知らせを読み直さない', () => {

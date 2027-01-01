@@ -1,8 +1,8 @@
 /**
  * 足す・直す欄（#956・設計 §5）。
  *
- * **直すのも同じ欄で行う**（行の中に欄を開かない）。足すと直すで欄の要素と高さを変えない。「やめる」は保存の上に、
- * 「消す」はキーワードの欄の横に離して置く。
+ * **直すのも同じ欄で行う**（行の中に欄を開かない）。足すと直すで欄の要素と高さを変えない。「やめる」は保存の上に置く
+ * （「このメモを消す」は状態の行の右端。欄のそばに置くと、欄の字を消すボタンに見える）。
  *
  * Enter の決まりは足すと直すで同じ: キーワードの欄では内容の欄へ移り、内容の欄では足す（保存する）。変換中の Enter と、
  * 押し続けた繰り返しの Enter は何もしない。Esc は「やめる」（変換中の Esc は何もしない）。
@@ -21,7 +21,6 @@ import {
   KEYWORD_LABEL,
   NOTICE_EPHEMERAL,
   NOTICE_SECRET,
-  REMOVE_BUTTON,
   SAVE_BUTTON,
 } from '../copy';
 import type { Draft } from '../edit';
@@ -39,7 +38,6 @@ interface Props {
   /** 足す・保存する */
   readonly onSubmit: (source: 'button' | 'enter') => void;
   readonly onCancel: () => void;
-  readonly onRemove: () => void;
   readonly canSend: boolean;
   /** 保存・消すの返事を待っている */
   readonly busy: boolean;
@@ -48,7 +46,7 @@ interface Props {
   readonly bodyRef: RefObject<HTMLTextAreaElement | null>;
 }
 
-export function Composer({ status, mode, draft, onChange, onSubmit, onCancel, onRemove, canSend, busy, formRef, keywordRef, bodyRef }: Props) {
+export function Composer({ status, mode, draft, onChange, onSubmit, onCancel, canSend, busy, formRef, keywordRef, bodyRef }: Props) {
   const keywordId = useId();
   const bodyId = useId();
   const editing = mode !== 'add';
@@ -76,32 +74,18 @@ export function Composer({ status, mode, draft, onChange, onSubmit, onCancel, on
       }}
     >
       {status}
-      <div className="memo-keyword-row">
-        <div className="memo-field memo-field--keyword">
-          <label htmlFor={keywordId}>{KEYWORD_LABEL}</label>
-          <input
-            id={keywordId}
-            ref={keywordRef}
-            className="ui-input"
-            type="text"
-            autoComplete="off"
-            value={draft.keyword}
-            onChange={(e) => onChange({ ...draft, keyword: e.target.value })}
-            onKeyDown={(e) => onEnter(e, () => bodyRef.current?.focus())}
-          />
-        </div>
-        {editing && (
-          // 消された後も置いたままにする（ほかの人の操作で、欄の幅を変えない）
-          <button
-            type="button"
-            className="ui-button ui-button--danger memo-remove"
-            aria-disabled={!canSend || busy || mode === 'gone'}
-            onKeyDown={ignoreRepeatedEnter}
-            onClick={onRemove}
-          >
-            {REMOVE_BUTTON}
-          </button>
-        )}
+      <div className="memo-field memo-field--keyword">
+        <label htmlFor={keywordId}>{KEYWORD_LABEL}</label>
+        <input
+          id={keywordId}
+          ref={keywordRef}
+          className="ui-input"
+          type="text"
+          autoComplete="off"
+          value={draft.keyword}
+          onChange={(e) => onChange({ ...draft, keyword: e.target.value })}
+          onKeyDown={(e) => onEnter(e, () => bodyRef.current?.focus())}
+        />
       </div>
       <div className="memo-body-row">
         <div className="memo-field memo-field--body">
