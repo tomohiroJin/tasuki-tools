@@ -729,12 +729,12 @@ function pane() {
   return {
     shrink: (by: number) => (grown = by),
     resize: () => act(() => observers.forEach((callback) => callback([], {} as ResizeObserver))),
-    /** `bar` は、直している間の帯が取る高さ */
-    attach(at: number, top = 0, height = 100, bar = 0): HTMLElement {
+    /** `bar` は直している間の帯が取る高さ、`tail` は最後の行の下の余白 */
+    attach(at: number, top = 0, height = 100, bar = 0, tail = 0): HTMLElement {
       const list = document.querySelector<HTMLElement>('.memo-scroll')!;
       const toast = () => (document.querySelector('.memo-toast') === null ? 0 : 35);
       const client = () => height - toast() - grown - (document.querySelector('.memo-movebar') === null ? 0 : bar);
-      const full = () => 50 * list.querySelectorAll('.memo-item').length;
+      const full = () => 50 * list.querySelectorAll('.memo-item').length + tail;
       let position = 0;
       const clamp = (value: number) => Math.min(Math.max(value, 0), Math.max(0, full() - client()));
       Object.defineProperty(list, 'scrollTop', { configurable: true, get: () => (position = clamp(position)), set: (value: number) => (position = clamp(value)) });
@@ -904,6 +904,18 @@ describe('末尾を見ている人は、直して終えても末尾を見てい�
     expect(list.scrollTop).toBe(150);
     deliver(memoFrame([item(1), item(2), item(5), item(3), item(4), item(6)]));
     expect(list.scrollTop).toBe(235);
+  });
+
+  it('Given 末尾の下に余白がある / When 末尾の行を直してやめ、足される / Then 足された分が見える', () => {
+    const view = pane();
+    enter(FIVE);
+    const list = view.attach(162, 0, 100, 40, 12);
+    startEdit(5);
+    view.resize();
+    fireEvent.click(button(CANCEL_BUTTON));
+    view.resize();
+    deliver(memoFrame([...FIVE, item(6)]));
+    expect(list.scrollTop).toBe(212);
   });
 
   it.each(['描き直し', '大きさの変化'])('Given 途中へ送って scroll の知らせがまだ / When %sが重なってから足される / Then 末尾へ引き戻さない', (what) => {

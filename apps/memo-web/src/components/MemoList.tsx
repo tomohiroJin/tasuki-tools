@@ -239,11 +239,13 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
     const row = list?.querySelector<HTMLElement>(`[data-id="${id}"]`);
     if (!list || !row) return;
     decide('observed');
+    const from = list.scrollTop;
     const { head, foot } = visibleRange(list);
     const { top, bottom } = row.getBoundingClientRect();
     if (top < head) list.scrollTop += top - head;
     else if (bottom > foot) list.scrollTop += Math.min(bottom - foot, top - head);
-    decide('revealed');
+    // 末尾を見ている人が、行を出すために末尾の側へ送った時は、末尾を見ているまま（下の余白の分だけ残っても外さない）
+    decide(end.current.atEnd && list.scrollTop > from ? 'followed' : 'revealed');
   };
 
   // 送るのは合図が替わった時だけ。画面の側がフォーカスでページを送った後の位置で合わせる（`useEffect`）
