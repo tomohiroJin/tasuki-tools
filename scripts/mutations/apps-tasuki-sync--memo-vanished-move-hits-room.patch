@@ -1,0 +1,13 @@
+diff --git a/apps/tasuki-sync/src/application/memo-handlers.ts b/apps/tasuki-sync/src/application/memo-handlers.ts
+index f071ad5fb..6ee8be3ab 100644
+--- a/apps/tasuki-sync/src/application/memo-handlers.ts
++++ b/apps/tasuki-sync/src/application/memo-handlers.ts
+@@ -174,7 +174,7 @@ export function makeMemoHandlers(deps: MemoHandlerDeps): MemoHandlers {
+       case "memo.restore":
+         return restoreMemo(state, { id: cmd.id, now });
+       case "memo.move":
+-        if (vanished(roomCode, cmd.topicId)) return err({ code: "MEMO_GONE" });
++        if (vanished(roomCode, cmd.topicId)) return moveMemo(state, { id: cmd.id, parentId: cmd.parentId, afterId: cmd.afterId, topicId: null });
+         return moveMemo(state, {
+           id: cmd.id,
+           parentId: cmd.parentId,

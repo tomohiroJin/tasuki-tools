@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/index.css b/apps/memo-web/src/index.css
+index ed0232226..103e75c5f 100644
+--- a/apps/memo-web/src/index.css
++++ b/apps/memo-web/src/index.css
+@@ -527,7 +527,7 @@ html {
+   min-inline-size: 0;
+   margin-inline-start: auto;
+   /* 横だけ切る。行の高さを詰めているので、縦も切ると字の下（g・p・y）が欠ける */
+-  overflow-x: clip;
++  overflow: hidden;
+   text-overflow: ellipsis;
+   white-space: nowrap;
+   line-height: 1;

@@ -1,0 +1,12 @@
+diff --git a/packages/memo-core/src/arrange.ts b/packages/memo-core/src/arrange.ts
+index 51cdd7e94..e26e65b03 100644
+--- a/packages/memo-core/src/arrange.ts
++++ b/packages/memo-core/src/arrange.ts
+@@ -181,6 +181,6 @@ export function releaseTopics(state: MemoState, live: ReadonlySet<string>): Memo
+   );
+   const next = { ...state, entries: [...kept, ...released], saved };
+   const room = saved.get(null);
+-  if (room !== undefined && topIds(state, null) !== topIds(next, null)) saved.set(null, { ...room, stale: true });
++  if (room !== undefined && topIds(state, null) !== topIds(next, null)) saved.set(null, room);
+   return next;
+ }
