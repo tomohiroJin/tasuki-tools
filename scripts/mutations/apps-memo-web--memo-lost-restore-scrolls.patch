@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/hooks/use-memo-edit.ts b/apps/memo-web/src/hooks/use-memo-edit.ts
+index 2df7654f0..7520c1610 100644
+--- a/apps/memo-web/src/hooks/use-memo-edit.ts
++++ b/apps/memo-web/src/hooks/use-memo-edit.ts
+@@ -208,7 +208,7 @@ export function useMemoEdit(screen: EditScreen) {
+     setRemoved(null);
+     setUndone(true);
+     calm();
+-    pendingFocus.current = ifStillThere(op.from, { to: 'keyword', quiet });
++    pendingFocus.current = ifStillThere(op.from, { to: 'keyword' });
+     screen.reveal();
+   };
+ 

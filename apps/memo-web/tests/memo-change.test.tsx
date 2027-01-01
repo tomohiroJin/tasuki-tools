@@ -907,6 +907,19 @@ describe('断られた「元に戻す」は、理由と操作が並ぶ', () => {
     expect(status()).toHaveTextContent(REMOVED_ONE);
   });
 
+  it('Given 戻すを断られた理由が出ている / When 別の 1 件を消す / Then 前の理由でなく「消しました」', () => {
+    removeSecond();
+    press(UNDO_BUTTON);
+    deliver(ack(2, 'RATE_LIMITED'));
+    wait();
+    startEdit(3);
+    press(REMOVE_BUTTON);
+    deliver(memoFrame([item(1)]));
+    deliver(ack(3, 'removed'));
+    expect(status()).toHaveTextContent(REMOVED_ONE);
+    expect(status()).not.toHaveTextContent(UNDO_FAILED_BUSY);
+  });
+
   it('Given 前の理由が出ている / When 消すが通る / Then 理由を下ろして「元に戻す」を出す', () => {
     enter();
     startEdit(2);
@@ -967,6 +980,18 @@ describe('消す・戻すの返事の前に切れた', () => {
     deliver(memoFrame(THREE));
     expect(status()).toHaveTextContent(UNDONE);
     expect(queryButton(UNDO_BUTTON)).toBeNull();
+  });
+
+  it('Given 戻すが通っていた・フォーカスはどこにも無い / When 一覧が届いて欄へ移す / Then 送らない', () => {
+    removeSecond();
+    press(UNDO_BUTTON);
+    act(() => (document.activeElement as HTMLElement).blur());
+    drop();
+    reconnect(30_000);
+    const spy = vi.spyOn(HTMLElement.prototype, 'focus');
+    deliver(memoFrame(THREE));
+    expect(keyword()).toHaveFocus();
+    expect(spy.mock.calls.at(-1)?.[0]?.preventScroll).toBe(true);
   });
 
   it('Given 戻すが通っていなかった / When 一覧に無いまま / Then 理由と「元に戻す」が出る', () => {

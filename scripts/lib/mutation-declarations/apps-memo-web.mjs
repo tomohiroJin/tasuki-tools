@@ -394,4 +394,18 @@ export const PKG_MUTATIONS = [
     tests: ["tests/memo-change.test.tsx"],
     note: "#956",
   },
+  {
+    label: "繋ぎ直して戻すが通ったと分かった時に送る",
+    patch: "apps-memo-web--memo-lost-restore-scrolls.patch",
+    pkg: "apps/memo-web",
+    tests: ["tests/memo-change.test.tsx"],
+    note: "#956 のレビュー。文字を大きくして読んでいる時に、繋ぎ直しだけでページが欄まで飛ぶ",
+  },
+  {
+    label: "断られた「元に戻す」の理由を、次の操作の後も残す",
+    patch: "apps-memo-web--memo-undo-reason-kept.patch",
+    pkg: "apps/memo-web",
+    tests: ["tests/memo-change.test.tsx"],
+    note: "#956 のレビュー。別の 1 件を消したのに、前の「待ってから戻して」が出る",
+  },
 ];
