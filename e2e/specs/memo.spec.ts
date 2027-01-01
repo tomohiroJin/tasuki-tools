@@ -736,10 +736,7 @@ test.describe('お題の話題ごとの区切り', () => {
     await joinTopicTool(peer.page, url, NAME_B);
     const board = peer.page.getByRole('region', { name: 'お題の一覧', exact: true });
     await peer.page.getByRole('tab', { name: /^お題の一覧/ }).click();
-    const topicAction = async (title: string, action: string): Promise<void> => {
-      await board.getByRole('button', { name: title, exact: true }).click();
-      await board.getByRole('button', { name: action, exact: true }).click();
-    };
+    const topicAction = topicActions(board);
     const destination = page.locator('.memo-destination');
     const before = await composerBox(page);
     await expect(destination).toHaveCount(0);
@@ -762,6 +759,8 @@ test.describe('お題の話題ごとの区切り', () => {
     await expect(destination).toHaveText('足す先: 配布の順');
     await addMemo(page, 'キー二', '二の内容');
     await expect(memoSection(page, '配布の順').locator('.memo-item')).toContainText('キー二');
+    // 足す先の区切りが、いちばん下
+    await expect(memoRegion(page).locator('.memo-section-name')).toHaveText(['認証の方式', '配布の順']);
     await expectComposerStill(page, before);
 
     // 話題を消すと、その分はルーム全体に残る
@@ -771,6 +770,68 @@ test.describe('お題の話題ごとの区切り', () => {
     await expect(page.locator('.memo-tray')).toContainText('話題が消えたので、1 件をルーム全体へ移しました');
     await expect(memoRows(page)).toHaveCount(2);
     await expectComposerStill(page, before);
+  });
+});
+
+/** お題の道具の一覧で、話題を 1 つ選んで操作する。一度場に出した話題のボタンの名前は、後ろに「出した」が付く */
+function topicActions(board: Locator): (title: string, action: string) => Promise<void> {
+  return async (title, action) => {
+    await board.getByRole('button', { name: new RegExp(`^\\d*\\s*${title}`) }).click();
+    await board.getByRole('button', { name: action, exact: true }).click();
+  };
+}
+
+/** 別の人をお題の道具で入れて、話題を足し、1 つ目を場に出す */
+async function stageFirstTopic(peer: Page, url: string, name: string, titles: readonly string[]) {
+  await joinTopicTool(peer, url, name);
+  const board = peer.getByRole('region', { name: 'お題の一覧', exact: true });
+  await peer.getByRole('tab', { name: /^お題の一覧/ }).click();
+  await board.getByLabel('足す話題').fill(titles.join('\n'));
+  await board.getByLabel('足す話題').press('Enter');
+  const act = topicActions(board);
+  await act(titles[0]!, '場に出す');
+  return { board, act };
+}
+
+test.describe('足す先の区切りは、いちばん下にある', () => {
+  test('Given ルーム全体に 1 件・場の話題に一画面より多く・末尾を見ている / When 相手が足す / Then 足された 1 件が見える', async ({
+    page,
+    openPeer,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const url = await openMemoTool(page, NAME_A);
+    await addMemo(page, '全体', 'ルーム全体の 1 件');
+    const topic = await openPeer('memo-bottom-topic');
+    await stageFirstTopic(topic.page, url, NAME_B, ['認証の方式']);
+    await expect(page.locator('.memo-destination')).toHaveText('足す先: 認証の方式');
+    for (let i = 1; i <= 8; i += 1) await addMemo(page, `K${i}`, '確かめる');
+    await expect(memoRows(page).filter({ hasText: 'ルーム全体の 1 件' })).not.toBeInViewport();
+
+    const peer = await openPeer('memo-bottom-b');
+    await joinMemoTool(peer.page, url, 'e2e-memo-c');
+    await addMemo(peer.page, '相手', '相手の足した分');
+    await expect(memoRows(page).filter({ hasText: '相手の足した分' })).toBeInViewport();
+  });
+
+  test('Given 区切りの見出しの「キーワードの順」 / When 同じ座標で 2 回押す / Then 並びは戻らない', async ({ page, openPeer }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const url = await openMemoTool(page, NAME_A);
+    const topic = await openPeer('memo-sort-topic');
+    await stageFirstTopic(topic.page, url, NAME_B, ['認証の方式']);
+    await expect(page.locator('.memo-destination')).toHaveText('足す先: 認証の方式');
+    for (const keyword of ['キーc', 'キーa', 'キーb']) await addMemo(page, keyword, '内容');
+
+    const button = page.getByRole('button', { name: 'キーワードの順（認証の方式）', exact: true });
+    const box = (await button.boundingBox())!;
+    const at = [box.x + box.width / 2, box.y + box.height / 2] as const;
+    const sorted = [/キーa/, /キーb/, /キーc/];
+    await page.mouse.click(...at);
+    await expect(memoRows(page)).toHaveText(sorted);
+    await expect(page.getByRole('button', { name: '直前の並びに戻す（認証の方式）', exact: true })).toBeVisible();
+    expect(await button.boundingBox()).toEqual(box);
+    await page.mouse.click(...at);
+    await expect(page.locator('.memo-status')).toContainText('もうその順です');
+    await expect(memoRows(page)).toHaveText(sorted);
   });
 });
 
