@@ -1,9 +1,9 @@
 diff --git a/apps/memo-web/src/components/MemoList.tsx b/apps/memo-web/src/components/MemoList.tsx
-index 70498fa73..24a3db8ad 100644
+index 889f88548..38fcbf438 100644
 --- a/apps/memo-web/src/components/MemoList.tsx
 +++ b/apps/memo-web/src/components/MemoList.tsx
-@@ -182,7 +182,7 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
-     drawn.current = items;
+@@ -217,7 +217,7 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
+     for (const item of items) seen.current.add(item.id);
      if (list !== null && before !== items) {
        settle(list, before);
 -      rescueFocus(before);

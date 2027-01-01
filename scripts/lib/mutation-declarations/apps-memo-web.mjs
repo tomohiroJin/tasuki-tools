@@ -779,4 +779,25 @@ export const PKG_MUTATIONS = [
     tests: ["tests/memo-arrange.test.tsx"],
     note: "#956",
   },
+  {
+    label: "端に着いた人に、次に足された 1 件が見えない",
+    patch: "apps-memo-web--memo-end-not-judged-before-adding.patch",
+    pkg: "apps/memo-web",
+    tests: ["tests/memo-arrange.test.tsx"],
+    note: "#956",
+  },
+  {
+    label: "消して戻した 1 件で、途中の人を末尾へ送る",
+    patch: "apps-memo-web--memo-end-restored-counted-as-new.patch",
+    pkg: "apps/memo-web",
+    tests: ["tests/memo-arrange.test.tsx"],
+    note: "#956",
+  },
+  {
+    label: "上へ送られた後も、末尾扱いのままにする",
+    patch: "apps-memo-web--memo-end-reveal-up-read-as-followed.patch",
+    pkg: "apps/memo-web",
+    tests: ["tests/memo-arrange.test.tsx"],
+    note: "#956",
+  },
 ];
