@@ -926,4 +926,11 @@ export const PKG_MUTATIONS = [
     tests: ["tests/memo-topics-position.test.tsx"],
     note: "#956。足す先が画面の外になる",
   },
+  {
+    label: "直している行を、読んでいる位置の目印に先に取らない",
+    patch: "apps-memo-web--memo-edited-row-not-anchored.patch",
+    pkg: "apps/memo-web",
+    tests: ["tests/memo-topics-position.test.tsx"],
+    note: "#956。上の行が下の区切りへ移ると、直している行がずれる",
+  },
 ];
