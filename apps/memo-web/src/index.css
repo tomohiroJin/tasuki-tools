@@ -475,6 +475,15 @@ html {
     grid-area: 2 / 2;
     justify-self: end;
   }
+  /* 操作（元に戻すなど）と右端のボタンが両方ある時は、1 段に収まらないので分ける。合計の高さは 3 行のまま */
+  .memo-status:has(> .memo-see):has(> .memo-child, > .memo-remove) {
+    grid-template-rows: 1lh 1lh 1lh;
+  }
+  .memo-status:has(> .memo-see) > .memo-child,
+  .memo-status:has(> .memo-see) > .memo-remove {
+    /* 列は「元に戻す」の幅を分け合わない（合わせると面からはみ出す） */
+    grid-area: 3 / 1 / 4 / -1;
+  }
   .memo-body-row {
     flex-wrap: wrap;
   }

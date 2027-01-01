@@ -119,6 +119,13 @@ describe('動かす帯・切り替え・入れ子の組み方', () => {
     expect(rule('.memo-status > p.memo-oneline')).toMatch(/text-overflow:\s*ellipsis;/);
   });
 
+  it('Given 狭い幅で状態の行に操作と切り替え（か「このメモを消す」）が並ぶ / When 規則を読む / Then 段を分け、行の高さの合計は変えない', () => {
+    expect(code).toMatch(
+      /\.memo-status:has\(> \.memo-see\):has\(> \.memo-child, > \.memo-remove\)\s*\{\s*grid-template-rows:\s*1lh 1lh 1lh;\s*\}/,
+    );
+    expect(code).toMatch(/\.memo-status:has\(> \.memo-see\) > \.memo-child,\s*\.memo-status:has\(> \.memo-see\) > \.memo-remove\s*\{\s*grid-area:\s*3 \/ 1 \/ 4 \/ -1;/);
+  });
+
   it('Given 子の列 / When 規則を読む / Then 字下げと縦の線で示す（色だけに頼らない）', () => {
     expect(rule('.memo-children')).toMatch(/padding-inline-start:\s*var\(--space-3\);/);
     expect(rule('.memo-children')).toMatch(/border-inline-start:\s*2px solid/);
