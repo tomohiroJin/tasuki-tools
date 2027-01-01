@@ -724,12 +724,15 @@ function pane() {
       disconnect() {}
     },
   );
+  /** 知らせのほかの理由（欄が伸びる等）で縮んでいる分 */
+  let grown = 0;
   return {
+    shrink: (by: number) => (grown = by),
     resize: () => act(() => observers.forEach((callback) => callback([], {} as ResizeObserver))),
     attach(at: number, top = 0, height = 100): HTMLElement {
       const list = document.querySelector<HTMLElement>('.memo-scroll')!;
       const toast = () => (document.querySelector('.memo-toast') === null ? 0 : 35);
-      const client = () => height - toast();
+      const client = () => height - toast() - grown;
       const full = () => 50 * list.querySelectorAll('.memo-item').length;
       let position = 0;
       const clamp = (value: number) => Math.min(Math.max(value, 0), Math.max(0, full() - client()));
@@ -770,6 +773,15 @@ describe('末尾を見ている人は、知らせや欄で大きさが変わっ�
     expect(list.scrollTop).toBe(100);
     deliver(memoFrame([...swapped, item(5)]));
     expect(list.scrollTop).toBe(150);
+  });
+
+  it('Given 末尾を見ている / When 大きさが変わるのと同じ描画で足される / Then 末尾へ送る', () => {
+    const view = pane();
+    enter(FOUR);
+    const list = view.attach(100);
+    view.shrink(35);
+    deliver(memoFrame([...swapped.slice().sort((a, b) => a.id.localeCompare(b.id)), item(5)]));
+    expect(list.scrollTop).toBe(250 - 65);
   });
 
   it('Given 知らせが出ている / When ほかの人が足す / Then 足された 1 件が見える所まで送る', () => {
@@ -923,6 +935,9 @@ describe('返事の前の「ぶら下げる」', () => {
     expect(tray()).toHaveTextContent(CHILD_NOT_SENT);
     expect(sent('memo.add')).toHaveLength(0);
     expect(status().querySelector('[aria-pressed="true"]')).toBeNull();
+    // 次の 1 件は、残った分の後ろに並ばず、すぐ送る
+    write('K7');
+    expect(adds()).toEqual([['K7', undefined]]);
   });
 });
 

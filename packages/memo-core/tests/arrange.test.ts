@@ -252,3 +252,16 @@ describe("並べ直す", () => {
     expect(view.canUnsort).toBe(true);
   });
 });
+
+describe("消した親から上がった子の並べ直し", () => {
+  it("Given 親を消した / When キーワードの順 / Then 上がった子は自分のキーワードで並ぶ", () => {
+    const add = (state: MemoState, keyword: string, parentId: string | null = null): MemoState =>
+      addMemo(state, { keyword, body: "x", at: 0, by: "x", parentId })._unsafeUnwrap();
+    let state = add(add(add(INITIAL_MEMO_STATE, "あ"), "う", "m-1"), "い");
+    state = removeMemo(state, { id: "m-1", now: 0 })._unsafeUnwrap();
+    expect(visibleItems(sortMemos(state, { by: "keyword" })).map((i) => [i.id, i.parentId])).toEqual([
+      ["m-3", null],
+      ["m-2", null],
+    ]);
+  });
+});

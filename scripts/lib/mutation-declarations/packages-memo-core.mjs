@@ -146,7 +146,7 @@ export const PKG_MUTATIONS = [
     label: "消した親から上がった子が、親の塊のまま並ぶ",
     patch: "packages-memo-core--memo-unit-takes-removed-child.patch",
     pkg: "packages/memo-core",
-    tests: ["tests/model.test.ts"],
+    tests: ["tests/arrange.test.ts"],
     note: "#956",
   },
 ];
