@@ -909,7 +909,8 @@ describe('末尾を見ている人は、直して終えても末尾を見てい�
     const view = pane();
     enter(FIVE);
     const list = view.attach(100);
-    act(() => [memoFrame([item(1), item(2), item(5), item(3), item(4)]), noticeFrame('ゆう', 'keyword')].forEach((frame) => latestSocket().deliver(frame)));
+    deliver(noticeFrame('ゆう', 'keyword'));
+    deliver(memoFrame([item(1), item(2), item(5), item(3), item(4)]));
     expect(list.scrollTop).toBe(150);
     deliver(memoFrame([item(1), item(2), item(5), item(3), item(4), item(6)]));
     expect(list.scrollTop).toBe(235);

@@ -23,7 +23,7 @@
  * 行には「直す」を置く。ほかの人が直している間は、書いた人の場所に編集中の印を重ねて出す（列も行の高さも変わらない）。
  * 書いた人は見えなくするだけで、読み上げには両方が残る。
  */
-import { Component, useEffect, useLayoutEffect, useRef, useState, type FocusEvent } from 'react';
+import { Component, useEffect, useLayoutEffect, useRef, useState, useCallback, type FocusEvent } from 'react';
 import type { MemoEditor, MemoItem } from '@tasuki/memo-core';
 import { formatDateTime } from '@tasuki/web-kit/pure';
 import { ClampedName } from '@tasuki/web-kit/room';
@@ -118,27 +118,17 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
   const focused = useRef<{ id: string; part: string } | null>(null);
 
   /** 末尾の判断を進める。**この画面が送り位置を置いたら、直後に必ず通す**（利用者の送りと取り違えない） */
-  const decide = (trigger: EndTrigger): void => {
+  const decide = useCallback((trigger: EndTrigger): void => {
     const list = ref.current;
     if (list !== null) end.current = judgeEnd(end.current, list, trigger, slackOf(list));
-  };
+  }, []);
 
-  /**
-   * 送り位置を控え直して、目印を取る。控える前に必ず判断を通すので、scroll の知らせより先に描き直しが来ても、
-   * 利用者の送りを見落とさない
-   */
-  const mark = (): void => {
-    if (ref.current === null) return;
-    decide('observed');
-    anchors.current = anchorsOf(boxesOf(ref.current));
-  };
-
-  const follow = (): void => {
+  const follow = useCallback((): void => {
     const list = ref.current;
     if (list === null || !end.current.atEnd) return;
     list.scrollTop = list.scrollHeight;
     decide('followed');
-  };
+  }, [decide]);
 
   /** 中身を書き換える直前の送り位置と、最後に並びが替わった時のそれ */
   const beforeCommit = useRef(0);
@@ -194,19 +184,18 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
       settle(list, before);
       rescueFocus(before);
     }
-    mark();
+    decide('observed');
   });
 
   useLayoutEffect(() => {
     const list = ref.current;
     const from = reorderedFrom.current;
     if (list === null || ownSort === null || from?.items !== ownSort.items) return;
-    mark();
+    decide('observed');
     list.scrollTop = from.scrollTop;
     decide('revealed');
-    mark();
     // 戻すのは返事が届いた時だけ
-  }, [ownSort]);
+  }, [ownSort, decide]);
 
   useLayoutEffect(() => {
     if (again !== null && document.activeElement === document.body) focusIn(again.id, again.part);
@@ -217,7 +206,7 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
     const list = ref.current;
     const row = list?.querySelector<HTMLElement>(`[data-id="${id}"]`);
     if (!list || !row) return;
-    mark();
+    decide('observed');
     // 見える範囲は、枠線の内側と窓の重なり（枠の外側まで合わせると、行の下の囲みが枠線の下に隠れる。
     // 横向きの窓では、一覧が窓の外へはみ出す）。一覧の全体が窓の外なら、枠の内側で合わせる。ページは送らない
     const inner = list.getBoundingClientRect().top + list.clientTop;
@@ -229,7 +218,6 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
     if (top < head) list.scrollTop += top - head;
     else if (bottom > foot) list.scrollTop += Math.min(bottom - foot, top - head);
     decide('revealed');
-    mark();
   };
 
   // 送るのは合図が替わった時だけ。画面の側がフォーカスでページを送った後の位置で合わせる（`useEffect`）
@@ -247,7 +235,7 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
   }, [editingId]);
 
   // 最初の表示は末尾へ
-  useLayoutEffect(follow, []);
+  useLayoutEffect(follow, [follow]);
 
   const leaveRow = (event: FocusEvent<HTMLDivElement>): void => {
     if (!event.currentTarget.contains(event.relatedTarget)) focused.current = null;
@@ -291,7 +279,7 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
     if (list === null || typeof ResizeObserver === 'undefined') return;
     // 大きさが変わると行が折り返し直すので、目印も取り直す（古い目印で戻すと、変わる前の位置へ飛ぶ）
     const observer = new ResizeObserver(() => {
-      // 送る前に、利用者の送りを見る（目印は、下で送った後に取り直す）
+      // 送る前に、利用者の送りを見る
       decide('observed');
       const slack = slackOf(list);
       if (slack === 0) follow();
@@ -300,11 +288,10 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
         list.scrollTop = Math.max(list.scrollTop, list.scrollHeight - list.clientHeight - slack);
         decide('followed');
       }
-      mark();
     });
     observer.observe(list);
     return () => observer.disconnect();
-  }, []);
+  }, [decide, follow]);
 
   return (
     // 一覧はキーボードでも送れるようにする（行の「直す」を辿らずに送れるよう、領域そのものもフォーカスを受ける）
@@ -314,12 +301,14 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
       role="region"
       aria-label={LIST_LABEL}
       tabIndex={0}
-      onScroll={mark}
+      onScroll={() => decide('observed')}
     >
       <BeforeCommit
         items={items}
         capture={() => {
-          mark();
+          // 並びが替わる直前の目印と送り位置。scroll の知らせより先なら、ここで利用者の送りを見る
+          decide('observed');
+          if (ref.current !== null) anchors.current = anchorsOf(boxesOf(ref.current));
           beforeCommit.current = ref.current?.scrollTop ?? 0;
         }}
       />
