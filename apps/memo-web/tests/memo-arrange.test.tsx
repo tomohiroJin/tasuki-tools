@@ -1071,6 +1071,77 @@ describe('途中を読んでいる人は、大きさや中身が替わるだけ�
   });
 });
 
+describe('初めて見る 1 件が入る直前に端に居れば、末尾を見ている', () => {
+  const add = () => deliver(memoFrame([...FIVE, item(6)]));
+  const addOwn = () => {
+    fireEvent.change(body(), { target: { value: '自分の' } });
+    fireEvent.keyDown(body(), { key: 'Enter' });
+    add();
+    deliver(ack(1, 'added', 'm-6'));
+  };
+  const scrollTo = (list: HTMLElement, top: number) => {
+    list.scrollTop = top;
+    fireEvent.scroll(list);
+  };
+
+  it.each([
+    ['ほかの人', add],
+    ['自分', addOwn],
+  ])('Given 直す間に 20px 上へ送り、やめて端に着いた / When %sが足す / Then 足された 1 件が見える', (_, how) => {
+    const view = pane();
+    enter(FIVE);
+    const list = view.attach(150, 0, 100, 40);
+    startEdit(5);
+    view.resize();
+    scrollTo(list, 170);
+    fireEvent.click(button(CANCEL_BUTTON));
+    view.resize();
+    expect(list.scrollTop).toBe(150);
+    how();
+    expect(list.scrollTop).toBe(200);
+  });
+
+  it('Given 知らせの間に 20px 上へ送り、知らせが消えて端に着いた / When 足される / Then 足された 1 件が見える', () => {
+    const view = pane();
+    enter(FIVE);
+    const list = view.attach(150);
+    deliver(noticeFrame('ゆう', 'keyword'));
+    view.resize();
+    scrollTo(list, 185);
+    scrollTo(list, 165);
+    wait(TOAST_MS);
+    view.resize();
+    expect(list.scrollTop).toBe(150);
+    add();
+    expect(list.scrollTop).toBe(200);
+  });
+
+  it('Given 20px 上を読む間に末尾の 1 件が消え、端に着いた / When 足される / Then 足された 1 件が見える', () => {
+    const view = pane();
+    enter(FIVE);
+    const list = view.attach(150);
+    scrollTo(list, 130);
+    deliver(memoFrame(FIVE.slice(0, 4)));
+    view.resize();
+    expect(list.scrollTop).toBe(100);
+    deliver(memoFrame([...FIVE.slice(0, 4), item(6)]));
+    expect(list.scrollTop).toBe(150);
+  });
+
+  it('Given 末尾を見ていて、上の行を直し始めて上へ送られた / When やめた後に足される / Then 送った先に残る', () => {
+    const view = pane();
+    enter(FIVE);
+    const list = view.attach(150, 0, 100, 40);
+    startEdit(1);
+    view.resize();
+    expect(list.scrollTop).toBe(0);
+    fireEvent.click(button(CANCEL_BUTTON));
+    view.resize();
+    add();
+    expect(list.scrollTop).toBe(0);
+  });
+});
+
 describe('返事の前の「ぶら下げる」', () => {
   const adds = () => sent('memo.add').map((m) => [m.keyword, m.parentId]);
   const write = (text: string) => {

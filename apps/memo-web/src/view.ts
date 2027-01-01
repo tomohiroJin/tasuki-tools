@@ -101,9 +101,9 @@ export interface EndState {
 
 /**
  * 判断のきっかけ。`observed` はいまの寸法を見ただけ（利用者が送った・大きさや中身が替わった）、
- * `revealed` は画面が行を送った後、`followed` は画面が末尾へ送った後
+ * `revealed` は画面が行を送った後、`followed` は画面が末尾へ送った後、`adding` は初めて見る 1 件が入る直前
  */
-export type EndTrigger = 'observed' | 'revealed' | 'followed';
+export type EndTrigger = 'observed' | 'revealed' | 'followed' | 'adding';
 
 /**
  * 「末尾を見ている」の次の判断。**この判断を替えるのは、ここだけである。**
@@ -113,8 +113,10 @@ export type EndTrigger = 'observed' | 'revealed' | 'followed';
  * - 送り位置が同じなら大きさか中身が替わっただけなので、**前の判断をそのまま残す**（true へも上げない）
  * - 中身や枠が替わって前の位置が取れなくなり、ブラウザが端で丸めたのも同じで、前の判断を残す
  * - 画面が行を送った時は、実際に送ったら決め直し、送らなければ変えない
+ * - 初めて見る 1 件が入る直前は、`observed` と同じに判断した上で、いまの寸法で端に居れば true
+ *   （端では下へ送っても位置が動かず、ここで見ないと戻せない）
  *
- * `slack` は知らせで一時的に縮んでいる分で、画面が行を送った時の判断にだけ使う。
+ * `slack` は知らせで一時的に縮んでいる分で、画面が行を送った時の判断にだけ使う（`adding` も数えない）。
  */
 export function judgeEnd(
   previous: EndState,
@@ -129,7 +131,8 @@ export function judgeEnd(
   const limit = now.scrollHeight - now.clientHeight;
   // 前の位置がもう取れず、端に居るのは、ブラウザが丸めた分（端に居るかは 1px の端数を許す）
   const clamped = previous.top > limit && top >= limit - 1;
-  return { atEnd: moved && !clamped ? isAtEnd(now) : previous.atEnd, top };
+  const atEnd = moved && !clamped ? isAtEnd(now) : previous.atEnd;
+  return { atEnd: atEnd || (trigger === 'adding' && isAtEnd(now)), top };
 }
 
 /**

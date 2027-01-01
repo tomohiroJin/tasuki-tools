@@ -31,7 +31,7 @@ import { EDIT_BUTTON, editingMany, EDITING_SUFFIX, editLabel, EMPTY_LIST, LIST_L
 import { labelSummaryOf } from '../edit';
 import type { SortAction } from '../move';
 import { ignoreRepeatedEnter } from '../press-events';
-import { anchorsOf, isReordered, judgeEnd, movedIds, followTop, shiftFor, treeOf, type EndState, type EndTrigger, type RowBox } from '../view';
+import { addedSince, anchorsOf, isReordered, judgeEnd, movedIds, followTop, shiftFor, treeOf, type EndState, type EndTrigger, type RowBox } from '../view';
 import { SortBar } from './SortBar';
 
 /** 端末の現地時刻の HH:mm */
@@ -125,6 +125,8 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
   /** 読んでいる位置の目印（一覧を書き換える直前のもの） */
   const anchors = useRef<RowBox[]>([]);
   const drawn = useRef(items);
+  /** これまでに一覧へ出た id。消して戻した 1 件を、初めて見る 1 件と数えない */
+  const seen = useRef(new Set(items.map((item) => item.id)));
   /** フォーカスのある行と、その中のどれか */
   const focused = useRef<{ id: string; part: string } | null>(null);
 
@@ -212,6 +214,7 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
     const list = ref.current;
     const before = drawn.current;
     drawn.current = items;
+    for (const item of items) seen.current.add(item.id);
     if (list !== null && before !== items) {
       settle(list, before);
       rescueFocus(before);
@@ -331,7 +334,7 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
         items={items}
         capture={() => {
           // 並びが替わる直前の目印と送り位置。scroll の知らせより先なら、ここで利用者の送りを見る
-          decide('observed');
+          decide(addedSince(seen.current, items).length > 0 ? 'adding' : 'observed');
           if (ref.current !== null) anchors.current = anchorsOf(boxesOf(ref.current));
           beforeCommit.current = ref.current?.scrollTop ?? 0;
         }}
