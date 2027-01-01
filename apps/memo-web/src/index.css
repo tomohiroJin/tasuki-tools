@@ -71,7 +71,7 @@
    **編集中の印の場所は常に取る**（出入りで行の高さを変えず、読んでいる位置を動かさない） */
 .memo-item {
   display: grid;
-  grid-template-columns: auto fit-content(28%) minmax(0, 1fr) auto;
+  grid-template-columns: auto fit-content(22%) minmax(0, 1fr) auto;
   grid-template-areas:
     'time by editors edit'
     'text text text text';
@@ -130,6 +130,8 @@
   color: var(--gold-bright);
 }
 .memo-editor-name {
+  /* 縮んでも 1 字と省略記号は残す（1 字だけだと別の人の名前に読める）。短い名前の余りは前に置く */
+  text-align: end;
   min-inline-size: 0;
   overflow: hidden;
   text-overflow: ellipsis;
