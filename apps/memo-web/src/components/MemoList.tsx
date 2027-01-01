@@ -25,7 +25,8 @@
  *
  * **お題の話題ごとの区切り**（PR 4・設計 §10）: 話題の区切りが 1 つも無ければ、見出しを出さず、区切りの無い時と同じ見た目。
  * 開閉はこの画面だけで、閉じた区切りの行は描かない（目印にもならない）。自分が足した・動かした 1 件を見せる時は開く。
- * 区切りがある時の「末尾」は、足された 1 件がいちばん下の区切りに入った時にだけ追う。開閉は、押した見出しを動かさない。
+ * 区切りがある時の「末尾」は、足された 1 件がいちばん下（足す先）の区切りに入った時にだけ追う。開閉は、押した見出しを動かさない。
+ * 場の話題が替わって足す先が替わったら、末尾を見ている人は新しい末尾へ送る（直している人は直している行を保つ）。
  * 読んでいる位置の目印は行が先で、見えている行が無ければ見出しも使う。区切りをまたいで動かされた行は目印にしない
  * （話題が消えてまとめて移った行は、目印にする。読んでいた 1 件を追う）。
  */
@@ -91,6 +92,7 @@ interface Layout {
   readonly sections: readonly Section[];
   /** 閉じている区切り */
   readonly closed: ReadonlySet<string | null>;
+  readonly stage: string | null;
   /** いまある話題の `id`（と、ルーム全体の null） */
   readonly live: ReadonlySet<string | null>;
 }
@@ -198,6 +200,7 @@ export function MemoList({
     () => ({
       sections: sectionsOf(placed(items, topics), topics, stage),
       closed,
+      stage,
       live: new Set([null, ...topics.map((topic) => topic.id)]),
     }),
     [items, topics, stage, closed],
@@ -298,7 +301,9 @@ export function MemoList({
     const elsewhere = divided && fresh.length > 0 && !fresh.some((item) => bottom.has(item.id));
     // 中身が減ってブラウザが端で丸めた分を、この後の送りと混ぜない
     decide('observed');
-    if (end.current.atEnd && !reordered && !elsewhere) {
+    const switched = before.stage !== layout.stage;
+    // 足す先が替わったら、区切りの順が替わっていても末尾の人は末尾へ
+    if (end.current.atEnd && (switched ? editing.current === null : !reordered && !elsewhere)) {
       // 直している行は、上の 1 件が消えても動かさない（その後で末尾へ）
       const own = anchors.current.filter((anchor) => anchor.id === editing.current);
       list.scrollTop += shiftFor(own, topsIn(list));
@@ -307,10 +312,12 @@ export function MemoList({
       return;
     }
     const moved = movedRows(before, layout);
-    const steady = anchors.current.filter((anchor) => !moved.has(anchor.id));
+    const kept = anchors.current.filter((anchor) => !moved.has(anchor.id));
+    // 区切りの順が替わる時は、直している行を先の目印にする
+    const steady = switched ? [...kept.filter((anchor) => anchor.id === editing.current), ...kept] : kept;
     list.scrollTop += shiftFor(steady, topsIn(list));
     // 区切りがある時は、保った結果が末尾かを測り直す（後で大きさが変わっても、末尾へ飛ばさない）
-    decide(elsewhere || (divided && reordered) ? 'held' : 'revealed');
+    decide(switched || elsewhere || (divided && reordered) ? 'held' : 'revealed');
     if (!reordered) return;
     reorderedFrom.current = { items, scrollTop: beforeCommit.current };
   };

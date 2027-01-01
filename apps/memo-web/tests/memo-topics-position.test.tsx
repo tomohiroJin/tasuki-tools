@@ -392,3 +392,67 @@ describe('窓の大きさ', () => {
     expect(list().scrollTop).toBe(end());
   });
 });
+
+describe('場の話題が替わって、区切りの順が替わる', () => {
+  /** 配布は下に 5 行あるので、いちばん下へ回っても、5 を同じ所に置ける */
+  const DEEP = [...at('t-1', 1, 2, 3), ...at('t-2', 4, 5, 6, 10, 11, 12, 13, 14), ...at(null, 7, 8, 9)];
+  const switchStage = (title: string) => {
+    deliver(topicFrame(TOPICS, title));
+    resize();
+  };
+  /** 足す先は、いつもいちばん下 */
+  const lastHead = () => [...list().querySelectorAll('.memo-section-name')].at(-1)?.textContent;
+
+  it.each(['認証', '配布', '監視'])('Given 5 を読んでいる / When 場が %s になる / Then 5 の位置は変わらない', (title) => {
+    enter(DEEP);
+    scrollTo(200);
+    const before = rowTop(5);
+    switchStage(title);
+    expect(lastHead()).toBe(title);
+    expect(rowTop(5)).toBe(before);
+  });
+
+  it.each(['認証', '配布'])('Given 5 を直している / When 場が %s になる / Then 5 の位置は変わらない', (title) => {
+    enter(DEEP);
+    startEdit(5);
+    scrollTo(200);
+    const before = rowTop(5);
+    switchStage(title);
+    expect(rowTop(5)).toBe(before);
+    expect(screen.getByLabelText(KEYWORD_LABEL)).toHaveValue('K5');
+  });
+
+  it.each(['認証', '配布', '監視'])('Given 末尾の人 / When 場が %s になる / Then 新しい足す先が見える末尾へ', (title) => {
+    enter();
+    scrollTo(end());
+    switchStage(title);
+    expect(list().scrollTop).toBe(end());
+    expect(headTop(title)).toBeLessThan(list().clientHeight);
+  });
+
+  it('Given 末尾で直している / When 場が替わる / Then 直している行を保つ', () => {
+    enter();
+    startEdit(8);
+    scrollTo(end());
+    const before = rowTop(8);
+    switchStage('認証');
+    expect(rowTop(8)).toBe(before);
+  });
+
+  it('Given 場の話題の区切りが長く、ルーム全体にも 1 件 / When 末尾の人に、場の話題へ足される / Then 見える', () => {
+    const items = [...at(null, 1), ...at('t-1', 2, 3, 4, 5, 6, 7)];
+    enter(items, '認証');
+    scrollTo(end());
+    deliver(memoFrame([...items, ...at('t-1', 10)]));
+    expect(list().scrollTop).toBe(end());
+    expect(rowTop(10)).toBeLessThanOrEqual(list().clientHeight - 50);
+  });
+
+  it('Given 末尾の人 / When 足す先でなくなった区切りに足される / Then 動かさない', () => {
+    enter(ITEMS, '認証');
+    scrollTo(end());
+    const before = rowTop(3);
+    deliver(memoFrame([...ITEMS, ...at('t-2', 10)]));
+    expect(rowTop(3)).toBe(before);
+  });
+});

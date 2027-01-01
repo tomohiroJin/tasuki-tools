@@ -118,9 +118,9 @@ describe('区切りの見せ方', () => {
     expect(headings()).toEqual([]);
   });
 
-  it('Given メモのある話題と場の話題 / When 出す / Then 一覧の順で、最後がルーム全体。件数を持つ本物の見出し', () => {
+  it('Given メモのある話題と場の話題 / When 出す / Then 一覧の順、ルーム全体、場の話題の順。件数を持つ本物の見出し', () => {
     enter([item(1), item(2, { topicId: 't-3' }), item(3, { topicId: 't-1' })], '配布');
-    expect(headings()).toEqual(['認証', '配布', '監視', ROOM_SECTION]);
+    expect(headings()).toEqual(['認証', '監視', ROOM_SECTION, '配布']);
     expect(sectionOf(3)).toBe('認証');
     expect(sectionOf(1)).toBe(ROOM_SECTION);
     expect(toggle('配布')).toHaveAccessibleName('配布 0 件');

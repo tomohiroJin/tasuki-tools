@@ -2,7 +2,7 @@
  * 一覧の話題ごとの区切り（#956・PR 4・設計 §10・純粋）。
  */
 import { describe, expect, it } from 'vitest';
-import { placed, sectionsOf } from '../src/sections';
+import { orderOf, placed, sectionsOf } from '../src/sections';
 import { moveOf } from '../src/move';
 import { AT_BOTTOM, AT_TOP } from '../src/copy';
 import { item } from './support/memo-states';
@@ -35,13 +35,23 @@ describe('placed', () => {
 describe('sectionsOf', () => {
   const items = [item(1), item(2, { topicId: 't-3' }), item(3, { topicId: 't-1' })];
 
-  it('Given メモのある話題と場の話題 / When 区切る / Then 一覧の順で、最後がルーム全体', () => {
+  it('Given メモのある話題と場の話題 / When 区切る / Then 一覧の順、ルーム全体、いちばん下が足す先（場の話題）', () => {
     expect(shape(sectionsOf(items, TOPICS, 't-2'))).toEqual([
       ['t-1', '認証', ['m-3']],
-      ['t-2', '配布', []],
       ['t-3', '監視', ['m-2']],
       [null, null, ['m-1']],
+      ['t-2', '配布', []],
     ]);
+  });
+
+  it('Given 場に何も出ていない / When 区切る / Then 足す先のルーム全体がいちばん下', () => {
+    expect(sectionsOf(items, TOPICS, null).map((s) => s.key)).toEqual(['t-1', 't-3', null]);
+  });
+
+  it('Given ルーム全体が空で見出しが出ない / When 移り先の順を作る / Then ルーム全体は置き場所のまま入る', () => {
+    expect(orderOf(sectionsOf([items[2]!], TOPICS, 't-2'))).toEqual(['t-1', null, 't-2']);
+    expect(orderOf(sectionsOf([items[2]!], TOPICS, null))).toEqual(['t-1', null]);
+    expect(orderOf(sectionsOf([], TOPICS, null))).toEqual([null]);
   });
 
   it('Given メモの無い話題で場にも出ていない / When 区切る / Then 見せない', () => {
@@ -91,8 +101,11 @@ describe('moveOf（区切りの端）', () => {
     expect(moveOf(items, id, action, order)).toEqual({ blocked });
   });
 
-  it('Given ルーム全体が隠れている / When 最後の区切りの末尾から下へ / Then ルーム全体へ移る', () => {
-    expect(moveOf(items.slice(0, 3), 'm-3', 'down', ['t-1'])).toEqual(to(null, null, null));
+  it('Given ルーム全体が空で足す先の上にある / When 上下へ / Then 置き場所のルーム全体を通る', () => {
+    const inStage = [item(1, { topicId: 't-2' }), item(3, { topicId: 't-1' })];
+    const around = orderOf(sectionsOf(inStage, TOPICS, 't-2'));
+    expect(moveOf(inStage, 'm-3', 'down', around)).toEqual(to(null, null, null));
+    expect(moveOf(inStage, 'm-1', 'up', around)).toEqual(to(null, null, null));
   });
 
   it('Given 別の区切りの 1 件が上にある / When ぶら下げる / Then 同じ区切りの上の 1 件だけを相手にする', () => {

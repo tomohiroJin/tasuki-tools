@@ -17,8 +17,7 @@ export type Move =
   | { readonly blocked: string };
 
 /**
- * `items` は区切りを決めた後のもの（`sections.ts` の `placed`）。`order` は見せている区切りの順。
- * ルーム全体は、見せていなくても（1 件も無くても）いつも最後の区切りである。
+ * `items` は区切りを決めた後のもの（`sections.ts` の `placed`）。`order` は区切りの順（`sections.ts` の `orderOf`）。
  * その 1 件が居ない・その操作を出さない形（子をぶら下げる・親なしを外へ）なら null
  */
 export function moveOf(
@@ -35,9 +34,8 @@ export function moveOf(
   });
   const siblings = items.filter((other) => other.parentId === parentId && other.topicId === topicId);
   const at = siblings.indexOf(item);
-  const all = order.includes(null) ? order : [...order, null];
   /** 隣の区切り（親なしの 1 件だけ）。端なら undefined */
-  const neighbor = (step: 1 | -1): string | null | undefined => (parentId === null ? all[all.indexOf(topicId) + step] : undefined);
+  const neighbor = (step: 1 | -1): string | null | undefined => (parentId === null ? order[order.indexOf(topicId) + step] : undefined);
   switch (action) {
     case 'up': {
       if (at > 0) return to(parentId, siblings[at - 2]?.id);

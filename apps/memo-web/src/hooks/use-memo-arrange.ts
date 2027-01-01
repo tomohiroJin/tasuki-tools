@@ -28,7 +28,7 @@ import {
 } from '../copy';
 import type { Arranging, QueuedMove } from '../edit';
 import { moveOf, targetParentOf, type MoveAction, type SortAction } from '../move';
-import { placed, sectionsOf } from '../sections';
+import { orderOf, placed, sectionsOf } from '../sections';
 import { isRearranged, type Happened } from '../view';
 import type { useMemoEdit } from './use-memo-edit';
 import type { MemoSync } from './use-memo-sync';
@@ -82,7 +82,7 @@ export function useMemoArrange() {
     const { sync, edit, explain, reveal } = screen.current!;
     const { topics, stage } = sync.latestTopics();
     const items = placed(sync.latest(), topics);
-    const order = sectionsOf(items, topics, stage).map((section) => section.key);
+    const order = orderOf(sectionsOf(items, topics, stage));
     const move = moveOf(items, id, action, order);
     if (move === null) return false;
     if ('blocked' in move) {

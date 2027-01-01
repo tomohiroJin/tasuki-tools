@@ -52,7 +52,7 @@ import { useChildTarget, useMemoArrange, useResultFirst, useSortedWhileUnmoved }
 import { draftKey, useEditedItem, useMemoEdit } from '../hooks/use-memo-edit';
 import { useMemoSync, type ChangeResult } from '../hooks/use-memo-sync';
 import { swallows, type Press } from '../press-guard';
-import { placed, sectionsOf } from '../sections';
+import { orderOf, placed, sectionsOf } from '../sections';
 import { hubPathFor, redirectTo } from '../router';
 import { shown, type Unsent } from '../unsent';
 
@@ -157,7 +157,7 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
   if (gate !== null) return gate;
 
   const items = placed(sync.items ?? [], sync.topics);
-  const order = sectionsOf(items, sync.topics, sync.stage).map((section) => section.key);
+  const order = orderOf(sectionsOf(items, sync.topics, sync.stage));
   /** 次に足す先の名前。お題の一覧が無いルームと、直している間は出さない */
   const destination =
     sync.topics.length === 0 || (edit.editing !== null && !gone)
