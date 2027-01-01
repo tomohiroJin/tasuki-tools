@@ -1,13 +1,13 @@
 diff --git a/apps/memo-web/src/components/MemoList.tsx b/apps/memo-web/src/components/MemoList.tsx
-index e368932ac..f465b954c 100644
+index cf2d1397e..bc450989a 100644
 --- a/apps/memo-web/src/components/MemoList.tsx
 +++ b/apps/memo-web/src/components/MemoList.tsx
-@@ -118,7 +118,7 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
-     const alive = new Set(items.map((item) => item.id));
+@@ -278,7 +278,7 @@ export function MemoList({
+     const alive = new Set(rows.map((item) => item.id));
      const next = [...before.slice(at + 1), ...before.slice(0, at).reverse()].find((item) => alive.has(item.id));
      if (next === undefined) onNoNext();
 -    else focusIn(next.id, '.memo-edit');
 +    else ref.current?.querySelector<HTMLElement>(`[data-id="${next.id}"] .memo-edit`)?.focus();
    };
  
-   /** 中身が替わった後の送り位置 */
+   /** 中身が替わった後の送り位置。`fresh` は初めて一覧に出た 1 件 */

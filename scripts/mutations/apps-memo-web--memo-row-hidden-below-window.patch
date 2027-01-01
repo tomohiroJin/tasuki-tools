@@ -1,8 +1,8 @@
 diff --git a/apps/memo-web/src/components/MemoList.tsx b/apps/memo-web/src/components/MemoList.tsx
-index 36e7ff142..0f155950b 100644
+index cf2d1397e..3df691210 100644
 --- a/apps/memo-web/src/components/MemoList.tsx
 +++ b/apps/memo-web/src/components/MemoList.tsx
-@@ -115,7 +115,7 @@ function visibleRange(list: HTMLElement): { head: number; foot: number } {
+@@ -175,7 +175,7 @@ function visibleRange(list: HTMLElement): { head: number; foot: number } {
    const inner = list.getBoundingClientRect().top + list.clientTop;
    const end = inner + list.clientHeight;
    const inWindow = Math.min(end, window.innerHeight) > Math.max(inner, 0);
@@ -10,4 +10,4 @@ index 36e7ff142..0f155950b 100644
 +  return { head: inWindow ? Math.max(inner, 0) : inner, foot: end };
  }
  
- export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsort, sortDisabled, onSort, reveal, ownSort }: Props) {
+ export function MemoList({

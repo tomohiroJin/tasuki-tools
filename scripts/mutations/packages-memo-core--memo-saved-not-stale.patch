@@ -1,13 +1,13 @@
 diff --git a/packages/memo-core/src/arrange.ts b/packages/memo-core/src/arrange.ts
-index a6d381f5d..f8643f28f 100644
+index a00ddb85a..7127e95e3 100644
 --- a/packages/memo-core/src/arrange.ts
 +++ b/packages/memo-core/src/arrange.ts
-@@ -57,7 +57,7 @@ export function moveMemo(state: MemoState, { id, parentId, afterId }: MoveComman
-   const anchor = afterId ?? parentId;
+@@ -64,7 +64,7 @@ export function moveMemo(state: MemoState, { id, parentId, afterId, topicId }: M
    const at = anchor === null ? 0 : parentId === null ? blockEnd(rest, indexOf(anchor)) : indexOf(anchor) + 1;
    const next = { ...state, entries: settle([...rest.slice(0, at), ...block, ...rest.slice(at)]) };
--  const saved = next.saved !== null && topIds(state) !== topIds(next) ? { ...next.saved, stale: true } : next.saved;
-+  const saved = next.saved !== null && topIds(state) !== topIds(next) ? next.saved : next.saved;
+   const saved = new Map<string | null, SavedOrder>(
+-    [...next.saved].map(([key, order]) => [key, topIds(state, key) === topIds(next, key) ? order : { ...order, stale: true }]),
++    [...next.saved].map(([key, order]) => [key, topIds(state, key) === topIds(next, key) ? order : order]),
+   );
    return ok({ ...next, saved });
  }
- 

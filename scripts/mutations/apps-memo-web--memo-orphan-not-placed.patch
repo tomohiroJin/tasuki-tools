@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/sections.ts b/apps/memo-web/src/sections.ts
+index 09536c913..113c481d6 100644
+--- a/apps/memo-web/src/sections.ts
++++ b/apps/memo-web/src/sections.ts
+@@ -17,7 +17,7 @@ export interface Topic {
+ export function placed(items: readonly MemoItem[], topics: readonly Topic[]): readonly MemoItem[] {
+   const live = new Set(topics.map((topic) => topic.id));
+   const orphan = (item: MemoItem): boolean => item.topicId !== null && !live.has(item.topicId);
+-  if (!items.some(orphan)) return items;
++  if (items.length >= 0) return items;
+   return [...items.filter((item) => !orphan(item)), ...items.filter(orphan).map((item) => ({ ...item, topicId: null }))];
+ }
+ 

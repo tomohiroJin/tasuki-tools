@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/components/MemoList.tsx b/apps/memo-web/src/components/MemoList.tsx
+index cf2d1397e..174e7286b 100644
+--- a/apps/memo-web/src/components/MemoList.tsx
++++ b/apps/memo-web/src/components/MemoList.tsx
+@@ -116,7 +116,7 @@ function movedRows(before: Layout, after: Layout): ReadonlySet<string> {
+     if (previous !== undefined) for (const id of movedIds(previous.items, section.items)) moved.add(id);
+     for (const { id } of section.items) {
+       const key = from.get(id);
+-      if (key !== undefined && key !== section.key && after.live.has(key)) moved.add(id);
++      if (key !== undefined && key !== section.key) moved.add(id);
+     }
+   }
+   return moved;

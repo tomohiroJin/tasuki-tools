@@ -149,4 +149,25 @@ export const PKG_MUTATIONS = [
     tests: ["tests/arrange.test.ts"],
     note: "#956",
   },
+  {
+    label: "ぶら下げて足した子が、親と違う区切りに入る",
+    patch: "packages-memo-core--memo-child-keeps-own-topic.patch",
+    pkg: "packages/memo-core",
+    tests: ["tests/topics.test.ts"],
+    note: "#956。子が親の下に出ない区切りに分かれる",
+  },
+  {
+    label: "区切りをまたぐ移動で、子が元の区切りに残る",
+    patch: "packages-memo-core--memo-move-leaves-children-topic.patch",
+    pkg: "packages/memo-core",
+    tests: ["tests/topics.test.ts"],
+    note: "#956。親と子が別の区切りに分かれる",
+  },
+  {
+    label: "消えた話題の、消した印の 1 件を移さない",
+    patch: "packages-memo-core--memo-release-skips-removed.patch",
+    pkg: "packages/memo-core",
+    tests: ["tests/topics.test.ts"],
+    note: "#956。元に戻すと、無い区切りの 1 件になる",
+  },
 ];

@@ -1,13 +1,13 @@
 diff --git a/apps/memo-web/src/components/MemoList.tsx b/apps/memo-web/src/components/MemoList.tsx
-index 889f88548..de94457f9 100644
+index cf2d1397e..e7ea4e17e 100644
 --- a/apps/memo-web/src/components/MemoList.tsx
 +++ b/apps/memo-web/src/components/MemoList.tsx
-@@ -335,7 +335,7 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
+@@ -540,7 +540,7 @@ export function MemoList({
          capture={() => {
            // 並びが替わる直前の目印と送り位置。scroll の知らせより先なら、ここで利用者の送りを見る
            decide(addedSince(seen.current, items).length > 0 ? 'adding' : 'observed');
--          if (ref.current !== null) anchors.current = anchorsOf(boxesOf(ref.current));
-+          if (ref.current !== null && anchors.current.length === 0) anchors.current = anchorsOf(boxesOf(ref.current));
+-          if (ref.current !== null) anchors.current = anchorsIn(ref.current);
++          if (ref.current !== null) if (anchors.current.length === 0) anchors.current = anchorsIn(ref.current);
            beforeCommit.current = ref.current?.scrollTop ?? 0;
          }}
        />

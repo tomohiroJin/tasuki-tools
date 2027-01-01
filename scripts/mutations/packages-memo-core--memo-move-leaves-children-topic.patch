@@ -1,0 +1,13 @@
+diff --git a/packages/memo-core/src/arrange.ts b/packages/memo-core/src/arrange.ts
+index a00ddb85a..67f1c73d1 100644
+--- a/packages/memo-core/src/arrange.ts
++++ b/packages/memo-core/src/arrange.ts
+@@ -58,7 +58,7 @@ export function moveMemo(state: MemoState, { id, parentId, afterId, topicId }: M
+   // 子の列（控えを含む）は一緒に動く。子になるなら、控えの子は同じ親の子にする
+   const block = entries
+     .slice(start, end)
+-    .map((entry, i) => withTopic(withParent(entry, i === 0 ? parentId : (parentId ?? id)), destination));
++    .map((entry, i) => (i === 0 ? withTopic(withParent(entry, parentId), destination) : withParent(entry, parentId ?? id)));
+   const indexOf = (target: string): number => rest.findIndex((entry) => itemOf(entry).id === target);
+   const anchor = afterId ?? parentId;
+   const at = anchor === null ? 0 : parentId === null ? blockEnd(rest, indexOf(anchor)) : indexOf(anchor) + 1;

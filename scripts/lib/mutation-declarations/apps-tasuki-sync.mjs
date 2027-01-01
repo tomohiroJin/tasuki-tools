@@ -2653,4 +2653,25 @@ export const PKG_MUTATIONS = [
     tests: ["test/memo-handlers.test.ts"],
     note: "#956。何も起きていないのに知らせが出る",
   },
+  {
+    label: "一覧に無い話題の id を、そのまま持つ",
+    patch: "apps-tasuki-sync--memo-unknown-topic-kept.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/memo-handlers.test.ts"],
+    note: "#956。どの区切りにも出ないメモができる",
+  },
+  {
+    label: "メモに入った時に、お題を送らない",
+    patch: "apps-tasuki-sync--memo-topic-not-sent-on-join.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/memo-handlers.test.ts"],
+    note: "#956。お題が変わるまで区切りが出ない",
+  },
+  {
+    label: "話題が消えても、メモを移さない",
+    patch: "apps-tasuki-sync--memo-release-not-wired.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/live-ws.memo.test.ts"],
+    note: "#956。消えた話題のメモがそのまま残る",
+  },
 ];

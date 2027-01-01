@@ -1,11 +1,11 @@
 diff --git a/packages/memo-core/src/memo.ts b/packages/memo-core/src/memo.ts
-index 3be09da68..8736d0ce3 100644
+index e7b175ff9..35e12d4c1 100644
 --- a/packages/memo-core/src/memo.ts
 +++ b/packages/memo-core/src/memo.ts
-@@ -59,7 +59,7 @@ export function addMemo(
+@@ -66,7 +66,7 @@ export function addMemo(
    const visible = visibleItems(state);
    return checkMemo(visible.length, keyword, body).andThen((text) => {
-     const item: MemoItem = { id: `m-${state.nextId}`, ...text, at, by, parentId: null };
+     const item: MemoItem = { id: `m-${state.nextId}`, ...text, at, by, topicId, parentId: null };
 -    const nextId = state.nextId + 1;
 +    const nextId = state.nextId;
      if (parentId === null) return ok({ ...state, entries: [...state.entries, { item }], nextId });

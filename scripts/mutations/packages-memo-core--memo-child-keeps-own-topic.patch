@@ -1,0 +1,13 @@
+diff --git a/packages/memo-core/src/memo.ts b/packages/memo-core/src/memo.ts
+index e7b175ff9..c9aa8bb3a 100644
+--- a/packages/memo-core/src/memo.ts
++++ b/packages/memo-core/src/memo.ts
+@@ -77,7 +77,7 @@ export function addMemo(
+       entries,
+       entries.findIndex((entry) => itemOf(entry).id === headId),
+     );
+-    const child = { item: { ...item, parentId: headId, topicId: target.topicId } };
++    const child = { item: { ...item, parentId: headId } };
+     return ok({ ...state, entries: settle([...entries.slice(0, end), child, ...entries.slice(end)]), nextId });
+   });
+ }

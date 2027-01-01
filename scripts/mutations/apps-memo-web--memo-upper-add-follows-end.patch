@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/components/MemoList.tsx b/apps/memo-web/src/components/MemoList.tsx
+index cf2d1397e..a4557b434 100644
+--- a/apps/memo-web/src/components/MemoList.tsx
++++ b/apps/memo-web/src/components/MemoList.tsx
+@@ -295,7 +295,7 @@ export function MemoList({
+     const divided = sectioned(before) || sectioned(layout);
+     // 区切りがある時は、いちばん下の区切りに足された時だけ末尾を追う
+     const bottom = new Set(layout.sections.at(-1)?.items.map((item) => item.id));
+-    const elsewhere = divided && fresh.length > 0 && !fresh.some((item) => bottom.has(item.id));
++    const elsewhere = divided && fresh.length < 0 && !fresh.some((item) => bottom.has(item.id));
+     // 中身が減ってブラウザが端で丸めた分を、この後の送りと混ぜない
+     decide('observed');
+     if (end.current.atEnd && !reordered && !elsewhere) {

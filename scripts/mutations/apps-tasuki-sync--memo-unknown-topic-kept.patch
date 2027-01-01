@@ -1,0 +1,13 @@
+diff --git a/apps/tasuki-sync/src/application/memo-handlers.ts b/apps/tasuki-sync/src/application/memo-handlers.ts
+index 6456e3c34..44a89dd4a 100644
+--- a/apps/tasuki-sync/src/application/memo-handlers.ts
++++ b/apps/tasuki-sync/src/application/memo-handlers.ts
+@@ -121,7 +121,7 @@ export function makeMemoHandlers(deps: MemoHandlerDeps): MemoHandlers {
+ 
+   /** 一覧に無い区切りは、ルーム全体にする */
+   const placeOf = (roomCode: string, topicId: string | null | undefined): string | null =>
+-    topicId != null && liveTopics(roomCode).has(topicId) ? topicId : null;
++    topicId != null && liveTopics(roomCode).has(topicId) ? topicId : topicId;
+ 
+   /** コマンドの外の失敗（境界・参加）。文言は memo-core の文言表から引く。 */
+   function fail(connId: string, code: MemoErrorCode): void {

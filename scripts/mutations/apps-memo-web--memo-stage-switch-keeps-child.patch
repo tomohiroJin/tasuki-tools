@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/hooks/use-memo-arrange.ts b/apps/memo-web/src/hooks/use-memo-arrange.ts
+index 08a4fa913..fe5125eb0 100644
+--- a/apps/memo-web/src/hooks/use-memo-arrange.ts
++++ b/apps/memo-web/src/hooks/use-memo-arrange.ts
+@@ -237,7 +237,7 @@ export function useChildTarget(
+   useLayoutEffect(() => {
+     if (sync.stage === seenStage.current) return;
+     seenStage.current = sync.stage;
+-    if (childOf === null) return;
++    return;
+     dropChild();
+     if (idle) explain(STAGE_CHANGED);
+     else switchedStage.current = true;

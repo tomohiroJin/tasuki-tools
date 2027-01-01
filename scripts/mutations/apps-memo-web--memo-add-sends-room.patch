@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/screens/MemoRoom.tsx b/apps/memo-web/src/screens/MemoRoom.tsx
+index 752ed35c8..a6ccd400b 100644
+--- a/apps/memo-web/src/screens/MemoRoom.tsx
++++ b/apps/memo-web/src/screens/MemoRoom.tsx
+@@ -198,7 +198,7 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
+       return false;
+     }
+     // 押した時に見えていた先へ送る
+-    sync.add(checked.value.keyword, checked.value.body, child.destination, parent);
++    sync.add(checked.value.keyword, checked.value.body, null, parent);
+     setProblem(null);
+     edit.forgetUndone();
+     arrange.forget();
