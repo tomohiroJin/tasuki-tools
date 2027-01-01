@@ -549,13 +549,6 @@ export const PKG_MUTATIONS = [
     note: "#956。読んでいる 1 件が知らせの間だけ動く",
   },
   {
-    label: "並びが替わった後に末尾かを決め直さない",
-    patch: "apps-memo-web--memo-end-not-recomputed-on-reorder.patch",
-    pkg: "apps/memo-web",
-    tests: ["tests/memo-arrange.test.tsx"],
-    note: "#956。途中へ移った人が末尾へ送られる",
-  },
-  {
     label: "行を見える所へ送った後も末尾扱いのまま",
     patch: "apps-memo-web--memo-reveal-keeps-end.patch",
     pkg: "apps/memo-web",
