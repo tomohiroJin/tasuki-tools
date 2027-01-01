@@ -24,6 +24,7 @@ export const NUMERALS_OPTIONS: Readonly<Record<DiceNumerals, string>> = {
   digits: '数字（1・2・3）',
   kanji: '漢数字（一・二・三）',
   daiji: '大字（壱・弐・参）',
+  roman: 'ローマ数字（I・II・III）',
 };
 /** 軽い表示の入り切り。どの見た目とも組める（#913） */
 export const LITE_LABEL = '軽い表示にする';

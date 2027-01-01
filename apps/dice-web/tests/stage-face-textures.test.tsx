@@ -337,6 +337,14 @@ describe('漢数字の 2 文字（#914）', () => {
     expect(widthRatio('18')).toBeCloseTo(0.62, 5);
     expect(widthRatio('八')).toBeCloseTo(0.62, 5);
   });
+
+  it.each(['XVIII', 'LXXX'])('Given ローマ数字の %s / When 描く / Then 幅は内接円の直径の 0.8 倍まで', (text) => {
+    expect(widthRatio(text)).toBeCloseTo(0.8, 5);
+  });
+
+  it('Given ローマ数字の表記の D100 の 00 / When 描く / Then 数字と同じ 0.62 倍まで', () => {
+    expect(widthRatio('00')).toBeCloseTo(0.62, 5);
+  });
 });
 
 describe('表記と書体は組で替わる（#914）', () => {
@@ -381,6 +389,16 @@ describe('表記と書体は組で替わる（#914）', () => {
     expect(loads.map((l) => [l.font, l.text])).toEqual([["600 64px 'Fraunces', serif", undefined]]);
     await finish(() => loads[0]!.done());
     expect(result.current?.numerals).toBe('digits');
+  });
+
+  it('Given 数字で描いている / When ローマ数字を選ぶ / Then 同じ数字の書体なので、読み直さずにすぐ持ち主が替わる', async () => {
+    const { result, rerender } = mount();
+    await finish(() => loads[0]!.done());
+
+    rerender('roman');
+
+    expect(loads).toHaveLength(1);
+    expect(result.current?.numerals).toBe('roman');
   });
 
   it.each([

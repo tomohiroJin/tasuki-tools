@@ -22,7 +22,7 @@ export interface TokenColor {
   readonly value: number;
 }
 
-/** 舞台が実行時に読む値（トークン）の一式。色は全部 `#rrggbb`。書体は `--font-display`（数字）と `--font-body`（漢数字・大字。#914）の並び */
+/** 舞台が実行時に読む値（トークン）の一式。色は全部 `#rrggbb`。書体は `--font-display`（数字・ローマ数字）と `--font-body`（漢数字・大字。#914）の並び */
 export interface StageTokens {
   /** 盤の地（`--felt-800`）と縁（`--felt-950`） */
   readonly floor: TokenColor;

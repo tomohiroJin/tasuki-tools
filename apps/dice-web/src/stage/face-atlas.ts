@@ -3,10 +3,11 @@
  *
  * 数字は canvas の 2D で描く（画像ファイルも取得もしない。CSP を変えない）。
  * 地は**ダイスの色**（材質の色は白にして、この地が色を持つ）。字と縁は、象牙（`--ivory`）と暗い色（`--coal`）の組（どちらを字にするかは渡された様式に従う）。
- * - 字の大きさ: 面の内接円の 62%（縁の太さは字の大きさの 8%。札は 16%）。幅が足りなければ縮める。漢字の 2 文字（十八・拾八など。#914）は、幅の上限を 82% にする
+ * - 字の大きさ: 面の内接円の 62%（縁の太さは字の大きさの 8%。札は 16%）。幅が足りなければ縮める。幅の上限は字の種類で決める（#914）:
+ *   数字と漢字の 1 字は 62%、漢字の 2 文字（十八・拾八など）は 82%、ローマ数字は 80%
  * - 180 度回すと別の目に見える字には下線（上下を取り違えないため。どの字かは `numerals.ts` の表）
- * - D4: 面の 3 つの角に、その角の頂点の字を描く（角の外へ向けて字の上を向ける）。漢字は字の箱が大きいので、
- *   小さくして中心へ寄せ、丸めた稜を除いた平らな面に収める（数字の大きさと位置は別）
+ * - D4: 面の 3 つの角に、その角の頂点の字を描く（角の外へ向けて字の上を向ける）。漢字は字の箱が大きく、ローマ数字は横に長いので、
+ *   小さくして中心へ寄せ、丸めた稜を除いた平らな面に収める（大きさ・位置・幅の上限は字の種類ごと）
  */
 import { atlasGrid, faceCells, type FaceCell } from './face-uv';
 import type { FaceText } from './face-labels';
@@ -58,9 +59,19 @@ const FONT_WEIGHT = 600;
 const TEXT_RATIO = 0.62;
 /** 漢字の 2 文字の幅の上限: 面の内接円の直径に対する割合（横に並べて大きく描く。1 字が直径の約 0.41 倍） */
 const KANJI_PAIR_RATIO = 0.82;
-/** D4 の角の字の大きさ（内接円の直径に対する割合）と、位置（中心から角への割合） */
-const CORNER_DIGITS = { size: 0.5, offset: 0.55 } as const;
-const CORNER_KANJI = { size: 0.31, offset: 0.3 } as const;
+/** ローマ数字の幅の上限: 面の内接円の直径に対する割合（XVIII のように横に長い字を収める） */
+const ROMAN_RATIO = 0.8;
+
+/** 字の種類。幅の上限と D4 の角の置き方を決める */
+type Script = 'digits' | 'roman' | 'kanji';
+const scriptOf = (text: string): Script => (/^[0-9]+$/.test(text) ? 'digits' : /^[IVXLC]+$/.test(text) ? 'roman' : 'kanji');
+
+/** D4 の角の字の大きさと幅の上限（内接円の直径に対する割合）と、位置（中心から角への割合） */
+const CORNERS: Readonly<Record<Script, { readonly size: number; readonly width: number; readonly offset: number }>> = {
+  digits: { size: 0.5, width: 0.5, offset: 0.55 },
+  roman: { size: 0.4, width: 0.34, offset: 0.3 },
+  kanji: { size: 0.31, width: 0.31, offset: 0.3 },
+};
 /** 縁の太さ: 字の大きさに対する割合 */
 const OUTLINE_RATIO = 0.08;
 /** 札の濃い縁の太さ: 字の大きさに対する割合（試作の字 88px に縁 14px ≒ 16%） */
@@ -130,8 +141,6 @@ function drawText(ctx: AtlasContext, text: string, underline: boolean, x: number
   }
 }
 
-const isKanji = (text: string): boolean => !/^[0-9]+$/.test(text);
-
 function drawFace(ctx: AtlasContext, kind: ShapeKind, cell: FaceCell, texts: readonly FaceText[], faceIndex: number, originX: number, originY: number, cellPx: number, style: AtlasStyle): void {
   const diameter = 2 * cell.inradius * cellPx;
   if (kind === 'd4') {
@@ -141,11 +150,11 @@ function drawFace(ctx: AtlasContext, kind: ShapeKind, cell: FaceCell, texts: rea
       if (face === undefined) return;
       const dx = corner[0] - cell.center[0];
       const dy = corner[1] - cell.center[1];
-      const { size, offset } = isKanji(face.text) ? CORNER_KANJI : CORNER_DIGITS;
+      const { size, width, offset } = CORNERS[scriptOf(face.text)];
       ctx.save();
       ctx.translate(originX + (cell.center[0] + dx * offset) * cellPx, originY + (cell.center[1] + dy * offset) * cellPx);
       ctx.rotate(Math.atan2(dy, dx) + Math.PI / 2);
-      drawText(ctx, face.text, face.underline, 0, 0, diameter * size, diameter * size, style);
+      drawText(ctx, face.text, face.underline, 0, 0, diameter * size, diameter * width, style);
       ctx.restore();
     });
     return;
@@ -153,8 +162,9 @@ function drawFace(ctx: AtlasContext, kind: ShapeKind, cell: FaceCell, texts: rea
   const face = texts[faceIndex];
   if (face === undefined) return;
   const box = diameter * TEXT_RATIO;
-  const wide = face.text.length > 1 && isKanji(face.text);
-  drawText(ctx, face.text, face.underline, originX + cell.center[0] * cellPx, originY + cell.center[1] * cellPx, box * (face.text.length > 1 ? 0.95 : 1.15), wide ? diameter * KANJI_PAIR_RATIO : box, style);
+  const script = scriptOf(face.text);
+  const maxWidth = script === 'roman' ? diameter * ROMAN_RATIO : script === 'kanji' && face.text.length > 1 ? diameter * KANJI_PAIR_RATIO : box;
+  drawText(ctx, face.text, face.underline, originX + cell.center[0] * cellPx, originY + cell.center[1] * cellPx, box * (face.text.length > 1 ? 0.95 : 1.15), maxWidth, style);
 }
 
 /**

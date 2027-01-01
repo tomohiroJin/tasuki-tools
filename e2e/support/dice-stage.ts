@@ -666,7 +666,7 @@ export async function expectStageDomHidesValues(page: Page, owners: readonly str
       if (name === 'style') expect(value, `style は区画の位置だけ（${el.tag}）`).toMatch(/^left: [\d.]+px; top: [\d.]+px;$/);
       if (name === 'data-material') expect(value, `data-material は材質の名前だけ（${el.tag}）`).toMatch(/^(standard|crystal|gem|metal|stone|wood|bone)$/);
       if (name === 'data-lite') expect(value, `data-lite は true か false だけ（${el.tag}）`).toMatch(/^(true|false)$/);
-      if (name === 'data-numerals') expect(value, `data-numerals は表記の名前だけ（${el.tag}）`).toMatch(/^(digits|kanji|daiji)$/);
+      if (name === 'data-numerals') expect(value, `data-numerals は表記の名前だけ（${el.tag}）`).toMatch(/^(digits|kanji|daiji|roman)$/);
       // 描き方と描き終えの合図。値は 2 語ずつだけ（出目を含む値は通さない）
       if (name === 'data-renderer') expect(value, `data-renderer は worker か main だけ（${el.tag}）`).toMatch(/^(worker|main)$/);
       if (name === 'data-painted') expect(value, `data-painted は true か false だけ（${el.tag}）`).toMatch(/^(true|false)$/);
