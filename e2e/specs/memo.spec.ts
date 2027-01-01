@@ -614,9 +614,9 @@ async function hiddenOf(row: Locator): Promise<number> {
   });
 }
 
-async function addMany(page: Page, count: number): Promise<void> {
+async function addMany(page: Page, count: number, body = '内容'): Promise<void> {
   // 続けて足せる枠（10 件）に収める
-  for (let i = 1; i <= count; i += 1) await addMemo(page, `キー${i}`, `${i} 件目の内容`);
+  for (let i = 1; i <= count; i += 1) await addMemo(page, `キー${i}`, `${i} 件目の${body}`);
 }
 
 test.describe('読んでいる位置と、直している行', () => {
@@ -633,9 +633,22 @@ test.describe('読んでいる位置と、直している行', () => {
     await peer.page.waitForTimeout(600);
     await button(peer.page, '下へ').click();
     await button(peer.page, 'やめる').click();
-    await button(peer.page, '時刻の順').click();
+    const list = page.locator('.memo-scroll');
     const tray = page.locator('.memo-tray');
+    // 動かした知らせが消えて、一覧の大きさが戻ってから測る
+    await expect(tray).toBeEmpty({ timeout: 10_000 });
+    const end = await list.evaluate((el) => ({ top: el.scrollTop, max: el.scrollHeight - el.clientHeight }));
+    expect(end.max).toBeGreaterThan(50);
+    expect(end.top).toBeGreaterThanOrEqual(end.max - 1);
+    // 見出しの行が伸びると送り位置は変わるので、見えている行の位置で測る
+    const position = () => memoRows(page).last().evaluate((el) => el.getBoundingClientRect().top);
+    const before = await position();
+
+    await button(peer.page, '時刻の順').click();
     await expect(tray).toContainText('並べ直しました');
+    // 知らせが出ている間も、読んでいる所は動かない
+    await page.waitForTimeout(300);
+    expect(Math.abs((await position()) - before)).toBeLessThanOrEqual(1);
     // 知らせは 5 秒で消える
     await expect(tray).not.toContainText('並べ直しました', { timeout: 10_000 });
 
@@ -647,14 +660,19 @@ test.describe('読んでいる位置と、直している行', () => {
   test('Given 844×390 の横向き / When 直し始めて上へを続けて押す / Then 直している行が一覧と窓の中にある', async ({ page }) => {
     await page.setViewportSize({ width: 844, height: 390 });
     await openMemoTool(page, NAME_A);
-    await addMany(page, 8);
-    await editButton(page, 'キー6').click();
+    // 1 件を 2 行以上にして、一覧を十分に長くする（短いと、行が一覧の上端まで来ず窓の外に出ない）
+    await addMany(page, 10, '長い内容'.repeat(15));
+    await editButton(page, 'キー9').click();
     const editing = page.locator('.memo-item[data-editing]');
     await expect.poll(() => hiddenOf(editing)).toBeLessThanOrEqual(1);
     await page.waitForTimeout(600);
-    for (let i = 0; i < 4; i += 1) {
+    // 帯と欄が見える所までページを送る。一覧の上の方は窓の外へ出る
+    await page.evaluate(() => window.scrollTo(0, window.scrollY + document.querySelector('.memo-scroll')!.getBoundingClientRect().top + 90));
+    const listTop = await page.locator('.memo-scroll').evaluate((el) => el.getBoundingClientRect().top);
+    expect(listTop).toBeLessThan(-60);
+    for (let i = 0; i < 6; i += 1) {
       await button(page, '上へ').click();
-      await expect.poll(() => shapeIndex(page)).toBe(4 - i);
+      await expect.poll(() => shapeIndex(page)).toBe(7 - i);
       await expect.poll(() => hiddenOf(editing)).toBeLessThanOrEqual(1);
     }
   });
