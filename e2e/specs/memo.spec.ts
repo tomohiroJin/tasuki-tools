@@ -4,7 +4,7 @@
  * - `@core` — 2 人が足した 1 件が、両方の画面に同じ順で出ること。
  *   **本番にメモが入った後の `pnpm e2e:prod` が見る前提**で、配布の前の本番に当てると落ちる（`/memo/` がまだ無い。`deploy/memo`）。
  *   タグは describe のタイトルの先頭に置く（`e2e/tests/spec-tags.test.ts`）。
- * - タグ無し — 動かす・ぶら下げる・並べ直す・直前の並びに戻す（#956 の PR 3）、2 人で直す・編集中の表示・消して戻す・キーボードだけの操作・ほかの人の操作で自分の入力欄が変わらないこと・変換の確定の Enter で送らないこと・途中を読んでいる位置・狭い画面の組み方・
+ * - タグ無し — お題の話題ごとの区切り（#956 の PR 4）・動かす・ぶら下げる・並べ直す・直前の並びに戻す（#956 の PR 3）、2 人で直す・編集中の表示・消して戻す・キーボードだけの操作・ほかの人の操作で自分の入力欄が変わらないこと・変換の確定の Enter で送らないこと・途中を読んでいる位置・狭い画面の組み方・
  *   自分の操作の返事と接続の状態が、状態の行に（窓の中に）出ること。
  */
 import { expect, test } from '../fixtures/test';
@@ -21,6 +21,7 @@ import {
   memoRows,
   openMemoTool,
 } from '../support/memo';
+import { joinTopicTool } from '../support/topic';
 
 const NAME_A = 'e2e-memo-a';
 const NAME_B = 'e2e-memo-b';
@@ -716,6 +717,60 @@ test.describe('読んでいる位置と、直している行', () => {
     await expect(button(page, 'ぶら下げる')).toHaveAttribute('aria-pressed', 'true');
     await expect(field).toBeFocused();
     expect(await field.evaluate((el: HTMLTextAreaElement) => [el.selectionStart, el.selectionEnd])).toEqual([2, 4]);
+  });
+});
+
+/** その話題の区切り（ルーム全体を含む） */
+const memoSection = (page: Page, title: string): Locator =>
+  memoRegion(page)
+    .locator('.memo-section')
+    .filter({ has: page.getByRole('heading', { level: 2, name: new RegExp(`^${title}`) }) });
+
+test.describe('お題の話題ごとの区切り', () => {
+  test('Given メモの人とお題の人 / When 話題を足して場に出し、替えて、消す / Then 足した分はその話題に入り、消えた分はルーム全体に残って、入力欄は動かない', async ({
+    page,
+    openPeer,
+  }) => {
+    const url = await openMemoTool(page, NAME_A);
+    const peer = await openPeer('memo-topic-b');
+    await joinTopicTool(peer.page, url, NAME_B);
+    const board = peer.page.getByRole('region', { name: 'お題の一覧', exact: true });
+    await peer.page.getByRole('tab', { name: /^お題の一覧/ }).click();
+    const topicAction = async (title: string, action: string): Promise<void> => {
+      await board.getByRole('button', { name: title, exact: true }).click();
+      await board.getByRole('button', { name: action, exact: true }).click();
+    };
+    const destination = page.locator('.memo-destination');
+    const before = await composerBox(page);
+    await expect(destination).toHaveCount(0);
+
+    // 話題を 2 つ足して、1 つ目を場に出す
+    await board.getByLabel('足す話題').fill('認証の方式\n配布の順');
+    await board.getByLabel('足す話題').press('Enter');
+    await expect(destination).toHaveText('足す先: ルーム全体');
+    await expectComposerStill(page, before);
+    await topicAction('認証の方式', '場に出す');
+    await expect(destination).toHaveText('足す先: 認証の方式');
+    await expect(memoSection(page, '認証の方式')).toBeVisible();
+    await expectComposerStill(page, before);
+
+    await addMemo(page, 'キー一', '一の内容');
+    await expect(memoSection(page, '認証の方式').locator('.memo-item')).toContainText('キー一');
+
+    // 話題を替えると、次の分は新しい話題に入る
+    await topicAction('配布の順', '場に出す');
+    await expect(destination).toHaveText('足す先: 配布の順');
+    await addMemo(page, 'キー二', '二の内容');
+    await expect(memoSection(page, '配布の順').locator('.memo-item')).toContainText('キー二');
+    await expectComposerStill(page, before);
+
+    // 話題を消すと、その分はルーム全体に残る
+    await topicAction('認証の方式', '消す');
+    await expect(memoSection(page, 'ルーム全体').locator('.memo-item')).toContainText('キー一');
+    await expect(memoSection(page, '認証の方式')).toHaveCount(0);
+    await expect(page.locator('.memo-tray')).toContainText('話題が消えたので、1 件をルーム全体へ移しました');
+    await expect(memoRows(page)).toHaveCount(2);
+    await expectComposerStill(page, before);
   });
 });
 
