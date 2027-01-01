@@ -11,6 +11,7 @@ import {
   UNDO_FAILED_FULL,
   UNDO_FAILED_GONE,
 } from './copy';
+import type { MoveAction } from './move';
 
 /** 入力欄の 2 つの字 */
 export interface Draft {
@@ -86,7 +87,22 @@ export type Waiting =
       readonly since: readonly MemoItem[] | null;
     })
   | (Sent & { readonly kind: 'remove'; readonly content: Draft })
-  | (Sent & { readonly kind: 'restore' });
+  | (Sent & { readonly kind: 'restore' })
+  | (Sent & {
+      readonly kind: 'move';
+      /** 返事の後に、最新の一覧から数えて送る続き */
+      readonly queue: readonly QueuedMove[];
+    })
+  /** 並べ直し・直前の並びに戻す。相手は一覧の全部なので `id` は空 */
+  | (Sent & { readonly kind: 'sort' | 'unsort' });
+
+/** 動かす・並べ直すの返事待ち */
+export type Arranging = Extract<Waiting, { kind: 'move' | 'sort' | 'unsort' }>;
+
+export interface QueuedMove {
+  readonly id: string;
+  readonly action: MoveAction;
+}
 
 export type WaitingSave = Extract<Waiting, { kind: 'save' }>;
 

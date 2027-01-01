@@ -86,7 +86,7 @@ const startEdit = (n: number) => fireEvent.click(editButton(n));
 const sent = (command?: string) => latestSocket().sentJson().filter((m) => (command === undefined ? String(m.command).startsWith('memo.') : m.command === command));
 const status = () => document.querySelector<HTMLElement>('.memo-status')!;
 const tray = () => document.querySelector<HTMLElement>('.memo-tray')!;
-const row = (n: number) => document.querySelector<HTMLElement>(`li[data-id="m-${n}"]`)!;
+const row = (n: number) => document.querySelector<HTMLElement>(`.memo-item[data-id="m-${n}"]`)!;
 const drop = () => act(() => latestSocket().drop());
 const reconnect = () => {
   wait(60_000);

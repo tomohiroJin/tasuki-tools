@@ -84,3 +84,39 @@ export const removedDetail = (summary: string): string => `「${summary}」を�
 /** ほかの人が足した知らせ（画面の読み上げ） */
 export const ADDED_ONE = (name: string, text: string): string => `${name}さんが足しました: ${text}`;
 export const addedMany = (count: number): string => `ほかの人が ${count} 件足しました`;
+
+/** 一覧の先頭の見出しの行 */
+export const SORT_LABEL = '並べ直す';
+export const SORT_TIME = '時刻の順';
+export const SORT_KEYWORD = 'キーワードの順';
+export const UNSORT_BUTTON = '直前の並びに戻す';
+/** 並べ直した人の状態の行の結果と操作 */
+export const SORTED = '並べ直しました';
+export const UNSORTED = '並びを戻しました';
+export const UNSORT_SHORT = '戻す';
+export const SORT_FAILED = '並べ直せませんでした';
+
+/** 直している 1 件を動かす帯 */
+export const MOVE_BAR_LABEL = 'このメモを動かす';
+export const MOVE_UP = '上へ';
+export const MOVE_DOWN = '下へ';
+export const NEST = 'ぶら下げる';
+export const UNNEST = '外に出す';
+/** 押せない理由（状態の行で「このメモを消す」と並ぶので短く） */
+export const AT_TOP = 'いちばん上です';
+export const AT_BOTTOM = 'いちばん下です';
+export const HAS_CHILDREN = '下にメモがあります';
+export const NO_ABOVE = '上にメモがありません';
+export const MOVE_FAILED = '動かせませんでした';
+
+/** ぶら下げて足す（切り替えの名前は {@link NEST}） */
+export const childTarget = (summary: string): string => `下げる先: ${summary}`;
+export const CHILD_PARENT_GONE = '下げる先が消されました';
+
+/** ほかの人が動かした・並べ直した知らせ（読み上げと受け皿） */
+export const movedBy = (name: string): string => `${name}さんがメモを動かしました`;
+export const MOVED_MANY = 'メモが動かされました';
+export const sortedBy = (name: string, by: 'time' | 'keyword' | 'unsort'): string => {
+  if (by === 'unsort') return `${name}さんが並びを戻しました`;
+  return `${name}さんが${by === 'time' ? SORT_TIME : SORT_KEYWORD}に並べ直しました`;
+};

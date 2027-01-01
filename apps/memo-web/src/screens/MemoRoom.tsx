@@ -1,7 +1,7 @@
 /**
  * メモのルームの画面（#956・設計 §5）。
  *
- * 上から、共通の見出し・面・入力欄。面の中は**一覧と受け皿の 2 つだけ**。受け皿は失敗の知らせ・直す・消すに関わる中身・
+ * 上から、共通の見出し・面・入力欄。面の中は一覧・受け皿・直している 1 件を動かす帯。受け皿は失敗の知らせ・直す・消すに関わる中身・
  * 残った 1 件・呼びかけを持ち、面の半分までで、超えたら中で送る（`index.css`）。**自分の操作の返事と接続の状態は、
  * 入力欄の一番上の状態の行に出す**（受け皿の中では窓の外に出ることがある）。長い中身だけを受け皿に置く。
  * **知らせで入力欄の位置を動かさず、一覧も消さない。**
@@ -21,15 +21,18 @@ import { checkMemo, checkMemoText, memoErrorMessageFor, type MemoItem } from '@t
 import { Announcer } from '../components/Announcer';
 import { Composer } from '../components/Composer';
 import { MemoList } from '../components/MemoList';
+import { MoveBar } from '../components/MoveBar';
 import { StatusLine, type Problem, type StatusNotice } from '../components/StatusLine';
 import { UnsentList } from '../components/UnsentList';
 import {
   CHANGED_BY_OTHER,
+  childTarget,
   CLOSE_BUTTON,
   currentContent,
   EDITING_NOW,
   GONE,
   goneContent,
+  NEST,
   PAGE_HEADING,
   removedDetail,
   REMOVE_BUTTON,
@@ -40,8 +43,10 @@ import {
   UNDO_BUTTON,
   UNDONE,
   unsentCount,
+  UNSORT_SHORT,
 } from '../copy';
-import { editReason, summaryOf, type Draft } from '../edit';
+import { editReason, labelSummaryOf, summaryOf, type Draft } from '../edit';
+import { useChildTarget, useMemoArrange } from '../hooks/use-memo-arrange';
 import { draftKey, useEditedItem, useMemoEdit } from '../hooks/use-memo-edit';
 import { useMemoSync, type ChangeResult } from '../hooks/use-memo-sync';
 import { swallows, type Press } from '../press-guard';
@@ -93,6 +98,8 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
   /** ほかの人の操作でフォーカスの行き場が無くなった時。送らない */
   const rescueToKeyword = useCallback((): void => keywordRef.current?.focus({ preventScroll: true }), []);
 
+  const arrange = useMemoArrange();
+
   const edit = useMemoEdit({
     addDraft: () => draftRef.current,
     explain,
@@ -105,6 +112,7 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
       else toKeyword();
     },
     items: () => sync.items,
+    arranged: arrange.arranged,
   });
   const changeRef = useRef<(result: ChangeResult) => void>(() => {});
   changeRef.current = edit.settle;
@@ -120,8 +128,11 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
       return true;
     },
     (result) => changeRef.current(result),
+    arrange.notice,
   );
   const { current, gone, changed, busy } = useEditedItem(edit, sync);
+  arrange.bind({ sync, edit, explain: (text) => explain(text, false), calm: () => setProblem(null), reveal });
+  const child = useChildTarget(arrange, sync, edit, (text) => explain(text, false));
 
   const gate = useRoomGate({
     sync,
@@ -149,6 +160,7 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
     else edit.change(next);
     setProblem(null);
     edit.forgetUndone();
+    arrange.forget();
   };
 
   /** 切れている間は送らない（字は欄に残る）。前の理由を下ろして、状態の行に接続の状態を出す */
@@ -165,22 +177,23 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
     reveal();
   };
 
-  const add = (text: Draft): boolean => {
+  const add = (text: Draft, parentId?: string): boolean => {
     const checked = checkMemo(items.length, text.keyword, text.body);
     if (checked.isErr()) {
       refuse(checked.error.code);
       return false;
     }
-    sync.add(checked.value.keyword, checked.value.body);
+    sync.add(checked.value.keyword, checked.value.body, parentId);
     setProblem(null);
     edit.forgetUndone();
+    arrange.forget();
     return true;
   };
 
   const submit = (source: 'button' | 'enter', from: Element | null): void => {
     if (swallowed({ source: source === 'button' ? 'submit' : 'enter' }) || !online()) return;
     if (editing === null) {
-      if (!add(draft)) return;
+      if (!add(draft, child.parentId)) return;
       put(EMPTY_DRAFT);
       edit.switchTo('added', EMPTY_DRAFT);
       toKeyword();
@@ -212,6 +225,11 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
     edit.wait({ kind: 'restore', seq, id: removed.id, from });
   };
 
+  const toggleChild = (): void => {
+    if (child.target === undefined || swallowed({ source: 'child' })) return;
+    arrange.toggleChild(child.target.id);
+  };
+
   const startEdit = (item: MemoItem, keyboard: boolean): void => {
     if (!swallowed({ source: 'row', row: item.id, keyboard })) edit.start(item);
   };
@@ -232,20 +250,32 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
     target?.focus({ preventScroll: true });
   };
 
+  /** ぶら下げて足す先（切り替えが効いている間） */
+  const childNotice: StatusNotice | null =
+    child.parentId !== undefined && child.target !== undefined
+      ? { text: childTarget(labelSummaryOf(child.target)), oneLine: true }
+      : null;
+
+  const sortedNotice: StatusNotice | null =
+    arrange.sorted !== null
+      ? { text: arrange.sorted, ...(sync.canUnsort && { action: { label: UNSORT_SHORT, run: () => online() && arrange.sort('unsort') } }) }
+      : null;
+
   /** 理由と接続の状態の下に出す一言（上が先） */
   const notice: StatusNotice | null = gone
     ? { text: GONE }
     : changed
       ? { text: CHANGED_BY_OTHER }
-      : edit.undone
-        ? { text: UNDONE }
-        : removed !== null
-          ? { text: REMOVED_ONE, action: { label: UNDO_BUTTON, run: undo } }
-          : failed.length > 0
-            ? { text: unsentCount(failed.length), action: { label: SEE_BUTTON, run: see } }
-            : editing !== null
-              ? { text: EDITING_NOW }
-              : null;
+      : arrange.childFront && childNotice !== null
+        ? childNotice
+        : edit.undone
+          ? { text: UNDONE }
+          : removed !== null
+            ? { text: REMOVED_ONE, action: { label: UNDO_BUTTON, run: undo } }
+            : (sortedNotice ??
+              (failed.length > 0
+                ? { text: unsentCount(failed.length), action: { label: SEE_BUTTON, run: see } }
+                : (childNotice ?? (editing !== null ? { text: EDITING_NOW } : null))));
 
   const details = [
     gone && editing !== null ? goneContent(summaryOf(editing.base)) : null,
@@ -257,7 +287,20 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
     <main className="ui-page memo-page">
       <RoomHeader title={PAGE_HEADING} backHref={hubPathFor(roomCode)} roomCode={roomCode} inviteUrl={sync.inviteUrl} />
       <div className="memo-stage" ref={stageRef}>
-        <MemoList items={items} editingId={editing?.id ?? null} editors={sync.editors} onEdit={startEdit} onNoNext={rescueToKeyword} />
+        <MemoList
+          items={items}
+          editingId={editing?.id ?? null}
+          editors={sync.editors}
+          onEdit={startEdit}
+          onNoNext={rescueToKeyword}
+          canUnsort={sync.canUnsort}
+          sortDisabled={!sync.joined}
+          onSort={(action) => {
+            if (online()) arrange.sort(action);
+          }}
+          reveal={arrange.shownRow}
+          ownReorder={arrange.ownReorder}
+        />
         {/* 中身が無ければ出さない（`:empty`）。順は、失敗の知らせ → 直す・消すの中身 → 残った 1 件 → 呼びかけ */}
         <div className="memo-tray" ref={trayRef}>
           {sync.error && (
@@ -275,6 +318,7 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
               </button>
             </p>
           )}
+          {arrange.toast !== null && <p className="ui-note memo-note memo-toast">{arrange.toast}</p>}
           {details.map((text) => (
             <p key={text} className="ui-note memo-note memo-detail">
               {text}
@@ -298,6 +342,16 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
             />
           )}
         </div>
+        <MoveBar
+          items={items}
+          id={editing?.id ?? null}
+          disabled={!sync.joined}
+          onMove={(action) => {
+            if (editing !== null && online()) arrange.move(editing.id, action);
+          }}
+          onCancel={edit.cancel}
+          onLostFocus={rescueToKeyword}
+        />
       </div>
       <Composer
         status={
@@ -310,6 +364,11 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
             remove={
               editing !== null && !gone
                 ? { label: REMOVE_BUTTON, disabled: !sync.joined || busy, run: remove }
+                : null
+            }
+            child={
+              child.target !== undefined
+                ? { label: NEST, pressed: arrange.childOf !== null, run: toggleChild }
                 : null
             }
             onLostFocus={rescueToKeyword}
@@ -326,7 +385,7 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
         keywordRef={keywordRef}
         bodyRef={bodyRef}
       />
-      <Announcer items={sync.items} ownIds={sync.ownIds} />
+      <Announcer items={sync.items} ownIds={sync.ownIds} notices={arrange.notices} />
     </main>
   );
 }

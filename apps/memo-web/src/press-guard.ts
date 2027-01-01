@@ -27,10 +27,11 @@ export interface Switched {
  * どこを押したか。**守るのは、替わった後に同じ場所へ別の働きが来るものだけ**である（「やめる」と Esc は働きが変わらないので、ここに無い）。
  * - `submit` は下端のボタン（保存 ⇔ 足す ⇔ 新しく足す）、`enter` は内容の欄の Enter
  * - `remove` は、戻された時に現れる「このメモを消す」
+ * - `child` は、足す欄へ戻った時に「このメモを消す」の場所に現れる「ぶら下げる」
  * - `row` は行の「直す」。フォーカスを返した行で、キーボードの 2 度目の Enter が開き直すのだけを止める
  */
 export type Press =
-  | { readonly at: number; readonly source: 'submit' | 'enter' | 'remove' }
+  | { readonly at: number; readonly source: 'submit' | 'enter' | 'remove' | 'child' }
   | { readonly at: number; readonly source: 'row'; readonly row: string; readonly keyboard: boolean };
 
 export function swallows(last: Switched | null, press: Press, draft: string): boolean {

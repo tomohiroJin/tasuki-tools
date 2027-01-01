@@ -10,17 +10,25 @@
  * 行の中にフォーカスがある時にその行が消されたら、次の行の「直す」（無ければ前の行、それも無ければ呼び出し側の欄）へ移す。
  * **この移し替えでは送らない**（ほかの人の操作で、離れた所を読んでいる一覧が隣の行まで飛ばないように）。
  *
+ * 並びは入れ子（親の `li` の中の `ol` に子）。行の目印・フォーカス・読んでいる位置は、子を含まない行の箱
+ * （`.memo-item`）で見る。
+ *
+ * **並びが替わった時は、末尾を見ていても末尾へ送らず、見えている 1 件を保つ**（1 件だけ動いた時は、その 1 件を目印にしない）。
+ * 自分が並べ直した時は送り位置を変えない（見出しの行で押しているので、結果がそこから見える）。
+ * 親子が替わる行は React が作り直すので、行に居たフォーカスは同じ行へ戻す（送らない）。
+ *
  * 行には「直す」を置く。ほかの人が直している間は、書いた人の場所に編集中の印を重ねて出す（列も行の高さも変わらない）。
  * 書いた人は見えなくするだけで、読み上げには両方が残る。
  */
-import { useEffect, useLayoutEffect, useRef, type FocusEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, type FocusEvent, type RefObject } from 'react';
 import type { MemoEditor, MemoItem } from '@tasuki/memo-core';
 import { formatDateTime } from '@tasuki/web-kit/pure';
 import { ClampedName } from '@tasuki/web-kit/room';
 import { EDIT_BUTTON, editingMany, EDITING_SUFFIX, editLabel, EMPTY_LIST, LIST_LABEL, SEPARATOR } from '../copy';
 import { labelSummaryOf } from '../edit';
 import { ignoreRepeatedEnter } from '../press-events';
-import { anchorsOf, isAtEnd, shiftFor, type RowBox } from '../view';
+import { anchorsOf, isAtEnd, isReordered, movedIds, shiftFor, treeOf, type RowBox } from '../view';
+import { SortBar, type SortAction } from './SortBar';
 
 /** 端末の現地時刻の HH:mm */
 function timeOf(at: number): string {
@@ -54,6 +62,13 @@ interface Props {
   readonly onEdit: (item: MemoItem, keyboard: boolean) => void;
   /** フォーカスのある行が消されて、移る先の行が無い */
   readonly onNoNext: () => void;
+  readonly canUnsort: boolean;
+  readonly sortDisabled: boolean;
+  readonly onSort: (action: SortAction) => void;
+  /** 見える所へ送る 1 件（自分が動かした・ぶら下げて足した）。`n` が替わるたびに送る */
+  readonly reveal: { readonly id: string; readonly n: number } | null;
+  /** 次に届く並べ替えが、自分が並べ直した分か */
+  readonly ownReorder: RefObject<boolean>;
 }
 
 /** 一覧の上端から測った、行の位置 */
@@ -65,15 +80,15 @@ function boxesOf(list: HTMLElement): RowBox[] {
   });
 }
 
-export function MemoList({ items, editingId, editors, onEdit, onNoNext }: Props) {
+export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsort, sortDisabled, onSort, reveal, ownReorder }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const atEnd = useRef(true);
 
   /** 読んでいる位置の目印（直前に描いた時のもの） */
   const anchors = useRef<RowBox[]>([]);
   const drawn = useRef(items);
-  /** フォーカスのある行 */
-  const focused = useRef<string | null>(null);
+  /** フォーカスのある行と、その中のどれか */
+  const focused = useRef<{ id: string; part: string } | null>(null);
 
   const follow = (): void => {
     const list = ref.current;
@@ -84,17 +99,41 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext }: Props)
     if (ref.current !== null) anchors.current = anchorsOf(boxesOf(ref.current));
   };
 
-  /** フォーカスのあった行が消えたら、隣の行の「直す」へ */
+  const focusIn = (id: string, part: string): void => {
+    ref.current?.querySelector<HTMLElement>(`[data-id="${id}"] ${part}`)?.focus({ preventScroll: true });
+  };
+
+  /** フォーカスのあった行が作り直されたら同じ所へ、消えたら隣の行の「直す」へ */
   const rescueFocus = (before: readonly MemoItem[]): void => {
-    const id = focused.current;
-    if (id === null || items.some((item) => item.id === id)) return;
+    const held = focused.current;
+    if (held === null) return;
+    const { id, part } = held;
+    if (items.some((item) => item.id === id)) {
+      if (document.activeElement === document.body) focusIn(id, part);
+      return;
+    }
     focused.current = null;
     if (document.activeElement !== document.body) return;
     const at = before.findIndex((item) => item.id === id);
     const alive = new Set(items.map((item) => item.id));
     const next = [...before.slice(at + 1), ...before.slice(0, at).reverse()].find((item) => alive.has(item.id));
     if (next === undefined) onNoNext();
-    else ref.current?.querySelector<HTMLElement>(`[data-id="${next.id}"] .memo-edit`)?.focus({ preventScroll: true });
+    else focusIn(next.id, '.memo-edit');
+  };
+
+  /** 中身が替わった後の送り位置 */
+  const settle = (list: HTMLElement, before: readonly MemoItem[]): void => {
+    const reordered = isReordered(before, items);
+    if (reordered && ownReorder.current) ownReorder.current = false;
+    else if (atEnd.current && !reordered) {
+      follow();
+      return;
+    } else {
+      const moved = reordered ? movedIds(before, items) : new Set<string>();
+      const steady = anchors.current.filter((anchor) => !moved.has(anchor.id));
+      list.scrollTop += shiftFor(steady, new Map(boxesOf(list).map((row) => [row.id, row.top])));
+    }
+    if (reordered) atEnd.current = isAtEnd(list);
   };
 
   useLayoutEffect(() => {
@@ -102,19 +141,65 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext }: Props)
     const before = drawn.current;
     drawn.current = items;
     if (list !== null && before !== items) {
-      if (atEnd.current) follow();
-      else list.scrollTop += shiftFor(anchors.current, new Map(boxesOf(list).map((row) => [row.id, row.top])));
+      settle(list, before);
       rescueFocus(before);
     }
     mark();
   });
 
+  // 一覧の中だけを送る（ページは送らない）
+  useLayoutEffect(() => {
+    const list = ref.current;
+    const row = reveal === null ? null : list?.querySelector<HTMLElement>(`[data-id="${reveal.id}"]`);
+    if (!list || !row) return;
+    const box = list.getBoundingClientRect();
+    const { top, bottom } = row.getBoundingClientRect();
+    if (top < box.top) list.scrollTop += top - box.top;
+    else if (bottom > box.bottom) list.scrollTop += Math.min(bottom - box.bottom, top - box.top);
+    atEnd.current = isAtEnd(list);
+    mark();
+    // 送るのは合図が替わった時だけ
+  }, [reveal]);
+
   // 最初の表示は末尾へ
   useLayoutEffect(follow, []);
 
-  const leaveRow = (event: FocusEvent<HTMLLIElement>): void => {
+  const leaveRow = (event: FocusEvent<HTMLDivElement>): void => {
     if (!event.currentTarget.contains(event.relatedTarget)) focused.current = null;
   };
+
+  const rowOf = (item: MemoItem) => (
+    <div
+      className="memo-item"
+      data-id={item.id}
+      data-editing={item.id === editingId ? '' : undefined}
+      onFocus={(e) => {
+        focused.current = { id: item.id, part: e.target.classList.contains('memo-edit') ? '.memo-edit' : '.memo-by' };
+      }}
+      onBlur={leaveRow}
+    >
+      <time className="memo-time">{timeOf(item.at)}</time>
+      <p className="memo-text">
+        {item.keyword !== '' && <strong>{item.keyword}</strong>}
+        {item.keyword !== '' && item.body !== '' && ` ${SEPARATOR} `}
+        {item.body}
+      </p>
+      <span className="memo-who">
+        <ClampedName label={item.by} className="memo-by" />
+        <EditingMark names={editors.filter((editor) => editor.id === item.id).map((editor) => editor.name)} />
+      </span>
+      <button
+        type="button"
+        className="ui-button ui-button--quiet ui-button--sm memo-edit"
+        aria-label={editLabel(labelSummaryOf(item))}
+        aria-current={item.id === editingId ? 'true' : undefined}
+        onKeyDown={ignoreRepeatedEnter}
+        onClick={(e) => onEdit(item, e.detail === 0)}
+      >
+        {EDIT_BUTTON}
+      </button>
+    </div>
+  );
 
   useEffect(() => {
     const list = ref.current;
@@ -141,41 +226,29 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext }: Props)
         mark();
       }}
     >
+      <SortBar
+        visible={items.length >= 2}
+        canUnsort={canUnsort}
+        disabled={sortDisabled}
+        onSort={onSort}
+        onLostFocus={() => ref.current?.focus({ preventScroll: true })}
+      />
       {items.length === 0 ? (
         <p className="ui-note memo-empty">{EMPTY_LIST}</p>
       ) : (
         <ol className="memo-list">
-          {items.map((item) => (
-            <li
-              key={item.id}
-              className="memo-item"
-              data-id={item.id}
-              data-editing={item.id === editingId ? '' : undefined}
-              onFocus={() => {
-                focused.current = item.id;
-              }}
-              onBlur={leaveRow}
-            >
-              <time className="memo-time">{timeOf(item.at)}</time>
-              <p className="memo-text">
-                {item.keyword !== '' && <strong>{item.keyword}</strong>}
-                {item.keyword !== '' && item.body !== '' && ` ${SEPARATOR} `}
-                {item.body}
-              </p>
-              <span className="memo-who">
-                <ClampedName label={item.by} className="memo-by" />
-                <EditingMark names={editors.filter((editor) => editor.id === item.id).map((editor) => editor.name)} />
-              </span>
-              <button
-                type="button"
-                className="ui-button ui-button--quiet ui-button--sm memo-edit"
-                aria-label={editLabel(labelSummaryOf(item))}
-                aria-current={item.id === editingId ? 'true' : undefined}
-                onKeyDown={ignoreRepeatedEnter}
-                onClick={(e) => onEdit(item, e.detail === 0)}
-              >
-                {EDIT_BUTTON}
-              </button>
+          {treeOf(items).map(({ item, children }) => (
+            <li key={item.id} className="memo-node">
+              {rowOf(item)}
+              {children.length > 0 && (
+                <ol className="memo-children">
+                  {children.map((child) => (
+                    <li key={child.id} className="memo-node">
+                      {rowOf(child)}
+                    </li>
+                  ))}
+                </ol>
+              )}
             </li>
           ))}
         </ol>

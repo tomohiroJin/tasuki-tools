@@ -11,9 +11,10 @@
  * - 消した 1 件は、次に消すか {@link REMOVED_TTL_MS} まで「元に戻す」を持つ
  * - 直している 1 件が消されたら（自分が消したのでなければ）`gone`。保存は「新しく足す」になる
  * - 直している間は、ほかの人に印を出すために知らせる（繋ぎ直した・戻された時は知らせ直す）
+ * - 動かす・並べ直すの返事待ちもここの控えに置き、返事は `use-memo-arrange.ts` へ渡す（待つ仕組みを 2 つ作らない）
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { REMOVED_TTL_MS, type MemoItem } from '@tasuki/memo-core';
+import { REMOVED_TTL_MS, type MemoAckOutcome, type MemoItem, type MemoRejectedOutcome } from '@tasuki/memo-core';
 import { PREVIOUS_SAVE_FAILED, SAVE_OR_CANCEL_FIRST } from '../copy';
 import {
   afterSaved,
@@ -24,7 +25,9 @@ import {
   lostSaveResult,
   sameText,
   undoFailed,
+  type Arranging,
   type Draft,
+  type QueuedMove,
   type Editing,
   type Waiting,
   type WaitingSave,
@@ -47,6 +50,8 @@ export interface EditScreen {
   readonly focusRow: (id: string, preventScroll: boolean) => void;
   /** いまの一覧 */
   readonly items: () => readonly MemoItem[] | null;
+  /** 動かす・並べ直すの返事 */
+  readonly arranged: (op: Arranging, outcome: MemoAckOutcome) => void;
 }
 
 /** 状態と、返事が届いた瞬間にも読める写し */
@@ -128,6 +133,16 @@ export function useMemoEdit(screen: EditScreen) {
   /** 返事を待つ操作を足す */
   const wait = (op: Waiting): void => setWaiting([...waitingRef.current, op]);
 
+  /** 動かすの返事待ちがあれば、その後ろに積む */
+  const enqueue = (move: QueuedMove): boolean => {
+    const first = waitingRef.current.find((op) => op.kind === 'move');
+    if (first === undefined) return false;
+    setWaiting(waitingRef.current.map((op) => (op === first ? { ...first, queue: [...first.queue, move] } : op)));
+    return true;
+  };
+
+  const arranging = (): boolean => waitingRef.current.some((op) => op.kind === 'sort' || op.kind === 'unsort');
+
   /** 保存が通った。いま直しているのがその 1 件の時だけ、閉じる（書き足していれば開いたまま） */
   const saved = (save: WaitingSave, quiet: boolean): void => {
     const next = afterSaved(editingRef.current, save);
@@ -160,13 +175,15 @@ export function useMemoEdit(screen: EditScreen) {
     const op = all.find((candidate) => candidate.seq === seq);
     if (op === undefined) return;
     setWaiting(all.filter((candidate) => candidate !== op));
-    if (op.kind === 'save') {
+    if (op.kind === 'move' || op.kind === 'sort' || op.kind === 'unsort') {
+      screen.arranged(op, outcome);
+    } else if (op.kind === 'save') {
       if (outcome === 'saved') saved(op, false);
       else if (editingRef.current?.id !== op.id) failed(PREVIOUS_SAVE_FAILED);
-      else failed(editReason(outcome as Exclude<typeof outcome, 'removed' | 'restored'>));
+      else failed(editReason(outcome as MemoRejectedOutcome));
     } else if (op.kind === 'remove') {
       if (outcome !== 'removed') {
-        failed(editReason(outcome as Exclude<typeof outcome, 'saved' | 'restored'>));
+        failed(editReason(outcome as MemoRejectedOutcome));
         return;
       }
       setRemoved({ id: op.id, content: op.content });
@@ -184,7 +201,7 @@ export function useMemoEdit(screen: EditScreen) {
     } else {
       // もう戻せないものは下ろす。混み合い・件数の上限は、後で押し直せる
       if (outcome === 'MEMO_GONE' && removedRef.current?.id === op.id) setRemoved(null);
-      failed(undoFailed(outcome as Exclude<typeof outcome, 'saved' | 'removed'>));
+      failed(undoFailed(outcome as MemoRejectedOutcome));
     }
   };
 
@@ -221,6 +238,8 @@ export function useMemoEdit(screen: EditScreen) {
     cancel,
     close,
     wait,
+    enqueue,
+    arranging,
     settle,
     received,
     forgetUndone: () => setUndone(false),

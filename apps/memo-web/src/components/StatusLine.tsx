@@ -5,11 +5,11 @@
  * 行は中身が無くても 1 行分の高さを持ち（`index.css`）、出入りで欄を動かさない。
  * 読み上げの領域は常に置いて文だけを差し替える。送る前の理由は alert、ほかは status。
  *
- * 右端には「このメモを消す」を置ける（文とは役割が違う操作なので、離す）。
+ * 右端には「このメモを消す」（直している間）か「ぶら下げる」の切り替え（足している間）を置ける（文とは役割が違う操作なので、離す）。
  * 行のボタンにフォーカスがある時にそのボタンが消えたら、body へ落とさず {@link Props.onLostFocus} へ渡す。
  */
-import { useLayoutEffect, useRef, type Ref } from 'react';
-import { ignoreRepeatedEnter } from '../press-events';
+import type { Ref } from 'react';
+import { useHeldFocus } from '../hooks/use-held-focus';
 
 /** 欄の字の理由。`alert` は送る前の判定、そうでなければ断られて欄へ戻した理由 */
 export interface Problem {
@@ -23,6 +23,8 @@ export interface Problem {
 export interface StatusNotice {
   readonly text: string;
   readonly action?: { readonly label: string; readonly run: (from: Element) => void };
+  /** 長い字を含むので、1 行に収めて末尾を省く */
+  readonly oneLine?: boolean;
 }
 
 interface Props {
@@ -34,41 +36,30 @@ interface Props {
   readonly notice: StatusNotice | null;
   /** 右端の危ない操作（直している間の「このメモを消す」） */
   readonly remove: { readonly label: string; readonly disabled: boolean; readonly run: (from: Element) => void } | null;
+  /** 右端の切り替え（足している間の「ぶら下げる」） */
+  readonly child: { readonly label: string; readonly pressed: boolean; readonly run: () => void } | null;
   /** 行のボタンがフォーカスを持ったまま消えた */
   readonly onLostFocus: () => void;
 }
 
-export function StatusLine({ ref, problem, connection, presses, notice, remove, onLostFocus }: Props) {
+export function StatusLine({ ref, problem, connection, presses, notice, remove, child, onLostFocus }: Props) {
   const shown = problem === null && connection === null ? notice : null;
   const alert = problem?.alert === true ? problem : null;
   const note = problem === null ? (connection ?? shown?.text ?? '') : problem.alert ? '' : problem.text;
   const action = shown?.action;
 
-  // ボタンが持っていたフォーカス。取り外しの時の blur は React に届かないので、残っていれば「持ったまま消えた」
-  const held = useRef(false);
-  useLayoutEffect(() => {
-    if (!held.current || document.activeElement !== document.body) return;
-    held.current = false;
-    onLostFocus();
-  });
-
-  // どちらのボタンも、フォーカスを持ったまま消えうる
-  const focusProps = {
-    onKeyDown: ignoreRepeatedEnter,
-    onFocus: () => {
-      held.current = true;
-    },
-    onBlur: () => {
-      held.current = false;
-    },
-  };
+  // どのボタンも、フォーカスを持ったまま消えうる
+  const focusProps = useHeldFocus<string>(onLostFocus);
 
   return (
     <div ref={ref} className="memo-status">
       <p className="ui-note ui-note--error" role="alert">
         {alert !== null && <span key={alert.n}>{alert.text}</span>}
       </p>
-      <p className={problem === null ? 'ui-note' : 'ui-note ui-note--error'} role="status">
+      <p
+        className={`${problem === null ? 'ui-note' : 'ui-note ui-note--error'}${shown?.oneLine === true ? ' memo-oneline' : ''}`}
+        role="status"
+      >
         {note !== '' && <span key={problem?.n ?? `press-${presses}`}>{note}</span>}
       </p>
       {action !== undefined && (
@@ -77,7 +68,7 @@ export function StatusLine({ ref, problem, connection, presses, notice, remove, 
           type="button"
           className="ui-button ui-button--quiet ui-button--sm memo-see"
           onClick={(e) => action.run(e.currentTarget)}
-          {...focusProps}
+          {...focusProps('action')}
         >
           {action.label}
         </button>
@@ -88,9 +79,21 @@ export function StatusLine({ ref, problem, connection, presses, notice, remove, 
           className="ui-button ui-button--danger ui-button--sm memo-remove"
           aria-disabled={remove.disabled}
           onClick={(e) => remove.run(e.currentTarget)}
-          {...focusProps}
+          {...focusProps('remove')}
         >
           {remove.label}
+        </button>
+      )}
+      {child !== null && (
+        <button
+          type="button"
+          className="ui-button ui-button--quiet ui-button--sm memo-child"
+          aria-pressed={child.pressed}
+          onClick={child.run}
+          {...focusProps('child')}
+        >
+          <span className="memo-check" aria-hidden="true" />
+          {child.label}
         </button>
       )}
     </div>

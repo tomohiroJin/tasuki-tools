@@ -46,7 +46,7 @@ describe('afterSaved（保存が通った後の、いまの編集）', () => {
 });
 
 describe('lostSaveResult（返事の分からなくなった保存）', () => {
-  const before = [{ id: 'a', keyword: 'k', body: '送った', at: 0, by: 'x' }];
+  const before = [{ id: 'a', keyword: 'k', body: '送った', at: 0, by: 'x', parentId: null }];
   const lost = save('a', { since: before });
   it('Given 切れた時のままの一覧 / When 見る / Then まだ分からない', () => {
     expect(lostSaveResult(lost, before)).toBe('wait');

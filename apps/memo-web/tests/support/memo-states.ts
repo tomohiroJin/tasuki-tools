@@ -22,10 +22,12 @@ export const ROSTER_FRAME = {
 
 /** 1 件（既定: ゆうが足した） */
 export function item(n: number, over: Partial<MemoItem> = {}): MemoItem {
-  return { id: `m-${n}`, keyword: `K${n}`, body: `B${n}`, at: 0, by: 'ゆう', ...over };
+  return { id: `m-${n}`, keyword: `K${n}`, body: `B${n}`, at: 0, by: 'ゆう', parentId: null, ...over };
 }
 
-export const memoFrame = (items: readonly MemoItem[]) => ({ type: 'memo', state: { items } });
+export const memoFrame = (items: readonly MemoItem[], canUnsort = false) => ({ type: 'memo', state: { items, canUnsort } });
+/** ほかの人が動かした・並べ直した知らせ */
+export const noticeFrame = (name: string, action: 'move' | 'time' | 'keyword' | 'unsort') => ({ type: 'memo.notice', name, action });
 /** 編集中の印（自分の分を除いて届く） */
 export const editingFrame = (editors: readonly (readonly [string, string])[]) => ({
   type: 'memo.editing',
