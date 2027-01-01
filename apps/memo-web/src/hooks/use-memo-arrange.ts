@@ -162,8 +162,8 @@ export function useMemoArrange() {
         : { name: message.name, action: message.action };
     setNotices((list) => [...list.slice(-19), { n, ...happened }]);
     if (happened.action === 'move') return;
-    // 並びはもう自分の操作の結果ではない
-    setSorted(null);
+    // 自分の結果と「戻す」は、ここでは下ろさない。並べ直した区切りの並びが替わったかは、一覧を見て決める
+    // （`useSortedWhileUnmoved`。知らせは区切りを持たず、ほかの区切りの並べ直しでも届く）
     setToast({ n, text: happened.action === 'released' ? releasedTo(happened.count) : sortedBy(happened.name, happened.action) });
   };
 

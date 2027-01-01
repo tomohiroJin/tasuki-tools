@@ -218,6 +218,66 @@ describe("話題が消えた", () => {
     );
   });
 
+  it("Given 並べ直したルーム全体 / When 話題の分が移り、もう一度並べ直して戻す / Then 移った分の順も、直前の並びへ戻る", () => {
+    const keywords = (s: MemoState): string[] => section(s, null);
+    const first = sortMemos(build("b", "a", "t1:y", "t1:x"), { by: "keyword", topicId: null });
+    const released = releaseTopics(first, new Set());
+    expect(keywords(released)).toEqual(["a", "b", "y", "x"]);
+    const sorted = sortMemos(released, { by: "keyword", topicId: null });
+    expect(keywords(unsortMemos(sorted, { topicId: null }))).toEqual(["a", "b", "y", "x"]);
+  });
+
+  it("性質: 話題の出入りを混ぜても、並べ直した後の「戻す」は、並びを手で変える前の直前の並びへ戻る", () => {
+    const keys = ["t1", "t2", null] as const;
+    const op = fc.record({
+      kind: fc.constantFrom("add", "add", "add", "sort", "sort", "sort", "release", "front", "unsort"),
+      key: fc.constantFrom(...keys),
+      pick: fc.nat(20),
+    });
+    const tops = (s: MemoState, key: string | null): string[] =>
+      visibleItems(s)
+        .filter((i) => i.parentId === null && i.topicId === key)
+        .map((i) => i.id);
+    fc.assert(
+      fc.property(fc.array(op, { minLength: 8, maxLength: 30, size: "max" }), (ops) => {
+        let state = INITIAL_MEMO_STATE;
+        /** 区切りごとの、戻る先の並び */
+        const base = new Map<string | null, readonly string[]>();
+        const forgetChanged = (next: MemoState): void => {
+          for (const key of keys) if (tops(state, key).join() !== tops(next, key).join()) base.delete(key);
+        };
+        for (const { kind, key, pick } of ops) {
+          if (kind === "add") state = add(state, `k${(pick * 7) % 11}-${state.nextId}`, key);
+          else if (kind === "sort") {
+            const next = sortMemos(state, { by: "keyword", topicId: key });
+            if (next !== state && !base.has(key)) base.set(key, tops(state, key));
+            state = next;
+          } else if (kind === "unsort") {
+            state = unsortMemos(state, { topicId: key });
+            base.delete(key);
+          } else if (kind === "release") {
+            const next = releaseTopics(state, new Set(["t1", "t2"].filter((t) => t !== key)));
+            forgetChanged(next);
+            state = next;
+          } else {
+            const items = visibleItems(state);
+            const target = items[pick % Math.max(items.length, 1)];
+            if (target === undefined) continue;
+            const result = moveMemo(state, { id: target.id, topicId: key, parentId: null, afterId: null });
+            if (result.isErr()) continue;
+            forgetChanged(result.value);
+            state = result.value;
+          }
+          for (const [topicId, order] of base) {
+            const back = tops(unsortMemos(state, { topicId }), topicId).filter((id) => order.includes(id));
+            expect(back).toEqual(order.filter((id) => tops(state, topicId).includes(id)));
+          }
+        }
+      }),
+      { numRuns: 1000 },
+    );
+  });
+
   it("Given 消えた話題が無い / When 反映する / Then 同じ参照", () => {
     expect(releaseTopics(state, new Set(["t1", "t2", "t3", "t4"]))).toBe(state);
     expect(releaseTopics(INITIAL_MEMO_STATE, new Set())).toBe(INITIAL_MEMO_STATE);

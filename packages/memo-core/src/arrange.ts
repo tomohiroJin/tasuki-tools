@@ -166,7 +166,8 @@ export function unsortableTopics(state: MemoState): readonly (string | null)[] {
 /**
  * 話題が消えた分を反映する。`live` は、いまある話題の `id`。そこに無い区切りの 1 件（消した 1 件の控えも）は、
  * **並びの末尾へ、元の区切りごとにまとめて、区切りの中はいまの順のまま**移してルーム全体にする（子は親と同じ区切りなので、
- * 一緒に移る）。区切りどうしの順は、並びに先に出た順。消えた区切りの控えは捨てる。
+ * 一緒に移る）。区切りどうしの順は、並びに先に出た順。消えた区切りの控えは捨てる。ルーム全体の親なしの並びが変われば、
+ * その控えは次の並べ直しで取り直す（区切りをまたぐ移動と同じ）。
  * 何も変わらなければ同じ参照
  */
 export function releaseTopics(state: MemoState, live: ReadonlySet<string>): MemoState {
@@ -178,5 +179,8 @@ export function releaseTopics(state: MemoState, live: ReadonlySet<string>): Memo
   const released = [...new Set(lost.map((entry) => itemOf(entry).topicId))].flatMap((key) =>
     lost.filter((entry) => itemOf(entry).topicId === key).map((entry) => withTopic(entry, null)),
   );
-  return { ...state, entries: [...kept, ...released], saved };
+  const next = { ...state, entries: [...kept, ...released], saved };
+  const room = saved.get(null);
+  if (room !== undefined && topIds(state, null) !== topIds(next, null)) saved.set(null, { ...room, stale: true });
+  return next;
 }

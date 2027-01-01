@@ -443,6 +443,8 @@ describe('並べ直す', () => {
     fireEvent.click(button(SORT_TIME));
     deliver(memoFrame(THREE, true));
     deliver(ack(1, 'sorted'));
+    // サーバーは一覧を配ってから知らせる
+    deliver(memoFrame([...THREE].reverse(), true));
     deliver(noticeFrame('ゆう', 'keyword'));
     expect(status()).not.toHaveTextContent(SORTED);
   });
