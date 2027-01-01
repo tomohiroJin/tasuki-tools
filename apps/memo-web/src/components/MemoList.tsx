@@ -406,7 +406,6 @@ export function MemoList({
   const toggle = (key: string | null): void => {
     const list = ref.current;
     if (list === null) return;
-    decide('observed');
     const id = `section:${key ?? ''}`;
     toggled.current = { id, top: topsIn(list).get(id) ?? 0 };
     setClosed((current) => {

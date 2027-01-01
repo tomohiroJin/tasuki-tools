@@ -399,3 +399,33 @@ describe('ほかの人の操作で区切りが作り直されても、フォー�
     expect(target()).toHaveFocus();
   });
 });
+
+describe('ぶら下げる親の区切りが、場の話題と違う', () => {
+  const nestAfterSwitch = (acked: boolean) => {
+    enter([], '認証');
+    add('a');
+    if (acked) {
+      deliver(memoFrame([item(1, { topicId: 't-1' })]));
+      deliver(ack(1, 'added', 'm-1'));
+      wait();
+    }
+    deliver(topicFrame(TOPICS, '配布'));
+    fireEvent.click(button(NEST));
+  };
+
+  it('Given 足した後に場が替わった / When 「ぶら下げる」を入れて足す / Then 先の表示も送る先も、親の区切り', () => {
+    nestAfterSwitch(true);
+    expect(destination()).toBe('足す先: 認証');
+    add('b');
+    expect(sent('memo.add')[1]).toMatchObject({ parentId: 'm-1', topicId: 't-1' });
+  });
+
+  it('Given 足した分の返事がまだで場が替わった / When 「ぶら下げる」を入れる / Then 先の表示は、親を送った区切り', () => {
+    nestAfterSwitch(false);
+    expect(destination()).toBe('足す先: 認証');
+    add('b');
+    deliver(memoFrame([item(1, { topicId: 't-1' })]));
+    deliver(ack(1, 'added', 'm-1'));
+    expect(sent('memo.add')[1]).toMatchObject({ parentId: 'm-1', topicId: 't-1' });
+  });
+});

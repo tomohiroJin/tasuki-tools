@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { saveResumeIdentity } from '@tasuki/sync-client';
 import type { MemoItem } from '@tasuki/memo-core';
 import { App } from '../src/App';
-import { editLabel, KEYWORD_LABEL, SORT_KEYWORD } from '../src/copy';
+import { editLabel, KEYWORD_LABEL, ROOM_SECTION, SORT_KEYWORD } from '../src/copy';
 import { SETTLE_MS } from '../src/press-guard';
 import {
   JOINED,
@@ -82,7 +82,9 @@ function geometry(): void {
   const parts = () => [...list().querySelectorAll<HTMLElement>('[data-section], .memo-item')];
   const heightOf = (el: Element): number => {
     if (el.classList.contains('memo-item')) return 50;
-    return (el.querySelector('.memo-section-name')?.textContent?.length ?? 0) > 8 ? 40 : 20;
+    // 戻せる区切りは、並べ直すボタンが次の段へ回って見出しが伸びる
+    const unsort = el.closest('.memo-section')?.querySelector('[data-sort="unsort"]') ? 40 : 0;
+    return ((el.querySelector('.memo-section-name')?.textContent?.length ?? 0) > 8 ? 40 : 20) + unsort;
   };
   const toast = () => (document.querySelector('.memo-toast') === null ? 0 : 35);
   const client = () => height - toast() - (document.querySelector('.memo-movebar') === null ? 0 : 40);
@@ -454,5 +456,82 @@ describe('場の話題が替わって、区切りの順が替わる', () => {
     const before = rowTop(3);
     deliver(memoFrame([...ITEMS, ...at('t-2', 10)]));
     expect(rowTop(3)).toBe(before);
+  });
+});
+
+describe('区切りをまたいで動かされた行は、目印にしない', () => {
+  it.each([null, 't-1'])('Given いちばん上に見えている 5 / When ほかの人が %s へ動かす / Then 次の 6 は動かない', (topicId) => {
+    enter();
+    scrollTo(240);
+    expect(rowTop(5)).toBeGreaterThanOrEqual(0);
+    expect(rowTop(4)).toBeLessThan(0);
+    const before = rowTop(6);
+    deliver(memoFrame(moveTo(5, topicId)));
+    deliver(noticeFrame('ゆう', 'move'));
+    resize();
+    expect(rowTop(6)).toBe(before);
+  });
+});
+
+describe('切り替え・並べ直し・開閉の後の位置', () => {
+  const DEEP = [...at('t-1', 1, 2, 3), ...at('t-2', 4, 5, 6, 10, 11, 12, 13, 14), ...at(null, 7, 8, 9)];
+
+  it('Given いちばん上に見えている行でない 4 を直している / When 場が 配布 になる / Then 4 の位置は変わらない', () => {
+    enter(DEEP);
+    startEdit(4);
+    scrollTo(120);
+    expect(rowTop(3)).toBe(0);
+    const before = rowTop(4);
+    deliver(topicFrame(TOPICS, '配布'));
+    resize();
+    expect(rowTop(4)).toBe(before);
+  });
+
+  it('Given 末尾の人 / When ほかの人が下の区切りを並べ直して見出しが伸びる / Then 大きさが変わっても末尾へ飛ばさない', () => {
+    // 上の区切りの行が、いちばん上に見えている高さ（目印は、伸びる見出しより上）
+    height = 300;
+    enter();
+    scrollTo(end());
+    const before = list().scrollTop;
+    deliver(memoFrame([...at('t-1', 1, 2, 3),...at('t-2', 4, 5, 6), ...at(null, 9, 8, 7)], [null]));
+    deliver(noticeFrame('ゆう', 'keyword'));
+    resize();
+    resize();
+    expect(list().scrollTop).toBe(before);
+  });
+
+  it('Given 区切りを全部閉じて見出しだけ / When ほかの人の分で上に区切りが現れる / Then 見ている見出しは動かない', () => {
+    const items = [...at('t-2', 4), ...at(null, 7)];
+    enter(items);
+    fireEvent.click(toggle('配布'));
+    fireEvent.click(toggle(ROOM_SECTION));
+    height = 30;
+    resize();
+    scrollTo(0);
+    const before = headTop('配布');
+    deliver(memoFrame([...items, ...at('t-1', 10)]));
+    resize();
+    expect(headTop('配布')).toBeCloseTo(before);
+  });
+
+  it('Given 足す先の区切りを閉じて先頭を見ている / When 自分で足す / Then 開いて、足した行が見える', () => {
+    enter();
+    fireEvent.click(toggle(ROOM_SECTION));
+    scrollTo(0);
+    fireEvent.change(screen.getByLabelText(KEYWORD_LABEL), { target: { value: 'K20' } });
+    fireEvent.submit(screen.getByLabelText(KEYWORD_LABEL).closest('form')!);
+    deliver(memoFrame([...ITEMS, ...at(null, 20)]));
+    deliver(ack(1, 'added', 'm-20'));
+    wait();
+    resize();
+    expect(rowTop(20)).toBeLessThan(list().clientHeight);
+    expect(rowTop(20)).toBeGreaterThanOrEqual(0);
+  });
+
+  it('Given 話題の見出しにフォーカス / When その話題が消える / Then 一覧へ', () => {
+    enter();
+    act(() => toggle('認証').focus());
+    deliver(topicFrame(TOPICS.slice(1)));
+    expect(list()).toHaveFocus();
   });
 });
