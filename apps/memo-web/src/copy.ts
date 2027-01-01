@@ -127,7 +127,7 @@ export const countOf = (count: number): string => `${count} 件`;
 /** 区切りの中の操作の読み上げ名。見える字を先頭に置く */
 export const inSection = (label: string, title: string): string => `${label}（${title}）`;
 /** 欄のラベルの段に出す、次に足す先 */
-export const DESTINATION_PREFIX = '足す先: ';
+export const DESTINATION_PREFIX = '足す先:';
 /** 区切りをまたいで動かした結果（状態の行）。長い題は名前だけを縮める */
 export const MOVED_TO = { open: '「', close: '」', tail: 'へ移しました' } as const;
 export const movedTo = (name: string): string => `${MOVED_TO.open}${name}${MOVED_TO.close}${MOVED_TO.tail}`;

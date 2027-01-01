@@ -112,16 +112,19 @@ html {
   padding-block-end: var(--space-3);
   border-block-end: 1px solid var(--line);
 }
+/* 題が長ければ、並べ直すボタンは下の段へ回し、題は行いっぱいを使う */
 .memo-section-title {
-  flex: 1 1 10rem;
+  flex: 1 1 auto;
   min-inline-size: 0;
   margin: 0;
   font-size: var(--font-size-base);
 }
+/* 印の右に、題とそれに続く件数。長い題は折り返す */
 .ui-button.memo-section-toggle {
+  align-items: baseline;
   justify-content: flex-start;
-  flex-wrap: wrap;
-  column-gap: var(--space-2);
+  column-gap: var(--space-3);
+  text-decoration: none;
   max-inline-size: 100%;
   min-width: 0;
   padding-inline: 0;
@@ -129,7 +132,7 @@ html {
   letter-spacing: 0;
   text-align: start;
 }
-.memo-section-name {
+.memo-section-text {
   min-inline-size: 0;
   overflow-wrap: anywhere;
 }
@@ -478,10 +481,17 @@ html {
 }
 /* ラベルの段の右側に足す先を出す。段の高さはラベルの 1 行のまま（欄の高さと位置を変えない） */
 .memo-label-row {
+  container-type: inline-size;
   display: flex;
   align-items: baseline;
   gap: var(--space-2);
   min-inline-size: 0;
+}
+/* 狭い段（文字を大きくした携帯）では、前置きを省いて題に幅を回す */
+@container (inline-size < 12em) {
+  .memo-destination-prefix {
+    display: none;
+  }
 }
 .memo-label-row > label {
   flex: none;

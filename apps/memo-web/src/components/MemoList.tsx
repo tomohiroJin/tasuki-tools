@@ -476,8 +476,10 @@ export function MemoList({
             onClick={() => toggle(section.key)}
           >
             <span className="memo-chevron" aria-hidden="true" />
-            <span className="memo-section-name">{name}</span>{' '}
-            <span className="memo-section-count">{countOf(section.items.length)}</span>
+            <span className="memo-section-text">
+              <span className="memo-section-name">{name}</span>{' '}
+              <span className="memo-section-count">{countOf(section.items.length)}</span>
+            </span>
           </button>
         </h2>
         {sortBar(section, name)}

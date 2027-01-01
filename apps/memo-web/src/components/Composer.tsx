@@ -85,7 +85,7 @@ export function Composer({ status, mode, draft, destination, onChange, onSubmit,
           <label htmlFor={keywordId}>{KEYWORD_LABEL}</label>
           {destination !== null && (
             <span id={destinationId} className="memo-destination" title={destination}>
-              {DESTINATION_PREFIX}
+              <span className="memo-destination-prefix">{DESTINATION_PREFIX}</span>{' '}
               {destination}
             </span>
           )}
