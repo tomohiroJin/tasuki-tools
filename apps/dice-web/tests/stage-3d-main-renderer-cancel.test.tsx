@@ -60,6 +60,7 @@ const tokens: StageTokens = {
   outline: color,
   dice: { ruby: color, sapphire: color, emerald: color, amethyst: color, amber: color, clear: color },
   fontDisplay: 'serif',
+  fontBody: 'serif',
 };
 
 function options() {

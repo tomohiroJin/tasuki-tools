@@ -1,16 +1,16 @@
 /**
  * 盤ごとに選んだ転がりと字の覚え（#725 3D の Task 6）。純粋な値の操作。**状態は持たない**。
  *
- * 鍵（振りの id）ごとに、選んだ転がり（`ChosenRoll`）と貼る字（`TrayLabels`）を新しい順に最大 `MAX_ENTRIES` 覚える。
+ * 鍵（振りの id）ごとに、選んだ転がり（`ChosenRoll`）と貼る面の数（`TrayFaces`。字は表記から組み立ての時に作る）を新しい順に最大 `MAX_ENTRIES` 覚える。
  * 同じ鍵の盤は、品質・区画・文脈・`slot` が変わっても、この覚えを使って計算し直さない（止まった後に見た目を変えない。U6）。
  * 覚えを持つのは `use-tray-rolls.ts` が `useRef` で持つ 1 つだけ（モジュールの階層に置かない。部品が外れれば消える）。
  */
 import type { ChosenRoll } from './choose-roll';
-import type { TrayLabels } from './face-labels';
+import type { TrayFaces } from './face-labels';
 
 export interface TrayCacheEntry {
   readonly chosen: ChosenRoll;
-  readonly labels: TrayLabels;
+  readonly labels: TrayFaces;
 }
 
 /** 新しい順の（鍵・中身）の並び */

@@ -6,8 +6,10 @@
  *   候補が複数なら、`rotationsOf` の並びで最初のもの（決定的）
  * - 面の表記は d10 だけ 0〜9（0 は 10 と読む。設計 §4.1）。`dice-core` の出目 10 は舞台の中で面の 0 に写す（`faceValueOf`）
  */
+import { NUMERAL_STYLES } from './numerals';
 import { applyRotation, rotationsOf } from './symmetry';
 import { labelAnchors, type ShapeKind } from './shapes';
+import type { DiceNumerals } from './types';
 import { dot } from './vec3';
 
 /** 形ごとの面の数字の範囲（両端を含む）。d10 は面の表記の 0〜9 */
@@ -116,11 +118,16 @@ export function splitD100(value: number): { readonly tens: number; readonly ones
 }
 
 /**
- * 面に描く字と下線。1 桁の 6 と 9 だけに下線を付ける（上下を取り違えないため。16・19・"60" には付けない）。
- * 十の位（`tens`。d10 だけ）は 00〜90 の 2 桁。
+ * 面に描く字と下線。字は表記（`numerals`）の表から引く。下線は算用数字の 1 桁の 6 と 9 だけ（上下を取り違えないため。16・19・"60" や漢字には付けない）。
+ * 十の位（`tens`。d10 だけ）・一の位（`ones`）は D100 の 2 個。
  */
-export function faceText(kind: ShapeKind, label: number, role: 'single' | 'tens' | 'ones'): { readonly text: string; readonly underline: boolean } {
-  if (kind === 'd10' && role === 'tens') return { text: String(label * 10).padStart(2, '0'), underline: false };
-  const text = String(label);
+export function faceText(
+  kind: ShapeKind,
+  label: number,
+  role: 'single' | 'tens' | 'ones',
+  numerals: DiceNumerals,
+): { readonly text: string; readonly underline: boolean } {
+  const style = NUMERAL_STYLES[numerals];
+  const text = kind === 'd10' && role === 'tens' ? style.tens(label) : role === 'ones' ? style.ones(label) : style.single(label);
   return { text, underline: text === '6' || text === '9' };
 }

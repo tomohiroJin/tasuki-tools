@@ -1,0 +1,41 @@
+/**
+ * ダイスの目の表記（#914）ごとの、字の作り方と書体。純粋判断。表記を足すときは、`DICE_NUMERALS` に名前を、この表に 1 行を足す。
+ */
+import type { StageTokens } from './stage-colors';
+import type { DiceNumerals } from './types';
+
+export interface NumeralStyle {
+  /** 単独のダイスの面の字（`label` は面の数字 0〜20。0 は D10 の 10 の面） */
+  readonly single: (label: number) => string;
+  /** D100 の十の位（`label` は 0〜9） */
+  readonly tens: (label: number) => string;
+  /** D100 の一の位（`label` は 0〜9） */
+  readonly ones: (label: number) => string;
+  /** 描く書体のトークン */
+  readonly font: keyof Pick<StageTokens, 'fontDisplay' | 'fontBody'>;
+  /** 書体の読み込みに渡す字（読み込む面を選ぶため）。`undefined` は指定しない（ブラウザの既定の字） */
+  readonly loadText: string | undefined;
+}
+
+/** 漢字の表記。`digits` は 1〜9 の字、`ten` は十。位取りは 11 = 十 + 一・20 = 二 + 十。D100 は桁を並べる（七〇） */
+function kanjiStyle(zero: string, digits: string, ten: string): NumeralStyle {
+  const digit = (n: number): string => digits[n - 1] as string;
+  const ones = (label: number): string => (label === 0 ? zero : digit(label));
+  return {
+    single: (label) => {
+      if (label === 0 || label === 10) return ten;
+      if (label < 10) return digit(label);
+      return label < 20 ? ten + digit(label - 10) : digit(2) + ten;
+    },
+    tens: (label) => ones(label) + zero,
+    ones,
+    font: 'fontBody',
+    loadText: zero + digits + ten,
+  };
+}
+
+export const NUMERAL_STYLES: Readonly<Record<DiceNumerals, NumeralStyle>> = {
+  digits: { single: String, tens: (label) => String(label * 10).padStart(2, '0'), ones: String, font: 'fontDisplay', loadText: undefined },
+  kanji: kanjiStyle('〇', '一二三四五六七八九', '十'),
+  daiji: kanjiStyle('零', '壱弐参四五六七八九', '拾'),
+};

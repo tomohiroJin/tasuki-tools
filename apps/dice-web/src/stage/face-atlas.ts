@@ -3,7 +3,7 @@
  *
  * 数字は canvas の 2D で描く（画像ファイルも取得もしない。CSP を変えない）。
  * 地は**ダイスの色**（材質の色は白にして、この地が色を持つ）。字と縁は、象牙（`--ivory`）と暗い色（`--coal`）の組（どちらを字にするかは渡された様式に従う）。
- * - 字の大きさ: 面の内接円の 62%（縁の太さは字の大きさの 8%。札は 16%）。幅が足りなければ縮める
+ * - 字の大きさ: 面の内接円の 62%（縁の太さは字の大きさの 8%。札は 16%）。幅が足りなければ縮める。漢字の 2 文字（十八・拾八など。#914）は、幅の上限を 82% にする
  * - 1 桁の 6 と 9 には下線（上下を取り違えないため）
  * - D4: 面の 3 つの角に、その角の頂点の数字を描く（角の外へ向けて字の上を向ける）
  */
@@ -51,10 +51,12 @@ export interface AtlasStyle {
   readonly plate?: boolean;
 }
 
-/** 字の太さ（Fraunces 600） */
+/** 字の太さ（Fraunces 600）。漢字の書体は 600 の面が無く、700 の面が当たる */
 const FONT_WEIGHT = 600;
 /** 字の大きさ: 面の内接円の直径に対する割合 */
 const TEXT_RATIO = 0.62;
+/** 漢字の 2 文字の幅の上限: 面の内接円の直径に対する割合（横に並べて大きく描く。1 字が直径の約 0.41 倍） */
+const KANJI_PAIR_RATIO = 0.82;
 /** 縁の太さ: 字の大きさに対する割合 */
 const OUTLINE_RATIO = 0.08;
 /** 札の濃い縁の太さ: 字の大きさに対する割合（試作の字 88px に縁 14px ≒ 16%） */
@@ -144,7 +146,8 @@ function drawFace(ctx: AtlasContext, kind: ShapeKind, cell: FaceCell, texts: rea
   const face = texts[faceIndex];
   if (face === undefined) return;
   const box = diameter * TEXT_RATIO;
-  drawText(ctx, face.text, face.underline, originX + cell.center[0] * cellPx, originY + cell.center[1] * cellPx, box * (face.text.length > 1 ? 0.95 : 1.15), box, style);
+  const wide = face.text.length > 1 && !/^[0-9]+$/.test(face.text);
+  drawText(ctx, face.text, face.underline, originX + cell.center[0] * cellPx, originY + cell.center[1] * cellPx, box * (face.text.length > 1 ? 0.95 : 1.15), wide ? diameter * KANJI_PAIR_RATIO : box, style);
 }
 
 /**

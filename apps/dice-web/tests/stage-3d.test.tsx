@@ -86,6 +86,7 @@ const TOKENS: Record<string, string> = {
   '--felt-950': '#071f18',
   '--ivory': '#f5efdd',
   '--coal': '#26231c',
+  '--font-body': "'Zen', sans-serif",
   '--font-display': "'Fraunces', serif",
   '--space-2': '0.5rem',
   '--dice-ruby': '#e0405a',
@@ -162,7 +163,7 @@ const handlers = () => ({ onContextLost: vi.fn(), onLabelFailed: vi.fn(), onRend
 
 function stage(trays: readonly StageTray[], over: Partial<{ quality: LookName; layout: 'single' | 'pair' | 'quad' }> = {}, h = handlers()) {
   const element = (
-    <DiceStage3D trays={trays} quality={LOOKS[over.quality ?? 'standard']} layout={over.layout ?? 'single'} onContextLost={h.onContextLost} onLabelFailed={h.onLabelFailed} onRenderFailed={h.onRenderFailed} onRendererUnavailable={h.onRendererUnavailable} />
+    <DiceStage3D trays={trays} quality={LOOKS[over.quality ?? 'standard']} numerals="digits" layout={over.layout ?? 'single'} onContextLost={h.onContextLost} onLabelFailed={h.onLabelFailed} onRenderFailed={h.onRenderFailed} onRendererUnavailable={h.onRendererUnavailable} />
   );
   return { element, h };
 }

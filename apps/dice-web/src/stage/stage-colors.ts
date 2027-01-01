@@ -22,7 +22,7 @@ export interface TokenColor {
   readonly value: number;
 }
 
-/** 舞台が実行時に読む値（トークン）の一式。色は全部 `#rrggbb`。書体は `--font-display` の並び */
+/** 舞台が実行時に読む値（トークン）の一式。色は全部 `#rrggbb`。書体は `--font-display`（数字）と `--font-body`（漢数字・大字。#914）の並び */
 export interface StageTokens {
   /** 盤の地（`--felt-800`）と縁（`--felt-950`） */
   readonly floor: TokenColor;
@@ -32,6 +32,7 @@ export interface StageTokens {
   readonly outline: TokenColor;
   readonly dice: Readonly<Record<DiceColor, TokenColor>>;
   readonly fontDisplay: string;
+  readonly fontBody: string;
 }
 
 const HEX = /^#([0-9a-f]{6})$/i;
@@ -118,12 +119,13 @@ export function stageTokensFrom(read: (token: string) => string): StageTokens | 
   const ink = tokenColor(read, '--ivory');
   const outline = tokenColor(read, '--coal');
   const fontDisplay = read('--font-display').trim();
-  if (floor === null || wall === null || ink === null || outline === null || fontDisplay === '') return null;
+  const fontBody = read('--font-body').trim();
+  if (floor === null || wall === null || ink === null || outline === null || fontDisplay === '' || fontBody === '') return null;
   const entries: [DiceColor, TokenColor][] = [];
   for (const [color, token] of Object.entries(DIE_COLOR_TOKENS) as [DiceColor, `--dice-${DiceColor}`][]) {
     const parsed = tokenColor(read, token);
     if (parsed === null) return null;
     entries.push([color, parsed]);
   }
-  return { floor, wall, ink, outline, dice: Object.fromEntries(entries) as Record<DiceColor, TokenColor>, fontDisplay };
+  return { floor, wall, ink, outline, dice: Object.fromEntries(entries) as Record<DiceColor, TokenColor>, fontDisplay, fontBody };
 }

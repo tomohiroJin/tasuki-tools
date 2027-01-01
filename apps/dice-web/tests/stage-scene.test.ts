@@ -38,6 +38,7 @@ const VALUES: Record<string, string> = {
   '--felt-950': '#071f18',
   '--ivory': '#f5efdd',
   '--coal': '#26231c',
+  '--font-body': "'Zen', sans-serif",
   '--font-display': "'Fraunces', serif",
   '--dice-ruby': '#e0405a',
   '--dice-sapphire': '#4a7fe0',

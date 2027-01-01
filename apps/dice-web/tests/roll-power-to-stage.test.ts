@@ -43,7 +43,7 @@ describe('強さが転がりの計算まで届く', () => {
       visibility: () => 'visible',
       random: seeded(1),
     };
-    const engine = createTrayEngine(deps, { draw: () => true, atlasFor: null, onLabelFailed: () => {}, onFailure: () => {} });
+    const engine = createTrayEngine(deps, { draw: () => true, atlasFor: null, numerals: 'digits' as const, onLabelFailed: () => {}, onFailure: () => {} });
 
     // When
     engine.setTrays([stageTray({ durationMs: 2200, power: 'strong' })]);
