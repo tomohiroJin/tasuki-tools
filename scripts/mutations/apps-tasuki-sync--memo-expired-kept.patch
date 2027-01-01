@@ -1,0 +1,13 @@
+diff --git a/apps/tasuki-sync/src/application/memo-handlers.ts b/apps/tasuki-sync/src/application/memo-handlers.ts
+index da6869c7f..fc9cd1903 100644
+--- a/apps/tasuki-sync/src/application/memo-handlers.ts
++++ b/apps/tasuki-sync/src/application/memo-handlers.ts
+@@ -98,7 +98,7 @@ export function makeMemoHandlers(deps: MemoHandlerDeps): MemoHandlers {
+   function currentState(roomCode: string, now: number): MemoState {
+     const stored = memos.get(roomCode) ?? INITIAL_MEMO_STATE;
+     const state = pruneRemoved(stored, now);
+-    if (state !== stored) memos.put(roomCode, state);
++    
+     return state;
+   }
+ 

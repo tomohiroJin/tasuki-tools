@@ -1,13 +1,13 @@
 diff --git a/packages/memo-core/src/memo.ts b/packages/memo-core/src/memo.ts
-index 74510060a..f9ef20844 100644
+index 563da9b28..32ca6067d 100644
 --- a/packages/memo-core/src/memo.ts
 +++ b/packages/memo-core/src/memo.ts
-@@ -26,7 +26,7 @@ const normalize = (text: string): string => text.replace(BREAKS, " ").trim();
+@@ -37,7 +37,7 @@ export function checkMemoText(keyword: string, body: string): Result<MemoText, M
   * 通れば、整えた字を返す。
   */
  export function checkMemo(count: number, keyword: string, body: string): Result<MemoText, MemoError> {
--  if (count >= MAX_ITEMS) return err({ code: "MEMO_FULL" });
-+  if (count > MAX_ITEMS) return err({ code: "MEMO_FULL" });
-   const text = { keyword: normalize(keyword), body: normalize(body) };
-   if (CONTROL.test(text.keyword) || CONTROL.test(text.body)) return err({ code: "MEMO_INVALID_CHARACTER" });
-   if (text.keyword === "" && text.body === "") return err({ code: "MEMO_EMPTY" });
+-  return count >= MAX_ITEMS ? err({ code: "MEMO_FULL" }) : checkMemoText(keyword, body);
++  return count > MAX_ITEMS ? err({ code: "MEMO_FULL" }) : checkMemoText(keyword, body);
+ }
+ 
+ /** 末尾に 1 件足す。`at` はサーバーが受けた時刻、`by` はその時の表示名 */

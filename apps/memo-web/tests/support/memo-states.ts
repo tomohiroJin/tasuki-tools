@@ -26,6 +26,11 @@ export function item(n: number, over: Partial<MemoItem> = {}): MemoItem {
 }
 
 export const memoFrame = (items: readonly MemoItem[]) => ({ type: 'memo', state: { items } });
+/** 編集中の印（自分の分を除いて届く） */
+export const editingFrame = (editors: readonly (readonly [string, string])[]) => ({
+  type: 'memo.editing',
+  editors: editors.map(([id, name]) => ({ id, name })),
+});
 /** 足せた返事だけが、足した 1 件の id を持つ */
 export const ack = (seq: number, outcome: string, id = 'm-1') =>
   outcome === 'added' ? { type: 'memo.ack', seq, outcome, id } : { type: 'memo.ack', seq, outcome };

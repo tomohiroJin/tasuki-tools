@@ -16,10 +16,23 @@ export interface MemoItem {
   readonly by: string;
 }
 
-/** 並びは足した順（配列の順）。`nextId` は次に振る番号 */
+/**
+ * 一覧の並びの 1 こま。消した 1 件は、戻せる間、**消した印（`removedAt`）をつけて元の並びに残す**
+ * （どの順で消して戻しても、元の並びになる）。消した方は字の入った項目の名前が違うので、
+ * 絞り込まずに取り出すと型で落ちる（配る形に載らない・`projection.ts`）。
+ */
+export type MemoEntry =
+  | { readonly item: MemoItem }
+  | {
+      readonly removed: MemoItem;
+      /** 消した時の単調時計の値（期限と、捨てる順の判定に使う） */
+      readonly removedAt: number;
+    };
+
+/** 並びは配列の順。`nextId` は次に振る番号 */
 export interface MemoState {
-  readonly items: readonly MemoItem[];
+  readonly entries: readonly MemoEntry[];
   readonly nextId: number;
 }
 
-export const INITIAL_MEMO_STATE: MemoState = { items: [], nextId: 1 };
+export const INITIAL_MEMO_STATE: MemoState = { entries: [], nextId: 1 };

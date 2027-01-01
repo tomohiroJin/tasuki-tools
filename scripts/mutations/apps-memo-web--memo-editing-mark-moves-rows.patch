@@ -1,0 +1,12 @@
+diff --git a/apps/memo-web/src/index.css b/apps/memo-web/src/index.css
+index 5a72950f1..ddd747117 100644
+--- a/apps/memo-web/src/index.css
++++ b/apps/memo-web/src/index.css
+@@ -102,7 +102,6 @@
+   min-inline-size: 0;
+ }
+ .memo-who > * {
+-  grid-area: 1 / 1;
+   min-inline-size: 0;
+   justify-self: end;
+ }

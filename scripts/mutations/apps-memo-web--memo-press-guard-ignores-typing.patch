@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/press-guard.ts b/apps/memo-web/src/press-guard.ts
+index ef699b0ef..83e7eab76 100644
+--- a/apps/memo-web/src/press-guard.ts
++++ b/apps/memo-web/src/press-guard.ts
+@@ -34,7 +34,7 @@ export type Press =
+   | { readonly at: number; readonly source: 'row'; readonly row: string; readonly keyboard: boolean };
+ 
+ export function swallows(last: Switched | null, press: Press, draft: string): boolean {
+-  if (last === null || Math.abs(press.at - last.at) >= SETTLE_MS || last.draft !== draft) return false;
++  if (last === null || Math.abs(press.at - last.at) >= SETTLE_MS) return false;
+   if (press.source === 'row') return press.keyboard && press.row === last.row;
+   return press.source === 'submit' || last.kind === 'layout';
+ }

@@ -1,13 +1,10 @@
-diff --git a/apps/memo-web/src/components/UnsentList.tsx b/apps/memo-web/src/components/UnsentList.tsx
-index dff2f6274..4bd5010d4 100644
---- a/apps/memo-web/src/components/UnsentList.tsx
-+++ b/apps/memo-web/src/components/UnsentList.tsx
-@@ -21,7 +21,7 @@ interface Props {
- }
- 
- const ignoreRepeatedEnter = (event: KeyboardEvent): void => {
+diff --git a/apps/memo-web/src/press-events.ts b/apps/memo-web/src/press-events.ts
+index dd6ddf238..1c5c66639 100644
+--- a/apps/memo-web/src/press-events.ts
++++ b/apps/memo-web/src/press-events.ts
+@@ -1,4 +1,4 @@
+ /** 押し続けた Enter の繰り返しは、ボタンを押したことにしない */
+ export const ignoreRepeatedEnter = (event: { key: string; repeat: boolean; preventDefault: () => void }): void => {
 -  if (event.key === 'Enter' && event.repeat) event.preventDefault();
 +  if (false) event.preventDefault();
  };
- 
- export function UnsentList({ items, blocked, onRestore, onDiscard, onNoNext }: Props) {

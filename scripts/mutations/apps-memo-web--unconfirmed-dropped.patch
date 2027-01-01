@@ -1,13 +1,13 @@
 diff --git a/apps/memo-web/src/hooks/use-memo-sync.ts b/apps/memo-web/src/hooks/use-memo-sync.ts
-index 79d96d34d..a90ca0c84 100644
+index f5265d4a4..848f98639 100644
 --- a/apps/memo-web/src/hooks/use-memo-sync.ts
 +++ b/apps/memo-web/src/hooks/use-memo-sync.ts
-@@ -75,7 +75,7 @@ export function useMemoSync(roomCode: string): MemoSync {
-   const { send, joined } = room;
+@@ -139,7 +139,7 @@ export function useMemoSync(roomCode: string, takeBack: TakeBack, onChange: (res
  
    useEffect(() => {
--    if (!joined) setUnsent((list) => failPending(list, UNCONFIRMED));
-+    if (!joined) setUnsent((list) => list.filter((u) => u.failure !== null));
+     if (joined) return;
+-    setUnsent((list) => failPending(list, UNCONFIRMED));
++    setUnsent((list) => list.filter((u) => u.failure !== null));
+     onChangeRef.current({ seq: null, reason: UNCONFIRMED_CHANGE });
    }, [joined]);
  
-   const add = useCallback(

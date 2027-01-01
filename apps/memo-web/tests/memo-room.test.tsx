@@ -99,7 +99,7 @@ describe('メモのルーム', () => {
     // 端末の時間帯を差し替える（実行機が UTC でも、UTC のまま出す形と見分ける）
     vi.spyOn(Date.prototype, 'getTimezoneOffset').mockReturnValue(-540);
     enter([item(1, { keyword: '認可', body: '確かめる', at: Date.UTC(2026, 0, 1, 0, 5) })]);
-    expect(screen.getByRole('listitem').textContent).toBe('09:05認可 … 確かめるゆう');
+    expect(screen.getByRole('listitem').textContent).toBe('09:05認可 … 確かめるゆう直す');
   });
 
   it('Given キーワードの欄 / When Enter / Then 内容の欄へ移り、何も送らない', () => {
@@ -601,6 +601,53 @@ describe('一覧の位置', () => {
     Object.defineProperty(list, 'scrollHeight', { configurable: true, get: () => 250 });
     act(() => observed.filter((o) => o.target === list).forEach((o) => o.notify()));
     expect(list.scrollTop).toBe(to === 150 ? 250 : to);
+  });
+
+  it('Given 途中を読んでいる / When 上の 1 件が消される / Then 読んでいる 1 件の位置を保つ（ブラウザの補正に頼らない）', () => {
+    enter([item(1), item(2), item(3), item(4)]);
+    // jsdom は大きさを持たないので、1 件 50 の高さで位置を差し込む
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      const list = document.querySelector<HTMLElement>('.memo-scroll')!;
+      const index = [...list.querySelectorAll('li')].indexOf(this as HTMLLIElement);
+      const top = index < 0 ? 0 : index * 50 - list.scrollTop;
+      return { top, bottom: top + (index < 0 ? 100 : 50) } as DOMRect;
+    });
+    const list = sizeList(100);
+    list.scrollTop = 60;
+    fireEvent.scroll(list);
+    deliver(memoFrame([item(2), item(3), item(4)]));
+    expect(list.scrollTop).toBe(10);
+  });
+
+  it('Given 途中を読んでいて行の高さが変わる（画面を回す） / When 次に足される / Then 回す前の位置へ飛ばない', () => {
+    let resized = (): void => {};
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(private readonly callback: (entries: unknown[]) => void) {}
+        observe(target: Element) {
+          if (target.classList.contains('memo-scroll')) resized = () => this.callback([]);
+        }
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    let rowHeight = 50;
+    enter([item(1), item(2), item(3), item(4)]);
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      const list = document.querySelector<HTMLElement>('.memo-scroll')!;
+      const index = [...list.querySelectorAll('li')].indexOf(this as HTMLLIElement);
+      const top = index < 0 ? 0 : index * rowHeight - list.scrollTop;
+      return { top, bottom: top + (index < 0 ? 100 : rowHeight) } as DOMRect;
+    });
+    const list = sizeList(100);
+    list.scrollTop = 60;
+    fireEvent.scroll(list);
+    rowHeight = 80;
+    resized();
+    deliver(memoFrame([item(1), item(2), item(3), item(4), item(5)]));
+    expect(list.scrollTop).toBe(60);
+    vi.unstubAllGlobals();
   });
 
   it('Given 途中を読んでいる / When 足される / Then 位置を保つ', () => {

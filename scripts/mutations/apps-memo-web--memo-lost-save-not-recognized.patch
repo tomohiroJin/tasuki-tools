@@ -1,0 +1,12 @@
+diff --git a/apps/memo-web/src/edit.ts b/apps/memo-web/src/edit.ts
+index ffb123068..8f73bb826 100644
+--- a/apps/memo-web/src/edit.ts
++++ b/apps/memo-web/src/edit.ts
+@@ -118,6 +118,6 @@ export function lostResult(op: Waiting, items: readonly MemoItem[]): 'wait' | 'p
+   if (items === op.since) return 'wait';
+   const current = items.find((item) => item.id === op.id);
+   const passed =
+-    op.kind === 'remove' ? current === undefined : current !== undefined && (op.kind === 'restore' || sameText(current, op.text));
++    op.kind === 'remove' ? current === undefined : current !== undefined && op.kind === 'restore';
+   return passed ? 'passed' : 'not';
+ }

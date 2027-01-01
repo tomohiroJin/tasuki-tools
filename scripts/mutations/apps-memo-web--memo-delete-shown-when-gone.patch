@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/screens/MemoRoom.tsx b/apps/memo-web/src/screens/MemoRoom.tsx
+index 048877fd8..9f028b465 100644
+--- a/apps/memo-web/src/screens/MemoRoom.tsx
++++ b/apps/memo-web/src/screens/MemoRoom.tsx
+@@ -305,7 +305,7 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
+             presses={presses}
+             notice={notice}
+             remove={
+-              editing !== null && !gone
++              editing !== null
+                 ? { label: REMOVE_BUTTON, disabled: !sync.joined || busy, run: remove }
+                 : null
+             }

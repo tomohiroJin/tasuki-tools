@@ -26,3 +26,25 @@ export function announcementFor(items: readonly MemoItem[]): string {
 export function isAtEnd({ scrollTop, clientHeight, scrollHeight }: { scrollTop: number; clientHeight: number; scrollHeight: number }): boolean {
   return scrollHeight - scrollTop - clientHeight <= 2;
 }
+
+/** 一覧の 1 件の位置（一覧の上端からの距離） */
+export interface RowBox {
+  readonly id: string;
+  readonly top: number;
+  readonly bottom: number;
+}
+
+/** 読んでいる位置の目印。上端から下で始まる行が先、途中から見えている行は後 */
+export function anchorsOf(rows: readonly RowBox[]): RowBox[] {
+  const below = rows.filter((row) => row.bottom > 0);
+  return [...below.filter((row) => row.top >= 0), ...below.filter((row) => row.top < 0)];
+}
+
+/** 中身が替わった後に、送り位置をずらす量。残っている最初の目印を、元の所へ戻す */
+export function shiftFor(anchors: readonly RowBox[], tops: ReadonlyMap<string, number>): number {
+  for (const anchor of anchors) {
+    const top = tops.get(anchor.id);
+    if (top !== undefined) return top - anchor.top;
+  }
+  return 0;
+}

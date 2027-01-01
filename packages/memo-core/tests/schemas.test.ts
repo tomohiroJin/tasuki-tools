@@ -9,6 +9,7 @@ import {
   MEMO_DOMAIN_ERROR_CODES,
   MemoAckFrameSchema,
   MemoCommandSchema,
+  MemoEditingFrameSchema,
   MemoFrameSchema,
   toView,
 } from "../src/index.js";
@@ -43,6 +44,39 @@ describe("memo.add の境界", () => {
   });
 });
 
+describe("直す・消す・戻す・編集中の境界", () => {
+  const edit = { command: "memo.edit", seq: 1, id: "m-1", keyword: "k", body: "b" };
+  const remove = { command: "memo.remove", seq: 1, id: "m-1" };
+  const restore = { command: "memo.restore", seq: 1, id: "m-1" };
+  const editing = { command: "memo.editing", id: "m-1" };
+
+  it.each([edit, remove, restore, editing, { command: "memo.editing", id: null }])("Given 正しい形（%j） / When 検める / Then 通る", (command) => {
+    expect(ok(MemoCommandSchema, command)).toBe(true);
+  });
+
+  it.each([edit, remove, restore, editing])("Given 余計な項目（%j に足す） / When 検める / Then 拒む", (command) => {
+    expect(ok(MemoCommandSchema, { ...command, by: "なりすまし" })).toBe(false);
+  });
+
+  it.each([edit, remove, restore, editing])("Given 長すぎる id（%j） / When 検める / Then 拒む", (command) => {
+    expect(ok(MemoCommandSchema, { ...command, id: `m-${"1".repeat(40)}` })).toBe(false);
+  });
+
+  it("Given 直すの字が境界の上限を超える / When 検める / Then 拒む", () => {
+    expect(ok(MemoCommandSchema, { ...edit, keyword: "a".repeat(MAX_KEYWORD_LENGTH * 2 + 1) })).toBe(false);
+    expect(ok(MemoCommandSchema, { ...edit, body: "a".repeat(MAX_BODY_LENGTH * 2 + 1) })).toBe(false);
+  });
+
+  it.each(["saved", "removed", "restored"])("Given 返事 %s / When 読む / Then 通る", (outcome) => {
+    expect(ok(MemoAckFrameSchema, { type: "memo.ack", seq: 1, outcome })).toBe(true);
+  });
+
+  it("Given 編集中のフレーム / When 読む / Then 1 件の id と表示名の組だけを持つ", () => {
+    const parsed = v.parse(MemoEditingFrameSchema, { type: "memo.editing", editors: [{ id: "m-1", name: "あや", participantId: "p1" }] });
+    expect(parsed).toEqual({ type: "memo.editing", editors: [{ id: "m-1", name: "あや" }] });
+  });
+});
+
 describe("受けるフレーム", () => {
   it("Given 状態の投影 / When 次の番号の有無を見る / Then wire には 1 件の列だけが載り、境界を通る", () => {
     const state = addMemo(INITIAL_MEMO_STATE, { keyword: "k", body: "b", at: 1, by: "あや" })._unsafeUnwrap();
@@ -56,7 +90,7 @@ describe("受けるフレーム", () => {
     for (const outcome of [...MEMO_DOMAIN_ERROR_CODES, "RATE_LIMITED", "NOT_IN_ROOM"]) {
       expect(ok(MemoAckFrameSchema, { type: "memo.ack", seq: 3, outcome })).toBe(true);
     }
-    expect(MEMO_ACK_OUTCOMES).toHaveLength(MEMO_DOMAIN_ERROR_CODES.length + 3);
+    expect(MEMO_ACK_OUTCOMES).toHaveLength(MEMO_DOMAIN_ERROR_CODES.length + 6);
     expect(ok(MemoAckFrameSchema, { type: "memo.ack", seq: 3, outcome: "???" })).toBe(false);
   });
 

@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/hooks/use-memo-edit.ts b/apps/memo-web/src/hooks/use-memo-edit.ts
+index 2df7654f0..d93e2fed2 100644
+--- a/apps/memo-web/src/hooks/use-memo-edit.ts
++++ b/apps/memo-web/src/hooks/use-memo-edit.ts
+@@ -235,7 +235,7 @@ export function useMemoEdit(screen: EditScreen) {
+       if (op.kind === 'save') {
+         if (result === 'passed') saved(op, true);
+       } else if (op.kind === 'remove') {
+-        if (result === 'passed') removedNow(op, true);
++        if (result === 'passed') void removedNow;
+         else failed(REMOVE_FAILED);
+       } else if (result === 'passed') restoredNow(op, true);
+       else notRestored(op, UNDO_FAILED);

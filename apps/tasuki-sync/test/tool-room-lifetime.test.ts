@@ -29,6 +29,7 @@ import { RAW_TOOL_IDS } from "../src/adapters/ws/raw-tools.js";
 import type { WsAdapter } from "../src/adapters/ws-adapter.js";
 import { AiLimiter } from "../src/application/ai-limits.js";
 import { createTokenStore } from "../src/application/token-store.js";
+import { createRateLimitGate } from "../src/application/rate-limit-gate.js";
 import { TOOL_IDS, type KnownToolId } from "../src/application/tool-id.js";
 import { TopicGenerator } from "../src/application/topic-generation.js";
 import { assembleAgenda } from "../src/assembly/agenda.js";
@@ -334,5 +335,31 @@ describe("道具の組み立てが返す後始末", () => {
 
     // Then
     expect(signals.map((signal) => signal.aborted)).toEqual([true, false]);
+  });
+});
+
+describe("メモの編集中の印の後始末（#956）", () => {
+  it("Given 直している人のいるルーム / When 捨てる / Then 印も残らない", async () => {
+    const ws = late<WsAdapter>("wsAdapter");
+    const base = { ...makeBase(), ws };
+    const sent: { connId: string; msg: { type: string; editors?: unknown } }[] = [];
+    const memo = {
+      send: (connId: string, msg: { type: string }) => sent.push({ connId, msg }),
+      broadcast: () => {},
+    };
+    ws.set({
+      to: Object.fromEntries(RAW_TOOL_IDS.map((id) => [id, id === "memo" ? memo : { send: () => {}, broadcast: () => {} }])),
+    } as unknown as WsAdapter);
+    base.store.put({ code: ROOM, createdAt: 0, participants: [] });
+    const part = assembleMemo(base, { rateLimitGate: createRateLimitGate(createTokenBucketLimiter({ capacity: 10, refillPerSec: 1 })) } as TimerSide);
+    const handle = (connId: string, msg: unknown) => part.layer.handleMessage(connId, JSON.stringify(msg));
+    await handle("c1", { command: "room.join", code: ROOM, displayName: "あや" });
+    await handle("c1", { command: "memo.add", seq: 1, keyword: "a", body: "" });
+    await handle("c1", { command: "memo.editing", id: "m-1" });
+
+    part.destroy.remove(ROOM);
+    await handle("c2", { command: "room.join", code: ROOM, displayName: "けん" });
+
+    expect(sent.filter((s) => s.connId === "c2" && s.msg.type === "memo.editing").at(-1)?.msg.editors).toEqual([]);
   });
 });

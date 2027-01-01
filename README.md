@@ -172,10 +172,10 @@ Tasuki は二本柱で成り立つ。**実用ツール集**（timer・poker 等�
 
 ### 12. メモ（Memo）
 
-ルームの全員で同時に取るメモの道具。下の固定の入力欄から、キーワードと内容の 1 件を足すと、全員の画面の一覧に書いた人の名前と並ぶ。ほかの人が足しても、自分の入力欄の位置・書きかけの字・日本語入力の変換は変わらない。ルームが消えると消える（端末にも残さない）。玄関の札の「記録する」の区画から開く。**未公開**（[#956](https://github.com/tomohiroJin/tasuki-tools/issues/956)。配る手順は [`deploy/memo/NOTES.md`](deploy/memo/NOTES.md)）。
+ルームの全員で同時に取るメモの道具。下の固定の入力欄から、キーワードと内容の 1 件を足すと、全員の画面の一覧に書いた人の名前と並ぶ。1 件は同じ欄で直せて、消せて、消した直後は元に戻せる。直している間は、ほかの人の画面に編集中と出る。ほかの人が足しても消しても、自分の入力欄の位置・書きかけの字・日本語入力の変換は変わらない。ルームが消えると消える（端末にも残さない）。玄関の札の「記録する」の区画から開く。**未公開**（[#956](https://github.com/tomohiroJin/tasuki-tools/issues/956)。配る手順は [`deploy/memo/NOTES.md`](deploy/memo/NOTES.md)）。
 
 - **構成**
-  - [`packages/memo-core`](packages/memo-core/) — ドメインロジック（1 件の検め・足す・境界のスキーマ・上限）
+  - [`packages/memo-core`](packages/memo-core/) — ドメインロジック（1 件の検め・足す・直す・消す・戻す・境界のスキーマ・上限）
   - [`apps/memo-web`](apps/memo-web/) — フロントエンド（React + Vite・`base=/memo/`・dev は :5184）
   - [`apps/tasuki-sync`](apps/tasuki-sync/) — リアルタイム同期サーバー（共用。`?tool=memo`）
 - 設計判断: [`docs/adr/0045`](docs/adr/0045-memo.md)・設計正本 [`docs/superpowers/specs/2027-01-01-memo-design.md`](docs/superpowers/specs/2027-01-01-memo-design.md)

@@ -1,46 +1,74 @@
 /**
  * メモのルームの画面（#956・設計 §5）。
  *
- * 上から、共通の見出し・面・入力欄。面の中は**一覧と受け皿の 2 つだけ**。受け皿は失敗の知らせ・残った 1 件・呼びかけを持ち、
- * 面の半分までで、超えたら中で送る（`index.css`）。**自分の操作の返事と接続の状態は、入力欄の一番上の状態の行に出す**
- * （受け皿の中では窓の外に出ることがある）。**知らせで入力欄の位置を動かさず、一覧も消さない。**
+ * 上から、共通の見出し・面・入力欄。面の中は**一覧と受け皿の 2 つだけ**。受け皿は失敗の知らせ・直す・消すに関わる中身・
+ * 残った 1 件・呼びかけを持ち、面の半分までで、超えたら中で送る（`index.css`）。**自分の操作の返事と接続の状態は、
+ * 入力欄の一番上の状態の行に出す**（受け皿の中では窓の外に出ることがある）。長い中身だけを受け皿に置く。
+ * **知らせで入力欄の位置を動かさず、一覧も消さない。**
  *
  * 文字を大きくして入力欄が画面より高くなると、状態の行が窓の外に出ることがある。**自分の操作の結果が出る時だけ**、
  * 状態の行を窓の中へ送る（`block: 'nearest'`。見えていれば動かない。接続が切れただけでは送らない）。
  *
  * 断られた返事が届いた時に両方の欄が空なら、その 1 件を欄へ戻す（控えに残さない・フォーカスは動かさない）。
+ * 直している間は戻さない（欄は直している 1 件のもの）。
  *
  * ここで名前は聞かない（名乗りは玄関に 1 つだけ・`docs/adr/0018`）。
  */
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { ROOM_HEADER_TEXT, RoomHeader } from '@tasuki/invite-ui';
 import { RoomCallNotice, useRoomGate } from '@tasuki/web-kit/room';
-import { checkMemo, memoErrorMessageFor } from '@tasuki/memo-core';
+import { checkMemo, checkMemoText, memoErrorMessageFor, type MemoItem } from '@tasuki/memo-core';
 import { Announcer } from '../components/Announcer';
-import { Composer, type Draft } from '../components/Composer';
+import { Composer } from '../components/Composer';
 import { MemoList } from '../components/MemoList';
-import { StatusLine, type Problem } from '../components/StatusLine';
+import { StatusLine, type Problem, type StatusNotice } from '../components/StatusLine';
 import { UnsentList } from '../components/UnsentList';
-import { CLOSE_BUTTON, PAGE_HEADING } from '../copy';
-import { useMemoSync } from '../hooks/use-memo-sync';
+import {
+  CHANGED_BY_OTHER,
+  CLOSE_BUTTON,
+  currentContent,
+  EDITING_NOW,
+  GONE,
+  goneContent,
+  PAGE_HEADING,
+  removedDetail,
+  REMOVE_BUTTON,
+  REMOVED_ONE,
+  RESTORE_BLOCKED,
+  RESTORE_BLOCKED_EDITING,
+  SEE_BUTTON,
+  UNDO_BUTTON,
+  UNDONE,
+  unsentCount,
+} from '../copy';
+import { editReason, summaryOf, type Draft } from '../edit';
+import { draftKey, useEditedItem, useMemoEdit } from '../hooks/use-memo-edit';
+import { useMemoSync, type ChangeResult } from '../hooks/use-memo-sync';
+import { swallows, type Press } from '../press-guard';
 import { hubPathFor, redirectTo } from '../router';
 import { shown, type Unsent } from '../unsent';
 
 const EMPTY_DRAFT: Draft = { keyword: '', body: '' };
 
+/** 時刻を持たない押下 */
+type PressAt = Press extends infer P ? (P extends Press ? Omit<P, 'at'> : never) : never;
+
 export function MemoRoom({ roomCode }: { roomCode: string }) {
+  /** 足す欄の書きかけ。直している間も持ち続け、終えたら戻す */
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
   /** いまの欄の字（返事が届いた時の判定に使う。同じ瞬間に 2 通届いても、2 通目は欄が埋まったと分かる） */
   const draftRef = useRef(draft);
   const [problem, setProblem] = useState<Problem | null>(null);
   const problemCount = useRef(0);
-  /** 切れている間に「足す」を押した回数（状態の行が接続の文を読み直す合図） */
+  /** 切れている間に操作を押した回数（状態の行が接続の文を読み直す合図） */
   const [presses, setPresses] = useState(0);
   /** 自分の操作の結果が出た回数（状態の行を窓の中へ送る合図） */
   const [results, setResults] = useState(0);
   const statusRef = useRef<HTMLDivElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
   const keywordRef = useRef<HTMLInputElement>(null);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   const trayRef = useRef<HTMLDivElement>(null);
 
   // 描いた後の高さで送る
@@ -60,14 +88,40 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
     setProblem({ n: problemCount.current, text, alert });
   };
 
-  const sync = useMemoSync(roomCode, (item, reason) => {
-    reveal();
-    const { keyword, body } = draftRef.current;
-    if (keyword !== '' || body !== '') return false;
-    put({ keyword: item.keyword, body: item.body });
-    explain(reason, false);
-    return true;
+  const toKeyword = useCallback((): void => keywordRef.current?.focus(), []);
+
+  /** ほかの人の操作でフォーカスの行き場が無くなった時。送らない */
+  const rescueToKeyword = useCallback((): void => keywordRef.current?.focus({ preventScroll: true }), []);
+
+  const edit = useMemoEdit({
+    addDraft: () => draftRef.current,
+    explain,
+    calm: () => setProblem(null),
+    reveal,
+    focusKeyword: (preventScroll = false) => keywordRef.current?.focus({ preventScroll }),
+    focusRow: (id, preventScroll) => {
+      const target = stageRef.current?.querySelector<HTMLElement>(`[data-id="${id}"] .memo-edit`);
+      if (target) target.focus({ preventScroll });
+      else toKeyword();
+    },
+    items: () => sync.items,
   });
+  const changeRef = useRef<(result: ChangeResult) => void>(() => {});
+  changeRef.current = edit.settle;
+
+  const sync = useMemoSync(
+    roomCode,
+    (item, reason) => {
+      reveal();
+      const { keyword, body } = draftRef.current;
+      if (edit.editing !== null || keyword !== '' || body !== '') return false;
+      put({ keyword: item.keyword, body: item.body });
+      explain(reason, false);
+      return true;
+    },
+    (result) => changeRef.current(result),
+  );
+  const { current, gone, changed, busy } = useEditedItem(edit, sync);
 
   const gate = useRoomGate({
     sync,
@@ -83,36 +137,90 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
   if (gate !== null) return gate;
 
   const items = sync.items ?? [];
+  const { editing, waiting, removed } = edit;
+  const shownDraft = editing?.draft ?? draft;
   const writing = draft.keyword !== '' || draft.body !== '';
 
+  /** 画面が替わった直後の、同じ場所への押下か */
+  const swallowed = (press: PressAt): boolean => swallows(edit.switched.current, { ...press, at: Date.now() }, draftKey(shownDraft));
+
   const change = (next: Draft): void => {
-    put(next);
+    if (editing === null) put(next);
+    else edit.change(next);
     setProblem(null);
+    edit.forgetUndone();
+    edit.forgetUndoFailure();
   };
 
-  const toKeyword = (): void => keywordRef.current?.focus();
+  /** 切れている間は送らない（字は欄に残る）。前の理由を下ろして、状態の行に接続の状態を出す */
+  const online = (): boolean => {
+    if (sync.joined) return true;
+    setProblem(null);
+    setPresses((n) => n + 1);
+    reveal();
+    return false;
+  };
 
-  const submit = (): boolean => {
-    // 切れている間は送らない（字は欄に残る）。前の理由を下ろして、状態の行に接続の状態を出す
-    if (!sync.joined) {
-      setProblem(null);
-      setPresses((n) => n + 1);
-      reveal();
-      return false;
-    }
-    const checked = checkMemo(items.length, draft.keyword, draft.body);
+  const refuse = (code: Parameters<typeof editReason>[0]): void => {
+    explain(editing === null ? memoErrorMessageFor(code) : editReason(code), true);
+    reveal();
+  };
+
+  const add = (text: Draft): boolean => {
+    const checked = checkMemo(items.length, text.keyword, text.body);
     if (checked.isErr()) {
-      explain(memoErrorMessageFor(checked.error.code), true);
-      reveal();
+      refuse(checked.error.code);
       return false;
     }
     sync.add(checked.value.keyword, checked.value.body);
-    change(EMPTY_DRAFT);
+    setProblem(null);
+    edit.forgetUndone();
     return true;
   };
 
+  const submit = (source: 'button' | 'enter', from: Element | null): void => {
+    if (swallowed({ source: source === 'button' ? 'submit' : 'enter' }) || !online()) return;
+    if (editing === null) {
+      if (!add(draft)) return;
+      put(EMPTY_DRAFT);
+      edit.switchTo('added', EMPTY_DRAFT);
+      toKeyword();
+    } else if (gone) {
+      if (add(editing.draft)) edit.close({ to: 'keyword' });
+    } else if (!busy) {
+      const checked = checkMemoText(editing.draft.keyword, editing.draft.body);
+      if (checked.isErr()) {
+        refuse(checked.error.code);
+        return;
+      }
+      setProblem(null);
+      const seq = sync.change({ command: 'memo.edit', id: editing.id, ...checked.value });
+      edit.wait({ kind: 'save', seq, id: editing.id, from, base: editing.base, sent: editing.draft, text: checked.value, since: null });
+    }
+  };
+
+  const remove = (from: Element): void => {
+    if (swallowed({ source: 'remove' }) || !online() || current === undefined || busy) return;
+    setProblem(null);
+    const seq = sync.change({ command: 'memo.remove', id: current.id });
+    edit.wait({ kind: 'remove', seq, id: current.id, from, since: null, content: { keyword: current.keyword, body: current.body } });
+  };
+
+  const undo = (from: Element): void => {
+    if (removed === null || !online() || waiting.some((op) => op.kind === 'restore' && op.id === removed.id && op.since === null)) return;
+    setProblem(null);
+    edit.forgetUndoFailure();
+    const seq = sync.change({ command: 'memo.restore', id: removed.id });
+    edit.wait({ kind: 'restore', seq, id: removed.id, from, since: null });
+  };
+
+  const startEdit = (item: MemoItem, keyboard: boolean): void => {
+    if (!swallowed({ source: 'row', row: item.id, keyboard })) edit.start(item);
+  };
+
   const restore = (item: Unsent): void => {
-    change({ keyword: item.keyword, body: item.body });
+    put({ keyword: item.keyword, body: item.body });
+    setProblem(null);
     sync.discard(item.seq);
     toKeyword();
   };
@@ -126,12 +234,35 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
     target?.focus({ preventScroll: true });
   };
 
+  /** 理由と接続の状態の下に出す一言（上が先）。断られた「元に戻す」は、押し直せるように理由と操作を並べて先に出す */
+  const notice: StatusNotice | null = removed !== null && edit.undoFailure !== null
+    ? { text: edit.undoFailure, action: { label: UNDO_BUTTON, run: undo } }
+    : gone
+    ? { text: GONE }
+    : changed
+      ? { text: CHANGED_BY_OTHER }
+      : edit.undone
+        ? { text: UNDONE }
+        : removed !== null
+          ? { text: REMOVED_ONE, action: { label: UNDO_BUTTON, run: undo } }
+          : failed.length > 0
+            ? { text: unsentCount(failed.length), action: { label: SEE_BUTTON, run: see } }
+            : editing !== null
+              ? { text: EDITING_NOW }
+              : null;
+
+  const details = [
+    gone && editing !== null ? goneContent(summaryOf(editing.base)) : null,
+    changed && current !== undefined ? currentContent(summaryOf(current)) : null,
+    removed !== null ? removedDetail(summaryOf(removed.content)) : null,
+  ].filter((text) => text !== null);
+
   return (
     <main className="ui-page memo-page">
       <RoomHeader title={PAGE_HEADING} backHref={hubPathFor(roomCode)} roomCode={roomCode} inviteUrl={sync.inviteUrl} />
-      <div className="memo-stage">
-        <MemoList items={items} />
-        {/* 中身が無ければ出さない（`:empty`）。順は、失敗の知らせ → 残った 1 件 → 呼びかけ */}
+      <div className="memo-stage" ref={stageRef}>
+        <MemoList items={items} editingId={editing?.id ?? null} editors={sync.editors} onEdit={startEdit} onNoNext={rescueToKeyword} />
+        {/* 中身が無ければ出さない（`:empty`）。順は、失敗の知らせ → 直す・消すの中身 → 残った 1 件 → 呼びかけ */}
         <div className="memo-tray" ref={trayRef}>
           {sync.error && (
             <p className="ui-note ui-note--error memo-note memo-failure" role="alert">
@@ -148,7 +279,18 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
               </button>
             </p>
           )}
-          <UnsentList items={shown(sync.unsent)} blocked={writing} onRestore={restore} onDiscard={sync.discard} onNoNext={toKeyword} />
+          {details.map((text) => (
+            <p key={text} className="ui-note memo-note memo-detail">
+              {text}
+            </p>
+          ))}
+          <UnsentList
+            items={shown(sync.unsent)}
+            blocked={editing !== null ? RESTORE_BLOCKED_EDITING : writing ? RESTORE_BLOCKED : null}
+            onRestore={restore}
+            onDiscard={sync.discard}
+            onNoNext={toKeyword}
+          />
           {sync.call !== null && (
             <RoomCallNotice
               call={sync.call}
@@ -162,11 +304,29 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
         </div>
       </div>
       <Composer
-        status={<StatusLine ref={statusRef} problem={problem} connection={sync.connectionLine} presses={presses} failed={failed.length} onSee={see} />}
-        draft={draft}
+        status={
+          <StatusLine
+            ref={statusRef}
+            problem={problem}
+            connection={sync.connectionLine}
+            presses={presses}
+            notice={notice}
+            remove={
+              editing !== null && !gone
+                ? { label: REMOVE_BUTTON, disabled: !sync.joined || busy, run: remove }
+                : null
+            }
+            onLostFocus={rescueToKeyword}
+          />
+        }
+        mode={editing === null ? 'add' : gone ? 'gone' : 'edit'}
+        draft={shownDraft}
         onChange={change}
         onSubmit={submit}
+        onCancel={edit.cancel}
         canSend={sync.joined}
+        busy={busy}
+        formRef={formRef}
         keywordRef={keywordRef}
         bodyRef={bodyRef}
       />

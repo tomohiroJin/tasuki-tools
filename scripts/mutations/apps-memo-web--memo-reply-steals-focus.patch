@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/hooks/use-memo-edit.ts b/apps/memo-web/src/hooks/use-memo-edit.ts
+index 220e4ac81..e132a1b47 100644
+--- a/apps/memo-web/src/hooks/use-memo-edit.ts
++++ b/apps/memo-web/src/hooks/use-memo-edit.ts
+@@ -85,7 +85,7 @@ export function useMemoEdit(screen: EditScreen) {
+ 
+   /** 返事でフォーカスを移してよいのは、押した場所（消えるボタン）か body にある時だけ。打っている欄からは奪わない */
+   const ifStillThere = <F,>(from: Element | null, focus: F): F | null =>
+-    document.activeElement === document.body || document.activeElement === from ? focus : null;
++    from === null ? null : focus;
+ 
+   useLayoutEffect(() => {
+     const focus = pendingFocus.current;

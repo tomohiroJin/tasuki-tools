@@ -10,6 +10,7 @@ export const MEMO_DOMAIN_ERROR_CODES = [
   "MEMO_BODY_TOO_LONG",
   "MEMO_INVALID_CHARACTER",
   "MEMO_FULL",
+  "MEMO_GONE",
 ] as const;
 
 export type MemoDomainErrorCode = (typeof MEMO_DOMAIN_ERROR_CODES)[number];

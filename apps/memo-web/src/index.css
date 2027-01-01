@@ -42,8 +42,18 @@
   gap: var(--space-2);
 }
 
+/*
+ * ブラウザの自動の補正を切る。ページの側は、ほかの人の操作で入力欄が動く（文字を大きくした時）。一覧の側は自前で保つ
+ * （`MemoList.tsx`。WebKit は補正を持たない）
+ */
+html {
+  overflow-anchor: none;
+}
+
 /* 一覧（送れる）。受け皿がどれだけ多くても、面の半分以上を持つ */
 .memo-scroll {
+  overflow-anchor: none;
+  container-type: inline-size;
   flex: 1 1 0;
   min-block-size: 50%;
   overflow-y: auto;
@@ -66,13 +76,14 @@
   gap: var(--space-3);
 }
 
-/* 1 件: 狭い幅は「時刻・書いた人」の下に中身。広い幅は 時刻 | 中身 | 書いた人 */
+/* 1 件: 狭い幅は「時刻・書いた人・直す」の下に中身。広い幅は 時刻 | 中身 | 書いた人 | 直す。
+   列の幅は編集中の印の有無で変えない（印は書いた人の場所に重ねる） */
 .memo-item {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr) auto;
   grid-template-areas:
-    'time by'
-    'text text';
+    'time by edit'
+    'text text text';
   align-items: baseline;
   column-gap: var(--space-3);
   row-gap: var(--space-1);
@@ -93,11 +104,19 @@
 .memo-item .memo-text {
   grid-area: text;
 }
+/* 書いた人の場所。ほかの人が直している間は、編集中の印を同じ升に重ねる */
+.memo-who {
+  grid-area: by;
+  display: grid;
+  min-inline-size: 0;
+}
+.memo-who > * {
+  grid-area: 1 / 1;
+  min-inline-size: 0;
+  justify-self: end;
+}
 /* 書いた人は 1 行で省略し、省略した名前は押して全文に開ける（`ClampedName`） */
 .memo-by {
-  grid-area: by;
-  justify-self: end;
-  min-inline-size: 0;
   max-inline-size: 100%;
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -114,11 +133,79 @@
   text-decoration: underline dotted;
   text-underline-offset: 3px;
 }
+/* 編集中の印。1 行に収め、長い名前だけを縮める（「が編集中」は残す） */
+.memo-editors {
+  display: flex;
+  max-inline-size: 100%;
+  block-size: 1lh;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: var(--font-size-sm);
+  color: var(--gold-bright);
+}
+.memo-editor-name {
+  /* 縮んでも 1 字と省略記号は残す（1 字だけだと別の人の名前に読める）。短い名前の余りは前に置く */
+  text-align: end;
+  min-inline-size: 2em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.memo-editor-suffix {
+  flex: none;
+}
+/* 書いた人は見えなくするだけ（読み上げに残し、大きさも変えない）。フォーカスがある間は、書いた人を見せる */
+.memo-who:has(.memo-editors) > .memo-by {
+  opacity: 0;
+  pointer-events: none;
+}
+.memo-who:has(.memo-editors) > .memo-by:focus {
+  opacity: 1;
+  pointer-events: auto;
+}
+.memo-who:has(> .memo-by:focus) > .memo-editors {
+  opacity: 0;
+}
+/* 「直す」は行の高さに収め、押せる高さは当たりの拡張（`::before`）を広げて 44px にする */
+.ui-button.memo-edit {
+  grid-area: edit;
+  block-size: 1lh;
+  min-height: 0;
+  padding-block: 0;
+  border-block-width: 0;
+  white-space: nowrap;
+  font-size: var(--font-size-sm);
+}
+.ui-button.memo-edit::before {
+  inset-block: calc((100% - var(--tap-target)) / 2);
+}
+/* 直している 1 件の印。枠は大きさに数えない */
+.memo-item[data-editing] {
+  outline: 1px solid var(--gold);
+  outline-offset: var(--space-1);
+  border-radius: var(--radius-sm);
+}
 @media (width >= 40rem) {
   .memo-item {
-    /* 名前の列は行ごとに同じ幅（中身の列の右端が揃う）。字が大きいときは、行の 1/4 までに抑える */
-    grid-template-columns: auto minmax(0, 1fr) min(9rem, 25%);
-    grid-template-areas: 'time text by';
+    /* 書いた人の列は行ごとに同じ幅（中身の列の右端が揃う）。字が大きいときは、行の 1/4 までに抑える */
+    grid-template-columns: auto minmax(0, 1fr) min(9rem, 25%) auto;
+    grid-template-areas: 'time text by edit';
+  }
+  .memo-who > * {
+    justify-self: start;
+  }
+}
+
+/* 字に対して幅が足りない時は、書いた人（と編集中の印）を自分の 1 段に置く */
+@container (width < 15rem) {
+  .memo-item {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'time . edit'
+      'by by by'
+      'text text text';
+  }
+  .memo-who > * {
+    justify-self: start;
   }
 }
 
@@ -143,6 +230,9 @@
 .memo-note {
   margin: 0;
 }
+.memo-detail {
+  overflow-wrap: anywhere;
+}
 
 .memo-unsent {
   display: grid;
@@ -162,8 +252,10 @@
 }
 
 /* 入力欄。折り返しの並びで、幅や字が足りないときは自然に段が増える。
-   狭い幅: キーワード / 内容＋足す / 注意。広い幅: キーワード＋内容＋足す / 注意。欄の上端を揃え、「足す」は内容の欄の下端に揃える */
+   狭い幅: キーワード / 内容＋（やめる・足す）/ 注意。広い幅: キーワードと内容が 1 段。欄の上端を揃え、操作は下端に揃える。
+   **足すと直すで、欄の幅も高さも変えない**（「このメモを消す」は状態の行、「やめる」は足す操作の上の空きに置く） */
 .memo-composer {
+  container-type: inline-size;
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
@@ -204,16 +296,47 @@
 .memo-field--keyword {
   flex: 1 1 100%;
 }
+.memo-body-row {
+  display: flex;
+  flex: 1 1 100%;
+  align-items: flex-end;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
 .memo-field--body {
-  flex: 1 1 10rem;
+  flex: 1 1 0;
+}
+/* 「このメモを消す」は状態の行の右端（保存・やめるから離す）。行の高さに収め、当たりを広げて 44px にする */
+.ui-button.memo-remove {
+  /* 部品の詰めた行の高さだと、枠が字に張り付く。状態の行と同じ比にする（行より高くはならない） */
+  line-height: inherit;
+  flex: none;
+  margin-inline-start: auto;
+  min-width: 0;
+  block-size: 1lh;
+  min-height: 0;
+  padding-block: 0;
+  padding-inline: var(--space-2);
+  white-space: nowrap;
+}
+.ui-button.memo-remove::before {
+  inset-block: calc((100% - var(--tap-target)) / 2);
+}
+/* 下端の操作の列。幅を固定し、「保存」と「新しく足す」の差で内容の欄を動かさない。「やめる」は上、押し続ける場所は下 */
+.memo-actions {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  inline-size: 6rem;
+}
+.memo-actions > .ui-button {
+  min-width: 0;
+  padding-inline: var(--space-2);
 }
 /* 部品の複数行の欄の規則（大きさ変更あり・0,1,1）に勝つ詳細度にする */
 .ui-input.memo-body {
   resize: none;
-}
-.memo-add {
-  align-self: flex-end;
-  margin-inline-start: auto;
 }
 .memo-notice {
   flex: 1 1 100%;
@@ -229,7 +352,40 @@
   .memo-field--keyword {
     flex: 1 1 10rem;
   }
+  .memo-body-row {
+    flex: 2 1 20rem;
+  }
+}
+/* 字に対して幅が足りない時（狭い幅で文字を大きくした時）は、操作を内容の欄の下の 1 段にする。
+   足すと直すで段の高さは同じ */
+@container (width < 16rem) {
+  .memo-status {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-rows: minmax(2lh, auto) 1lh;
+    min-block-size: 3lh;
+  }
+  .memo-status > p {
+    grid-area: 1 / 1 / 2 / -1;
+  }
+  .ui-button.memo-see {
+    grid-area: 2 / 1;
+    justify-self: start;
+    margin-inline-start: 0;
+  }
+  .ui-button.memo-remove {
+    grid-area: 2 / 2;
+    justify-self: end;
+  }
+  .memo-body-row {
+    flex-wrap: wrap;
+  }
   .memo-field--body {
-    flex: 2 1 14rem;
+    flex-basis: 100%;
+  }
+  .memo-actions {
+    flex-direction: row;
+    justify-content: flex-end;
+    inline-size: 100%;
   }
 }

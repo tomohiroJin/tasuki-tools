@@ -1,0 +1,13 @@
+diff --git a/packages/memo-core/src/memo.ts b/packages/memo-core/src/memo.ts
+index 52bc7ed37..38041a37b 100644
+--- a/packages/memo-core/src/memo.ts
++++ b/packages/memo-core/src/memo.ts
+@@ -47,7 +47,7 @@ export function addMemo(
+   { keyword, body, at, by }: MemoText & { readonly at: number; readonly by: string },
+ ): Result<MemoState, MemoError> {
+   return checkMemo(visibleItems(state).length, keyword, body).map((text) => ({
+-    entries: [...state.entries, { item: { id: `m-${state.nextId}`, ...text, at, by } }],
++    entries: [{ item: { id: `m-${state.nextId}`, ...text, at, by } }, ...state.entries],
+     nextId: state.nextId + 1,
+   }));
+ }

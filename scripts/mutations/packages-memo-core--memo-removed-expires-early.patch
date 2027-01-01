@@ -1,0 +1,13 @@
+diff --git a/packages/memo-core/src/memo.ts b/packages/memo-core/src/memo.ts
+index 52bc7ed37..5e709a901 100644
+--- a/packages/memo-core/src/memo.ts
++++ b/packages/memo-core/src/memo.ts
+@@ -73,7 +73,7 @@ export function editMemo(
+ 
+ /** 期限の過ぎた消した 1 件を取り除く（持ち続けない・`docs/adr/0011`）。取り除くものが無ければ同じ参照を返す */
+ export function pruneRemoved(state: MemoState, now: number): MemoState {
+-  const entries = state.entries.filter((entry) => "item" in entry || now - entry.removedAt <= REMOVED_TTL_MS);
++  const entries = state.entries.filter((entry) => "item" in entry || now - entry.removedAt < REMOVED_TTL_MS);
+   return entries.length === state.entries.length ? state : { ...state, entries };
+ }
+ 

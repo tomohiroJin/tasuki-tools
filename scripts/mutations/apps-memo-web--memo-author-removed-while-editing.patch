@@ -1,0 +1,14 @@
+diff --git a/apps/memo-web/src/index.css b/apps/memo-web/src/index.css
+index 5a72950f1..c42ba97ea 100644
+--- a/apps/memo-web/src/index.css
++++ b/apps/memo-web/src/index.css
+@@ -146,8 +146,7 @@
+ }
+ /* 書いた人は見えなくするだけ（読み上げに残し、大きさも変えない）。フォーカスがある間は、書いた人を見せる */
+ .memo-who:has(.memo-editors) > .memo-by {
+-  opacity: 0;
+-  pointer-events: none;
++  display: none;
+ }
+ .memo-who:has(.memo-editors) > .memo-by:focus {
+   opacity: 1;

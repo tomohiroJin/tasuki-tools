@@ -1,13 +1,13 @@
 diff --git a/apps/tasuki-sync/src/assembly/memo.ts b/apps/tasuki-sync/src/assembly/memo.ts
-index a839686fc..cb1da654f 100644
+index 9b97451de..8b60a4970 100644
 --- a/apps/tasuki-sync/src/assembly/memo.ts
 +++ b/apps/tasuki-sync/src/assembly/memo.ts
-@@ -53,7 +53,7 @@ export function assembleMemo(base: AssemblyBase, timer: TimerSide): MemoPart {
+@@ -64,7 +64,7 @@ export function assembleMemo(base: AssemblyBase, timer: TimerSide): MemoPart {
      // 足すコマンドの枠。**メモ専用の 1 本**（参加の総当たり用と使い回さない）。鍵は ルームコード:参加者 ID。
      addLimiter: createTokenBucketLimiter({
        capacity: MEMO_ADD_CAPACITY,
 -      refillPerSec: 1000 / MEMO_ADD_REFILL_INTERVAL_MS,
 +      refillPerSec: 2000 / MEMO_ADD_REFILL_INTERVAL_MS,
      }),
-   });
-   return { layer, states: memos, destroy: { stop: () => {}, remove: (roomCode) => memos.remove(roomCode) } };
+     // 直す・消す・戻す・直し始めの知らせの枠。足す枠とは分ける
+     changeLimiter: createTokenBucketLimiter({

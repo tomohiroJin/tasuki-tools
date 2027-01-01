@@ -1,0 +1,12 @@
+diff --git a/apps/memo-web/src/hooks/use-memo-edit.ts b/apps/memo-web/src/hooks/use-memo-edit.ts
+index 13dadf00b..7818042d9 100644
+--- a/apps/memo-web/src/hooks/use-memo-edit.ts
++++ b/apps/memo-web/src/hooks/use-memo-edit.ts
+@@ -223,7 +223,6 @@ export function useEditedItem(
+   const { joined, announceEditing } = sync;
+   useEffect(() => {
+     if (!joined) {
+-      told.current = { id: null, resend };
+       return;
+     }
+     if (told.current.id === announced && (announced === null || told.current.resend === resend)) return;

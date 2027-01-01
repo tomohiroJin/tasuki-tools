@@ -10,14 +10,17 @@
  * - 断られた返事が届いたら、まず画面に引き取れるかを聞く（{@link TakeBack}）。引き取れば控えに残さない。
  *   聞くのは返事が届いたこの時だけで、切断などで後から理由が付いた 1 件は聞かない（足せていたら二重になる）
  * - 接続の状態は、状態の行に出す 1 つの文にして返す（{@link MemoSync.connectionLine}）
+ * - 直す・消す・戻すの返事は、送った番号を添えて画面へ渡す（{@link ChangeResult}）。切れた・失敗の知らせが届いた時は、
+ *   返事待ちの全部が分からなくなったとして番号なしで渡す
+ * - ほかの人の編集中の印（`memo.editing`）を持つ
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { connectionNoticeLine } from '@tasuki/web-kit/room';
 import type { RoomCall } from '@tasuki/room-core';
 import { buildSyncUrl } from '@tasuki/sync-client';
 import { retryNoticeLine, useToolRoomSync, type ToolRoomSync, type ToolRoomView } from '@tasuki/web-kit/sync';
-import { memoErrorMessageFor, type MemoCommand, type MemoItem } from '@tasuki/memo-core';
-import { REJOINING, UNCONFIRMED } from '../copy';
+import { memoErrorMessageFor, type MemoAckOutcome, type MemoCommand, type MemoEditor, type MemoItem } from '@tasuki/memo-core';
+import { REJOINING, UNCONFIRMED, UNCONFIRMED_CHANGE } from '../copy';
 import { parseMemoRoomCall, parseMemoWebMessage } from '../server-message';
 import { acked, failPending, markSlow, sending, without, type Unsent } from '../unsent';
 
@@ -31,6 +34,15 @@ export function memoSyncUrl(location: { protocol: string; host: string }): strin
 
 /** 断られた 1 件を画面が引き取る（欄へ戻す）。引き取ったら true */
 export type TakeBack = (item: Unsent, reason: string) => boolean;
+
+/** 直す・消す・戻すの結果。番号が無いのは、返事待ちの全部が分からなくなった時（`reason` はその理由） */
+export type ChangeResult =
+  | { readonly seq: number; readonly outcome: Exclude<MemoAckOutcome, 'added'> }
+  | { readonly seq: null; readonly reason: string };
+
+export type Change =
+  | { readonly command: 'memo.edit'; readonly id: string; readonly keyword: string; readonly body: string }
+  | { readonly command: 'memo.remove' | 'memo.restore'; readonly id: string };
 
 /** 状態の行に出す接続の状態（無ければ null）。上ほど先: 切断 → 混雑の待ち → 入り直し中 → 表示が古い */
 function connectionLineOf({ notice, retryNotice, joined }: Pick<ToolRoomSync, 'notice' | 'retryNotice' | 'joined'>): string | null {
@@ -53,9 +65,18 @@ export interface MemoSync extends ToolRoomView<RoomCall> {
   add(keyword: string, body: string): void;
   /** 控えを片付ける */
   discard(seq: number): void;
+  /** ほかの人の編集中の印 */
+  readonly editors: readonly MemoEditor[];
+  /** 直す・消す・戻すを送り、その番号を返す（`joined` のときだけ呼ぶ） */
+  change(change: Change): number;
+  /** 直し始めた（`id`）・終えた（null）を知らせる */
+  announceEditing(id: string | null): void;
 }
 
-export function useMemoSync(roomCode: string, takeBack: TakeBack): MemoSync {
+export function useMemoSync(roomCode: string, takeBack: TakeBack, onChange: (result: ChangeResult) => void): MemoSync {
+  const [editors, setEditors] = useState<readonly MemoEditor[]>([]);
+  // 自分が送った足すコマンドの番号（返事が、足すのか直すのかを分ける）
+  const addSeqs = useRef(new Set<number>());
   const [items, setItems] = useState<readonly MemoItem[] | null>(null);
   const [ownIds] = useState(() => new Set<string>());
   const [unsent, setUnsent] = useState<readonly Unsent[]>([]);
@@ -75,17 +96,26 @@ export function useMemoSync(roomCode: string, takeBack: TakeBack): MemoSync {
         case 'memo':
           setItems(msg.state.items);
           return;
+        case 'memo.editing':
+          setEditors(msg.editors);
+          return;
         case 'memo.ack': {
+          if (!addSeqs.current.has(msg.seq)) {
+            if (msg.outcome !== 'added') onChange({ seq: msg.seq, outcome: msg.outcome });
+            return;
+          }
           if (msg.outcome === 'added') {
             ownIds.add(msg.id);
-          } else {
+          } else if (msg.outcome !== 'saved' && msg.outcome !== 'removed' && msg.outcome !== 'restored') {
             const item = unsentRef.current.find((u) => u.seq === msg.seq);
             if (item !== undefined && takeBack(item, memoErrorMessageFor(msg.outcome))) {
               setUnsent((list) => without(list, msg.seq));
               return;
             }
           }
-          setUnsent((list) => acked(list, msg.seq, msg.outcome));
+          const { outcome } = msg;
+          if (outcome === 'saved' || outcome === 'removed' || outcome === 'restored') return;
+          setUnsent((list) => acked(list, msg.seq, outcome));
           return;
         }
         case 'room.joined':
@@ -93,6 +123,7 @@ export function useMemoSync(roomCode: string, takeBack: TakeBack): MemoSync {
           return;
         case 'error':
           setUnsent((list) => failPending(list, msg.message));
+          onChange({ seq: null, reason: msg.message });
           handlers.failed(msg.code, msg.message);
           return;
         default:
@@ -103,13 +134,19 @@ export function useMemoSync(roomCode: string, takeBack: TakeBack): MemoSync {
 
   const { send, joined } = room;
 
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+
   useEffect(() => {
-    if (!joined) setUnsent((list) => failPending(list, UNCONFIRMED));
+    if (joined) return;
+    setUnsent((list) => failPending(list, UNCONFIRMED));
+    onChangeRef.current({ seq: null, reason: UNCONFIRMED_CHANGE });
   }, [joined]);
 
   const add = useCallback(
     (keyword: string, body: string) => {
       seqRef.current += 1;
+      addSeqs.current.add(seqRef.current);
       const command: MemoCommand = { command: 'memo.add', seq: seqRef.current, keyword, body };
       setUnsent((list) => sending(list, command.seq, keyword, body));
       const slow = setTimeout(() => {
@@ -122,6 +159,23 @@ export function useMemoSync(roomCode: string, takeBack: TakeBack): MemoSync {
     [send],
   );
   const discard = useCallback((seq: number) => setUnsent((list) => without(list, seq)), []);
+  const change = useCallback(
+    (request: Change) => {
+      seqRef.current += 1;
+      const seq = seqRef.current;
+      const command: MemoCommand = { ...request, seq };
+      send(command);
+      return seq;
+    },
+    [send],
+  );
+  const announceEditing = useCallback(
+    (id: string | null) => {
+      const command: MemoCommand = { command: 'memo.editing', id };
+      send(command);
+    },
+    [send],
+  );
 
   useEffect(() => {
     const timers = slowTimers.current;
@@ -133,7 +187,7 @@ export function useMemoSync(roomCode: string, takeBack: TakeBack): MemoSync {
   const connectionLine = connectionLineOf(room);
 
   return useMemo(
-    () => ({ ...room, connectionLine, items, ownIds, unsent, add, discard }),
-    [room, connectionLine, items, ownIds, unsent, add, discard],
+    () => ({ ...room, connectionLine, items, ownIds, unsent, add, discard, editors, change, announceEditing }),
+    [room, connectionLine, items, ownIds, unsent, add, discard, editors, change, announceEditing],
   );
 }

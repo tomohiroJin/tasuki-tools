@@ -1,0 +1,13 @@
+diff --git a/packages/memo-core/src/memo.ts b/packages/memo-core/src/memo.ts
+index 52bc7ed37..5826b078e 100644
+--- a/packages/memo-core/src/memo.ts
++++ b/packages/memo-core/src/memo.ts
+@@ -60,7 +60,7 @@ export function editMemo(
+   const current = visibleItems(state).find((item) => item.id === id);
+   if (current === undefined) return err({ code: "MEMO_GONE" });
+   return checkMemoText(keyword, body).map((text) =>
+-    text.keyword === current.keyword && text.body === current.body
++    false
+       ? state
+       : {
+           ...state,

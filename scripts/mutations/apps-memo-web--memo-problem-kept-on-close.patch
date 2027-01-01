@@ -1,0 +1,12 @@
+diff --git a/apps/memo-web/src/hooks/use-memo-edit.ts b/apps/memo-web/src/hooks/use-memo-edit.ts
+index 2df7654f0..1763bf225 100644
+--- a/apps/memo-web/src/hooks/use-memo-edit.ts
++++ b/apps/memo-web/src/hooks/use-memo-edit.ts
+@@ -91,7 +91,6 @@ export function useMemoEdit(screen: EditScreen) {
+   const close = (focus: typeof pendingFocus.current): void => {
+     setEditing(null);
+     switchTo('layout', screen.addDraft(), focus?.to === 'row' ? focus.id : undefined);
+-    calm();
+     pendingFocus.current = focus;
+   };
+ 

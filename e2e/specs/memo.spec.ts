@@ -4,12 +4,23 @@
  * - `@core` — 2 人が足した 1 件が、両方の画面に同じ順で出ること。
  *   **本番にメモが入った後の `pnpm e2e:prod` が見る前提**で、配布の前の本番に当てると落ちる（`/memo/` がまだ無い。`deploy/memo`）。
  *   タグは describe のタイトルの先頭に置く（`e2e/tests/spec-tags.test.ts`）。
- * - タグ無し — ほかの人の操作で自分の入力欄が変わらないこと・変換の確定の Enter で送らないこと・途中を読んでいる位置・狭い画面の組み方・
+ * - タグ無し — 2 人で直す・編集中の表示・消して戻す・キーボードだけの操作・ほかの人の操作で自分の入力欄が変わらないこと・変換の確定の Enter で送らないこと・途中を読んでいる位置・狭い画面の組み方・
  *   自分の操作の返事と接続の状態が、状態の行に（窓の中に）出ること。
  */
 import { expect, test } from '../fixtures/test';
 import type { Locator, Page, WebSocketRoute } from '@playwright/test';
-import { addButton, addMemo, bodyField, joinMemoTool, keywordField, memoRegion, memoRows, openMemoTool } from '../support/memo';
+import {
+  addButton,
+  addMemo,
+  bodyField,
+  editButton,
+  joinMemoTool,
+  keywordField,
+  memoRegion,
+  memoRow,
+  memoRows,
+  openMemoTool,
+} from '../support/memo';
 
 const NAME_A = 'e2e-memo-a';
 const NAME_B = 'e2e-memo-b';
@@ -237,7 +248,7 @@ test.describe('自分の操作の返事と接続の状態は、状態の行に�
       await bodyField(page).fill('書きかけ');
       relay.release();
 
-      await expect(statusLine(page)).toContainText('件を足せていません');
+      await expect(statusLine(page)).toContainText('件足せません');
       await expect(bodyField(page)).toHaveValue('書きかけ');
       expect(await overflowOf(statusLine(page))).toBeLessThanOrEqual(0.5);
       await expectComposerStill(page, before);
@@ -314,5 +325,169 @@ test.describe('一覧の位置と狭い画面', () => {
     expect(list).not.toBeNull();
     expect(composer).not.toBeNull();
     expect(list!.y + list!.height).toBeLessThanOrEqual(composer!.y);
+  });
+});
+
+test.describe('直す・消す・元に戻す', () => {
+  test('Given 文字 200% でページを途中まで送り内容の欄にいる / When ほかの人が上の 1 件を消して戻す / Then 欄の窓の中の位置は変わらない', async ({
+    page,
+    openPeer,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const url = await openMemoTool(page, NAME_A);
+    const peer = await openPeer('memo-anchor-b');
+    await joinMemoTool(peer.page, url, NAME_B);
+    for (let i = 1; i <= 9; i += 1) await addMemo(peer.page, `K${i}`, `長めの内容の ${i} 件目。折り返すくらいの字を書いておく`);
+    await expect(memoRows(page)).toHaveCount(9);
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '200%';
+    });
+    await bodyField(page).focus();
+    await page.evaluate(() => scrollTo(0, (document.documentElement.scrollHeight - innerHeight) / 2));
+    // 前提: ページが送られている（送れないと、補正の有無を見分けられない）
+    expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
+    const top = async () => (await bodyField(page).boundingBox())!.y;
+    const before = await top();
+
+    await editButton(peer.page, 'K1').click();
+    await peer.page.getByRole('button', { name: 'このメモを消す', exact: true }).click();
+    await expect(memoRows(page)).toHaveCount(8);
+    expect(await top()).toBeCloseTo(before, 0);
+    await peer.page.getByRole('button', { name: '元に戻す', exact: true }).click();
+    await expect(memoRows(page)).toHaveCount(9);
+    expect(await top()).toBeCloseTo(before, 0);
+    await expect(bodyField(page)).toBeFocused();
+  });
+
+  test('Given 2 人 / When 片方が直し始めて保存する / Then 相手の行に編集中と出て、保存で消え、直した中身が両方に出る', async ({ page, openPeer }) => {
+    const url = await openMemoTool(page, NAME_A);
+    const peer = await openPeer('memo-edit-b');
+    await joinMemoTool(peer.page, url, NAME_B);
+    await addMemo(page, '認可', '確かめる');
+    await expect(memoRows(peer.page)).toHaveCount(1);
+
+    await editButton(page, '認可').click();
+    await expect(keywordField(page)).toHaveValue('認可');
+    await expect(memoRow(peer.page, '認可')).toContainText(`${NAME_A}さんが編集中`);
+    await expect(memoRow(page, '認可')).not.toContainText('編集中');
+
+    await bodyField(page).fill('確かめた');
+    await bodyField(page).press('Enter');
+    for (const screen of [page, peer.page]) {
+      await expect(memoRows(screen)).toHaveText([/認可 … 確かめた/]);
+      await expect(memoRow(screen, '認可')).not.toContainText('編集中');
+    }
+    await expect(editButton(page, '認可')).toBeFocused();
+    await expect(addButton(page)).toBeVisible();
+  });
+
+  test('Given A が直している最中の書きかけと選択範囲 / When B が 5 件足して 2 件消す / Then A の欄の位置・値・選択範囲・フォーカスは変わらない', async ({
+    page,
+    openPeer,
+  }) => {
+    const url = await openMemoTool(page, NAME_A);
+    const peer = await openPeer('memo-edit-still-b');
+    await joinMemoTool(peer.page, url, NAME_B);
+    for (const name of ['一', '二', '三']) await addMemo(page, name, `${name}の内容`);
+    await expect(memoRows(peer.page)).toHaveCount(3);
+
+    const widths = async () => [(await keywordField(page).boundingBox())?.width, (await bodyField(page).boundingBox())?.width];
+    const adding = await widths();
+    await editButton(page, '三').click();
+    expect(await widths()).toEqual(adding);
+    const field = bodyField(page);
+    await field.fill('まだ保存しない内容');
+    await field.evaluate((el: HTMLTextAreaElement) => {
+      el.focus();
+      el.setSelectionRange(2, 5);
+      el.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+    });
+    const boxes = async () => [
+      await keywordField(page).boundingBox(),
+      await field.boundingBox(),
+      await page.getByRole('button', { name: '保存', exact: true }).boundingBox(),
+    ];
+    const before = await boxes();
+
+    for (let i = 1; i <= 5; i += 1) await addMemo(peer.page, `K${i}`, `B${i}`);
+    for (const name of ['一', '二']) {
+      await editButton(peer.page, name).click();
+      await peer.page.getByRole('button', { name: 'このメモを消す', exact: true }).click();
+      await expect(memoRow(peer.page, `${name}の内容`)).toHaveCount(0);
+    }
+    await expect(memoRows(page)).toHaveCount(6);
+
+    expect(await boxes()).toEqual(before);
+    await expect(keywordField(page)).toHaveValue('三');
+    await expect(field).toHaveValue('まだ保存しない内容');
+    await expect(field).toBeFocused();
+    expect(await field.evaluate((el: HTMLTextAreaElement) => [el.selectionStart, el.selectionEnd])).toEqual([2, 5]);
+  });
+
+  test('Given 3 件 / When 真ん中を消して「元に戻す」 / Then 元の並びに戻る', async ({ page, openPeer }) => {
+    const url = await openMemoTool(page, NAME_A);
+    const peer = await openPeer('memo-undo-b');
+    await joinMemoTool(peer.page, url, NAME_B);
+    for (const name of ['一', '二', '三']) await addMemo(page, name, `${name}の内容`);
+
+    await editButton(peer.page, '二').click();
+    await peer.page.getByRole('button', { name: 'このメモを消す', exact: true }).click();
+    await expect(memoRows(page)).toHaveCount(2);
+    await expect(keywordField(peer.page)).toBeFocused();
+    await peer.page.getByRole('button', { name: '元に戻す', exact: true }).click();
+
+    for (const screen of [page, peer.page]) await expect(memoRows(screen)).toHaveText([/一の内容/, /二の内容/, /三の内容/]);
+  });
+
+  test('Given 続けて 2 件消した / When 戻す / Then 元の並びになる', async ({ page }) => {
+    await openMemoTool(page, NAME_A);
+    for (const name of ['一', '二', '三']) await addMemo(page, name, `${name}の内容`);
+
+    for (const name of ['二', '一']) {
+      await editButton(page, name).click();
+      await page.getByRole('button', { name: 'このメモを消す', exact: true }).click();
+      await expect(memoRow(page, `${name}の内容`)).toHaveCount(0);
+    }
+    // 画面が持つ「元に戻す」は後に消した 1 件（先に消した方は、ほかの人が戻せる。順は単体の性質テストが持つ）
+    await page.getByRole('button', { name: '元に戻す', exact: true }).click();
+    await expect(memoRows(page)).toHaveText([/一の内容/, /三の内容/]);
+  });
+
+  test('Given キーボードだけ / When 直す・消す・戻す / Then それぞれ通り、フォーカスが body に落ちない', async ({ page }) => {
+    await openMemoTool(page, NAME_A);
+    await addMemo(page, '認可', '確かめる');
+
+    await editButton(page, '認可').focus();
+    await page.keyboard.press('Enter');
+    await expect(keywordField(page)).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(editButton(page, '認可')).toBeFocused();
+
+    // フォーカスが戻った行の「直す」は、キーボードの Enter を少しの間（500 ミリ秒）受けない。2 度目の Enter で
+    // 開き直さないための守りで、画面には終わりの合図が無いので時間で待つ
+    await page.waitForTimeout(600);
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Enter');
+    await expect(bodyField(page)).toBeFocused();
+    await page.keyboard.press('End');
+    await page.keyboard.type('追記');
+    await page.keyboard.press('Enter');
+    await expect(memoRows(page)).toHaveText([/確かめる追記/]);
+    await expect(editButton(page, '認可')).toBeFocused();
+
+    await page.waitForTimeout(600);
+    await page.keyboard.press('Enter');
+    await expect(keywordField(page)).toBeFocused();
+    // 「このメモを消す」は状態の行（キーワードの欄の 1 つ前）
+    await page.keyboard.press('Shift+Tab');
+    await expect(page.getByRole('button', { name: 'このメモを消す', exact: true })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(memoRows(page)).toHaveCount(0);
+    await expect(keywordField(page)).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(page.getByRole('button', { name: '元に戻す', exact: true })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(memoRows(page)).toHaveCount(1);
+    await expect(keywordField(page)).toBeFocused();
   });
 });

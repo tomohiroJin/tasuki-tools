@@ -1,0 +1,13 @@
+diff --git a/packages/memo-core/src/memo.ts b/packages/memo-core/src/memo.ts
+index 52bc7ed37..17992f471 100644
+--- a/packages/memo-core/src/memo.ts
++++ b/packages/memo-core/src/memo.ts
+@@ -110,7 +110,7 @@ export function restoreMemo(
+   const pruned = pruneRemoved(state, now);
+   if (!pruned.entries.some((entry) => "removed" in entry && entry.removed.id === id)) return err({ code: "MEMO_GONE" });
+   if (visible.length >= MAX_ITEMS) return err({ code: "MEMO_FULL" });
+-  const entries = pruned.entries.map((entry) =>
++  const entries = [...pruned.entries].sort((a) => ("removed" in a && a.removed.id === id ? 1 : -1)).map((entry) =>
+     "removed" in entry && entry.removed.id === id ? { item: entry.removed } : entry,
+   );
+   return ok({ ...pruned, entries });

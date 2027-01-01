@@ -80,6 +80,52 @@ describe("メモの接続（実 WebSocket）", () => {
   });
 });
 
+describe("直す・消す・戻すと編集中の知らせ（実 WebSocket）", () => {
+  const editorsAre =
+    (expected: string) =>
+    (m: MemoReceived): boolean =>
+      m.type === "memo.editing" && JSON.stringify(m.editors.map((e) => e.name)) === expected;
+
+  it("Given 片方が直している / When その接続が切れる / Then 相手の画面の印が下りる", async () => {
+    const hub = await server.connectHub("owner");
+    const code = await hubCreate(hub, "あや");
+    const aya = await server.connectMemo("aya");
+    const ken = await server.connectMemo("ken");
+    await memoJoin(aya, code, "いち");
+    await memoJoin(ken, code, "けん");
+    aya.send({ command: "memo.add", seq: 1, keyword: "a", body: "" });
+    await ken.take(isMemo(1), "1 件");
+
+    aya.send({ command: "memo.editing", id: "m-1" });
+    await ken.take(editorsAre('["いち"]'), "編集中");
+    aya.close();
+    await ken.take(editorsAre("[]"), "切断の後");
+  });
+
+  it("Given 2 人 / When 直して消して戻す / Then 両方の画面に順に反映され、返事は操作した人へ届く", async () => {
+    const hub = await server.connectHub("owner");
+    const code = await hubCreate(hub, "あや");
+    const aya = await server.connectMemo("aya");
+    const ken = await server.connectMemo("ken");
+    await memoJoin(aya, code, "いち");
+    await memoJoin(ken, code, "けん");
+    aya.send({ command: "memo.add", seq: 1, keyword: "a", body: "" });
+    await ken.take(isMemo(1), "1 件");
+    const ack = async (client: typeof aya, seq: number) =>
+      v.parse(MemoAckFrameSchema, await client.take((m) => m.type === "memo.ack" && m.seq === seq, `返事 ${seq}`)).outcome;
+
+    ken.send({ command: "memo.edit", seq: 2, id: "m-1", keyword: "直した", body: "" });
+    await aya.take((m) => m.type === "memo" && m.state.items[0]?.keyword === "直した", "直した一覧");
+    expect(await ack(ken, 2)).toBe("saved");
+    ken.send({ command: "memo.remove", seq: 3, id: "m-1" });
+    await aya.take(isMemo(0), "消えた一覧");
+    expect(await ack(ken, 3)).toBe("removed");
+    ken.send({ command: "memo.restore", seq: 4, id: "m-1" });
+    await aya.take(isMemo(1), "戻った一覧");
+    expect(await ack(ken, 4)).toBe("restored");
+  });
+});
+
 describe("足すコマンドの枠（本番の組み立て）", () => {
   it("Given 止まっていた人 / When 続けて足す / Then 10 件まで通り、その後は 1 秒に 1 件だけ戻る", async () => {
     const hub = await server.connectHub("owner");

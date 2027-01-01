@@ -27,7 +27,7 @@ export const NOTICE_SECRET = 'パスワードやトークンを書かないで�
 
 /** 状態の行（入力欄の上の 1 行） */
 export const REJOINING = '参加し直しています…';
-export const unsentCount = (count: number): string => `${count} 件を足せていません`;
+export const unsentCount = (count: number): string => `${count} 件足せません`;
 export const SEE_BUTTON = '見る';
 
 /** 足せなかった・返事の来なかった 1 件の欄の名前と操作 */
@@ -35,9 +35,53 @@ export const UNSENT_LABEL = '足せていないメモ';
 export const RESTORE_BUTTON = '欄に戻す';
 export const DISCARD_BUTTON = '消す';
 export const RESTORE_BLOCKED = '欄に書きかけがあるので、欄を空にすると戻せます';
+export const RESTORE_BLOCKED_EDITING = '直している間は戻せません。保存するかやめると戻せます';
 /** 返事が遅い 1 件に添える */
 export const SENDING = '送っています';
 export const UNCONFIRMED = '返事が来る前に接続が切れたので、足せたか分かりません。一覧を見てから戻してください';
+
+/** 一覧の 1 件の「直す」。読み上げ名は、どの 1 件かを含める */
+export const EDIT_BUTTON = '直す';
+export const editLabel = (summary: string): string => `「${summary}」を直す`;
+/** 行に出す編集中の印。1 人なら名前の後ろに付け、2 人以上は人数にする */
+export const EDITING_SUFFIX = 'さんが編集中';
+export const editingMany = (count: number): string => `${count} 人が編集中`;
+
+/** 直している間の欄の名前と操作 */
+export const COMPOSER_EDIT_LABEL = 'メモを直す';
+export const SAVE_BUTTON = '保存';
+export const ADD_AS_NEW_BUTTON = '新しく足す';
+export const CANCEL_BUTTON = 'やめる';
+export const REMOVE_BUTTON = 'このメモを消す';
+
+/**
+ * 直す・消す・戻すに関わる状態の行の文（長い中身は受け皿に置く）。
+ * 直している間は「このメモを消す」と並び、320px でも 1 行に収める（折れると欄が下がる）
+ */
+export const EDITING_NOW = '直しています';
+export const SAVE_OR_CANCEL_FIRST = '保存か、やめるが先です';
+export const CHANGED_BY_OTHER = '先に直されました';
+export const GONE = '直している 1 件が消されました';
+export const REMOVED_ONE = '消しました';
+export const UNDO_BUTTON = '元に戻す';
+export const UNDONE = '元に戻しました';
+export const UNCONFIRMED_CHANGE = '反映は一覧を見て';
+/** 共通の理由の文が長いものは、短く言う */
+export const BUSY = '少し待ってください';
+export const NOTHING_WRITTEN = '何か書いてください';
+export const UNDO_FAILED_GONE = 'もう戻せません';
+export const UNDO_FAILED_FULL = '上限で戻せません';
+export const UNDO_FAILED_BUSY = '待ってから戻して';
+export const UNDO_FAILED = '戻せませんでした';
+/** 消すの返事の前に切れて、消えていなかった */
+export const REMOVE_FAILED = '消せませんでした';
+/** 別の 1 件を直している時に、前の保存が断られた */
+export const PREVIOUS_SAVE_FAILED = '前は保存できませんでした';
+
+/** 受け皿に置く中身 */
+export const currentContent = (summary: string): string => `いまの中身: ${summary}`;
+export const goneContent = (summary: string): string => `消された中身: ${summary}`;
+export const removedDetail = (summary: string): string => `「${summary}」を消しました`;
 
 /** ほかの人が足した知らせ（画面の読み上げ） */
 export const ADDED_ONE = (name: string, text: string): string => `${name}さんが足しました: ${text}`;

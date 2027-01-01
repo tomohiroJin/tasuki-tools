@@ -38,6 +38,13 @@ describe('入力欄の位置を動かさない組み方', () => {
   });
 });
 
+describe('ほかの人の操作で送り位置を動かさない', () => {
+  it('Given ページと一覧 / When 規則を読む / Then ブラウザの自動の補正を切る（一覧の読んでいる位置は自前で保つ。WebKit は補正を持たない）', () => {
+    expect(foundBody(rulesOf(code, 'html'), 'html')).toMatch(/overflow-anchor:\s*none;/);
+    expect(foundBody(rulesOf(code, '.memo-scroll'), '.memo-scroll')).toMatch(/overflow-anchor:\s*none;/);
+  });
+});
+
 describe('状態の行の大きさ', () => {
   const rule = (selector: string) => foundBody(rulesOf(code, selector), selector);
 
@@ -45,6 +52,36 @@ describe('状態の行の大きさ', () => {
     expect(rule('.memo-status')).toMatch(/min-block-size:\s*1lh;/);
     expect(rule('.ui-button.memo-see')).toMatch(/block-size:\s*1lh;/);
     expect(rule('.ui-button.memo-see')).toMatch(/white-space:\s*nowrap;/);
+  });
+});
+
+describe('直す時に動かさない組み方', () => {
+  const rule = (selector: string) => foundBody(rulesOf(code, selector), selector);
+
+  it('Given 下端の操作の列 / When 規則を読む / Then 幅を固定し（「保存」と「新しく足す」の差で内容の欄を動かさない）、上の段の下へ揃える', () => {
+    expect(rule('.memo-actions')).toMatch(/inline-size:\s*6rem;/);
+    expect(rule('.memo-actions')).toMatch(/flex-direction:\s*column;/);
+    expect(rule('.memo-body-row')).toMatch(/align-items:\s*flex-end;/);
+  });
+
+  it('Given 行の「直す」と編集中の印 / When 規則を読む / Then 印は書いた人と同じ場所に重ね（列を増やさない）、行の高さを変えない', () => {
+    expect(rule('.ui-button.memo-edit')).toMatch(/block-size:\s*1lh;/);
+    expect(rule('.memo-editors')).toMatch(/block-size:\s*1lh;/);
+    expect(rule('.memo-editors')).toMatch(/white-space:\s*nowrap;/);
+    expect(rule('.memo-who > *')).toMatch(/grid-area:\s*1 \/ 1;/);
+    expect(code).not.toMatch(/grid-template-areas:[^;]*editors/);
+    // 書いた人は見えなくするだけ（読み上げに残し、大きさも変えない）
+    expect(rule('.memo-who:has(.memo-editors) > .memo-by')).toMatch(/opacity:\s*0;/);
+  });
+
+  it('Given 「このメモを消す」 / When 規則を読む / Then 状態の行の右端に置き、行の高さに収めて折らない', () => {
+    expect(rule('.ui-button.memo-remove')).toMatch(/margin-inline-start:\s*auto;/);
+    expect(rule('.ui-button.memo-remove')).toMatch(/block-size:\s*1lh;/);
+    expect(rule('.ui-button.memo-remove')).toMatch(/white-space:\s*nowrap;/);
+  });
+
+  it('Given 字を大きくした狭い幅 / When 規則を読む / Then 状態の行は文の 2 行とボタンの 1 行を常に取る（文や操作の出入りで欄を動かさない）', () => {
+    expect(code).toMatch(/@container \(width < 16rem\)\s*\{\s*\.memo-status\s*\{[^}]*min-block-size:\s*3lh;/);
   });
 });
 

@@ -1,0 +1,13 @@
+diff --git a/packages/memo-core/src/memo.ts b/packages/memo-core/src/memo.ts
+index 52bc7ed37..c799c71b4 100644
+--- a/packages/memo-core/src/memo.ts
++++ b/packages/memo-core/src/memo.ts
+@@ -65,7 +65,7 @@ export function editMemo(
+       : {
+           ...state,
+           entries: state.entries.map((entry) =>
+-            "item" in entry && entry.item.id === id ? { item: { ...entry.item, ...text } } : entry,
++            "item" in entry && entry.item.id === id ? { item: { ...text, ...entry.item } } : entry,
+           ),
+         },
+   );

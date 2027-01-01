@@ -6,13 +6,16 @@
  */
 import { describe, expect, it } from "bun:test";
 import { createTokenBucketLimiter, DEFAULT_CAPACITY, DEFAULT_REFILL_PER_SEC } from "@tasuki/rate-limit";
-import { MAX_ITEMS, type MemoItem, type MemoState } from "@tasuki/memo-core";
+import { MAX_ITEMS, REMOVED_TTL_MS, type MemoEditor, type MemoItem, type MemoState, visibleItems } from "@tasuki/memo-core";
 import {
   MEMO_ADD_CAPACITY,
   MEMO_ADD_REFILL_INTERVAL_MS,
+  MEMO_CHANGE_CAPACITY,
+  MEMO_CHANGE_REFILL_INTERVAL_MS,
   makeMemoHandlers,
 } from "../src/application/memo-handlers.js";
-import { makeMemoBroadcaster } from "../src/application/memo-broadcast.js";
+import { makeMemoBroadcaster, makeMemoEditingBroadcaster } from "../src/application/memo-broadcast.js";
+import type { MemoEditors } from "../src/application/memo-editing.js";
 import { createRateLimitGate } from "../src/application/rate-limit-gate.js";
 import { createTokenStore } from "../src/application/token-store.js";
 import { InMemoryRoomStore } from "../src/adapters/in-memory-room-store.js";
@@ -48,7 +51,11 @@ function setup() {
     memos,
     send: (connIds, msg) => connIds.forEach((id) => send(id, msg)),
   });
+  const editors = new InMemoryRoomStateStore<MemoEditors>();
+  const editingBroadcaster = makeMemoEditingBroadcaster({ store, editors, send });
   const handlers = makeMemoHandlers({
+    editors,
+    editingBroadcaster,
     store,
     timers: new InMemoryTimerStore(),
     clock,
@@ -65,6 +72,7 @@ function setup() {
     send,
     // 本番（`assembly/memo.ts`）と同じ定数で作る
     addLimiter: createTokenBucketLimiter({ capacity: MEMO_ADD_CAPACITY, refillPerSec: 1000 / MEMO_ADD_REFILL_INTERVAL_MS }),
+    changeLimiter: createTokenBucketLimiter({ capacity: MEMO_CHANGE_CAPACITY, refillPerSec: 1000 / MEMO_CHANGE_REFILL_INTERVAL_MS }),
   });
   store.put({ code: ROOM, createdAt: 0, participants: [] });
 
@@ -81,9 +89,29 @@ function setup() {
   };
   const add = (connId: string, seq: number, keyword: string, body = "") => handle(connId, { command: "memo.add", seq, keyword, body });
 
+  const lastEditors = (connId: string): readonly MemoEditor[] | undefined => {
+    const frame = sent.filter((s) => s.connId === connId && s.msg.type === "memo.editing").at(-1)?.msg;
+    return frame?.type === "memo.editing" ? frame.editors : undefined;
+  };
+  let seq = 100;
+  const edit = (connId: string, id: string, keyword: string, body = "") =>
+    handle(connId, { command: "memo.edit", seq: ++seq, id, keyword, body });
+  const remove = (connId: string, id: string) => handle(connId, { command: "memo.remove", seq: ++seq, id });
+  const restore = (connId: string, id: string) => handle(connId, { command: "memo.restore", seq: ++seq, id });
+  const editing = (connId: string, id: string | null) => handle(connId, { command: "memo.editing", id });
+  const outcomes = (connId: string) => acks(connId).map((a) => a.outcome);
+
   return {
     handle,
     join,
+    store,
+    handlers,
+    edit,
+    remove,
+    restore,
+    editing,
+    outcomes,
+    lastEditors,
     add,
     acks,
     lastItems,
@@ -182,7 +210,7 @@ describe("足すコマンドの歯止め（ルームと参加者ごと）", () =
     await h.add("c1", 100, "k");
     expect(h.acks("c1")).toEqual([{ seq: 100, outcome: "RATE_LIMITED" }]);
     expect(h.sent).toHaveLength(1);
-    expect(h.memos.get(ROOM)?.items).toHaveLength(MEMO_ADD_CAPACITY);
+    expect(visibleItems(h.memos.get(ROOM)!)).toHaveLength(MEMO_ADD_CAPACITY);
 
     await h.add("c2", 1, "k");
     expect(h.acks("c2")).toEqual([{ seq: 1, outcome: "added" }]);
@@ -206,7 +234,7 @@ describe("足すコマンドの歯止め（ルームと参加者ごと）", () =
 
     await h.add("c4", 100, "k");
     expect(h.acks("c4")).toEqual([{ seq: 100, outcome: "RATE_LIMITED" }]);
-    expect(h.memos.get(ROOM)?.items).toHaveLength(MEMO_ADD_CAPACITY);
+    expect(visibleItems(h.memos.get(ROOM)!)).toHaveLength(MEMO_ADD_CAPACITY);
   });
 
   it("Given 2 秒に 1 件が続く使い方 / When 100 件足す / Then 一度も当たらない", async () => {
@@ -224,5 +252,256 @@ describe("足すコマンドの歯止め（ルームと参加者ごと）", () =
     h.sent.length = 0;
     await burst(h, "c1", MEMO_ADD_CAPACITY);
     expect(h.acks("c1").map((a) => a.outcome)).toEqual(Array(MEMO_ADD_CAPACITY).fill("added"));
+  });
+});
+
+
+/** 2 人が居て、あやが 3 件（m-1〜m-3）を足した状態 */
+async function threeItems() {
+  const h = await twoPeople();
+  for (const [i, k] of ["a", "b", "c"].entries()) await h.add("c1", i, k);
+  h.sent.length = 0;
+  return h;
+}
+
+const ids = (h: Awaited<ReturnType<typeof threeItems>>, connId = "c2") => h.lastItems(connId)?.map((i) => i.id);
+
+describe("直す", () => {
+  it("Given 同じ 1 件を 2 人が直す / When 順に保存する / Then 後から保存した方が残り、時刻と書いた人は足した時のまま", async () => {
+    const h = await threeItems();
+    h.clock.advance(5_000);
+    await h.edit("c1", "m-2", "先");
+    await h.edit("c2", "m-2", "後", "中身");
+    expect(h.lastItems("c1")?.[1]).toEqual({ id: "m-2", keyword: "後", body: "中身", at: WALL, by: "あや" });
+    expect(h.outcomes("c1")).toEqual(["saved"]);
+    expect(h.outcomes("c2")).toEqual(["saved"]);
+  });
+
+  it("Given 字の変わらない保存 / When 送る / Then 成功を返し、一覧は配り直さない", async () => {
+    const h = await threeItems();
+    await h.edit("c2", "m-1", " a ");
+    expect(h.outcomes("c2")).toEqual(["saved"]);
+    expect(h.sent.filter((s) => s.msg.type === "memo")).toEqual([]);
+  });
+
+  it("Given 断る字と無い 1 件 / When 直す / Then 理由のコードを返し、一覧は変わらない", async () => {
+    const h = await threeItems();
+    await h.edit("c1", "m-1", "", "");
+    await h.edit("c1", "m-9", "x");
+    expect(h.outcomes("c1")).toEqual(["MEMO_EMPTY", "MEMO_GONE"]);
+    expect(h.sent.filter((s) => s.msg.type !== "memo.ack")).toEqual([]);
+  });
+
+  it("Given 参加していない接続 / When 直す・消す・戻す / Then NOT_IN_ROOM の返事", async () => {
+    const h = await threeItems();
+    await h.edit("stranger", "m-1", "x");
+    await h.remove("stranger", "m-1");
+    await h.restore("stranger", "m-1");
+    expect(h.outcomes("stranger")).toEqual(["NOT_IN_ROOM", "NOT_IN_ROOM", "NOT_IN_ROOM"]);
+    expect(visibleItems(h.memos.get(ROOM)!)).toHaveLength(3);
+  });
+});
+
+describe("消す・戻す", () => {
+  it("Given 3 件 / When 片方が消し、その 1 件へもう片方が保存する / Then 一覧から消え、保存は MEMO_GONE", async () => {
+    const h = await threeItems();
+    await h.remove("c1", "m-2");
+    await h.edit("c2", "m-2", "x");
+    expect(h.outcomes("c1")).toEqual(["removed"]);
+    expect(h.outcomes("c2")).toEqual(["MEMO_GONE"]);
+    expect(ids(h)).toEqual(["m-1", "m-3"]);
+  });
+
+  it("Given 消した 1 件 / When 配られたものを読む / Then 消した中身も参加者 ID もどこにも無い", async () => {
+    const h = await threeItems();
+    await h.editing("c2", "m-1");
+    await h.remove("c1", "m-2");
+    const frames = h.sent.filter((s) => s.msg.type === "memo" || s.msg.type === "memo.editing").map((s) => s.msg);
+    expect(frames.length).toBeGreaterThan(0);
+    for (const frame of frames) {
+      expect(JSON.stringify(frame)).not.toContain('"b"');
+      expect(JSON.stringify(frame)).not.toContain("removed");
+      for (const p of h.store.get(ROOM)!.participants) expect(JSON.stringify(frame)).not.toContain(p.id);
+    }
+  });
+
+  it("Given 消した 1 件 / When 戻す / Then 同じ id・時刻・書いた人で元の位置に入り、戻した人に restored", async () => {
+    const h = await threeItems();
+    const before = visibleItems(h.memos.get(ROOM)!);
+    h.clock.advance(1_000);
+    await h.remove("c1", "m-2");
+    await h.restore("c2", "m-2");
+    expect(h.lastItems("c1")).toEqual(before);
+    expect(h.outcomes("c2")).toEqual(["restored"]);
+  });
+
+  it("Given 消してから 60 秒（単調時計） / When 戻す / Then 過ぎたら MEMO_GONE。壁時計の進みは関係ない", async () => {
+    const h = await threeItems();
+    await h.remove("c1", "m-1");
+    h.clock.advance(10 * REMOVED_TTL_MS);
+    h.advance(REMOVED_TTL_MS);
+    await h.restore("c1", "m-1");
+    await h.remove("c1", "m-2");
+    h.advance(REMOVED_TTL_MS + 1);
+    await h.restore("c1", "m-2");
+    expect(h.outcomes("c1")).toEqual(["removed", "restored", "removed", "MEMO_GONE"]);
+    // 期限の過ぎた控えは、次の操作で捨てる
+    expect(h.memos.get(ROOM)?.entries.filter((entry) => "removed" in entry)).toEqual([]);
+  });
+
+  it("Given 期限の過ぎた控え / When 編集中の知らせが来る / Then それでも捨てる", async () => {
+    const h = await threeItems();
+    await h.remove("c1", "m-1");
+    h.advance(REMOVED_TTL_MS + 1);
+    await h.editing("c2", "m-2");
+    expect(h.memos.get(ROOM)?.entries.filter((entry) => "removed" in entry)).toEqual([]);
+  });
+});
+
+describe("直す・消す・戻すの歯止め（足すのとは別の枠）", () => {
+  it("Given 足す枠を使い切った人 / When 直す / Then 通る。直す枠を使い切ったら RATE_LIMITED だが、足せる", async () => {
+    const h = await twoPeople();
+    for (let i = 0; i < MEMO_ADD_CAPACITY; i += 1) await h.add("c1", i, "k");
+    h.sent.length = 0;
+    for (let i = 0; i < MEMO_CHANGE_CAPACITY; i += 1) await h.edit("c1", "m-1", `k${i}`);
+    await h.edit("c1", "m-1", "x");
+    await h.remove("c1", "m-2");
+    await h.restore("c1", "m-2");
+    expect(h.outcomes("c1")).toEqual([...Array(MEMO_CHANGE_CAPACITY).fill("saved"), "RATE_LIMITED", "RATE_LIMITED", "RATE_LIMITED"]);
+    expect(visibleItems(h.memos.get(ROOM)!)).toHaveLength(MEMO_ADD_CAPACITY);
+    h.advance(MEMO_ADD_REFILL_INTERVAL_MS);
+    await h.add("c1", 999, "k");
+    expect(h.outcomes("c1").at(-1)).toBe("added");
+  });
+
+  it("Given 断られる操作が続く / When その後に直す / Then 枠は減っていない", async () => {
+    const h = await threeItems();
+    for (let i = 0; i < MEMO_CHANGE_CAPACITY * 2; i += 1) await h.edit("c1", "m-9", "x");
+    h.sent.length = 0;
+    await h.edit("c1", "m-1", "x");
+    expect(h.outcomes("c1")).toEqual(["saved"]);
+  });
+
+  it("Given 直し始めの知らせを続ける / When 枠を使い切る / Then それ以上は配らず、前の印は下ろす。終える知らせはいつも通る", async () => {
+    const h = await threeItems();
+    for (let i = 0; i < MEMO_CHANGE_CAPACITY; i += 1) await h.editing("c1", i % 2 === 0 ? "m-1" : "m-2");
+    expect(h.lastEditors("c2")).toEqual([{ id: "m-2", name: "あや" }]);
+    await h.editing("c1", "m-3");
+    expect(h.lastEditors("c2")).toEqual([]);
+    h.advance(MEMO_CHANGE_REFILL_INTERVAL_MS);
+    await h.editing("c1", "m-3");
+    await h.editing("c1", null);
+    expect(h.lastEditors("c2")).toEqual([]);
+    const count = h.sent.filter((s) => s.msg.type === "memo.editing").length;
+    // 状態の変わらない知らせは配らない
+    await h.editing("c1", null);
+    expect(h.sent.filter((s) => s.msg.type === "memo.editing")).toHaveLength(count);
+  });
+});
+
+describe("編集中の知らせ", () => {
+  it("Given 2 人 / When 片方が直し始める / Then 相手には id と表示名が届き、本人には自分の分が届かない", async () => {
+    const h = await threeItems();
+    await h.editing("c1", "m-2");
+    expect(h.lastEditors("c2")).toEqual([{ id: "m-2", name: "あや" }]);
+    expect(h.lastEditors("c1")).toEqual([]);
+    expect(h.sent.filter((s) => s.msg.type === "memo")).toEqual([]);
+  });
+
+  it("Given 同じ表示名の 2 人 / When 2 人とも直し始める / Then それぞれに相手の分だけが届く", async () => {
+    const h = setup();
+    await h.join("c1", "あや");
+    await h.join("c2", "あや");
+    await h.add("c1", 1, "a");
+    await h.add("c1", 2, "b");
+    await h.editing("c1", "m-1");
+    await h.editing("c2", "m-2");
+    expect(h.lastEditors("c1")?.map((e) => e.id)).toEqual(["m-2"]);
+    expect(h.lastEditors("c2")?.map((e) => e.id)).toEqual(["m-1"]);
+  });
+
+  it("Given 直している人 / When 別の 1 件へ移る・後から人が入る / Then 印は 1 人 1 つで、入った人にも届く", async () => {
+    const h = await threeItems();
+    await h.editing("c1", "m-1");
+    await h.editing("c1", "m-3");
+    expect(h.lastEditors("c2")).toEqual([{ id: "m-3", name: "あや" }]);
+    await h.handle("c3", { command: "room.join", code: ROOM, displayName: "みお" });
+    expect(h.lastEditors("c3")).toEqual([{ id: "m-3", name: "あや" }]);
+  });
+
+  it("Given 直している人 / When 保存する / Then 印が下りる", async () => {
+    const h = await threeItems();
+    await h.editing("c1", "m-1");
+    await h.edit("c1", "m-1", "x");
+    expect(h.lastEditors("c2")).toEqual([]);
+  });
+
+  it("Given 2 人が同じ 1 件を直している / When 片方が保存する / Then 相手の印は残る。消すと全員の印が下りる", async () => {
+    const h = await threeItems();
+    await h.editing("c1", "m-1");
+    await h.editing("c2", "m-1");
+    await h.edit("c1", "m-1", "x");
+    expect(h.lastEditors("c1")).toEqual([{ id: "m-1", name: "けん" }]);
+    await h.editing("c1", "m-1");
+    await h.remove("c1", "m-1");
+    expect(h.lastEditors("c1")).toEqual([]);
+    expect(h.lastEditors("c2")).toEqual([]);
+  });
+
+  it("Given 無い 1 件・参加していない接続 / When 知らせる / Then 印は付かない", async () => {
+    const h = await threeItems();
+    await h.editing("c1", "m-9");
+    expect(h.sent).toEqual([]);
+    await h.editing("stranger", "m-1");
+    expect(h.sent.map((s) => (s.msg.type === "error" ? s.msg.code : s.msg.type))).toEqual(["NOT_IN_ROOM"]);
+  });
+
+  it("Given 直している接続 / When 名簿からその接続が消えて配られる / Then 印が下りる。接続が残っていれば下りない", async () => {
+    const h = await threeItems();
+    await h.editing("c1", "m-1");
+    h.handlers.rosterChanged(ROOM);
+    expect(h.lastEditors("c2")).toEqual([{ id: "m-1", name: "あや" }]);
+    const room = h.store.get(ROOM)!;
+    h.store.put({
+      ...room,
+      participants: room.participants.map((p) => (p.displayName === "あや" ? { ...p, connections: new Map() } : p)),
+    });
+    h.handlers.rosterChanged(ROOM);
+    expect(h.lastEditors("c2")).toEqual([]);
+  });
+});
+
+describe("編集中の印を下ろす条件と、配り直し", () => {
+  /** 同じ参加者の 2 本目の接続を、名簿に足す */
+  const secondConnection = (h: ReturnType<typeof setup>, name: string, connId: string) => {
+    const room = h.store.get(ROOM)!;
+    h.store.put({
+      ...room,
+      participants: room.participants.map((p) =>
+        p.displayName === name ? { ...p, connections: new Map([...p.connections, [connId, "memo"]]) } : p,
+      ),
+    });
+  };
+
+  it("Given 直している接続と、同じ人の別の接続 / When 別の接続が「終えた」と知らせる / Then 印は下りない", async () => {
+    const h = await threeItems();
+    await h.editing("c1", "m-1");
+    secondConnection(h, "あや", "c1b");
+    await h.editing("c1b", null);
+    h.handlers.rosterChanged(ROOM);
+    await h.handle("c3", { command: "room.join", code: ROOM, displayName: "みお" });
+    expect(h.lastEditors("c3")).toEqual([{ id: "m-1", name: "あや" }]);
+  });
+
+  it("Given 直している人 / When 表示名が変わって名簿が配られる / Then 新しい名前で印を配り直す", async () => {
+    const h = await threeItems();
+    await h.editing("c1", "m-1");
+    const room = h.store.get(ROOM)!;
+    h.store.put({
+      ...room,
+      participants: room.participants.map((p) => (p.displayName === "あや" ? { ...p, displayName: "あや子" } : p)),
+    });
+    h.handlers.rosterChanged(ROOM);
+    expect(h.lastEditors("c2")).toEqual([{ id: "m-1", name: "あや子" }]);
   });
 });

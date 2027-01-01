@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/hooks/use-memo-edit.ts b/apps/memo-web/src/hooks/use-memo-edit.ts
+index 2df7654f0..8a13dd9aa 100644
+--- a/apps/memo-web/src/hooks/use-memo-edit.ts
++++ b/apps/memo-web/src/hooks/use-memo-edit.ts
+@@ -198,7 +198,7 @@ export function useMemoEdit(screen: EditScreen) {
+     setUndone(false);
+     // 前の理由が残っていると「元に戻す」が隠れる
+     calm();
+-    if (editingRef.current?.id === op.id) close(ifStillThere(op.from, { to: 'keyword', quiet }));
++    if (editingRef.current?.id === op.id) close({ to: 'keyword', quiet });
+     screen.reveal();
+   };
+ 

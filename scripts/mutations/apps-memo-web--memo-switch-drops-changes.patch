@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/hooks/use-memo-edit.ts b/apps/memo-web/src/hooks/use-memo-edit.ts
+index 220e4ac81..6dbb1a2ff 100644
+--- a/apps/memo-web/src/hooks/use-memo-edit.ts
++++ b/apps/memo-web/src/hooks/use-memo-edit.ts
+@@ -102,7 +102,7 @@ export function useMemoEdit(screen: EditScreen) {
+       return;
+     }
+     const saveWaiting = waitingRef.current.some((op) => op.kind === 'save' && op.since === null && op.id === current?.id);
+-    if (current !== null && (!sameText(current.draft, current.base) || saveWaiting)) {
++    if (current !== null && saveWaiting) {
+       screen.explain(SAVE_OR_CANCEL_FIRST, true);
+       screen.reveal();
+       return;

@@ -1,0 +1,13 @@
+diff --git a/packages/memo-core/src/projection.ts b/packages/memo-core/src/projection.ts
+index 561f44d4f..3b1f712ca 100644
+--- a/packages/memo-core/src/projection.ts
++++ b/packages/memo-core/src/projection.ts
+@@ -9,7 +9,7 @@ export interface MemoView {
+ 
+ /** 見せる・数える・直す相手になる 1 件（消した印の無いもの）を、並びの順に返す */
+ export function visibleItems(state: MemoState): readonly MemoItem[] {
+-  return state.entries.flatMap((entry) => ("item" in entry ? [entry.item] : []));
++  return state.entries.flatMap((entry) => ["item" in entry ? entry.item : entry.removed]);
+ }
+ 
+ export function toView(state: MemoState): MemoView {

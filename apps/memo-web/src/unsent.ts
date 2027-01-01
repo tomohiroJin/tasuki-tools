@@ -5,7 +5,7 @@
  * 送ってすぐは画面に出さない。返事が遅い 1 件（`slow`）は「送っています」と字を出し、理由が付いた 1 件は
  * 「欄に戻す」を添えて残す（字がどこにも無い間を作らない）。
  */
-import { memoErrorMessageFor, type MemoAckOutcome } from '@tasuki/memo-core';
+import { memoErrorMessageFor, type MemoRejectedOutcome } from '@tasuki/memo-core';
 
 export interface Unsent {
   readonly seq: number;
@@ -34,7 +34,7 @@ export function markSlow(list: readonly Unsent[], seq: number): readonly Unsent[
 export const shown = (list: readonly Unsent[]): readonly Unsent[] => list.filter((u) => u.failure !== null || u.slow);
 
 /** 返事を当てる。足せていたら控えを捨て、断られたら理由を付ける */
-export function acked(list: readonly Unsent[], seq: number, outcome: MemoAckOutcome): readonly Unsent[] {
+export function acked(list: readonly Unsent[], seq: number, outcome: 'added' | MemoRejectedOutcome): readonly Unsent[] {
   if (outcome === 'added') return without(list, seq);
   return list.map((u) => (u.seq === seq ? { ...u, failure: memoErrorMessageFor(outcome) } : u));
 }

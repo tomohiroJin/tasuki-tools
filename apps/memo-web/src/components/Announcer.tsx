@@ -19,7 +19,8 @@ export function Announcer({ items, ownIds }: { items: readonly MemoItem[] | null
   useEffect(() => {
     if (items === null) return;
     const before = seen.current;
-    seen.current = new Set(items.map((item) => item.id));
+    // 見た `id` は忘れない（消した 1 件が戻った時に、足した知らせを読み直さない。`id` は使い回さない）
+    seen.current = new Set([...(before ?? []), ...items.map((item) => item.id)]);
     if (before === null) return;
     const fresh = addedSince(before, items);
     if (fresh.length === 0) return;
