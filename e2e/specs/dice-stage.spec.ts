@@ -715,7 +715,7 @@ test.describe('3D のダイスの材質と軽い表示は別々に選べ、端�
  * @requirements #914（目の表記はその人の端末だけの選び。ログ・合計の数字は変えない）
  */
 test.describe('3D のダイスの目の表記は選べて、端末に覚え、その人だけが替わる', () => {
-  test('Given ふたりで 3D / When A が漢数字・大字を選んで再読み込み / Then A の盤だけが替わって残り、B の盤とログの数字は変わらない', async ({ page, openPeer }) => {
+  test('Given ふたりで 3D / When A が漢数字・大字・ローマ数字を選んで再読み込み / Then A の盤だけが替わって残り、B の盤とログの数字は変わらない', async ({ page, openPeer }) => {
     // Given: 初めは「数字」
     const inviteUrl = await createRoomAndOpenDice(page, NAME_A);
     const peer = await openPeer('stage-b');
@@ -731,7 +731,7 @@ test.describe('3D のダイスの目の表記は選べて、端末に覚え、�
     // When / Then: 選ぶと盤の字が替わり、再読み込みしても残る
     await openPanel(page);
     await expect(numeralsSelect(page)).toHaveValue('digits');
-    await expect(numeralsSelect(page).locator('option')).toHaveText(['数字（1・2・3）', '漢数字（一・二・三）', '大字（壱・弐・参）']);
+    await expect(numeralsSelect(page).locator('option')).toHaveText(['数字（1・2・3）', '漢数字（一・二・三）', '大字（壱・弐・参）', 'ローマ数字（I・II・III）']);
     await numeralsSelect(page).selectOption('kanji');
     await expect(stageRoot(page)).toHaveAttribute('data-numerals', 'kanji');
     await closeSheets(page);
@@ -741,12 +741,14 @@ test.describe('3D のダイスの目の表記は選べて、端末に覚え、�
     await openPanel(page);
     await numeralsSelect(page).selectOption('daiji');
     await expect(stageRoot(page)).toHaveAttribute('data-numerals', 'daiji');
+    await numeralsSelect(page).selectOption('roman');
+    await expect(stageRoot(page)).toHaveAttribute('data-numerals', 'roman');
     await page.reload();
     await settleStageFirstPaint(page);
     await expectStage3d(page);
     await openPanel(page);
-    await expect(numeralsSelect(page)).toHaveValue('daiji');
-    await expect(stageRoot(page)).toHaveAttribute('data-numerals', 'daiji');
+    await expect(numeralsSelect(page)).toHaveValue('roman');
+    await expect(stageRoot(page)).toHaveAttribute('data-numerals', 'roman');
     await closeSheets(page);
 
     // Then: ログの出目は算用数字のまま。B の画面は数字のまま
