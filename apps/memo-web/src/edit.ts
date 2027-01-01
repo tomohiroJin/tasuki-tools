@@ -70,6 +70,8 @@ interface Sent {
   readonly id: string;
   /** 押した場所。返事の時にフォーカスがここ（か body）にある時だけ、移す */
   readonly from: Element | null;
+  /** 返事が分からなくなった時の一覧。待っている間は null */
+  readonly since: readonly MemoItem[] | null;
 }
 
 /** 返事を待っている操作。**返事はこの `id` にだけ当てる**（遅れて届いた返事が、別の 1 件に当たらない） */
@@ -82,17 +84,16 @@ export type Waiting =
       readonly sent: Draft;
       /** サーバーに残る字（整えた後） */
       readonly text: Draft;
-      /** 返事が分からなくなった時の一覧。待っている間は null */
-      readonly since: readonly MemoItem[] | null;
     })
   | (Sent & { readonly kind: 'remove'; readonly content: Draft })
   | (Sent & { readonly kind: 'restore' });
 
 export type WaitingSave = Extract<Waiting, { kind: 'save' }>;
+export type WaitingRemove = Extract<Waiting, { kind: 'remove' }>;
 
 /** その 1 件の保存・消すの返事を待っている（もう一度は送らない） */
 export function isBusy(waiting: readonly Waiting[], id: string): boolean {
-  return waiting.some((op) => op.id === id && (op.kind === 'remove' || (op.kind === 'save' && op.since === null)));
+  return waiting.some((op) => op.id === id && op.kind !== 'restore' && op.since === null);
 }
 
 export type AfterSaved =
@@ -109,9 +110,14 @@ export function afterSaved(editing: Editing | null, save: WaitingSave): AfterSav
   return { kind: 'keep', editing: { ...editing, base: save.text, draft: reopened ? save.text : editing.draft } };
 }
 
-/** 返事の分からなくなった保存を、後から届いた一覧で確かめる。送った字になっていれば、通ったとみなす */
-export function lostSaveResult(save: WaitingSave, items: readonly MemoItem[]): 'wait' | 'saved' | 'unknown' {
-  if (items === save.since) return 'wait';
-  const current = items.find((item) => item.id === save.id);
-  return current !== undefined && sameText(current, save.text) ? 'saved' : 'unknown';
+/**
+ * 返事の分からなくなった操作を、後から届いた一覧で確かめる。切れた時のままの一覧なら、まだ分からない。
+ * 通ったとみなすのは、保存は送った字になっている・消すはその 1 件が無い・戻すはその 1 件がある、の時
+ */
+export function lostResult(op: Waiting, items: readonly MemoItem[]): 'wait' | 'passed' | 'not' {
+  if (items === op.since) return 'wait';
+  const current = items.find((item) => item.id === op.id);
+  const passed =
+    op.kind === 'remove' ? current === undefined : current !== undefined && (op.kind === 'restore' || sameText(current, op.text));
+  return passed ? 'passed' : 'not';
 }

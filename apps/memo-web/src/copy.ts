@@ -71,8 +71,10 @@ export const BUSY = '少し待ってください';
 export const NOTHING_WRITTEN = '何か書いてください';
 export const UNDO_FAILED_GONE = 'もう戻せません';
 export const UNDO_FAILED_FULL = '上限で戻せません';
-export const UNDO_FAILED_BUSY = '待ってから戻してください';
+export const UNDO_FAILED_BUSY = '待ってから戻して';
 export const UNDO_FAILED = '戻せませんでした';
+/** 消すの返事の前に切れて、消えていなかった */
+export const REMOVE_FAILED = '消せませんでした';
 /** 別の 1 件を直している時に、前の保存が断られた */
 export const PREVIOUS_SAVE_FAILED = '前は保存できませんでした';
 

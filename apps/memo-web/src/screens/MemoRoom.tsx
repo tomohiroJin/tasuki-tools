@@ -98,7 +98,7 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
     explain,
     calm: () => setProblem(null),
     reveal,
-    focusKeyword: toKeyword,
+    focusKeyword: (preventScroll = false) => keywordRef.current?.focus({ preventScroll }),
     focusRow: (id, preventScroll) => {
       const target = stageRef.current?.querySelector<HTMLElement>(`[data-id="${id}"] .memo-edit`);
       if (target) target.focus({ preventScroll });
@@ -149,6 +149,7 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
     else edit.change(next);
     setProblem(null);
     edit.forgetUndone();
+    edit.forgetUndoFailure();
   };
 
   /** 切れている間は送らない（字は欄に残る）。前の理由を下ろして、状態の行に接続の状態を出す */
@@ -202,14 +203,15 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
     if (swallowed({ source: 'remove' }) || !online() || current === undefined || busy) return;
     setProblem(null);
     const seq = sync.change({ command: 'memo.remove', id: current.id });
-    edit.wait({ kind: 'remove', seq, id: current.id, from, content: { keyword: current.keyword, body: current.body } });
+    edit.wait({ kind: 'remove', seq, id: current.id, from, since: null, content: { keyword: current.keyword, body: current.body } });
   };
 
   const undo = (from: Element): void => {
-    if (removed === null || !online() || waiting.some((op) => op.kind === 'restore' && op.id === removed.id)) return;
+    if (removed === null || !online() || waiting.some((op) => op.kind === 'restore' && op.id === removed.id && op.since === null)) return;
     setProblem(null);
+    edit.forgetUndoFailure();
     const seq = sync.change({ command: 'memo.restore', id: removed.id });
-    edit.wait({ kind: 'restore', seq, id: removed.id, from });
+    edit.wait({ kind: 'restore', seq, id: removed.id, from, since: null });
   };
 
   const startEdit = (item: MemoItem, keyboard: boolean): void => {
@@ -232,8 +234,10 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
     target?.focus({ preventScroll: true });
   };
 
-  /** 理由と接続の状態の下に出す一言（上が先） */
-  const notice: StatusNotice | null = gone
+  /** 理由と接続の状態の下に出す一言（上が先）。断られた「元に戻す」は、押し直せるように理由と操作を並べて先に出す */
+  const notice: StatusNotice | null = removed !== null && edit.undoFailure !== null
+    ? { text: edit.undoFailure, action: { label: UNDO_BUTTON, run: undo } }
+    : gone
     ? { text: GONE }
     : changed
       ? { text: CHANGED_BY_OTHER }
