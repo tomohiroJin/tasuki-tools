@@ -1,0 +1,11 @@
+diff --git a/apps/dice-web/src/stage/labeling.ts b/apps/dice-web/src/stage/labeling.ts
+index 411ca754a..1ee884bfd 100644
+--- a/apps/dice-web/src/stage/labeling.ts
++++ b/apps/dice-web/src/stage/labeling.ts
+@@ -129,5 +129,5 @@ export function faceText(
+ ): { readonly text: string; readonly underline: boolean } {
+   const style = NUMERAL_STYLES[numerals];
+   const text = kind === 'd10' && role === 'tens' ? style.tens(label) : role === 'ones' ? style.ones(label) : style.single(label);
+-  return { text, underline: text === '6' || text === '9' };
++  return { text, underline: label === 6 || label === 9 };
+ }

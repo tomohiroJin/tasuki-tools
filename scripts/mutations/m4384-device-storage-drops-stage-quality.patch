@@ -1,5 +1,5 @@
 diff --git a/apps/landing/src/site/device-storage.ts b/apps/landing/src/site/device-storage.ts
-index b1e7720a9..3acf299ae 100644
+index 721aa1f54..1ea979cbe 100644
 --- a/apps/landing/src/site/device-storage.ts
 +++ b/apps/landing/src/site/device-storage.ts
 @@ -175,13 +175,6 @@ export const DEVICE_STORAGE: readonly DeviceStorageEntry[] = [
@@ -14,5 +14,5 @@ index b1e7720a9..3acf299ae 100644
 -    when: '選んだとき',
 -  },
    {
-     key: 'tasuki.dice.stage-note-dismissed',
+     key: 'tasuki.dice.numerals',
      place: 'localStorage',

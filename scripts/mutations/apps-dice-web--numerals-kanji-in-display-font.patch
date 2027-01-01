@@ -1,0 +1,13 @@
+diff --git a/apps/dice-web/src/stage/numerals.ts b/apps/dice-web/src/stage/numerals.ts
+index 39d8ca36a..e51c32d58 100644
+--- a/apps/dice-web/src/stage/numerals.ts
++++ b/apps/dice-web/src/stage/numerals.ts
+@@ -29,7 +29,7 @@ function kanjiStyle(zero: string, digits: string, ten: string): NumeralStyle {
+     },
+     tens: (label) => ones(label) + zero,
+     ones,
+-    font: 'fontBody',
++    font: 'fontDisplay',
+     loadText: zero + digits + ten,
+   };
+ }
