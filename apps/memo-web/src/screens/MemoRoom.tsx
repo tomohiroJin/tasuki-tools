@@ -26,6 +26,7 @@ import { StatusLine, type Problem, type StatusNotice } from '../components/Statu
 import { UnsentList } from '../components/UnsentList';
 import {
   CHANGED_BY_OTHER,
+  CHILD_TARGET,
   childTarget,
   CLOSE_BUTTON,
   currentContent,
@@ -45,7 +46,7 @@ import {
   unsentCount,
   UNSORT_SHORT,
 } from '../copy';
-import { editReason, labelSummaryOf, summaryOf, type Draft } from '../edit';
+import { editReason, summaryOf, type Draft } from '../edit';
 import { useChildTarget, useMemoArrange } from '../hooks/use-memo-arrange';
 import { draftKey, useEditedItem, useMemoEdit } from '../hooks/use-memo-edit';
 import { useMemoSync, type ChangeResult } from '../hooks/use-memo-sync';
@@ -256,12 +257,19 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
   /** ぶら下げて足す先（切り替えが効いている間） */
   const childNotice: StatusNotice | null =
     child.parentId !== undefined && child.target !== undefined
-      ? { text: childTarget(labelSummaryOf(child.target)), oneLine: true }
+      ? {
+          text: childTarget(child.target.keyword || child.target.body),
+          clip: { ...CHILD_TARGET, name: child.target.keyword || child.target.body },
+        }
       : null;
 
   const sortedNotice: StatusNotice | null =
     arrange.sorted !== null
-      ? { text: arrange.sorted, ...(sync.canUnsort && { action: { label: UNSORT_SHORT, run: () => online() && arrange.sort('unsort') } }) }
+      ? {
+          text: arrange.sorted.text,
+          ...(arrange.sorted.undo &&
+            sync.canUnsort && { action: { label: UNSORT_SHORT, run: () => online() && arrange.sort('unsort') } }),
+        }
       : null;
 
   /** 理由と接続の状態の下に出す一言（上が先）。断られた「元に戻す」は、押し直せるように理由と操作を並べて先に出す */

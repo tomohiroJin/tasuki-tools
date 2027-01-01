@@ -107,16 +107,18 @@ describe('入力欄の見た目の約束', () => {
 describe('動かす帯・切り替え・入れ子の組み方', () => {
   const rule = (selector: string) => foundBody(rulesOf(code, selector), selector);
 
-  it('Given 動かす帯 / When 規則を読む / Then 面の中で縮まず、4 つの升を持ち、字を折らない', () => {
+  it('Given 動かす帯 / When 規則を読む / Then 面の中で縮まず、4 つの升は字に合う幅で、字を折らない', () => {
     expect(rule('.memo-movebar')).toMatch(/flex:\s*none;/);
-    expect(rule('.memo-moves')).toMatch(/grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\) minmax\(0, 1\.6fr\) minmax\(0, 1\.5fr\);/);
+    expect(rule('.memo-moves')).toMatch(/grid-template-columns:\s*repeat\(4, max-content\);/);
+    // 出さない操作の升は、見えない字で幅を保つ
+    expect(rule('.memo-move-gap')).toMatch(/visibility:\s*hidden;/);
     expect(rule('.memo-moves > .ui-button')).toMatch(/white-space:\s*nowrap;/);
   });
 
   it('Given 「ぶら下げる」の切り替え / When 規則を読む / Then 状態の行の高さに収め、入り切りを色のほかに塗りでも分ける', () => {
     expect(rule('.ui-button.memo-child')).toMatch(/block-size:\s*1lh;/);
     expect(rule(".memo-child[aria-pressed='true'] > .memo-check")).toMatch(/background:\s*currentColor;/);
-    expect(rule('.memo-status > p.memo-oneline')).toMatch(/text-overflow:\s*ellipsis;/);
+    expect(rule('.memo-clip')).toMatch(/text-overflow:\s*ellipsis;/);
   });
 
   it('Given 狭い幅で状態の行に操作と切り替え（か「このメモを消す」）が並ぶ / When 規則を読む / Then 段を分け、行の高さの合計は変えない', () => {

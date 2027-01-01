@@ -23,8 +23,8 @@ export interface Problem {
 export interface StatusNotice {
   readonly text: string;
   readonly action?: { readonly label: string; readonly run: (from: Element) => void };
-  /** 長い字を含むので、1 行に収めて末尾を省く */
-  readonly oneLine?: boolean;
+  /** `text` の中の長くなりうる名前。1 行に収める時は、ここだけを縮める */
+  readonly clip?: { readonly open: string; readonly name: string; readonly close: string; readonly tail: string };
 }
 
 interface Props {
@@ -57,10 +57,22 @@ export function StatusLine({ ref, problem, connection, presses, notice, remove, 
         {alert !== null && <span key={alert.n}>{alert.text}</span>}
       </p>
       <p
-        className={`${problem === null ? 'ui-note' : 'ui-note ui-note--error'}${shown?.oneLine === true ? ' memo-oneline' : ''}`}
+        className={`${problem === null ? 'ui-note' : 'ui-note ui-note--error'}${shown?.clip !== undefined ? ' memo-oneline' : ''}`}
         role="status"
       >
-        {note !== '' && <span key={problem?.n ?? `press-${presses}`}>{note}</span>}
+        {note !== '' &&
+          (shown?.clip === undefined ? (
+            <span key={problem?.n ?? `press-${presses}`}>{note}</span>
+          ) : (
+            <>
+              <span className="memo-quoted">
+                {shown.clip.open}
+                <span className="memo-clip">{shown.clip.name}</span>
+                {shown.clip.close}
+              </span>
+              <span>{shown.clip.tail}</span>
+            </>
+          ))}
       </p>
       {action !== undefined && (
         <button
@@ -89,6 +101,7 @@ export function StatusLine({ ref, problem, connection, presses, notice, remove, 
           type="button"
           className="ui-button ui-button--quiet ui-button--sm memo-child"
           aria-pressed={child.pressed}
+          onMouseDown={(e) => e.preventDefault()}
           onClick={child.run}
           {...focusProps('child')}
         >

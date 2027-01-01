@@ -20,7 +20,7 @@
  * 行には「直す」を置く。ほかの人が直している間は、書いた人の場所に編集中の印を重ねて出す（列も行の高さも変わらない）。
  * 書いた人は見えなくするだけで、読み上げには両方が残る。
  */
-import { useEffect, useLayoutEffect, useRef, type FocusEvent, type RefObject } from 'react';
+import { Component, useEffect, useLayoutEffect, useRef, type FocusEvent, type RefObject } from 'react';
 import type { MemoEditor, MemoItem } from '@tasuki/memo-core';
 import { formatDateTime } from '@tasuki/web-kit/pure';
 import { ClampedName } from '@tasuki/web-kit/room';
@@ -72,6 +72,22 @@ interface Props {
   readonly ownReorder: RefObject<boolean>;
 }
 
+/**
+ * 中身を書き換える直前（古い並びが DOM にある間）に知らせる。React では、この段を持つのはクラスだけである
+ */
+class BeforeCommit extends Component<{ readonly items: readonly MemoItem[]; readonly capture: () => void }> {
+  override getSnapshotBeforeUpdate(previous: { readonly items: readonly MemoItem[] }): null {
+    if (previous.items !== this.props.items) this.props.capture();
+    return null;
+  }
+
+  override componentDidUpdate(): void {}
+
+  override render(): null {
+    return null;
+  }
+}
+
 /** 一覧の上端から測った、行の位置 */
 function boxesOf(list: HTMLElement): RowBox[] {
   const origin = list.getBoundingClientRect().top;
@@ -96,8 +112,24 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
     if (list !== null && atEnd.current) list.scrollTop = list.scrollHeight;
   };
 
+  /** 目印を取った時の送り位置 */
+  const markedAt = useRef(0);
+
   const mark = (): void => {
-    if (ref.current !== null) anchors.current = anchorsOf(boxesOf(ref.current));
+    if (ref.current === null) return;
+    markedAt.current = ref.current.scrollTop;
+    anchors.current = anchorsOf(boxesOf(ref.current));
+  };
+
+  /**
+   * 送り位置が、目印を取った後で替わっていたら取り直す。フォーカスなどで送られた時の scroll の知らせは
+   * 次の描画で届くので、その前に並びが替わると、古い目印で戻してしまう
+   */
+  const retake = (): void => {
+    const list = ref.current;
+    if (list === null || list.scrollTop === markedAt.current) return;
+    atEnd.current = isAtEnd(list);
+    mark();
   };
 
   const focusIn = (id: string, part: string): void => {
@@ -148,10 +180,10 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
     mark();
   });
 
-  // 一覧の中だけを送る（ページは送らない）
-  useLayoutEffect(() => {
+  /** その行が見える所まで、一覧の中だけを送る（ページは送らない） */
+  const scrollToRow = (id: string): void => {
     const list = ref.current;
-    const row = reveal === null ? null : list?.querySelector<HTMLElement>(`[data-id="${reveal.id}"]`);
+    const row = list?.querySelector<HTMLElement>(`[data-id="${id}"]`);
     if (!list || !row) return;
     const box = list.getBoundingClientRect();
     const { top, bottom } = row.getBoundingClientRect();
@@ -159,8 +191,21 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
     else if (bottom > box.bottom) list.scrollTop += Math.min(bottom - box.bottom, top - box.top);
     atEnd.current = isAtEnd(list);
     mark();
-    // 送るのは合図が替わった時だけ
+  };
+
+  // 送るのは合図が替わった時だけ
+  useLayoutEffect(() => {
+    if (reveal !== null) scrollToRow(reveal.id);
+    // 描くたびに作り直すが、中身は同じ
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reveal]);
+
+  // 自分が直し始めると、下に帯が出て一覧が縮む。縮んだ後の大きさで、直している行を見える所へ送る。
+  // `editingId` が替わるのは自分の操作だけなので、ほかの人の操作では送らない
+  useLayoutEffect(() => {
+    if (editingId !== null) scrollToRow(editingId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editingId]);
 
   // 最初の表示は末尾へ
   useLayoutEffect(follow, []);
@@ -227,6 +272,7 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
         mark();
       }}
     >
+      <BeforeCommit items={items} capture={retake} />
       <SortBar
         visible={items.length >= 2}
         canUnsort={canUnsort}

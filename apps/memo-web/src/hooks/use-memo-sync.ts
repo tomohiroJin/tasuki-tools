@@ -82,7 +82,7 @@ export interface MemoSync extends ToolRoomView<RoomCall> {
 }
 
 /** 直す側の返事の種類（足すコマンドには返らない） */
-const CHANGED: ReadonlySet<MemoAckOutcome> = new Set(['saved', 'removed', 'restored', 'moved', 'sorted', 'unsorted']);
+const CHANGED: ReadonlySet<MemoAckOutcome> = new Set(['saved', 'removed', 'restored', 'moved', 'sorted', 'unsorted', 'unchanged']);
 
 export function useMemoSync(
   roomCode: string,

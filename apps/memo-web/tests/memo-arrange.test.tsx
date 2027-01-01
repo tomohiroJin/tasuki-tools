@@ -11,6 +11,7 @@ import {
   BODY_LABEL,
   BUSY,
   CANCEL_BUTTON,
+  ALREADY_SORTED,
   childTarget,
   CHILD_PARENT_GONE,
   editLabel,
@@ -318,7 +319,7 @@ describe('ぶら下げて足す', () => {
     wait();
     fireEvent.click(toggle());
     expect(toggle()).toHaveAttribute('aria-pressed', 'true');
-    expect(status()).toHaveTextContent(childTarget('K4 … B4'));
+    expect(status()).toHaveTextContent(childTarget('K4'));
     addOne(5, [...THREE, item(4), item(5, { parentId: 'm-4' })]);
     expect(sent('memo.add').at(-1)).toMatchObject({ parentId: 'm-4' });
     addOne(6, [...THREE, item(4), item(5, { parentId: 'm-4' }), item(6, { parentId: 'm-4' })]);
@@ -333,7 +334,7 @@ describe('ぶら下げて足す', () => {
     addOne(4, [item(1), item(4, { parentId: 'm-1' }), item(2), item(3)]);
     wait();
     fireEvent.click(toggle());
-    expect(status()).toHaveTextContent(childTarget('K1 … B1'));
+    expect(status()).toHaveTextContent(childTarget('K1'));
   });
 
   it('Given 効いている / When ほかの人が先を消す / Then 自動で外し、理由を出す', () => {
@@ -512,15 +513,95 @@ describe('並びが替わる時の、一覧で読んでいる位置', () => {
     expect(list.scrollTop).not.toBe(20);
   });
 
+  it('Given 送った直後で scroll の知らせがまだ / When 並べ替えが届く / Then 送った後の位置で見ていた 1 件を保つ', () => {
+    enter(FOUR);
+    const list = sized(0);
+    // フォーカスなどで送られた直後（scroll の知らせは次の描画で届く）
+    list.scrollTop = 100;
+    deliver(memoFrame(reversed));
+    // 見ていた m-3 は、並べ直しの後は 2 番目（上から 50）
+    expect(list.scrollTop).toBe(50);
+  });
+
   it('Given 見えていない 1 件を直している / When 自分が動かす / Then 一覧の中で、その 1 件を見える所へ送る', () => {
     enter(FOUR);
     const list = sized(0);
     startEdit(4);
+    // 直し始めた時に行が見える所へ送るので、読み直して上へ戻る
+    list.scrollTop = 0;
+    fireEvent.scroll(list);
     press(MOVE_UP);
     deliver(memoFrame([item(1), item(2), item(4), item(3)]));
     expect(list.scrollTop).toBe(0);
     deliver(ack(1, 'moved'));
     expect(list.scrollTop).toBe(50);
+  });
+});
+
+describe('直し始めた行を見える所へ送る', () => {
+  /** 帯が出ると一覧が縮む（窓 100。直していない間は 200） */
+  function shrinking(): HTMLElement {
+    const list = document.querySelector<HTMLElement>('.memo-scroll')!;
+    const height = () => (document.querySelector('.memo-movebar') === null ? 200 : 100);
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      const index = [...list.querySelectorAll('.memo-item')].indexOf(this);
+      const top = index < 0 ? 0 : index * 50 - list.scrollTop;
+      return { top, bottom: top + (index < 0 ? height() : 50) } as DOMRect;
+    });
+    Object.defineProperty(list, 'clientHeight', { configurable: true, get: height });
+    Object.defineProperty(list, 'scrollHeight', { configurable: true, get: () => 50 * list.querySelectorAll('.memo-item').length });
+    list.scrollTop = 0;
+    fireEvent.scroll(list);
+    return list;
+  }
+
+  it('Given 帯が出ると隠れる行 / When 自分が直し始める / Then 帯が出た後の大きさで、その行が見える所まで一覧を送る', () => {
+    enter([item(1), item(2), item(3), item(4), item(5), item(6)]);
+    const list = shrinking();
+    startEdit(4);
+    // 4 件目（150〜200）が窓 100 の下端に収まる
+    expect(list.scrollTop).toBe(100);
+  });
+
+  it('Given 直している / When ほかの人が足す・直している行が下へ移る / Then 直している行を追わない', () => {
+    enter([item(1), item(2), item(3), item(4), item(5), item(6)]);
+    const list = shrinking();
+    startEdit(1);
+    deliver(memoFrame([item(2), item(3), item(4), item(5), item(6), item(1)]));
+    // jsdom は送り位置を 0 で止めないので、下へ送っていないことだけを見る
+    expect(list.scrollTop).toBeLessThanOrEqual(0);
+  });
+
+  it('Given 直して変えた / When 別の行の「直す」を断られる / Then 送らない', () => {
+    enter([item(1), item(2), item(3), item(4), item(5), item(6)]);
+    const list = shrinking();
+    startEdit(1);
+    type(body(), '変えた');
+    fireEvent.click(editButton(6));
+    expect(list.scrollTop).toBe(0);
+  });
+});
+
+describe('ぶら下げる切り替えと欄のフォーカス', () => {
+  it('Given 欄で書いている / When 切り替えをマウスや指で押す / Then 既定の動き（フォーカスを移す）を止める', () => {
+    enter([]);
+    fireEvent.change(body(), { target: { value: '足した' } });
+    fireEvent.keyDown(body(), { key: 'Enter' });
+    deliver(memoFrame([item(1)]));
+    deliver(ack(1, 'added', 'm-1'));
+    // fireEvent は、既定の動きが止められると false を返す
+    expect(fireEvent.mouseDown(button(NEST))).toBe(false);
+  });
+});
+
+describe('並びが変わらない並べ直し', () => {
+  it('Given もうその順 / When 並べ直す / Then 変わらなかったと分かる文で、「戻す」は出さない', () => {
+    enter(THREE, true);
+    fireEvent.click(button(SORT_TIME));
+    deliver(ack(1, 'unchanged'));
+    expect(status()).toHaveTextContent(ALREADY_SORTED);
+    expect(status()).not.toHaveTextContent(SORTED);
+    expect(queryButton(UNSORT_SHORT)).toBeNull();
   });
 });
 

@@ -53,8 +53,11 @@ export const MemoCommandSchema = v.variant("command", [
 ]);
 export type MemoCommand = v.InferOutput<typeof MemoCommandSchema>;
 
-/** 直す・消す・戻す・動かす・並べ直すが通ったときの返事（`id` は持たない。画面は送った番号で分かる） */
-const DONE_OUTCOMES = ["saved", "removed", "restored", "moved", "sorted", "unsorted"] as const;
+/**
+ * 直す・消す・戻す・動かす・並べ直すが通ったときの返事（`id` は持たない。画面は送った番号で分かる）。
+ * `unchanged` は、並べ直す・戻すで並びが変わらなかった時
+ */
+const DONE_OUTCOMES = ["saved", "removed", "restored", "moved", "sorted", "unsorted", "unchanged"] as const;
 
 /** 断った理由のコード */
 const REJECTED_OUTCOMES = [...MEMO_DOMAIN_ERROR_CODES, "RATE_LIMITED", "NOT_IN_ROOM"] as const;

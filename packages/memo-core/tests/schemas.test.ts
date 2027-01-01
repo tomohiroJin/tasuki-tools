@@ -68,7 +68,7 @@ describe("直す・消す・戻す・編集中の境界", () => {
     expect(ok(MemoCommandSchema, { ...edit, body: "a".repeat(MAX_BODY_LENGTH * 2 + 1) })).toBe(false);
   });
 
-  it.each(["saved", "removed", "restored", "moved", "sorted", "unsorted"])("Given 返事 %s / When 読む / Then 通る", (outcome) => {
+  it.each(["saved", "removed", "restored", "moved", "sorted", "unsorted", "unchanged"])("Given 返事 %s / When 読む / Then 通る", (outcome) => {
     expect(ok(MemoAckFrameSchema, { type: "memo.ack", seq: 1, outcome })).toBe(true);
   });
 
@@ -129,7 +129,7 @@ describe("受けるフレーム", () => {
     for (const outcome of [...MEMO_DOMAIN_ERROR_CODES, "RATE_LIMITED", "NOT_IN_ROOM"]) {
       expect(ok(MemoAckFrameSchema, { type: "memo.ack", seq: 3, outcome })).toBe(true);
     }
-    expect(MEMO_ACK_OUTCOMES).toHaveLength(MEMO_DOMAIN_ERROR_CODES.length + 9);
+    expect(MEMO_ACK_OUTCOMES).toHaveLength(MEMO_DOMAIN_ERROR_CODES.length + 10);
     expect(ok(MemoAckFrameSchema, { type: "memo.ack", seq: 3, outcome: "???" })).toBe(false);
   });
 

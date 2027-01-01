@@ -291,25 +291,31 @@ html {
 }
 .memo-moves {
   display: grid;
-  /* 後ろの 2 升は字が長いので広くする（320px で折れない） */
-  grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.6fr) minmax(0, 1.5fr);
+  /* 字に合う幅で左から並べる。升は 4 つのまま（ボタンの場所を動かさない） */
+  grid-template-columns: repeat(4, max-content);
   gap: var(--space-2);
 }
 .memo-moves > .ui-button {
   min-width: 0;
-  padding-inline: var(--space-1);
+  padding-inline: var(--space-2);
   white-space: nowrap;
+}
+.memo-move-gap {
+  visibility: hidden;
+}
+.memo-move-gap::before {
+  content: attr(data-label);
 }
 .memo-moves > .ui-button[aria-disabled='true'] {
   border-style: dashed;
 }
 @container (width < 18rem) {
-  /* 左の升に「ぶら下げる」が来るので広くし、字の間も詰める */
+  /* 2 段にして、字の間も詰める */
   .memo-moves {
-    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    grid-template-columns: repeat(2, max-content);
   }
   .memo-moves > .ui-button {
-    padding-inline: 0;
+    padding-inline: var(--space-1);
     letter-spacing: 0;
   }
 }
@@ -338,10 +344,19 @@ html {
   margin: 0;
   overflow-wrap: anywhere;
 }
-/* ぶら下げる先は長い字を含むので、1 行に収めて末尾を省く */
+/* ぶら下げる先は長い名前を含むので、名前だけを縮めて 1 行に収める */
 .memo-status > p.memo-oneline {
+  display: flex;
   overflow: hidden;
   white-space: nowrap;
+}
+.memo-quoted {
+  display: flex;
+  min-inline-size: 0;
+}
+.memo-clip {
+  min-inline-size: 0;
+  overflow: hidden;
   text-overflow: ellipsis;
 }
 /* 「ぶら下げる」の切り替え。状態の行の右端で、行の高さに収めて当たりを広げる。入り切りは四角の塗りでも分かる */
@@ -464,6 +479,14 @@ html {
   }
   .memo-status > p {
     grid-area: 1 / 1 / 2 / -1;
+  }
+  /* 字が大きい時は 2 段（名前の段と、続きの段） */
+  .memo-status > p.memo-oneline {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .memo-quoted {
+    max-inline-size: 100%;
   }
   .ui-button.memo-see {
     grid-area: 2 / 1;

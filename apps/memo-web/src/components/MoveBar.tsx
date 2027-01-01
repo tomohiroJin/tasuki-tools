@@ -68,7 +68,11 @@ export function MoveBar({ items, id, disabled, onMove, onCancel, onLostFocus }: 
 
   /** 升は 4 つで、出さない操作の升は空ける（ボタンの場所を動かさない） */
   const button = (action: MoveAction | null, cell: number) => {
-    if (action === null) return <span key={cell} />;
+    if (action === null) {
+      // 出さない方（ぶら下げる／外に出す）の字で幅を保つ。字は置かない（読み上げと試験の対象にしない）
+      const label = LABELS[cell === 2 ? 'nest' : 'unnest'];
+      return <span key={cell} className="ui-button ui-button--secondary ui-button--sm memo-move-gap" data-label={label} aria-hidden="true" />;
+    }
     const blocked = blockedOf(action);
     return (
       <button

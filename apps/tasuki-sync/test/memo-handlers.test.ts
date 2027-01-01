@@ -635,7 +635,7 @@ describe("並べ直す・直前の並びに戻す", () => {
     const h = await threeItems();
     await h.sort("c1", "time");
     await h.unsort("c1");
-    expect(h.outcomes("c1")).toEqual(["sorted", "unsorted"]);
+    expect(h.outcomes("c1")).toEqual(["unchanged", "unchanged"]);
     expect(h.sent.filter((s) => s.msg.type !== "memo.ack")).toEqual([]);
   });
 

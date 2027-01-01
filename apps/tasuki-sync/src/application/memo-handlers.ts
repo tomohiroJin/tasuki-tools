@@ -221,7 +221,15 @@ export function makeMemoHandlers(deps: MemoHandlerDeps): MemoHandlers {
       cmd.command === "memo.add"
         ? // 足した 1 件には、足す前の次の番号が付く（子は末尾に入るとは限らない）
           { type: "memo.ack", seq: cmd.seq, outcome: "added", id: `m-${state.nextId}` }
-        : { type: "memo.ack", seq: cmd.seq, outcome: DONE_OUTCOME[cmd.command] },
+        : {
+            type: "memo.ack",
+            seq: cmd.seq,
+            // 並べ直す・戻すは、変わらなかったことを返事で伝える（画面に並びの差から推し量らせない）
+            outcome:
+              result.value === state && (cmd.command === "memo.sort" || cmd.command === "memo.unsort")
+                ? "unchanged"
+                : DONE_OUTCOME[cmd.command],
+          },
     );
   }
 

@@ -8,7 +8,7 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { MemoAckOutcome, MemoItem, MemoNotice } from '@tasuki/memo-core';
-import { BUSY, CHILD_PARENT_GONE, MOVE_FAILED, SORT_FAILED, SORTED, sortedBy, UNSORTED } from '../copy';
+import { BUSY, CHILD_PARENT_GONE, MOVE_FAILED, SORT_FAILED, SORTED, sortedBy, UNSORTED, ALREADY_SORTED } from '../copy';
 import type { Arranging, QueuedMove } from '../edit';
 import { moveOf, targetParentOf, type MoveAction, type SortAction } from '../move';
 import type { useMemoEdit } from './use-memo-edit';
@@ -29,7 +29,7 @@ interface ArrangeScreen {
 export function useMemoArrange() {
   const screen = useRef<ArrangeScreen | null>(null);
   /** 自分の並べ直しの結果（状態の行） */
-  const [sorted, setSorted] = useState<string | null>(null);
+  const [sorted, setSorted] = useState<{ text: string; undo: boolean } | null>(null);
   const [toast, setToast] = useState<{ n: number; text: string } | null>(null);
   const [notices, setNotices] = useState<readonly (Pick<MemoNotice, 'name' | 'action'> & { n: number })[]>([]);
   /** 見える所へ送る 1 件 */
@@ -86,7 +86,7 @@ export function useMemoArrange() {
 
   const arranged = (op: Arranging, outcome: MemoAckOutcome): void => {
     const { edit, explain, calm, reveal } = screen.current!;
-    const ok = outcome === 'moved' || outcome === 'sorted' || outcome === 'unsorted';
+    const ok = outcome === 'moved' || outcome === 'sorted' || outcome === 'unsorted' || outcome === 'unchanged';
     if (op.kind !== 'move') setAnswered((n) => n + 1);
     if (!ok) {
       explain(outcome === 'RATE_LIMITED' ? BUSY : op.kind === 'move' ? MOVE_FAILED : SORT_FAILED);
@@ -101,7 +101,11 @@ export function useMemoArrange() {
       }
       return;
     }
-    setSorted(op.kind === 'sort' ? SORTED : UNSORTED);
+    setSorted(
+      outcome === 'unchanged'
+        ? { text: ALREADY_SORTED, undo: false }
+        : { text: op.kind === 'sort' ? SORTED : UNSORTED, undo: true },
+    );
     setChildFront(false);
     edit.forgetUndone();
     // 新しい結果が出る。前の「元に戻す」の理由は下ろす

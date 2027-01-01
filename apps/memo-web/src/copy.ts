@@ -95,6 +95,7 @@ export const UNSORT_BUTTON = '直前の並びに戻す';
 /** 並べ直した人の状態の行の結果と操作 */
 export const SORTED = '並べ直しました';
 export const UNSORTED = '並びを戻しました';
+export const ALREADY_SORTED = 'もうその順です';
 export const UNSORT_SHORT = '戻す';
 export const SORT_FAILED = '並べ直せませんでした';
 
@@ -112,7 +113,8 @@ export const NO_ABOVE = '上にメモがありません';
 export const MOVE_FAILED = '動かせませんでした';
 
 /** ぶら下げて足す（切り替えの名前は {@link NEST}） */
-export const childTarget = (summary: string): string => `下げる先: ${summary}`;
+export const CHILD_TARGET = { open: '「', close: '」', tail: 'の下に足します' } as const;
+export const childTarget = (name: string): string => `${CHILD_TARGET.open}${name}${CHILD_TARGET.close}${CHILD_TARGET.tail}`;
 export const CHILD_PARENT_GONE = '下げる先が消されました';
 
 /** ほかの人が動かした・並べ直した知らせ（読み上げと受け皿） */
