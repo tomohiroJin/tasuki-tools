@@ -18,7 +18,9 @@ import { SETTLE_MS } from '../press-guard';
 const LABELS: Record<MoveAction, string> = { up: MOVE_UP, down: MOVE_DOWN, nest: NEST, unnest: UNNEST };
 
 interface Props {
+  /** 区切りを決めた後の一覧と、見せている区切りの順（端で隣へ移る） */
   readonly items: readonly MemoItem[];
+  readonly order: readonly (string | null)[];
   /** 直している 1 件（直していない・消された時は null） */
   readonly id: string | null;
   readonly disabled: boolean;
@@ -29,7 +31,7 @@ interface Props {
   readonly onLostFocus: () => void;
 }
 
-export function MoveBar({ items, id, disabled, onMove, onCancel, onLostFocus }: Props) {
+export function MoveBar({ items, order, id, disabled, onMove, onCancel, onLostFocus }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const reasonId = useId();
   const shownAt = useRef(0);
@@ -61,7 +63,7 @@ export function MoveBar({ items, id, disabled, onMove, onCancel, onLostFocus }: 
   const child = items.find((item) => item.id === id)!.parentId !== null;
 
   const blockedOf = (action: MoveAction): string | null => {
-    const move = moveOf(items, id, action);
+    const move = moveOf(items, id, action, order);
     return move !== null && 'blocked' in move ? move.blocked : null;
   };
   const shown: readonly (MoveAction | null)[] = ['up', 'down', child ? null : 'nest', child ? 'unnest' : null];

@@ -89,6 +89,72 @@ html {
   margin-inline-start: var(--space-2);
 }
 
+/* 区切りの並び。区切りが 1 つ（見出しなし）の時は、間は出ない */
+.memo-sections {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+.memo-section {
+  min-inline-size: 0;
+}
+/* 中身の無い区切り（まだ 1 件も無い一覧）は、間を作らない */
+.memo-section:empty {
+  display: none;
+}
+/* 区切りの見出し: 開閉と題と件数、その後ろ（狭ければ下の段）に並べ直すボタン */
+.memo-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-3);
+  row-gap: var(--space-4);
+  padding-block-end: var(--space-3);
+  border-block-end: 1px solid var(--line);
+}
+.memo-section-title {
+  flex: 1 1 10rem;
+  min-inline-size: 0;
+  margin: 0;
+  font-size: var(--font-size-base);
+}
+.ui-button.memo-section-toggle {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  column-gap: var(--space-2);
+  max-inline-size: 100%;
+  min-width: 0;
+  padding-inline: 0;
+  font-size: var(--font-size-base);
+  letter-spacing: 0;
+  text-align: start;
+}
+.memo-section-name {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.memo-section-count {
+  font-size: var(--font-size-sm);
+  color: var(--ivory-dim);
+  white-space: nowrap;
+}
+/* 開閉の印（字を使わず、辺で描く）。開いていれば下向き */
+.memo-chevron {
+  flex: none;
+  inline-size: 0.5em;
+  block-size: 0.5em;
+  border-inline-end: 2px solid currentColor;
+  border-block-end: 2px solid currentColor;
+  rotate: -45deg;
+}
+[aria-expanded='true'] > .memo-chevron {
+  rotate: 45deg;
+}
+/* 見出しの中の並べ直すボタンは、見出しが間と線を持つ */
+.memo-section-head > .memo-sortbar {
+  padding-block-end: 0;
+}
+
 /* 一覧の先頭の見出しの行。一覧と一緒に送る */
 .memo-sortbar {
   display: flex;
@@ -409,6 +475,26 @@ html {
 }
 .memo-field--keyword {
   flex: 1 1 100%;
+}
+/* ラベルの段の右側に足す先を出す。段の高さはラベルの 1 行のまま（欄の高さと位置を変えない） */
+.memo-label-row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+.memo-label-row > label {
+  flex: none;
+}
+.memo-destination {
+  min-inline-size: 0;
+  margin-inline-start: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1;
+  font-size: var(--font-size-sm);
+  color: var(--gold-bright);
 }
 .memo-body-row {
   display: flex;

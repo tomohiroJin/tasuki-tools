@@ -8,7 +8,7 @@ import { item } from './support/memo-states';
 
 /** 1（子 2・3）、4、5（子 6） */
 const items = [item(1), item(2, { parentId: 'm-1' }), item(3, { parentId: 'm-1' }), item(4), item(5), item(6, { parentId: 'm-5' })];
-const to = (parentId: string | null, afterId: string | null) => ({ parentId, afterId });
+const to = (parentId: string | null, afterId: string | null) => ({ topicId: null, parentId, afterId });
 
 describe('moveOf', () => {
   it.each([
@@ -21,7 +21,7 @@ describe('moveOf', () => {
     ['m-4', 'nest', to('m-1', 'm-3')],
     ['m-2', 'unnest', to(null, 'm-1')],
   ] as const)('Given %s / When %s / Then 移り先 %j', (id, action, move) => {
-    expect(moveOf(items, id, action)).toEqual({ move });
+    expect(moveOf(items, id, action, [null])).toEqual({ move });
   });
 
   it.each([
@@ -31,17 +31,17 @@ describe('moveOf', () => {
     ['m-3', 'down', AT_BOTTOM],
     ['m-5', 'nest', HAS_CHILDREN],
   ] as const)('Given %s / When %s / Then 理由を返して動かさない', (id, action, blocked) => {
-    expect(moveOf(items, id, action)).toEqual({ blocked });
+    expect(moveOf(items, id, action, [null])).toEqual({ blocked });
   });
 
   it('Given いちばん上の子の無い 1 件 / When ぶら下げる / Then 上にメモが無い', () => {
-    expect(moveOf([item(1), item(2)], 'm-1', 'nest')).toEqual({ blocked: NO_ABOVE });
+    expect(moveOf([item(1), item(2)], 'm-1', 'nest', [null])).toEqual({ blocked: NO_ABOVE });
   });
 
   it('Given 居ない 1 件・子を重ねてぶら下げる・親なしを外へ / When 判断する / Then 何もしない', () => {
-    expect(moveOf(items, 'm-9', 'up')).toBeNull();
-    expect(moveOf(items, 'm-2', 'nest')).toBeNull();
-    expect(moveOf(items, 'm-4', 'unnest')).toBeNull();
+    expect(moveOf(items, 'm-9', 'up', [null])).toBeNull();
+    expect(moveOf(items, 'm-2', 'nest', [null])).toBeNull();
+    expect(moveOf(items, 'm-4', 'unnest', [null])).toBeNull();
   });
 });
 

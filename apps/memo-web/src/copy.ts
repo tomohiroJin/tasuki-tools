@@ -121,6 +121,20 @@ export const CHILD_TARGET = { open: '「', close: '」', tail: 'の下に足し�
 export const childTarget = (name: string): string => `${CHILD_TARGET.open}${name}${CHILD_TARGET.close}${CHILD_TARGET.tail}`;
 export const CHILD_PARENT_GONE = '下げる先が消されました';
 
+/** お題の話題ごとの区切り（PR 4） */
+export const ROOM_SECTION = 'ルーム全体';
+export const countOf = (count: number): string => `${count} 件`;
+/** 区切りの中の操作の読み上げ名。見える字を先頭に置く */
+export const inSection = (label: string, title: string): string => `${label}（${title}）`;
+/** 欄のラベルの段に出す、次に足す先 */
+export const DESTINATION_PREFIX = '足す先: ';
+/** 区切りをまたいで動かした結果（状態の行）。長い題は名前だけを縮める */
+export const MOVED_TO = { open: '「', close: '」', tail: 'へ移しました' } as const;
+export const movedTo = (name: string): string => `${MOVED_TO.open}${name}${MOVED_TO.close}${MOVED_TO.tail}`;
+export const STAGE_CHANGED = '場の話題が替わりました';
+/** 話題が消えて移った知らせ（読み上げと受け皿。だれが消したかは言わない） */
+export const releasedTo = (count: number): string => `話題が消えたので、${count} 件を${ROOM_SECTION}へ移しました`;
+
 /** ほかの人が動かした・並べ直した知らせ（読み上げと受け皿） */
 export const movedBy = (name: string): string => `${name}さんがメモを動かしました`;
 export const MOVED_MANY = 'メモが動かされました';
@@ -136,7 +150,7 @@ export const sortedBy = (name: string, by: 'time' | 'keyword' | 'unsort'): strin
 export const STATUS_BESIDE: readonly string[] = [
   EDITING_NOW, SAVE_OR_CANCEL_FIRST, CHANGED_BY_OTHER, UNCONFIRMED_CHANGE, BUSY, NOTHING_WRITTEN, REMOVE_FAILED,
   PREVIOUS_SAVE_FAILED, UNDO_FAILED, SORT_FAILED, MOVE_FAILED, ALREADY_SORTED, AT_TOP, AT_BOTTOM, HAS_CHILDREN,
-  NO_ABOVE, CHILD_PARENT_GONE, UNDONE, REJOINING,
+  NO_ABOVE, CHILD_PARENT_GONE, STAGE_CHANGED, UNDONE, REJOINING,
 ];
 export const STATUS_WITH_ACTION: readonly string[] = [
   REMOVED_ONE, UNDO_FAILED_GONE, UNDO_FAILED_FULL, UNDO_FAILED_BUSY, UNDO_FAILED, SORTED, UNSORTED,

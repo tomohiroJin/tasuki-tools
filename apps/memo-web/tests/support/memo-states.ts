@@ -22,10 +22,27 @@ export const ROSTER_FRAME = {
 
 /** 1 件（既定: ゆうが足した） */
 export function item(n: number, over: Partial<MemoItem> = {}): MemoItem {
-  return { id: `m-${n}`, keyword: `K${n}`, body: `B${n}`, at: 0, by: 'ゆう', parentId: null, ...over };
+  return { id: `m-${n}`, keyword: `K${n}`, body: `B${n}`, at: 0, by: 'ゆう', parentId: null, topicId: null, ...over };
 }
 
-export const memoFrame = (items: readonly MemoItem[], canUnsort = false) => ({ type: 'memo', state: { items, canUnsort } });
+/** `canUnsort` は、戻せる区切り（true はルーム全体だけ） */
+export const memoFrame = (items: readonly MemoItem[], canUnsort: boolean | readonly (string | null)[] = false) => ({
+  type: 'memo',
+  state: { items, unsortable: typeof canUnsort === 'boolean' ? (canUnsort ? [null] : []) : canUnsort },
+});
+/** お題のフレーム。`topics` は `[id, 題]` の一覧、`stage` は場に出ている題 */
+export const topicFrame = (topics: readonly (readonly [string, string])[], stage: string | null = null) => ({
+  type: 'topic',
+  state: {
+    topic: stage === null ? null : { title: stage, body: '', source: 'manual' },
+    generating: false,
+    degraded: false,
+    aiUnlocked: false,
+    list: { items: topics.map(([id, title]) => ({ id, title, votes: null, raised: false })), nextId: 100 },
+  },
+});
+/** 話題が消えて移った件数の知らせ */
+export const releasedFrame = (count: number) => ({ type: 'memo.released', count });
 /** ほかの人が動かした・並べ直した知らせ */
 export const noticeFrame = (name: string, action: 'move' | 'time' | 'keyword' | 'unsort') => ({ type: 'memo.notice', name, action });
 /** 編集中の印（自分の分を除いて届く） */

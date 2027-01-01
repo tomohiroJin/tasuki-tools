@@ -6,12 +6,31 @@
  * - 返事を待つ控えは `use-memo-edit.ts` が持つ
  * - ぶら下げる先は、**次に足す時点で、直前に自分が足した 1 件**（返事待ちならその番号。返事が届いたら id に替える）。
  *   消えたら外す（自分が消した時は黙って外し、ほかの 1 件を直している時は直し終えてから伝える）
+ * - **場の話題が替わったら、ぶら下げる切り替えを切って知らせる**（前の話題の下へ黙って入れ続けない・PR 4）
+ * - 区切りをまたいで動かしたら、状態の行に移り先を出す
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { MemoAckOutcome, MemoItem, MemoNotice } from '@tasuki/memo-core';
-import { BUSY, CHILD_PARENT_GONE, MOVE_FAILED, SORT_FAILED, SORTED, sortedBy, UNSORTED, ALREADY_SORTED } from '../copy';
+import type { MemoAckOutcome, MemoItem, MemoNotice, MemoReleased } from '@tasuki/memo-core';
+import {
+  ALREADY_SORTED,
+  BUSY,
+  CHILD_PARENT_GONE,
+  MOVE_FAILED,
+  MOVED_TO,
+  movedTo,
+  releasedTo,
+  ROOM_SECTION,
+  SORT_FAILED,
+  SORTED,
+  sortedBy,
+  STAGE_CHANGED,
+  UNSORTED,
+} from '../copy';
 import type { Arranging, QueuedMove } from '../edit';
 import { moveOf, targetParentOf, type MoveAction, type SortAction } from '../move';
+import { placed, sectionsOf } from '../sections';
+import type { Happened } from '../view';
+import type { StatusNotice } from '../components/StatusLine';
 import type { useMemoEdit } from './use-memo-edit';
 import type { MemoSync } from './use-memo-sync';
 
@@ -29,10 +48,10 @@ interface ArrangeScreen {
 
 export function useMemoArrange() {
   const screen = useRef<ArrangeScreen | null>(null);
-  /** 自分の並べ直しの結果（状態の行） */
-  const [sorted, setSorted] = useState<{ text: string; undo: boolean } | null>(null);
+  /** 自分の並べ直しと、区切りをまたぐ移動の結果（状態の行）。`undo` は戻せる区切り（戻す操作を出さなければ undefined） */
+  const [sorted, setSorted] = useState<{ text: string; undo?: string | null; clip?: StatusNotice['clip'] } | null>(null);
   const [toast, setToast] = useState<{ n: number; text: string } | null>(null);
-  const [notices, setNotices] = useState<readonly (Pick<MemoNotice, 'name' | 'action'> & { n: number })[]>([]);
+  const [notices, setNotices] = useState<readonly (Happened & { n: number })[]>([]);
   /** 見える所へ送る 1 件 */
   const [shownRow, setShownRow] = useState<{ id: string; n: number } | null>(null);
   /** ぶら下げる先（切り替えが切れていれば null）。番号は返事待ちの 1 件 */
@@ -54,7 +73,10 @@ export function useMemoArrange() {
   /** 移り先を最新の一覧から数えて送る。押せない時は理由を出して false */
   const send = ({ id, action }: QueuedMove, from: Element | null, queue: readonly QueuedMove[]): boolean => {
     const { sync, edit, explain, reveal } = screen.current!;
-    const move = moveOf(sync.latest(), id, action);
+    const { topics, stage } = sync.latestTopics();
+    const items = placed(sync.latest(), topics);
+    const order = sectionsOf(items, topics, stage).map((section) => section.key);
+    const move = moveOf(items, id, action, order);
     if (move === null) return false;
     if ('blocked' in move) {
       explain(move.blocked);
@@ -62,21 +84,28 @@ export function useMemoArrange() {
       return false;
     }
     const seq = sync.change({ command: 'memo.move', id, ...move.move });
-    edit.wait({ kind: 'move', seq, id, from, queue });
+    const { topicId } = move.move;
+    const across = items.find((item) => item.id === id)!.topicId !== topicId;
+    const to = across ? (topics.find((topic) => topic.id === topicId)?.title ?? ROOM_SECTION) : undefined;
+    edit.wait({ kind: 'move', seq, id, from, queue, to });
     return true;
   };
 
   const move = (id: string, action: MoveAction): void => {
     screen.current!.calm();
+    // 前の移り先は下ろす（並べ直した結果の「戻す」は残す）
+    setSorted((current) => (current?.clip === undefined ? current : null));
     if (!screen.current!.edit.enqueue({ id, action })) send({ id, action }, null, []);
   };
 
-  const sort = (action: SortAction): void => {
+  const sort = (action: SortAction, topicId: string | null): void => {
     const { sync, edit, calm } = screen.current!;
     if (edit.arranging()) return;
     calm();
-    const seq = sync.change(action === 'unsort' ? { command: 'memo.unsort' } : { command: 'memo.sort', by: action });
-    edit.wait({ kind: action === 'unsort' ? 'unsort' : 'sort', seq, id: '', from: null });
+    const seq = sync.change(
+      action === 'unsort' ? { command: 'memo.unsort', topicId } : { command: 'memo.sort', by: action, topicId },
+    );
+    edit.wait({ kind: action === 'unsort' ? 'unsort' : 'sort', seq, id: '', from: null, topicId });
   };
 
   const arranged = (op: Arranging, outcome: MemoAckOutcome): void => {
@@ -91,6 +120,11 @@ export function useMemoArrange() {
     }
     if (op.kind === 'move') {
       setShownRow({ id: op.id, n: next() });
+      if (op.to !== undefined) {
+        setSorted({ text: movedTo(op.to), clip: { ...MOVED_TO, name: op.to } });
+        edit.forgetUndone();
+        edit.forgetUndoFailure();
+      }
       // 押せなくなった分は飛ばして、次を送る
       for (const [i, queued] of op.queue.entries()) {
         if (send(queued, op.from, op.queue.slice(i + 1))) return;
@@ -101,8 +135,8 @@ export function useMemoArrange() {
     if (outcome !== 'unchanged') setOwnSort({ items: screen.current!.sync.latest(), n: next() });
     setSorted(
       outcome === 'unchanged'
-        ? { text: ALREADY_SORTED, undo: false }
-        : { text: op.kind === 'sort' ? SORTED : UNSORTED, undo: true },
+        ? { text: ALREADY_SORTED }
+        : { text: op.kind === 'sort' ? SORTED : UNSORTED, undo: op.topicId },
     );
     setChildFront(false);
     edit.forgetUndone();
@@ -112,13 +146,17 @@ export function useMemoArrange() {
     reveal();
   };
 
-  const notice = ({ name, action }: MemoNotice): void => {
+  const notice = (message: MemoNotice | MemoReleased): void => {
     const n = next();
-    setNotices((list) => [...list.slice(-19), { n, name, action }]);
-    if (action === 'move') return;
+    const happened: Happened =
+      message.type === 'memo.released'
+        ? { action: 'released', count: message.count }
+        : { name: message.name, action: message.action };
+    setNotices((list) => [...list.slice(-19), { n, ...happened }]);
+    if (happened.action === 'move') return;
     // 並びはもう自分の操作の結果ではない
     setSorted(null);
-    setToast({ n, text: sortedBy(name, action) });
+    setToast({ n, text: happened.action === 'released' ? releasedTo(happened.count) : sortedBy(happened.name, happened.action) });
   };
 
   return {
@@ -152,28 +190,29 @@ export function useMemoArrange() {
 }
 
 /**
- * ぶら下げる先と、足した子を見える所へ送る判断。切り替えを出すのは、直していなくて先がある時だけ。
+ * ぶら下げる先と次に足す区切り、足した 1 件を見える所へ送る判断。切り替えを出すのは、直していなくて先がある時だけ。
  */
 export function useChildTarget(
   arrange: ReturnType<typeof useMemoArrange>,
-  sync: Pick<MemoSync, 'items' | 'ownIds' | 'unsent'>,
+  sync: Pick<MemoSync, 'items' | 'ownIds' | 'unsent' | 'topics' | 'stage'>,
   edit: Pick<ReturnType<typeof useMemoEdit>, 'editing' | 'removed' | 'waiting'>,
   explain: (text: string) => void,
 ) {
-  const items: readonly MemoItem[] = sync.items ?? [];
+  const items: readonly MemoItem[] = placed(sync.items ?? [], sync.topics);
+  const sectioned = sectionsOf(items, sync.topics, sync.stage).some((section) => section.key !== null);
   const lastId = [...sync.ownIds].at(-1);
   const pending = sync.unsent.filter((u) => u.failure === null).at(-1);
   const { childOf, dropChild, show } = arrange;
 
   /** 先の指し方（切っている間は、入れたらなる先） */
   const wanted = childOf ?? (pending === undefined ? lastId : (pending.parent ?? pending.seq));
-  const targetOf = (): { ref: string | number; name: string } | undefined => {
+  const targetOf = (): { ref: string | number; name: string; topicId: string | null } | undefined => {
     if (typeof wanted === 'number') {
       const own = sync.unsent.find((u) => u.seq === wanted);
-      return own && { ref: wanted, name: own.keyword || own.body };
+      return own && { ref: wanted, name: own.keyword || own.body, topicId: own.topicId };
     }
     const found = targetParentOf(items, wanted);
-    return found && { ref: found.id, name: found.keyword || found.body };
+    return found && { ref: found.id, name: found.keyword || found.body, topicId: found.topicId };
   };
   const target = targetOf();
 
@@ -192,10 +231,26 @@ export function useChildTarget(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sync.items]);
 
+  /** 直している間に場の話題が替わって切った。直し終えた時に伝える */
+  const switchedStage = useRef(false);
+  const seenStage = useRef(sync.stage);
   useLayoutEffect(() => {
-    if (!idle || !lost.current) return;
+    if (sync.stage === seenStage.current) return;
+    seenStage.current = sync.stage;
+    if (childOf === null) return;
+    dropChild();
+    if (idle) explain(STAGE_CHANGED);
+    else switchedStage.current = true;
+    // 場の話題が替わった時にだけ判断する
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sync.stage]);
+
+  useLayoutEffect(() => {
+    if (!idle) return;
+    if (lost.current) explain(CHILD_PARENT_GONE);
+    else if (switchedStage.current) explain(STAGE_CHANGED);
     lost.current = false;
-    explain(CHILD_PARENT_GONE);
+    switchedStage.current = false;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [idle]);
 
@@ -205,8 +260,8 @@ export function useChildTarget(
     const added = items.find((item) => item.id === lastId);
     if (added === undefined) return;
     shownId.current = lastId;
-    // 末尾に足した 1 件は、一覧が末尾へ送る
-    if (added.parentId !== null) show(lastId);
+    // 区切りが無ければ、末尾に足した 1 件は一覧が末尾へ送る。区切りがあれば、どこに入っても見える所へ送る（閉じていれば開く）
+    if (added.parentId !== null || sectioned) show(lastId);
   });
 
   return {
@@ -214,5 +269,7 @@ export function useChildTarget(
     target: idle ? target : undefined,
     /** 足す 1 件の親（切り替えが切れていれば undefined） */
     parent: idle && childOf !== null ? target?.ref : undefined,
+    /** 次に足す区切り。ぶら下げる時は親の区切り、そうでなければ場の話題 */
+    destination: idle && childOf !== null && target !== undefined ? target.topicId : sync.stage,
   };
 }

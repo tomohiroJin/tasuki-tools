@@ -96,9 +96,11 @@ export type Waiting =
       readonly kind: 'move';
       /** 返事の後に、最新の一覧から数えて送る続き */
       readonly queue: readonly QueuedMove[];
+      /** 区切りをまたぐ時の、移り先の名前 */
+      readonly to?: string | undefined;
     })
-  /** 並べ直し・直前の並びに戻す。相手は一覧の全部なので `id` は空 */
-  | (Sent & { readonly kind: 'sort' | 'unsort' });
+  /** 並べ直し・直前の並びに戻す。相手は区切りの全部なので `id` は空 */
+  | (Sent & { readonly kind: 'sort' | 'unsort'; readonly topicId: string | null });
 
 /** 動かす・並べ直すの返事待ち。結果は一覧に出るので、切れたら確かめ直さずに捨てる */
 export type Arranging = Extract<Waiting, { kind: 'move' | 'sort' | 'unsort' }>;

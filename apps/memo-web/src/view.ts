@@ -1,8 +1,8 @@
 /**
  * 一覧の見せ方の判断（#956・純粋）。
  */
-import type { MemoItem, MemoNotice } from '@tasuki/memo-core';
-import { ADDED_ONE, addedMany, MOVED_MANY, movedBy, sortedBy } from './copy';
+import type { MemoItem, MemoNotice, MemoReleased } from '@tasuki/memo-core';
+import { ADDED_ONE, addedMany, MOVED_MANY, movedBy, releasedTo, sortedBy } from './copy';
 
 /** 前に見た id に無い分 */
 export function addedSince(seen: ReadonlySet<string>, items: readonly MemoItem[]): MemoItem[] {
@@ -14,8 +14,8 @@ export function byOthers(items: readonly MemoItem[], ownIds: ReadonlySet<string>
   return items.filter((item) => !ownIds.has(item.id));
 }
 
-/** 知らせのうち、読み上げに使う分 */
-export type Happened = Pick<MemoNotice, 'name' | 'action'>;
+/** 知らせのうち、読み上げに使う分。`released` は話題が消えて移った件数 */
+export type Happened = Pick<MemoNotice, 'name' | 'action'> | { readonly action: 'released'; readonly count: MemoReleased['count'] };
 
 /** 足した分の文。1 件なら中身、2 件以上は件数 */
 function addedText(items: readonly MemoItem[]): string {
@@ -26,12 +26,18 @@ function addedText(items: readonly MemoItem[]): string {
 }
 
 /** 動かした分は 1 文（同じ人なら名前を言う）、並べ直しは最後の 1 回だけ */
-function noticeTexts(notices: readonly Happened[]): string[] {
+function noticeTexts(all: readonly Happened[]): string[] {
+  const notices = all.flatMap((n) => (n.action === 'released' ? [] : [n]));
+  const released = all.reduce((sum, n) => sum + (n.action === 'released' ? n.count : 0), 0);
   const movers = new Set(notices.filter((n) => n.action === 'move').map((n) => n.name));
   const [mover] = movers;
   const moved = mover === undefined ? '' : movers.size === 1 ? movedBy(mover) : MOVED_MANY;
   const last = notices.filter((n) => n.action !== 'move').at(-1);
-  return [moved, last === undefined || last.action === 'move' ? '' : sortedBy(last.name, last.action)];
+  return [
+    released === 0 ? '' : releasedTo(released),
+    moved,
+    last === undefined || last.action === 'move' ? '' : sortedBy(last.name, last.action),
+  ];
 }
 
 /** まとまりの知らせの文（足した・動かした・並べ直したを 1 つにする） */
@@ -101,9 +107,10 @@ export interface EndState {
 
 /**
  * 判断のきっかけ。`observed` はいまの寸法を見ただけ（利用者が送った・大きさや中身が替わった）、
- * `revealed` は画面が行を送った後、`followed` は画面が末尾へ送った後、`adding` は初めて見る 1 件が入る直前
+ * `revealed` は画面が行を送った後、`followed` は画面が末尾へ送った後、`adding` は初めて見る 1 件が入る直前、
+ * `held` は区切りのある一覧で、末尾へ送らずに読んでいる所を保った後（開く・閉じる・上の区切りに足された）
  */
-export type EndTrigger = 'observed' | 'revealed' | 'followed' | 'adding';
+export type EndTrigger = 'observed' | 'revealed' | 'followed' | 'adding' | 'held';
 
 /**
  * 「末尾を見ている」の次の判断。**この判断を替えるのは、ここだけである。**
@@ -113,10 +120,11 @@ export type EndTrigger = 'observed' | 'revealed' | 'followed' | 'adding';
  * - 送り位置が同じなら大きさか中身が替わっただけなので、**前の判断をそのまま残す**（true へも上げない）
  * - 中身や枠が替わって前の位置が取れなくなり、ブラウザが端で丸めたのも同じで、前の判断を残す
  * - 画面が行を送った時は、実際に送ったら決め直し、送らなければ変えない
+ * - 読んでいる所を保った後は、送り位置が変わらなくても中身が替わっているので、いまの寸法で決め直す
  * - 初めて見る 1 件が入る直前は、`observed` と同じに判断した上で、いまの寸法で端に居れば true
  *   （端では下へ送っても位置が動かず、ここで見ないと戻せない）
  *
- * `slack` は知らせで一時的に縮んでいる分で、画面が行を送った時の判断にだけ使う（`adding` も数えない）。
+ * `slack` は知らせで一時的に縮んでいる分で、画面が行を送った時と保った時の判断にだけ使う（`adding` も数えない）。
  */
 export function judgeEnd(
   previous: EndState,
@@ -127,6 +135,7 @@ export function judgeEnd(
   const top = now.scrollTop;
   const moved = top !== previous.top;
   if (trigger === 'followed') return { atEnd: true, top };
+  if (trigger === 'held') return { atEnd: isAtEnd(now, slack), top };
   if (trigger === 'revealed') return { atEnd: moved ? isAtEnd(now, slack) : previous.atEnd, top };
   const limit = now.scrollHeight - now.clientHeight;
   // 前の位置がもう取れず、端に居るのは、ブラウザが丸めた分（端に居るかは 1px の端数を許す）
