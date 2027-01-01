@@ -18,6 +18,7 @@ import {
   movedTo,
   NEST,
   releasedTo,
+  CANCEL_BUTTON,
   ROOM_SECTION,
   SORT_KEYWORD,
   SORT_LABEL,
@@ -459,5 +460,37 @@ describe('ぶら下げる親の区切りが、場の話題と違う', () => {
     deliver(memoFrame([item(1, { topicId: 't-1' })]));
     deliver(ack(1, 'added', 'm-1'));
     expect(sent('memo.add')[1]).toMatchObject({ parentId: 'm-1', topicId: 't-1' });
+  });
+});
+
+describe('自分の並べ直しの結果の区切り', () => {
+  const ITEMS_OF = [item(1, { topicId: 't-1' }), item(2, { topicId: 't-1' }), item(3), item(4)];
+
+  it.each([
+    ['認証', 't-1', '「認証」を並べ直しました', '「認証」の並びを戻しました'],
+    [ROOM_SECTION, null, `「${ROOM_SECTION}」を並べ直しました`, `「${ROOM_SECTION}」の並びを戻しました`],
+  ])('Given 区切りのあるルーム / When 「%s」を並べ直して戻す / Then どの区切りかを言う', (title, topicId, sorted, unsorted) => {
+    enter(ITEMS_OF);
+    press(`${SORT_TIME}（${title}）`);
+    deliver(memoFrame(ITEMS_OF, [topicId]));
+    deliver(ack(1, 'sorted'));
+    expect(status()).toHaveTextContent(sorted);
+    press(UNSORT_SHORT);
+    deliver(memoFrame(ITEMS_OF));
+    deliver(ack(2, 'unsorted'));
+    expect(status()).toHaveTextContent(unsorted);
+  });
+
+  it('Given 区切りの名前つきの結果 / When 別の区切りの 1 件を動かす / Then 結果と「戻す」は残る', () => {
+    enter(ITEMS_OF);
+    press(`${SORT_TIME}（認証）`);
+    deliver(memoFrame(ITEMS_OF, ['t-1']));
+    deliver(ack(1, 'sorted'));
+    startEdit(4);
+    press(MOVE_UP);
+    expect(sent('memo.move')).toHaveLength(1);
+    press(CANCEL_BUTTON);
+    expect(status()).toHaveTextContent('「認証」を並べ直しました');
+    expect(button(UNSORT_SHORT)).toBeInTheDocument();
   });
 });

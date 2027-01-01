@@ -76,6 +76,7 @@ describe('メモの持ち出し', () => {
       expect(form.compareDocumentPosition(control) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     }
     expect(names()).not.toBeChecked();
+    expect(NAMES_LABEL).toBe('書いた人の名前を入れる');
   });
 
   it('Given 1 件も無い / Then 2 つとも押せず、コピーも送りもしない', async () => {
@@ -94,7 +95,8 @@ describe('メモの持ち出し', () => {
     deliver(topicFrame([['t-1', '認証']], '認証'));
     await click(copyButton());
     expect(written).toEqual(['## メモ\n\n### 認証\n\n- K1 … B1\n\n### ルーム全体\n\n- K2 … B2']);
-    expect(screen.getByText(COPY_DONE)).toBeInTheDocument();
+    // 読み上げの領域は、字が入る前から在る
+    expect(screen.getByText(COPY_DONE)).toHaveAttribute('role', 'status');
   });
 
   it('Given コピーできない / Then 手で選べる欄に全文を出す', async () => {

@@ -22,10 +22,13 @@ import {
   ROOM_SECTION,
   SORT_FAILED,
   SORTED,
+  SORTED_IN,
   sortedBy,
   STAGE_CHANGED,
   UNSORTED,
+  UNSORTED_IN,
 } from '../copy';
+import type { StatusNotice } from '../components/StatusLine';
 import type { Arranging, QueuedMove } from '../edit';
 import { moveOf, targetParentOf, type MoveAction, type SortAction } from '../move';
 import { orderOf, placed, sectionsOf } from '../sections';
@@ -54,7 +57,7 @@ export function useMemoArrange() {
   const [sorted, setSorted] = useState<{
     text: string;
     undo?: string | null;
-    clip?: typeof MOVED_TO & { readonly name: string };
+    clip?: StatusNotice['clip'];
     since?: { readonly items: readonly MemoItem[]; readonly topicId: string | null };
   } | null>(null);
   const [toast, setToast] = useState<{ n: number; text: string } | null>(null);
@@ -101,7 +104,7 @@ export function useMemoArrange() {
   const move = (id: string, action: MoveAction): void => {
     screen.current!.calm();
     // 前の移り先は下ろす（並べ直した結果の「戻す」は残す）
-    setSorted((current) => (current?.clip === undefined ? current : null));
+    setSorted((current) => (current?.since === undefined ? null : current));
     if (!screen.current!.edit.enqueue({ id, action })) send({ id, action }, null, []);
   };
 
@@ -113,6 +116,16 @@ export function useMemoArrange() {
       action === 'unsort' ? { command: 'memo.unsort', topicId } : { command: 'memo.sort', by: action, topicId },
     );
     edit.wait({ kind: action === 'unsort' ? 'unsort' : 'sort', seq, id: '', from: null, topicId });
+  };
+
+  /** 並べ直し・戻した結果の文。区切りのあるルームでは区切りの名前を入れる（1 行に収まらない名前は縮める） */
+  const sortedIn = (sorting: boolean, topicId: string | null) => {
+    const { sync } = screen.current!;
+    const { topics, stage } = sync.latestTopics();
+    const sections = sectionsOf(placed(sync.latest(), topics), topics, stage);
+    if (!sections.some((section) => section.key !== null)) return { text: sorting ? SORTED : UNSORTED };
+    const clip = { ...(sorting ? SORTED_IN : UNSORTED_IN), name: topics.find((topic) => topic.id === topicId)?.title ?? ROOM_SECTION };
+    return { text: `${clip.open}${clip.name}${clip.close}${clip.tail}`, clip };
   };
 
   const arranged = (op: Arranging, outcome: MemoAckOutcome): void => {
@@ -141,11 +154,8 @@ export function useMemoArrange() {
     // サーバーは一覧を配ってすぐ返事を返すので、いまの一覧が自分の分の結果である
     const items = screen.current!.sync.latest();
     if (outcome !== 'unchanged') setOwnSort({ items, n: next() });
-    setSorted(
-      outcome === 'unchanged'
-        ? { text: ALREADY_SORTED, since: { items, topicId: op.topicId } }
-        : { text: op.kind === 'sort' ? SORTED : UNSORTED, undo: op.topicId, since: { items, topicId: op.topicId } },
-    );
+    const since = { items, topicId: op.topicId };
+    setSorted(outcome === 'unchanged' ? { text: ALREADY_SORTED, since } : { ...sortedIn(op.kind === 'sort', op.topicId), undo: op.topicId, since });
     setChildFront(false);
     edit.forgetUndone();
     // 新しい結果が出る。前の「元に戻す」の理由は下ろす

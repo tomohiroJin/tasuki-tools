@@ -32,6 +32,12 @@
   max-inline-size: 60rem;
 }
 
+/* 一覧と受け皿の端で、送りをページへ渡さない（渡すと持ち出しの分だけページが動き、入力欄がずれる）。
+   画面 1 枚分が収まらない画面はページを送って欄へ届くので、渡したままにする（印は `use-page-flow.ts`） */
+.memo-page[data-flow] :is(.memo-scroll, .memo-tray) {
+  overscroll-behavior: auto;
+}
+
 /* 持ち出し: 入力欄の下。列と字の端は .memo-page に揃える（`.ui-page` の器の幅と左右の余白） */
 .memo-takeout {
   display: flex;
@@ -63,8 +69,10 @@
   block-size: 1em;
   margin: 0;
 }
-/* 空でも消さない（読み上げの領域は、字が入る前から在る必要がある） */
+/* 空でも消さない（読み上げの領域は、字が入る前から在る必要がある）。1 行分を先に取り、結果の文で下の操作を動かさない */
 .memo-copy-status {
+  flex: 1 0 100%;
+  min-block-size: 1lh;
   margin: 0;
   min-inline-size: 0;
   font-size: var(--font-size-sm);
@@ -95,6 +103,7 @@ html {
 /* 一覧（送れる）。受け皿がどれだけ多くても、面の半分以上を持つ */
 .memo-scroll {
   overflow-anchor: none;
+  overscroll-behavior: contain;
   container-type: inline-size;
   flex: 1 1 0;
   min-block-size: 50%;
@@ -382,6 +391,7 @@ html {
   min-block-size: 0;
   max-block-size: 50%;
   overflow-y: auto;
+  overscroll-behavior: contain;
   display: grid;
   grid-auto-rows: max-content;
   align-content: start;

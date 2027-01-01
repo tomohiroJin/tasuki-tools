@@ -11,6 +11,8 @@ function escapeMarkdownText(text: string): string {
     .replace(/(?<=[\p{L}\p{N}])(_+)(?=[\p{L}\p{N}])|[<>[\]*_`~\\]/gu, (symbol, wordUnderscores: string | undefined) =>
       wordUnderscores ?? `\\${symbol}`,
     )
+    // 「www.」で始まる字は自動でリンクになり、直後のエスケープの「\」まで行き先に取り込む（後ろの HTML が生きる）。
+    .replace(/(?<=www)\./gi, "\\.")
     // R&D などの & は保ち、Markdown で文字参照として読まれる形だけを保護する。
     .replace(/&(?=(?:[a-z][a-z0-9]*|#[0-9]+|#x[0-9a-f]+);)/gi, "\\&");
 }

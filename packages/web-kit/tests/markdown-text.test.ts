@@ -29,6 +29,9 @@ describe('markdownText', () => {
     ['a\\b', 'a\\\\b'],
     ['&amp; &#38; &#x26;', '\\&amp; \\&#38; \\&#x26;'],
     ['改 \r\n 行\u2028次', '改 行 次'],
+    ['www.example.com<br>', 'www\\.example.com\\<br\\>'],
+    ['WWW.Example.com', 'WWW\\.Example.com'],
+    ['(www.a.jp) と https://www.a.jp', '(www\\.a.jp) と <https://www.a.jp>'],
   ])('Given 記法になる字 %j / Then 働かない形にする', (text, expected) => {
     expect(markdownText(text)).toBe(expected);
   });

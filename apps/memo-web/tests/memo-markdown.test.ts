@@ -66,6 +66,10 @@ describe('memoMarkdown', () => {
     ['+ 箇条', '\\+ 箇条'],
     ['-', '\\-'],
     ['---', '\\---'],
+    ['--', '\\--'],
+    ['- -', '\\- -'],
+    ['- - -', '\\- - -'],
+    ['--  -', '\\--  -'],
     ['1. 番号', '1\\. 番号'],
     ['1) 番号', '1\\) 番号'],
     ['2027.', '2027\\.'],
@@ -82,6 +86,7 @@ describe('memoMarkdown', () => {
     ['R&D', 'R&D'],
     ['snake_case', 'snake_case'],
     ['-5 度', '-5 度'],
+    ['--force', '--force'],
     ['+1', '+1'],
     ['#956 の件', '#956 の件'],
     ['v1.2: a@b!', 'v1.2: a@b!'],
@@ -97,6 +102,11 @@ describe('memoMarkdown', () => {
     );
   });
 
+  it('Given 子の内容が「--」だけ / Then 子の行でも区切り線にしない', () => {
+    const items = [item(1), item(2, { parentId: 'm-1', keyword: '', body: '--' })];
+    expect(memoMarkdown(items, [], plain)).toBe('## メモ\n\n- K1 … B1\n    - \\--');
+  });
+
   // 性質: どんな字でも、箇条書きの行の数は件数と同じで、見出しの数は区切りの数（と節の 1 つ）と同じ
   it('Given 任意の字の一覧 / Then 箇条書きの行は件数と同じで、見出しは区切りの数と同じ', () => {
     const PIECES = ['#', '##', '-', '*', '+', '_', '[', ']', '(', ')', '`', '```', '~~~', '<', '>', '|', '1.', '=', ' ', '    ', '\n', '\r\n', '\t', '\u2028', '\\', 'あ', 'a', '!', '.', ')', '&amp;', 'https://', '1)'];
@@ -110,7 +120,7 @@ describe('memoMarkdown', () => {
       const topics = Array.from({ length: next(4) }, (_, i) => ({ id: `t-${i}`, title: `${text()}x` }));
       const items = Array.from({ length: next(8) }, (_, i) => {
         const key = topics.length === 0 || next(3) === 0 ? null : (topics[next(topics.length)]?.id ?? null);
-        return item(i + 1, { keyword: `${text()}k`, body: text(), by: text(), topicId: key });
+        return item(i + 1, next(3) === 0 ? { keyword: '', body: '-'.repeat(1 + next(3)), by: text(), topicId: key } : { keyword: `${text()}k`, body: text(), by: text(), topicId: key });
       });
       const lines = memoMarkdown(items, topics, { names: next(2) === 0 }).split(/\r\n|\r|\n|\u2028|\u2029/);
       const used = new Set(items.map((i) => i.topicId));
@@ -118,6 +128,7 @@ describe('memoMarkdown', () => {
       expect(lines.filter((line) => /^ *- /.test(line))).toHaveLength(items.length);
       expect(lines.filter((line) => /^ {0,3}#{1,6}( |$)/.test(line))).toHaveLength(1 + sections);
       expect(lines.filter((line) => line !== '' && !line.startsWith('- ') && !line.startsWith('#'))).toEqual([]);
+      expect(lines.filter((line) => /^ *(-[ \t]*){3,}$/.test(line))).toEqual([]);
       // 箇条書きの中に、見出し・入れ子の箇条書き・引用が生まれない
       expect(lines.filter((line) => /^ *- (#{1,6}( |$)|[-+*]( |$)|\d{1,9}[.)]( |$)|>)/.test(line))).toEqual([]);
       // 自動リンクと逃がした字を除くと、強調・コード・リンク・画像・HTML を作る字が残らない

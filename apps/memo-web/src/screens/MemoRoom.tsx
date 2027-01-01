@@ -55,6 +55,7 @@ import { editReason, summaryOf, type Draft } from '../edit';
 import { useChildTarget, useMemoArrange, useResultFirst, useSortedWhileUnmoved } from '../hooks/use-memo-arrange';
 import { draftKey, useEditedItem, useMemoEdit } from '../hooks/use-memo-edit';
 import { useMemoSync, type ChangeResult } from '../hooks/use-memo-sync';
+import { usePageFlow } from '../hooks/use-page-flow';
 import { useSiteFooterHeight } from '../hooks/use-site-footer-height';
 import { swallows, type Press } from '../press-guard';
 import { orderOf, placed, sectionsOf } from '../sections';
@@ -92,6 +93,7 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
   }, [results]);
 
   useSiteFooterHeight();
+  const pageRef = usePageFlow();
 
   const reveal = (): void => setResults((n) => n + 1);
 
@@ -322,7 +324,7 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
 
   return (
     <>
-    <main className="ui-page memo-page">
+    <main className="ui-page memo-page" ref={pageRef}>
       <RoomHeader title={PAGE_HEADING} backHref={hubPathFor(roomCode)} roomCode={roomCode} inviteUrl={sync.inviteUrl} />
       <div className="memo-stage" ref={stageRef}>
         <MemoList

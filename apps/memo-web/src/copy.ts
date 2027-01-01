@@ -30,7 +30,7 @@ export const NOTICE_SECRET = 'パスワードやトークンを書かないで�
 
 /** 持ち出し（入力欄の下・設計 §11）。コピーの文はほかの道具と同じ */
 export const TAKEOUT_LABEL = '持ち出し';
-export const NAMES_LABEL = '名前を入れる';
+export const NAMES_LABEL = '書いた人の名前を入れる';
 export const COPY_BUTTON = 'Markdown でコピー';
 export const COPY_DONE = 'コピーしました';
 export const COPY_FAILED = 'コピーできませんでした。下の欄から選んでコピーしてください。';
@@ -143,6 +143,9 @@ export const DESTINATION_PREFIX = '足す先:';
 /** 区切りをまたいで動かした結果（状態の行）。長い題は名前だけを縮める */
 export const MOVED_TO = { open: '「', close: '」', tail: 'へ移しました' } as const;
 export const movedTo = (name: string): string => `${MOVED_TO.open}${name}${MOVED_TO.close}${MOVED_TO.tail}`;
+/** 区切りのあるルームの、自分の並べ直しの結果（ほかの人の知らせの下で、相手の分を戻すように読めないように、どの区切りかを言う） */
+export const SORTED_IN = { ...MOVED_TO, tail: 'を並べ直しました' } as const;
+export const UNSORTED_IN = { ...MOVED_TO, tail: 'の並びを戻しました' } as const;
 export const STAGE_CHANGED = '場の話題が替わりました';
 /** 話題が消えて移った知らせ（読み上げと受け皿。だれが消したかは言わない） */
 export const releasedTo = (count: number): string => `話題が消えたので、${count} 件を${ROOM_SECTION}へ移しました`;

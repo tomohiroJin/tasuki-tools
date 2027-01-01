@@ -18,7 +18,7 @@ function inline(text: string): string {
 
 /** 行の先頭に来た字が、箇条書きの中の見出し・入れ子の箇条書き・区切り線・番号にならないようにする */
 function atStart(line: string): string {
-  return line.replace(/^(?=#{1,6}(\s|$)|[-+](\s|$)|-(\s*-){2,}\s*$)/, '\\').replace(/^(\d+)([.)])(?=\s|$)/, '$1\\$2');
+  return line.replace(/^(?=#{1,6}(\s|$)|[-+](\s|$)|-[-\s]*$)/, '\\').replace(/^(\d+)([.)])(?=\s|$)/, '$1\\$2');
 }
 
 /** 見出しの末尾の「#」は、見出しの閉じとして消える */

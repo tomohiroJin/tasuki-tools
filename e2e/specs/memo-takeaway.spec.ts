@@ -3,6 +3,7 @@
  *
  * - 2 人が足した分を「持ち帰りに入れる」と、玄関の持ち帰りのページで読める。名前は、選ばなければ入らない
  * - 持ち出しは入力欄より下にあり、押しても欄と一覧は動かない（位置と高さ。規則の細目は設計 §11）
+ * - 一覧の端でさらに送っても欄は動かず、一覧の外を送れば持ち出しへ届く。画面 1 枚分の高さは、フッターの折り返しに追う
  *
  * タグを付けない（`local` 専用）。
  */
@@ -48,6 +49,8 @@ test('Given 2 人がメモを足した / When 持ち帰りに入れる / Then �
 for (const viewport of [
   { width: 1280, height: 800 },
   { width: 390, height: 844 },
+  // フッターが 2 行になる幅
+  { width: 320, height: 800 },
 ]) {
   const size = `${String(viewport.width)}×${String(viewport.height)}`;
 
@@ -64,10 +67,53 @@ for (const viewport of [
     const first = (await page.locator('.memo-page').boundingBox())!;
     expect(Math.abs(first.height - (viewport.height - footer))).toBeLessThanOrEqual(1);
 
-    await page.getByRole('checkbox', { name: '名前を入れる' }).check();
+    await page.getByRole('checkbox', { name: '書いた人の名前を入れる' }).check();
+    const putTop = async () => (await putButton(page).boundingBox())!.y + (await page.evaluate(() => window.scrollY));
+    const top = await putTop();
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
     await page.getByRole('button', { name: 'Markdown でコピー', exact: true }).click();
+    await expect(page.getByText('コピーしました')).toBeVisible();
+    expect(await putTop()).toBe(top);
     await putButton(page).click();
     await expect(page.getByRole('button', { name: '持ち帰りに入れました', exact: true })).toBeVisible();
     expect(await boxes(page)).toEqual(before);
   });
 }
+
+/** 画面 1 枚分の高さと「窓 − フッター」の差 */
+async function screenfulGap(page: Page): Promise<number> {
+  const footer = await page.locator('.ui-site-footer').evaluate((el) => el.getBoundingClientRect().height);
+  const screenful = (await page.locator('.memo-page').boundingBox())!;
+  return Math.round(Math.abs(screenful.height - (page.viewportSize()!.height - footer)));
+}
+
+test('Given 幅を変える / When フッターの行数が替わる / Then 画面 1 枚分は「窓 − フッター」のまま', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openMemoTool(page, NAME_A);
+  await expect.poll(() => screenfulGap(page)).toBeLessThanOrEqual(1);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await expect.poll(() => screenfulGap(page)).toBeLessThanOrEqual(1);
+});
+
+test('Given 一覧の末尾 / When さらに下へ送る / Then 欄は動かず、一覧の外を送れば持ち出しへ届く', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openMemoTool(page, NAME_A);
+  await addMemo(page, '認可', '確かめる');
+  await expect(memoRows(page)).toHaveCount(1);
+  const before = await boxes(page);
+  const takeout = page.getByRole('region', { name: '持ち出し' });
+
+  await memoRegion(page).hover();
+  await page.mouse.wheel(0, 400);
+  await memoRegion(page).focus();
+  await page.keyboard.press('PageDown');
+  // 送りが起きないことを見るので、起きるなら起きる時間を置く
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  expect(await boxes(page)).toEqual(before);
+
+  await page.getByRole('heading', { level: 1 }).hover();
+  await page.mouse.wheel(0, 2000);
+  await expect(takeout.getByRole('button', { name: 'Markdown でコピー', exact: true })).toBeInViewport();
+  await expect(putButton(page)).toBeInViewport();
+});

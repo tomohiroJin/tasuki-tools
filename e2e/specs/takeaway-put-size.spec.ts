@@ -1,5 +1,5 @@
 /**
- * 「持ち帰りに入れる」のボタンの大きさが、10 の道具のどこでも同じであること（#763）。
+ * 「持ち帰りに入れる」のボタンの大きさが、どの道具でも同じであること（#763）。
  *
  * 利用者の言葉:「持ち帰りに入れるのボタンがすべての機能でサイズあっていない」。
  * 部品は 1 つ（`TakeawayPutButton`）だが、置き場の CSS で道具ごとに大きさが変わっていた
@@ -9,7 +9,7 @@
  * 測り方: 自分の字の幅（ボタンの中の字を重ねた箱の幅）＋左右の padding・枠 に等しい（＝伸びていない）・高さが 44px・
  * 同じ行の `.ui-button--secondary` の背が自分と同じ。道具の箱の大きさ（幅）も、全道具が同じ幅で同じ高さになる。
  *
- * タグを付けない（`local` 専用。10 の道具のルームを作る）。
+ * タグを付けない（`local` 専用。道具の数だけルームを作る）。
  */
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
@@ -72,7 +72,7 @@ async function compareValues(page: Page): Promise<PutCompare> {
 }
 
 test.describe('持ち帰りに入れるボタンは、どの道具でも同じ大きさ・同じ見た目', () => {
-  test('Given 10 の道具の結果の画面 / When 同じ幅（320・390・768・1280）で測って道具どうしを比べる / Then 幅・高さ・左右の padding・字の大きさの最大と最小の差が 1px 以内（対象自身から期待を作らない・#763 のレビュー）', async ({ openPeer }) => {
+  test('Given 各道具の結果の画面 / When 同じ幅（320・390・768・1280）で測って道具どうしを比べる / Then 幅・高さ・左右の padding・字の大きさの最大と最小の差が 1px 以内（対象自身から期待を作らない・#763 のレビュー）', async ({ openPeer }) => {
     test.setTimeout(400_000);
     const byWidth = new Map<number, { id: string; v: PutCompare }[]>();
     for (const tool of PUT_TOOLS) {

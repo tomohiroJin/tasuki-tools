@@ -39,6 +39,31 @@ describe('useSiteFooterHeight', () => {
     expect(variable()).toBe('');
   });
 
+  it('Given フッターの高さが替わる / Then 置き直す', () => {
+    let notify = (): void => {};
+    const observed: Element[] = [];
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          notify = () => {
+            if (observed.length > 0) callback();
+          };
+        }
+        observe(target: Element): void {
+          observed.push(target);
+        }
+        disconnect(): void {}
+      },
+    );
+    addFooter();
+    renderHook(useSiteFooterHeight);
+    const footer = document.querySelector<HTMLElement>('.ui-site-footer')!;
+    footer.getBoundingClientRect = () => new DOMRect(0, 0, 320, 68);
+    notify();
+    expect(variable()).toBe('68px');
+  });
+
   it('Given 測れる / Then フッターの高さを置き、画面を離れたら外す', () => {
     vi.stubGlobal('ResizeObserver', StubResizeObserver);
     addFooter();

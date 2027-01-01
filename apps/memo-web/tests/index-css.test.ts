@@ -148,3 +148,18 @@ describe('字を切る箱', () => {
     expect(rule).toMatch(/line-height: 1\.4;/);
   });
 });
+
+describe('持ち出しと送りの約束', () => {
+  const rule = (selector: string) => foundBody(rulesOf(code, selector), selector);
+
+  it('Given 一覧と受け皿 / Then 端で送りをページへ渡さない。画面が収まらない時だけ渡す', () => {
+    expect(rule('.memo-scroll')).toMatch(/overscroll-behavior:\s*contain;/);
+    expect(rule('.memo-tray')).toMatch(/overscroll-behavior:\s*contain;/);
+    expect(rule('.memo-page[data-flow] :is(.memo-scroll, .memo-tray)')).toMatch(/overscroll-behavior:\s*auto;/);
+  });
+
+  it('Given コピーの結果の文 / Then 空でも 1 行分を先に取る（下の「持ち帰りに入れる」を動かさない）', () => {
+    expect(rule('.memo-copy-status')).toMatch(/flex:\s*1 0 100%;/);
+    expect(rule('.memo-copy-status')).toMatch(/min-block-size:\s*1lh;/);
+  });
+});
