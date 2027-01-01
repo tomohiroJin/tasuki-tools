@@ -1,13 +1,13 @@
 diff --git a/apps/dice-web/src/stage/face-atlas.ts b/apps/dice-web/src/stage/face-atlas.ts
-index 623be40e2..a0308f653 100644
+index 938171656..1e6f3d5ca 100644
 --- a/apps/dice-web/src/stage/face-atlas.ts
 +++ b/apps/dice-web/src/stage/face-atlas.ts
-@@ -60,7 +60,7 @@ const TEXT_RATIO = 0.62;
- const KANJI_PAIR_RATIO = 0.82;
- /** D4 の角の字の大きさ（内接円の直径に対する割合）と、位置（中心から角への割合） */
- const CORNER_DIGITS = { size: 0.5, offset: 0.55 } as const;
--const CORNER_KANJI = { size: 0.31, offset: 0.3 } as const;
-+const CORNER_KANJI = { size: 0.31, offset: 0.55 } as const;
+@@ -70,7 +70,7 @@ const scriptOf = (text: string): Script => (/^[0-9]+$/.test(text) ? 'digits' : /
+ const CORNERS: Readonly<Record<Script, { readonly size: number; readonly width: number; readonly offset: number }>> = {
+   digits: { size: 0.5, width: 0.5, offset: 0.55 },
+   roman: { size: 0.4, width: 0.34, offset: 0.3 },
+-  kanji: { size: 0.31, width: 0.31, offset: 0.3 },
++  kanji: { size: 0.31, width: 0.31, offset: 0.55 },
+ };
  /** 縁の太さ: 字の大きさに対する割合 */
  const OUTLINE_RATIO = 0.08;
- /** 札の濃い縁の太さ: 字の大きさに対する割合（試作の字 88px に縁 14px ≒ 16%） */
