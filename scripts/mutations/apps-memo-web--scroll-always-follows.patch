@@ -1,13 +1,13 @@
 diff --git a/apps/memo-web/src/components/MemoList.tsx b/apps/memo-web/src/components/MemoList.tsx
-index 57b959dac..b60d85733 100644
+index 70498fa73..a6c6199b0 100644
 --- a/apps/memo-web/src/components/MemoList.tsx
 +++ b/apps/memo-web/src/components/MemoList.tsx
-@@ -135,7 +135,7 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
+@@ -125,7 +125,7 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
  
-   const follow = (): void => {
+   const follow = useCallback((): void => {
      const list = ref.current;
 -    if (list === null || !end.current.atEnd) return;
 +    if (list === null) return;
      list.scrollTop = list.scrollHeight;
      decide('followed');
-   };
+   }, [decide]);

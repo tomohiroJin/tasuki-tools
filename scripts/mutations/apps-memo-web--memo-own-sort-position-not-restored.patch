@@ -1,12 +1,12 @@
 diff --git a/apps/memo-web/src/components/MemoList.tsx b/apps/memo-web/src/components/MemoList.tsx
-index 57b959dac..e563b4b30 100644
+index 70498fa73..c07fa4fc0 100644
 --- a/apps/memo-web/src/components/MemoList.tsx
 +++ b/apps/memo-web/src/components/MemoList.tsx
-@@ -202,7 +202,6 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
+@@ -192,7 +192,6 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
      const from = reorderedFrom.current;
      if (list === null || ownSort === null || from?.items !== ownSort.items) return;
-     mark();
+     decide('observed');
 -    list.scrollTop = from.scrollTop;
      decide('revealed');
-     mark();
      // 戻すのは返事が届いた時だけ
+   }, [ownSort, decide]);

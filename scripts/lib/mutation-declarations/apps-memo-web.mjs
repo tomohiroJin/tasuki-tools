@@ -325,13 +325,6 @@ export const PKG_MUTATIONS = [
     note: "#956",
   },
   {
-    label: "画面を回した後、次に足されると回す前の位置へ飛ぶ",
-    patch: "apps-memo-web--memo-anchors-stale-after-resize.patch",
-    pkg: "apps/memo-web",
-    tests: ["tests/memo-room.test.tsx"],
-    note: "#956",
-  },
-  {
     label: "切れた後も、消すの返事を待ち続ける",
     patch: "apps-memo-web--memo-lost-remove-kept.patch",
     pkg: "apps/memo-web",

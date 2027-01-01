@@ -1,13 +1,13 @@
 diff --git a/apps/memo-web/src/components/MemoList.tsx b/apps/memo-web/src/components/MemoList.tsx
-index 57b959dac..41a8e07b7 100644
+index 70498fa73..cc270aef2 100644
 --- a/apps/memo-web/src/components/MemoList.tsx
 +++ b/apps/memo-web/src/components/MemoList.tsx
 @@ -120,7 +120,7 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
    /** 末尾の判断を進める。**この画面が送り位置を置いたら、直後に必ず通す**（利用者の送りと取り違えない） */
-   const decide = (trigger: EndTrigger): void => {
+   const decide = useCallback((trigger: EndTrigger): void => {
      const list = ref.current;
 -    if (list !== null) end.current = judgeEnd(end.current, list, trigger, slackOf(list));
 +    if (list !== null) end.current = judgeEnd(end.current, list, trigger);
-   };
+   }, []);
  
-   /**
+   const follow = useCallback((): void => {

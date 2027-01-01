@@ -1,13 +1,13 @@
 diff --git a/apps/memo-web/src/components/MemoList.tsx b/apps/memo-web/src/components/MemoList.tsx
-index 57b959dac..00394ece2 100644
+index 70498fa73..01fa84190 100644
 --- a/apps/memo-web/src/components/MemoList.tsx
 +++ b/apps/memo-web/src/components/MemoList.tsx
-@@ -129,7 +129,7 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
-    */
-   const mark = (): void => {
-     if (ref.current === null) return;
+@@ -184,7 +184,7 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
+       settle(list, before);
+       rescueFocus(before);
+     }
 -    decide('observed');
 +    if (ref.current !== null) end.current = { ...end.current, top: ref.current.scrollTop };
-     anchors.current = anchorsOf(boxesOf(ref.current));
-   };
+   });
  
+   useLayoutEffect(() => {
