@@ -16,6 +16,7 @@ import {
 import { createTokenBucketLimiter } from "@tasuki/rate-limit";
 import type { MemoServerMsg } from "../ports/memo-server-msg.js";
 import type { AssemblyBase, TimerSide, ToolPartBase } from "./context.js";
+import type { TopicResources } from "./topic.js";
 
 export interface MemoPart extends ToolPartBase {
   /** WS アダプタへ渡すメッセージ層。 */
@@ -32,7 +33,11 @@ export interface MemoPart extends ToolPartBase {
  * 一覧の名前は足した時の写しなので、名簿が変わっても一覧は配り直さない。{@link ToolPartBase.onRosterBroadcast} は
  * 編集中の印のためにある（切断・退出で下ろす）。猶予・予約が無いので `close` は無い。
  */
-export function assembleMemo(base: AssemblyBase, timer: TimerSide): MemoPart {
+export function assembleMemo(
+  base: AssemblyBase,
+  timer: TimerSide,
+  topic: Pick<TopicResources, "topics" | "broadcaster" | "onPublished">,
+): MemoPart {
   const { store, timers, clock, codeGen, tokens, monotonicClock, ws } = base;
   const memos = new InMemoryRoomStateStore<MemoState>();
   const broadcaster = makeMemoBroadcaster({
@@ -47,6 +52,8 @@ export function assembleMemo(base: AssemblyBase, timer: TimerSide): MemoPart {
     send: (connId, msg) => ws.get().to.memo.send(connId, msg),
   });
   const layer = makeMemoHandlers({
+    topics: topic.topics,
+    topicBroadcaster: topic.broadcaster,
     editors,
     editingBroadcaster,
     store,
@@ -72,6 +79,8 @@ export function assembleMemo(base: AssemblyBase, timer: TimerSide): MemoPart {
       refillPerSec: 1000 / MEMO_CHANGE_REFILL_INTERVAL_MS,
     }),
   });
+  // 話題が消えたら、その 1 件をルーム全体へ移す
+  topic.onPublished((roomCode) => layer.topicsChanged(roomCode));
   return {
     layer,
     states: memos,

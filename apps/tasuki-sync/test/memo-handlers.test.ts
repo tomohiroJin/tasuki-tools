@@ -5,6 +5,8 @@
  * 壁時計（1 件の時刻）と単調時計（レート制限）は別の偽物にして、取り違えを見分ける。
  */
 import { describe, expect, it } from "bun:test";
+import { INITIAL_TOPIC_STATE, type TopicState } from "@tasuki/topic-core";
+import { makeTopicBroadcaster } from "../src/application/topic-broadcast.js";
 import { createTokenBucketLimiter, DEFAULT_CAPACITY, DEFAULT_REFILL_PER_SEC } from "@tasuki/rate-limit";
 import { MAX_ITEMS, REMOVED_TTL_MS, type MemoEditor, type MemoItem, type MemoState, visibleItems } from "@tasuki/memo-core";
 import {
@@ -51,9 +53,24 @@ function setup() {
     memos,
     send: (connIds, msg) => connIds.forEach((id) => send(id, msg)),
   });
+  const topics = new InMemoryRoomStateStore<TopicState>();
+  /** お題のフレームを送った順（メモのフレームとの前後を見る） */
+  const topicBroadcaster = makeTopicBroadcaster({
+    store,
+    topics,
+    send: (connIds, msg) => connIds.forEach((id) => sent.push({ connId: id, msg: msg as unknown as MemoServerMsg })),
+  });
+  /** お題の一覧を、この `id` の話題だけにする */
+  const setTopics = (...ids: string[]): void =>
+    topics.put(ROOM, {
+      ...INITIAL_TOPIC_STATE,
+      list: { items: ids.map((id) => ({ id, title: `題 ${id}`, votes: null, raised: false })), nextId: 100 },
+    });
   const editors = new InMemoryRoomStateStore<MemoEditors>();
   const editingBroadcaster = makeMemoEditingBroadcaster({ store, editors, send });
   const handlers = makeMemoHandlers({
+    topics,
+    topicBroadcaster,
     editors,
     editingBroadcaster,
     store,
@@ -100,17 +117,24 @@ function setup() {
   const restore = (connId: string, id: string) => handle(connId, { command: "memo.restore", seq: ++seq, id });
   const editing = (connId: string, id: string | null) => handle(connId, { command: "memo.editing", id });
   const outcomes = (connId: string) => acks(connId).map((a) => a.outcome);
-  const move = (connId: string, id: string, parentId: string | null, afterId: string | null) =>
-    handle(connId, { command: "memo.move", seq: ++seq, id, parentId, afterId });
-  const sort = (connId: string, by: "time" | "keyword") => handle(connId, { command: "memo.sort", seq: ++seq, by });
-  const unsort = (connId: string) => handle(connId, { command: "memo.unsort", seq: ++seq });
+  const move = (connId: string, id: string, parentId: string | null, afterId: string | null, topicId: string | null = null) =>
+    handle(connId, { command: "memo.move", seq: ++seq, id, parentId, afterId, topicId });
+  const sort = (connId: string, by: "time" | "keyword", topicId: string | null = null) =>
+    handle(connId, { command: "memo.sort", seq: ++seq, by, topicId });
+  const unsort = (connId: string, topicId: string | null = null) => handle(connId, { command: "memo.unsort", seq: ++seq, topicId });
+  const addTo = (connId: string, keyword: string, topicId: string | null) =>
+    handle(connId, { command: "memo.add", seq: ++seq, keyword, body: "", topicId });
+  /** 最後に届いた一覧を `[キーワード, 区切り]` の列にする */
+  const placed = (connId: string) => lastItems(connId)?.map((i) => [i.keyword, i.topicId]);
+  const released = (connId: string) =>
+    sent.flatMap((s) => (s.connId === connId && s.msg.type === "memo.released" ? [s.msg.count] : []));
   const addChild = (connId: string, keyword: string, parentId: string) =>
     handle(connId, { command: "memo.add", seq: ++seq, keyword, body: "", parentId });
   const notices = (connId: string) =>
     sent.flatMap((s) => (s.connId === connId && s.msg.type === "memo.notice" ? [{ name: s.msg.name, action: s.msg.action }] : []));
-  const canUnsort = (connId: string): boolean | undefined => {
+  const unsortable = (connId: string): readonly (string | null)[] | undefined => {
     const frame = sent.filter((s) => s.connId === connId && s.msg.type === "memo").at(-1)?.msg;
-    return frame?.type === "memo" ? frame.state.canUnsort : undefined;
+    return frame?.type === "memo" ? frame.state.unsortable : undefined;
   };
 
   return {
@@ -119,7 +143,12 @@ function setup() {
     unsort,
     addChild,
     notices,
-    canUnsort,
+    unsortable,
+    setTopics,
+    addTo,
+    placed,
+    released,
+    topics,
     handle,
     join,
     store,
@@ -156,7 +185,7 @@ describe("メモの追加", () => {
     h.clock.advance(1234);
     await h.add("c2", 7, " 認可 ", "1 行目\n2 行目");
 
-    const expected = [{ id: "m-1", keyword: "認可", body: "1 行目 2 行目", at: WALL + 1234, by: "けん", parentId: null }];
+    const expected = [{ id: "m-1", keyword: "認可", body: "1 行目 2 行目", at: WALL + 1234, by: "けん", parentId: null, topicId: null }];
     expect(h.lastItems("c1")).toEqual(expected);
     expect(h.lastItems("c2")).toEqual(expected);
     expect(h.acks("c2")).toEqual([{ seq: 7, outcome: "added" }]);
@@ -290,7 +319,7 @@ describe("直す", () => {
     h.clock.advance(5_000);
     await h.edit("c1", "m-2", "先");
     await h.edit("c2", "m-2", "後", "中身");
-    expect(h.lastItems("c1")?.[1]).toEqual({ id: "m-2", keyword: "後", body: "中身", at: WALL, by: "あや", parentId: null });
+    expect(h.lastItems("c1")?.[1]).toEqual({ id: "m-2", keyword: "後", body: "中身", at: WALL, by: "あや", parentId: null, topicId: null });
     expect(h.outcomes("c1")).toEqual(["saved"]);
     expect(h.outcomes("c2")).toEqual(["saved"]);
   });
@@ -621,10 +650,10 @@ describe("並べ直す・直前の並びに戻す", () => {
     h.sent.length = 0;
     await h.sort("c1", "keyword");
     expect(shape(h)).toEqual(["a", "b", "c"]);
-    expect(h.canUnsort("c2")).toBe(true);
+    expect(h.unsortable("c2")).toEqual([null]);
     await h.unsort("c2");
     expect(shape(h, "c1")).toEqual(["c", "a", "b"]);
-    expect(h.canUnsort("c1")).toBe(false);
+    expect(h.unsortable("c1")).toEqual([]);
     expect(h.outcomes("c1")).toEqual(["sorted"]);
     expect(h.outcomes("c2")).toEqual(["unsorted"]);
     expect(h.notices("c2")).toEqual([{ name: "あや", action: "keyword" }]);
@@ -688,6 +717,106 @@ describe("並びが変わらない戻す", () => {
     expect(shape(h, "c1")).toEqual(before);
     expect(h.outcomes("c2")).toEqual(["unchanged"]);
     expect(h.notices("c1")).toEqual([]);
-    expect(h.canUnsort("c1")).toBe(false);
+    expect(h.unsortable("c1")).toEqual([]);
+  });
+});
+
+describe("お題の話題ごとの区切り", () => {
+  const withTopics = async () => {
+    const h = await twoPeople();
+    h.setTopics("t-1", "t-2");
+    return h;
+  };
+
+  it("Given 一覧にある話題とない話題 / When 指して足す / Then ある話題はそのまま、ない話題はルーム全体（断らない）", async () => {
+    const h = await withTopics();
+    await h.addTo("c1", "a", "t-1");
+    await h.addTo("c1", "b", "t-9");
+    await h.add("c1", 3, "c");
+    expect(h.placed("c2")).toEqual([["a", "t-1"], ["b", null], ["c", null]]);
+    expect(h.outcomes("c1")).toEqual(["added", "added", "added"]);
+  });
+
+  it("Given お題に一度も触れていないルーム / When 話題を指して足す / Then ルーム全体", async () => {
+    const h = await twoPeople();
+    await h.addTo("c1", "a", "t-1");
+    expect(h.placed("c2")).toEqual([["a", null]]);
+  });
+
+  it("Given ない話題 / When 指して動かす・並べ直す / Then ルーム全体として扱う", async () => {
+    const h = await withTopics();
+    await h.addTo("c1", "b", null);
+    await h.addTo("c1", "a", null);
+    await h.addTo("c1", "x", "t-1");
+    await h.move("c1", "m-3", null, null, "t-9");
+    expect(h.placed("c2")).toEqual([["x", null], ["b", null], ["a", null]]);
+    await h.sort("c1", "keyword", "t-9");
+    expect(h.placed("c2")).toEqual([["a", null], ["b", null], ["x", null]]);
+  });
+
+  it("Given ない話題 / When その区切りを戻す / Then 何も変えない（ルーム全体の控えを使わない）", async () => {
+    const h = await withTopics();
+    await h.addTo("c1", "b", null);
+    await h.addTo("c1", "a", null);
+    await h.sort("c1", "keyword");
+    h.sent.length = 0;
+    await h.unsort("c1", "t-9");
+    expect(h.outcomes("c1")).toEqual(["unchanged"]);
+    expect(h.sent.filter((s) => s.msg.type === "memo")).toEqual([]);
+  });
+
+  it("Given 2 つの区切り / When 片方を並べ直して戻す / Then もう片方の順は変わらない", async () => {
+    const h = await withTopics();
+    for (const [k, t] of [["d", "t-1"], ["z", "t-2"], ["c", "t-1"], ["y", "t-2"]] as const) await h.addTo("c1", k, t);
+    await h.sort("c1", "keyword", "t-1");
+    expect(h.placed("c2")).toEqual([["c", "t-1"], ["z", "t-2"], ["d", "t-1"], ["y", "t-2"]]);
+    expect(h.unsortable("c2")).toEqual(["t-1"]);
+    await h.unsort("c1", "t-1");
+    expect(h.placed("c2")).toEqual([["d", "t-1"], ["z", "t-2"], ["c", "t-1"], ["y", "t-2"]]);
+  });
+
+  it("Given 話題のメモ（消した控えも） / When 一覧から話題が消える / Then ルーム全体の末尾へ移して配り、件数を知らせる", async () => {
+    const h = await withTopics();
+    for (const [k, t] of [["a", "t-1"], ["b", null], ["c", "t-2"], ["d", "t-1"], ["e", "t-1"]] as const) await h.addTo("c1", k, t);
+    await h.remove("c1", "m-5");
+    h.sent.length = 0;
+    h.setTopics("t-2");
+    h.handlers.topicsChanged(ROOM);
+    expect(h.placed("c2")).toEqual([["b", null], ["c", "t-2"], ["a", null], ["d", null]]);
+    expect(h.released("c1")).toEqual([2]);
+    expect(h.released("c2")).toEqual([2]);
+    // 一覧の後に知らせる
+    expect(h.sent.filter((s) => s.connId === "c2").map((s) => s.msg.type)).toEqual(["memo", "memo.released"]);
+    await h.restore("c1", "m-5");
+    expect(h.placed("c2")?.at(-1)).toEqual(["e", null]);
+  });
+
+  it("Given 消した控えだけの話題 / When 話題が消える / Then 配り直すが、件数の知らせは出さない", async () => {
+    const h = await withTopics();
+    await h.addTo("c1", "a", "t-1");
+    await h.remove("c1", "m-1");
+    h.sent.length = 0;
+    h.setTopics();
+    h.handlers.topicsChanged(ROOM);
+    expect(h.released("c2")).toEqual([]);
+  });
+
+  it("Given メモに関わらない変化 / When 一覧が変わる / Then 何も配らない。メモを開いていないルームでも何もしない", async () => {
+    const h = await withTopics();
+    h.handlers.topicsChanged("ROOM-NONE");
+    await h.addTo("c1", "a", "t-1");
+    h.sent.length = 0;
+    h.setTopics("t-1", "t-2", "t-3");
+    h.handlers.topicsChanged(ROOM);
+    expect(h.sent).toEqual([]);
+  });
+
+  it("Given お題のあるルーム / When メモに入る / Then お題を一覧より先に本人へ送る（後から開いても区切りが分かる）", async () => {
+    const h = setup();
+    h.setTopics("t-1");
+    await h.handle("c1", { command: "room.join", code: ROOM, displayName: "あや" });
+    const types = h.sent.filter((s) => s.connId === "c1").map((s) => s.msg.type as string);
+    expect(types.indexOf("topic")).toBeGreaterThanOrEqual(0);
+    expect(types.indexOf("topic")).toBeLessThan(types.indexOf("memo"));
   });
 });

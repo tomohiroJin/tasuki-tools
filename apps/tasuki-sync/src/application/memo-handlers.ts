@@ -19,6 +19,9 @@
  *   当たらない。止まっていた後の書きためは 10 件まで続けて送れる。判定 → 操作 → **成功したときだけ消費**
  * - 直す・消す・戻す・動かす・並べ直すと直し始めの知らせは、**足すのとは別の 1 つの枠**（容量 {@link MEMO_CHANGE_CAPACITY}・補充
  *   {@link MEMO_CHANGE_REFILL_INTERVAL_MS} に 1 回）。「終えた」の知らせには掛けない（断ると印が残り続ける。始めが枠の内なら、終わりも高が知れる）
+ * - **お題の話題との合成はここで行う**（PR 4・`docs/adr/0045` 決定 6）。足す・動かす・並べ直すの `topicId` は、いまのお題の一覧に
+ *   無ければルーム全体として扱う（断らない）。一覧から話題が消えた分は、お題が配られるたびに {@link MemoHandlers.topicsChanged} が
+ *   ルーム全体へ移し、件数だけの `memo.released` を送る。参加の時は、お題を一覧より先に本人へ送る（お題は変わった時にしか配られない）
  * - **ログを書かない。** キーワード・内容・表示名は利用者の入力で、ログへ出さない（`docs/adr/0012`）
  */
 import { connectionsIn, findParticipantByConnId, type Room } from "@tasuki/room-core";
@@ -30,6 +33,7 @@ import {
   memoErrorMessageFor,
   moveMemo,
   pruneRemoved,
+  releaseTopics,
   removeMemo,
   restoreMemo,
   sortMemos,
@@ -45,6 +49,8 @@ import {
   type MemoState,
 } from "@tasuki/memo-core";
 import { ok, type Result } from "neverthrow";
+import type { TopicState } from "@tasuki/topic-core";
+import type { TopicBroadcaster } from "./topic-broadcast.js";
 import type { MemoServerMsg } from "../ports/memo-server-msg.js";
 import type { RoomStateStore } from "../ports/room-state-store.js";
 import type { JoinRoomDeps } from "./join-room.js";
@@ -71,6 +77,10 @@ export interface MemoHandlerDeps extends JoinRoomDeps, SaveRosterDeps {
   changeLimiter: Pick<RateLimiter, "shouldReject" | "consume">;
   editors: RoomStateStore<MemoEditors>;
   editingBroadcaster: ToolBroadcaster;
+  /** お題の一覧（読むだけ。書くのはお題の道具と投票） */
+  topics: Pick<RoomStateStore<TopicState>, "get">;
+  /** 参加した接続へお題（一覧を含む）を 1 通送る口 */
+  topicBroadcaster: Pick<TopicBroadcaster, "sendCurrent">;
 }
 
 export interface MemoHandlers {
@@ -78,6 +88,8 @@ export interface MemoHandlers {
   handleMessage(connId: string, raw: string): Promise<void>;
   /** 名簿が配られた後に呼ぶ。居なくなった接続の印を下ろし、印があれば配り直す（表示名の変化も載る） */
   rosterChanged(roomCode: string): void;
+  /** お題の状態が配られた後に呼ぶ。消えた話題の 1 件をルーム全体へ移し、変わった時だけ保管して配る */
+  topicsChanged(roomCode: string): void;
 }
 
 /** 足す以外の返事の種類 */
@@ -101,6 +113,15 @@ function noticeOf(cmd: ItemCommand): MemoNotice["action"] | null {
 
 export function makeMemoHandlers(deps: MemoHandlerDeps): MemoHandlers {
   const { memos, broadcaster, editors, editingBroadcaster, send, addLimiter, changeLimiter, clock, monotonicClock } = deps;
+  const { topics, topicBroadcaster } = deps;
+
+  /** いまのお題の一覧にある話題の `id` */
+  const liveTopics = (roomCode: string): ReadonlySet<string> =>
+    new Set(topics.get(roomCode)?.list.items.map((item) => item.id));
+
+  /** 一覧に無い区切りは、ルーム全体にする */
+  const placeOf = (roomCode: string, topicId: string | null | undefined): string | null =>
+    topicId != null && liveTopics(roomCode).has(topicId) ? topicId : null;
 
   /** コマンドの外の失敗（境界・参加）。文言は memo-core の文言表から引く。 */
   function fail(connId: string, code: MemoErrorCode): void {
@@ -124,10 +145,23 @@ export function makeMemoHandlers(deps: MemoHandlerDeps): MemoHandlers {
     return state;
   }
 
-  function apply(state: MemoState, cmd: ItemCommand, by: string, now: number): Result<MemoState, MemoError> {
+  function apply(
+    roomCode: string,
+    state: MemoState,
+    cmd: ItemCommand,
+    by: string,
+    now: number,
+  ): Result<MemoState, MemoError> {
     switch (cmd.command) {
       case "memo.add":
-        return addMemo(state, { keyword: cmd.keyword, body: cmd.body, at: clock.now(), by, parentId: cmd.parentId ?? null });
+        return addMemo(state, {
+          keyword: cmd.keyword,
+          body: cmd.body,
+          at: clock.now(),
+          by,
+          parentId: cmd.parentId ?? null,
+          topicId: placeOf(roomCode, cmd.topicId),
+        });
       case "memo.edit":
         return editMemo(state, { id: cmd.id, keyword: cmd.keyword, body: cmd.body });
       case "memo.remove":
@@ -135,11 +169,17 @@ export function makeMemoHandlers(deps: MemoHandlerDeps): MemoHandlers {
       case "memo.restore":
         return restoreMemo(state, { id: cmd.id, now });
       case "memo.move":
-        return moveMemo(state, { id: cmd.id, parentId: cmd.parentId, afterId: cmd.afterId });
+        return moveMemo(state, {
+          id: cmd.id,
+          parentId: cmd.parentId,
+          afterId: cmd.afterId,
+          topicId: placeOf(roomCode, cmd.topicId),
+        });
       case "memo.sort":
-        return ok(sortMemos(state, { by: cmd.by }));
+        return ok(sortMemos(state, { by: cmd.by, topicId: placeOf(roomCode, cmd.topicId) }));
+      // 消えた区切りの控えは無い。ルーム全体の控えへ読み替えない（押した人の見ていない区切りが戻る）
       case "memo.unsort":
-        return ok(unsortMemos(state));
+        return ok(unsortMemos(state, { topicId: cmd.topicId }));
     }
   }
 
@@ -202,7 +242,7 @@ export function makeMemoHandlers(deps: MemoHandlerDeps): MemoHandlers {
       return;
     }
     const state = currentState(room.code, now);
-    const result = apply(state, cmd, me.displayName, now);
+    const result = apply(room.code, state, cmd, me.displayName, now);
     if (result.isErr()) {
       reject(result.error.code);
       return;
@@ -240,12 +280,27 @@ export function makeMemoHandlers(deps: MemoHandlerDeps): MemoHandlers {
       reply: send,
       // 参加の後に、いまの一覧と編集中の印を本人へ送る。状態が無ければここで空の状態を置く。
       sendCurrent: (connId, roomCode) => {
+        // お題を先に送る（区切りが分かってから一覧を受け取る）
+        topicBroadcaster.sendCurrent(connId, roomCode);
         broadcaster.sendCurrent(connId, roomCode);
         editingBroadcaster.sendCurrent(connId, roomCode);
       },
       fail,
       handleCommand: handleMemoCommand,
     }),
+    topicsChanged(roomCode) {
+      const room = deps.store.get(roomCode);
+      const stored = memos.get(roomCode);
+      if (room === undefined || stored === undefined) return;
+      const live = liveTopics(roomCode);
+      const next = releaseTopics(stored, live);
+      if (next === stored) return;
+      memos.put(roomCode, next);
+      broadcaster.publish(roomCode);
+      const count = visibleItems(stored).filter((item) => item.topicId !== null && !live.has(item.topicId)).length;
+      if (count === 0) return;
+      for (const connId of connectionsIn(room, TOOL_MEMO)) send(connId, { type: "memo.released", count });
+    },
     rosterChanged(roomCode) {
       const current = editorsOf(roomCode);
       const room = deps.store.get(roomCode);

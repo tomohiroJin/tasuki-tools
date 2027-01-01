@@ -239,7 +239,8 @@ const SUBJECTS: Record<ToolKey, () => Subject> = {
     return { part, seed: (code) => part.states.put(code, INITIAL_AMIDA_STATE), arm: null };
   },
   memo: () => {
-    const part = assembleMemo(makeBase(), timerSide);
+    const base = makeBase();
+    const part = assembleMemo(base, timerSide, createTopicResources(base, createAiBudget(base)));
     return { part, seed: (code) => part.states.put(code, INITIAL_MEMO_STATE), arm: null };
   },
   poker: () => {
@@ -351,7 +352,7 @@ describe("メモの編集中の印の後始末（#956）", () => {
       to: Object.fromEntries(RAW_TOOL_IDS.map((id) => [id, id === "memo" ? memo : { send: () => {}, broadcast: () => {} }])),
     } as unknown as WsAdapter);
     base.store.put({ code: ROOM, createdAt: 0, participants: [] });
-    const part = assembleMemo(base, { rateLimitGate: createRateLimitGate(createTokenBucketLimiter({ capacity: 10, refillPerSec: 1 })) } as TimerSide);
+    const part = assembleMemo(base, { rateLimitGate: createRateLimitGate(createTokenBucketLimiter({ capacity: 10, refillPerSec: 1 })) } as TimerSide, createTopicResources(base, createAiBudget(base)));
     const handle = (connId: string, msg: unknown) => part.layer.handleMessage(connId, JSON.stringify(msg));
     await handle("c1", { command: "room.join", code: ROOM, displayName: "あや" });
     await handle("c1", { command: "memo.add", seq: 1, keyword: "a", body: "" });
