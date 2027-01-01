@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/components/MemoList.tsx b/apps/memo-web/src/components/MemoList.tsx
+index 36e7ff142..9ab4cfcba 100644
+--- a/apps/memo-web/src/components/MemoList.tsx
++++ b/apps/memo-web/src/components/MemoList.tsx
+@@ -261,7 +261,7 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
+   // 最初の表示は末尾へ
+   // 最初の表示と、直し終えた時（行を見えるままにする上限が外れる）
+   useLayoutEffect(() => {
+-    if (editingId === null) follow();
++    if (editingId === null && ref.current === null) follow();
+   }, [editingId, follow]);
+ 
+   const leaveRow = (event: FocusEvent<HTMLDivElement>): void => {
