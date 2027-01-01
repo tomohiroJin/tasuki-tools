@@ -352,12 +352,15 @@ test.describe('他人が伏せて振った振りは、3D の舞台の DOM に出
     test.setTimeout(120_000);
 
     // Given: A がふせて振り、B（時計は実時間のまま）も A も止まった。A の行に「みんなに見せる」が出ている
+    // B は目の表記に漢数字を選んでいる（#914。どの表記でも、公開までは面に字を出さず、公開で字が足される）
     const inviteUrl = await createRoomAndOpenDice(page, NAME_A);
     const peer = await openPeer('stage-b');
     const b = peer.page;
+    await b.addInitScript(() => localStorage.setItem('tasuki.dice.numerals', JSON.stringify({ version: 1, items: ['kanji'] })));
     await joinRoomAndOpenDice(b, inviteUrl, NAME_B);
     await expectStage3d(page);
     await expectStage3d(b);
+    await expect(stageRoot(b)).toHaveAttribute('data-numerals', 'kanji');
     await roll(page, '2D6', { secret: true });
     const reading = await settledEntry(page);
     await openLog(b);
