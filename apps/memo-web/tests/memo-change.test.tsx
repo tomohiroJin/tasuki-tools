@@ -250,6 +250,14 @@ describe('ほかの人が先に直した・消した', () => {
     expect(sent('memo.edit')).toHaveLength(1);
   });
 
+  it('Given 直している間に、自分の欄と同じ字へほかの人が直した / When 配信が届く / Then 知らせない', () => {
+    enter();
+    startEdit(2);
+    type(body(), '同じ字');
+    deliver(memoFrame([item(1), item(2, { body: '同じ字' }), item(3)]));
+    expect(status()).not.toHaveTextContent(CHANGED_BY_OTHER);
+  });
+
   it('Given 直している 1 件が消された / When 配信が届く / Then 字を残して知らせ、「保存」が「新しく足す」に替わる。すぐの押下は受けない', () => {
     enter();
     startEdit(2);
