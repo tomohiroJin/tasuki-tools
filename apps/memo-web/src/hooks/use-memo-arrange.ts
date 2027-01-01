@@ -30,7 +30,6 @@ import type { Arranging, QueuedMove } from '../edit';
 import { moveOf, targetParentOf, type MoveAction, type SortAction } from '../move';
 import { placed, sectionsOf } from '../sections';
 import type { Happened } from '../view';
-import type { StatusNotice } from '../components/StatusLine';
 import type { useMemoEdit } from './use-memo-edit';
 import type { MemoSync } from './use-memo-sync';
 
@@ -49,7 +48,7 @@ interface ArrangeScreen {
 export function useMemoArrange() {
   const screen = useRef<ArrangeScreen | null>(null);
   /** 自分の並べ直しと、区切りをまたぐ移動の結果（状態の行）。`undo` は戻せる区切り（戻す操作を出さなければ undefined） */
-  const [sorted, setSorted] = useState<{ text: string; undo?: string | null; clip?: StatusNotice['clip'] } | null>(null);
+  const [sorted, setSorted] = useState<{ text: string; undo?: string | null; clip?: typeof MOVED_TO & { readonly name: string } } | null>(null);
   const [toast, setToast] = useState<{ n: number; text: string } | null>(null);
   const [notices, setNotices] = useState<readonly (Happened & { n: number })[]>([]);
   /** 見える所へ送る 1 件 */
