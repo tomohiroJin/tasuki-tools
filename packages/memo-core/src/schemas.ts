@@ -19,24 +19,37 @@ export const MAX_RAW_BODY_LENGTH = MAX_BODY_LENGTH * 2;
 /** 画面が付ける通し番号。返事（`memo.ack`）を当てる相手を決める */
 const seqNum = v.pipe(v.number(), v.safeInteger(), v.minValue(0));
 
+/** 1 件の `id`（`m-<番号>`）。長さだけを見る（有無はサーバーの一覧が決める） */
+const memoId = v.pipe(v.string(), v.maxLength(32));
+const keywordField = v.pipe(v.string(), v.maxLength(MAX_RAW_KEYWORD_LENGTH));
+const bodyField = v.pipe(v.string(), v.maxLength(MAX_RAW_BODY_LENGTH));
+
 // **余計なフィールドは拒む**（`v.strictObject`）。`docs/adr/0011` 決定 2 S3 の MUST。
 // 書いた人・時刻は wire から受けない（名簿と壁時計から付ける）。
 export const MemoCommandSchema = v.variant("command", [
   v.strictObject({
     command: v.literal("memo.add"),
     seq: seqNum,
-    keyword: v.pipe(v.string(), v.maxLength(MAX_RAW_KEYWORD_LENGTH)),
-    body: v.pipe(v.string(), v.maxLength(MAX_RAW_BODY_LENGTH)),
+    keyword: keywordField,
+    body: bodyField,
   }),
+  v.strictObject({ command: v.literal("memo.edit"), seq: seqNum, id: memoId, keyword: keywordField, body: bodyField }),
+  v.strictObject({ command: v.literal("memo.remove"), seq: seqNum, id: memoId }),
+  v.strictObject({ command: v.literal("memo.restore"), seq: seqNum, id: memoId }),
+  // 直し始めた（`id`）・終えた（null）の知らせ。返事は返さないので、通し番号を持たない
+  v.strictObject({ command: v.literal("memo.editing"), id: v.nullable(memoId) }),
 ]);
 export type MemoCommand = v.InferOutput<typeof MemoCommandSchema>;
 
-/** 足せなかった理由のコード */
+/** 直す・消す・戻すが通ったときの返事（`id` は持たない。画面は送った番号で分かる） */
+const DONE_OUTCOMES = ["saved", "removed", "restored"] as const;
+
+/** 断った理由のコード */
 const REJECTED_OUTCOMES = [...MEMO_DOMAIN_ERROR_CODES, "RATE_LIMITED", "NOT_IN_ROOM"] as const;
 export type MemoRejectedOutcome = (typeof REJECTED_OUTCOMES)[number];
 
-/** 返事の中身: 足せた（`added`）か、断った理由のコード */
-export const MEMO_ACK_OUTCOMES = ["added", ...REJECTED_OUTCOMES] as const;
+/** 返事の中身: 足せた（`added`）・直せた・消せた・戻せた・断った理由のコード */
+export const MEMO_ACK_OUTCOMES = ["added", ...DONE_OUTCOMES, ...REJECTED_OUTCOMES] as const;
 export type MemoAckOutcome = (typeof MEMO_ACK_OUTCOMES)[number];
 
 // 受けるフレームは**非 strict**（サーバーが項目を足しても古い web がフレームごと捨てない）。
@@ -44,12 +57,20 @@ const itemSchema = v.object({ id: v.string(), keyword: v.string(), body: v.strin
 
 export const MemoFrameSchema = v.object({ type: v.literal("memo"), state: v.object({ items: v.array(itemSchema) }) });
 
+/** 編集中の 1 人（どの 1 件を・いまの表示名）。参加者 ID は配らない */
+const editorSchema = v.object({ id: v.string(), name: v.string() });
+export type MemoEditor = v.InferOutput<typeof editorSchema>;
+
+/** 編集中の知らせ。**受け手ごと**に、自分の分を除いて送る。一覧（`memo`）とは別のフレーム */
+export const MemoEditingFrameSchema = v.object({ type: v.literal("memo.editing"), editors: v.array(editorSchema) });
+
 /**
- * 足すコマンドへの返事。**足せた返事だけが、足した 1 件の `id` を持つ**（画面は、自分が足した分を `id` で見分ける。
+ * コマンドへの返事。**足せた返事だけが、足した 1 件の `id` を持つ**（画面は、自分が足した分を `id` で見分ける。
  * 表示名はルームの中で重なりうる）。
  */
 export const MemoAckFrameSchema = v.variant("outcome", [
   v.object({ type: v.literal("memo.ack"), seq: v.number(), outcome: v.literal("added"), id: v.string() }),
+  v.object({ type: v.literal("memo.ack"), seq: v.number(), outcome: v.picklist(DONE_OUTCOMES) }),
   v.object({ type: v.literal("memo.ack"), seq: v.number(), outcome: v.picklist(REJECTED_OUTCOMES) }),
 ]);
 export type MemoAckFrame = v.InferOutput<typeof MemoAckFrameSchema>;

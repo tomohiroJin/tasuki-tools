@@ -69,7 +69,7 @@ describe("addMemo", () => {
       { id: "m-2", keyword: "", body: "2", at: 20, by: "けん" },
     ]);
     expect(second.nextId).toBe(3);
-    expect(INITIAL_MEMO_STATE).toEqual({ items: [], nextId: 1 });
+    expect(INITIAL_MEMO_STATE).toEqual({ items: [], nextId: 1, removed: [] });
   });
 
   it("Given 断る中身 / When 足す / Then 理由を返し、状態は変わらない", () => {

@@ -20,6 +20,7 @@ const MEMO_ERROR_MESSAGES: Record<MemoErrorCode, string> = {
   MEMO_BODY_TOO_LONG: `内容は ${MAX_BODY_LENGTH} 字までです`,
   MEMO_INVALID_CHARACTER: "使えない字が入っています",
   MEMO_FULL: `メモは ${MAX_ITEMS} 件までです`,
+  MEMO_GONE: "そのメモはもうありません",
 };
 
 export function memoErrorMessageFor(code: MemoErrorCode): string {
