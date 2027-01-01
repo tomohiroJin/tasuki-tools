@@ -313,8 +313,9 @@ export function MemoList({
     }
     const moved = movedRows(before, layout);
     const kept = anchors.current.filter((anchor) => !moved.has(anchor.id));
-    // 区切りの順が替わる時は、直している行を先の目印にする
-    const steady = switched ? [...kept.filter((anchor) => anchor.id === editing.current), ...kept] : kept;
+    // 区切りがある一覧では、見えている直している行を先の目印にする（上の行が区切りをまたいで下へ回っても、順が替わっても動かさない）
+    const own = divided ? kept.filter((a) => a.id === editing.current && a.bottom > 0 && a.top < list.clientHeight) : [];
+    const steady = [...own, ...kept];
     list.scrollTop += shiftFor(steady, topsIn(list));
     // 区切りがある時は、保った結果が末尾かを測り直す（後で大きさが変わっても、末尾へ飛ばさない）
     decide(switched || elsewhere || (divided && reordered) ? 'held' : 'revealed');

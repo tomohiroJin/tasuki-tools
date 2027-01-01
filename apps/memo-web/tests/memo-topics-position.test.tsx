@@ -487,6 +487,18 @@ describe('切り替え・並べ直し・開閉の後の位置', () => {
     expect(rowTop(4)).toBe(before);
   });
 
+  it('Given いちばん上の行の下にある 5 を直している / When 間の 4 がほかの区切りへ移る / Then 5 の位置は変わらない', () => {
+    enter(DEEP);
+    startEdit(5);
+    scrollTo(120);
+    expect(rowTop(3)).toBe(0);
+    const before = rowTop(5);
+    deliver(memoFrame(DEEP.map((i) => (i.id === 'm-4' ? { ...i, topicId: null } : i))));
+    deliver(noticeFrame('ゆう', 'move'));
+    resize();
+    expect(rowTop(5)).toBe(before);
+  });
+
   it('Given 末尾の人 / When ほかの人が下の区切りを並べ直して見出しが伸びる / Then 大きさが変わっても末尾へ飛ばさない', () => {
     // 上の区切りの行が、いちばん上に見えている高さ（目印は、伸びる見出しより上）
     height = 300;
