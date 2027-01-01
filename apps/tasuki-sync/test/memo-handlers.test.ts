@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from "bun:test";
 import { createTokenBucketLimiter, DEFAULT_CAPACITY, DEFAULT_REFILL_PER_SEC } from "@tasuki/rate-limit";
-import { MAX_ITEMS, REMOVED_TTL_MS, type MemoEditor, type MemoItem, type MemoState } from "@tasuki/memo-core";
+import { MAX_ITEMS, REMOVED_TTL_MS, type MemoEditor, type MemoItem, type MemoState, visibleItems } from "@tasuki/memo-core";
 import {
   MEMO_ADD_CAPACITY,
   MEMO_ADD_REFILL_INTERVAL_MS,
@@ -210,7 +210,7 @@ describe("足すコマンドの歯止め（ルームと参加者ごと）", () =
     await h.add("c1", 100, "k");
     expect(h.acks("c1")).toEqual([{ seq: 100, outcome: "RATE_LIMITED" }]);
     expect(h.sent).toHaveLength(1);
-    expect(h.memos.get(ROOM)?.items).toHaveLength(MEMO_ADD_CAPACITY);
+    expect(visibleItems(h.memos.get(ROOM)!)).toHaveLength(MEMO_ADD_CAPACITY);
 
     await h.add("c2", 1, "k");
     expect(h.acks("c2")).toEqual([{ seq: 1, outcome: "added" }]);
@@ -234,7 +234,7 @@ describe("足すコマンドの歯止め（ルームと参加者ごと）", () =
 
     await h.add("c4", 100, "k");
     expect(h.acks("c4")).toEqual([{ seq: 100, outcome: "RATE_LIMITED" }]);
-    expect(h.memos.get(ROOM)?.items).toHaveLength(MEMO_ADD_CAPACITY);
+    expect(visibleItems(h.memos.get(ROOM)!)).toHaveLength(MEMO_ADD_CAPACITY);
   });
 
   it("Given 2 秒に 1 件が続く使い方 / When 100 件足す / Then 一度も当たらない", async () => {
@@ -298,7 +298,7 @@ describe("直す", () => {
     await h.remove("stranger", "m-1");
     await h.restore("stranger", "m-1");
     expect(h.outcomes("stranger")).toEqual(["NOT_IN_ROOM", "NOT_IN_ROOM", "NOT_IN_ROOM"]);
-    expect(h.memos.get(ROOM)?.items).toHaveLength(3);
+    expect(visibleItems(h.memos.get(ROOM)!)).toHaveLength(3);
   });
 });
 
@@ -327,7 +327,7 @@ describe("消す・戻す", () => {
 
   it("Given 消した 1 件 / When 戻す / Then 同じ id・時刻・書いた人で元の位置に入り、戻した人に restored", async () => {
     const h = await threeItems();
-    const before = h.memos.get(ROOM)!.items;
+    const before = visibleItems(h.memos.get(ROOM)!);
     h.clock.advance(1_000);
     await h.remove("c1", "m-2");
     await h.restore("c2", "m-2");
@@ -346,7 +346,7 @@ describe("消す・戻す", () => {
     await h.restore("c1", "m-2");
     expect(h.outcomes("c1")).toEqual(["removed", "restored", "removed", "MEMO_GONE"]);
     // 期限の過ぎた控えは、次の操作で捨てる
-    expect(h.memos.get(ROOM)?.removed).toEqual([]);
+    expect(h.memos.get(ROOM)?.entries.filter((entry) => "removed" in entry)).toEqual([]);
   });
 
   it("Given 期限の過ぎた控え / When 編集中の知らせが来る / Then それでも捨てる", async () => {
@@ -354,7 +354,7 @@ describe("消す・戻す", () => {
     await h.remove("c1", "m-1");
     h.advance(REMOVED_TTL_MS + 1);
     await h.editing("c2", "m-2");
-    expect(h.memos.get(ROOM)?.removed).toEqual([]);
+    expect(h.memos.get(ROOM)?.entries.filter((entry) => "removed" in entry)).toEqual([]);
   });
 });
 
@@ -368,7 +368,7 @@ describe("直す・消す・戻すの歯止め（足すのとは別の枠）", (
     await h.remove("c1", "m-2");
     await h.restore("c1", "m-2");
     expect(h.outcomes("c1")).toEqual([...Array(MEMO_CHANGE_CAPACITY).fill("saved"), "RATE_LIMITED", "RATE_LIMITED", "RATE_LIMITED"]);
-    expect(h.memos.get(ROOM)?.items).toHaveLength(MEMO_ADD_CAPACITY);
+    expect(visibleItems(h.memos.get(ROOM)!)).toHaveLength(MEMO_ADD_CAPACITY);
     h.advance(MEMO_ADD_REFILL_INTERVAL_MS);
     await h.add("c1", 999, "k");
     expect(h.outcomes("c1").at(-1)).toBe("added");

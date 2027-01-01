@@ -7,6 +7,7 @@
 import { err, ok, type Result } from "neverthrow";
 import type { MemoError } from "./errors.js";
 import { MAX_BODY_LENGTH, MAX_ITEMS, MAX_KEYWORD_LENGTH, MAX_REMOVED, REMOVED_TTL_MS } from "./limits.js";
+import { visibleItems } from "./projection.js";
 import type { MemoState } from "./types.js";
 
 /** 整えた後の 2 つの欄の字 */
@@ -45,9 +46,8 @@ export function addMemo(
   state: MemoState,
   { keyword, body, at, by }: MemoText & { readonly at: number; readonly by: string },
 ): Result<MemoState, MemoError> {
-  return checkMemo(state.items.length, keyword, body).map((text) => ({
-    ...state,
-    items: [...state.items, { id: `m-${state.nextId}`, ...text, at, by }],
+  return checkMemo(visibleItems(state).length, keyword, body).map((text) => ({
+    entries: [...state.entries, { item: { id: `m-${state.nextId}`, ...text, at, by } }],
     nextId: state.nextId + 1,
   }));
 }
@@ -57,55 +57,61 @@ export function editMemo(
   state: MemoState,
   { id, keyword, body }: MemoText & { readonly id: string },
 ): Result<MemoState, MemoError> {
-  const current = state.items.find((item) => item.id === id);
+  const current = visibleItems(state).find((item) => item.id === id);
   if (current === undefined) return err({ code: "MEMO_GONE" });
   return checkMemoText(keyword, body).map((text) =>
     text.keyword === current.keyword && text.body === current.body
       ? state
-      : { ...state, items: state.items.map((item) => (item.id === id ? { ...item, ...text } : item)) },
+      : {
+          ...state,
+          entries: state.entries.map((entry) =>
+            "item" in entry && entry.item.id === id ? { item: { ...entry.item, ...text } } : entry,
+          ),
+        },
   );
 }
 
-/** 期限の過ぎた控えを捨てる（持ち続けない・`docs/adr/0011`）。捨てるものが無ければ同じ参照を返す */
+/** 期限の過ぎた消した 1 件を取り除く（持ち続けない・`docs/adr/0011`）。取り除くものが無ければ同じ参照を返す */
 export function pruneRemoved(state: MemoState, now: number): MemoState {
-  const alive = state.removed.filter((entry) => now - entry.removedAt <= REMOVED_TTL_MS);
-  return alive.length === state.removed.length ? state : { ...state, removed: alive };
+  const entries = state.entries.filter((entry) => "item" in entry || now - entry.removedAt <= REMOVED_TTL_MS);
+  return entries.length === state.entries.length ? state : { ...state, entries };
 }
 
-/** 消して、戻せるように控える。控えは直近 {@link MAX_REMOVED} 件まで。`now` は単調時計 */
+/** 消した 1 件が {@link MAX_REMOVED} 件を超えたら、消した時の古いものから取り除く */
+function capRemoved(state: MemoState): MemoState {
+  const removed = state.entries.flatMap((entry) => ("removed" in entry ? [entry] : []));
+  const excess = new Set([...removed].sort((a, b) => a.removedAt - b.removedAt).slice(0, -MAX_REMOVED));
+  return { ...state, entries: state.entries.filter((entry) => !("removed" in entry && excess.has(entry))) };
+}
+
+/** 消した印をつける（並びの中に残すので、戻すと元の場所になる）。`now` は単調時計 */
 export function removeMemo(
   state: MemoState,
   { id, now }: { readonly id: string; readonly now: number },
 ): Result<MemoState, MemoError> {
-  const index = state.items.findIndex((item) => item.id === id);
-  const item = state.items[index];
-  if (item === undefined) return err({ code: "MEMO_GONE" });
-  const entry = { item, afterId: state.items[index - 1]?.id ?? null, index, removedAt: now };
-  return ok({
-    ...state,
-    items: state.items.filter((_, i) => i !== index),
-    removed: [...pruneRemoved(state, now).removed, entry].slice(-MAX_REMOVED),
-  });
+  if (!visibleItems(state).some((item) => item.id === id)) return err({ code: "MEMO_GONE" });
+  const pruned = pruneRemoved(state, now);
+  const entries = pruned.entries.map((entry) =>
+    "item" in entry && entry.item.id === id ? { removed: entry.item, removedAt: now } : entry,
+  );
+  return ok(capRemoved({ ...pruned, entries }));
 }
 
 /**
- * 消した 1 件を、同じ `id`・時刻・書いた人で戻す。場所は、消す前の直前の 1 件の後ろ。それが無ければ、
- * 元の添字（一覧の長さに丸める）。**すでに一覧にあれば、何も変えない**（2 人が続けて戻しても 1 件）。
+ * 消した印を外す（同じ `id`・時刻・書いた人・場所）。
+ * **すでに見えていれば、何も変えない**（2 人が続けて戻しても 1 件）。
  */
 export function restoreMemo(
   state: MemoState,
   { id, now }: { readonly id: string; readonly now: number },
 ): Result<MemoState, MemoError> {
-  if (state.items.some((item) => item.id === id)) return ok(state);
+  const visible = visibleItems(state);
+  if (visible.some((item) => item.id === id)) return ok(state);
   const pruned = pruneRemoved(state, now);
-  const entry = pruned.removed.find((r) => r.item.id === id);
-  if (entry === undefined) return err({ code: "MEMO_GONE" });
-  if (state.items.length >= MAX_ITEMS) return err({ code: "MEMO_FULL" });
-  const previous = state.items.findIndex((item) => item.id === entry.afterId);
-  const at = previous >= 0 ? previous + 1 : Math.min(entry.index, state.items.length);
-  return ok({
-    ...pruned,
-    items: [...state.items.slice(0, at), entry.item, ...state.items.slice(at)],
-    removed: pruned.removed.filter((r) => r !== entry),
-  });
+  if (!pruned.entries.some((entry) => "removed" in entry && entry.removed.id === id)) return err({ code: "MEMO_GONE" });
+  if (visible.length >= MAX_ITEMS) return err({ code: "MEMO_FULL" });
+  const entries = pruned.entries.map((entry) =>
+    "removed" in entry && entry.removed.id === id ? { item: entry.removed } : entry,
+  );
+  return ok({ ...pruned, entries });
 }

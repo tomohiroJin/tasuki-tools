@@ -6,6 +6,7 @@ import {
   addMemo,
   checkMemo,
   INITIAL_MEMO_STATE,
+  visibleItems,
   MAX_BODY_LENGTH,
   MAX_ITEMS,
   MAX_KEYWORD_LENGTH,
@@ -64,12 +65,12 @@ describe("addMemo", () => {
   it("Given 空の状態 / When 2 件足す / Then 足した順に並び、id は m-1・m-2、時刻と名前は渡した値", () => {
     const first = add(INITIAL_MEMO_STATE, " A ", "1", 10, "あや")._unsafeUnwrap();
     const second = add(first, "", "2", 20, "けん")._unsafeUnwrap();
-    expect(second.items).toEqual([
+    expect(visibleItems(second)).toEqual([
       { id: "m-1", keyword: "A", body: "1", at: 10, by: "あや" },
       { id: "m-2", keyword: "", body: "2", at: 20, by: "けん" },
     ]);
     expect(second.nextId).toBe(3);
-    expect(INITIAL_MEMO_STATE).toEqual({ items: [], nextId: 1, removed: [] });
+    expect(INITIAL_MEMO_STATE).toEqual({ entries: [], nextId: 1 });
   });
 
   it("Given 断る中身 / When 足す / Then 理由を返し、状態は変わらない", () => {
@@ -83,6 +84,6 @@ describe("addMemo", () => {
     let state = INITIAL_MEMO_STATE;
     for (let i = 0; i < MAX_ITEMS; i += 1) state = add(state, "k", "b")._unsafeUnwrap();
     expect(add(state, "k", "b")._unsafeUnwrapErr()).toEqual({ code: "MEMO_FULL" });
-    expect(state.items).toHaveLength(MAX_ITEMS);
+    expect(visibleItems(state)).toHaveLength(MAX_ITEMS);
   });
 });

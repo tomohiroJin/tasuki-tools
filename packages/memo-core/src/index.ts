@@ -1,7 +1,7 @@
 export { MAX_KEYWORD_LENGTH, MAX_BODY_LENGTH, MAX_ITEMS, MAX_REMOVED, REMOVED_TTL_MS } from "./limits.js";
 
 export { INITIAL_MEMO_STATE } from "./types.js";
-export type { MemoItem, MemoState, RemovedMemo } from "./types.js";
+export type { MemoEntry, MemoItem, MemoState } from "./types.js";
 
 export { MEMO_DOMAIN_ERROR_CODES } from "./errors.js";
 export type { MemoDomainErrorCode, MemoError } from "./errors.js";
@@ -9,7 +9,7 @@ export type { MemoDomainErrorCode, MemoError } from "./errors.js";
 export { checkMemo, checkMemoText, addMemo, editMemo, removeMemo, restoreMemo, pruneRemoved } from "./memo.js";
 export type { MemoText } from "./memo.js";
 
-export { toView } from "./projection.js";
+export { toView, visibleItems } from "./projection.js";
 export type { MemoView } from "./projection.js";
 
 export {

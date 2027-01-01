@@ -3,7 +3,7 @@
  */
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { addMemo, checkMemo, editMemo, INITIAL_MEMO_STATE, MAX_ITEMS, removeMemo, restoreMemo, type MemoState } from "../src/index.js";
+import { addMemo, checkMemo, editMemo, INITIAL_MEMO_STATE, MAX_ITEMS, MAX_REMOVED, removeMemo, restoreMemo, visibleItems, type MemoState } from "../src/index.js";
 
 /** 認める字と断る字の両方が出るように、空・空白・制御文字・長い字を混ぜる */
 const field = fc.oneof(
@@ -37,12 +37,12 @@ describe("足し続けた列の性質", () => {
             continue;
           }
           state = result.value;
-          expect(state.items).toHaveLength(before.items.length + 1);
+          expect(visibleItems(state)).toHaveLength(visibleItems(before).length + 1);
           // 足しても前の並びは変えない
-          expect(state.items.slice(0, -1)).toEqual(before.items);
+          expect(visibleItems(state).slice(0, -1)).toEqual(visibleItems(before));
         }
-        expect(state.items.length).toBeLessThanOrEqual(MAX_ITEMS);
-        expect(new Set(state.items.map((i) => i.id)).size).toBe(state.items.length);
+        expect(visibleItems(state).length).toBeLessThanOrEqual(MAX_ITEMS);
+        expect(new Set(visibleItems(state).map((i) => i.id)).size).toBe(visibleItems(state).length);
       }),
       { numRuns: 60 },
     );
@@ -76,32 +76,41 @@ describe("足し続けた列の性質", () => {
           if (result.isErr()) continue;
           state = result.value;
           if (JSON.stringify(state) === snapshot) expect(state).toBe(before);
-          expect(new Set(state.items.map((i) => i.id)).size).toBe(state.items.length);
-          expect(state.items.length).toBeLessThanOrEqual(MAX_ITEMS);
+          expect(new Set(visibleItems(state).map((i) => i.id)).size).toBe(visibleItems(state).length);
+          expect(visibleItems(state).length).toBeLessThanOrEqual(MAX_ITEMS);
         }
       }),
     );
   });
 
-  it("Given 消した 1 件の直前が残る任意の操作 / When 戻す / Then 残っている 1 件どうしの並びは、元の並びのまま", () => {
-    const removals = fc.array(fc.nat({ max: 20 }), { maxLength: 5 });
+  it("Given 任意の数件を任意の順で消し、間にほかの人が足す / When 任意の順で戻す / Then 元の並びで、足した分は後ろ", () => {
+    const scenario = fc.integer({ min: 1, max: 14 }).chain((size) => {
+      const order = Array.from({ length: size }, (_, i) => `m-${i + 1}`);
+      return fc.shuffledSubarray(order, { minLength: 1, maxLength: Math.min(size, MAX_REMOVED) }).chain((removing) =>
+        fc.record({
+          size: fc.constant(size),
+          removing: fc.constant(removing),
+          restoring: fc.shuffledSubarray(removing, { minLength: removing.length }),
+          added: fc.nat({ max: 3 }),
+        }),
+      );
+    });
     fc.assert(
-      fc.property(fc.integer({ min: 1, max: 12 }), fc.nat(), removals, fc.nat({ max: 5 }), (size, at, others, added) => {
-        const original = nearlyFull(size);
-        const order = original.items.map((i) => i.id);
-        const target = at % size;
-        let state = removeMemo(original, { id: order[target]!, now: 0 })._unsafeUnwrap();
-        for (const n of others) {
-          const candidates = state.items.filter((i) => i.id !== order[target - 1]);
-          if (candidates.length === 0) break;
-          state = removeMemo(state, { id: candidates[n % candidates.length]!.id, now: 0 })._unsafeUnwrap();
-        }
+      fc.property(scenario, ({ size, removing, restoring, added }) => {
+        let state = nearlyFull(size);
+        const order = visibleItems(state).map((i) => i.id);
+        removing.forEach((id, now) => {
+          state = removeMemo(state, { id, now })._unsafeUnwrap();
+        });
         for (let i = 0; i < added; i += 1) state = addMemo(state, { keyword: "n", body: "", at: 0, by: "x" })._unsafeUnwrap();
-        // 控えから押し出されない件数（直近 10 件）に収めてある
-        const after = restoreMemo(state, { id: order[target]!, now: 0 })._unsafeUnwrap().items.map((i) => i.id);
-        const survivors = after.filter((id) => order.includes(id));
-        // 直前が無い（先頭を消した）ときは、元の添字 0 へ入る
-        expect(survivors).toEqual(order.filter((id) => survivors.includes(id)));
+        for (const id of restoring) {
+          state = restoreMemo(state, { id, now: removing.length })._unsafeUnwrap();
+          // 戻る途中も、見えている 1 件どうしの順は変わらない
+          const seen = visibleItems(state).map((i) => i.id);
+          expect(seen.slice(0, seen.length - added)).toEqual(order.filter((x) => seen.includes(x)));
+        }
+        expect(visibleItems(state).map((i) => i.id).slice(0, size)).toEqual(order);
+        expect(visibleItems(state)).toHaveLength(size + added);
       }),
     );
   });

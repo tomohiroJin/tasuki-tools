@@ -16,22 +16,23 @@ export interface MemoItem {
   readonly by: string;
 }
 
-/** 消した 1 件の控え（戻すために持つ。**配る形には載せない**） */
-export interface RemovedMemo {
-  readonly item: MemoItem;
-  /** 消す前の直前の 1 件の `id`。先頭だったら null */
-  readonly afterId: string | null;
-  /** 消す前の添字。直前の 1 件が無くなっていた時の戻し先 */
-  readonly index: number;
-  /** 消した時の単調時計の値（期限の判定に使う） */
-  readonly removedAt: number;
-}
+/**
+ * 一覧の並びの 1 こま。消した 1 件は、戻せる間、**消した印（`removedAt`）をつけて元の並びに残す**
+ * （どの順で消して戻しても、元の並びになる）。消した方は字の入った項目の名前が違うので、
+ * 絞り込まずに取り出すと型で落ちる（配る形に載らない・`projection.ts`）。
+ */
+export type MemoEntry =
+  | { readonly item: MemoItem }
+  | {
+      readonly removed: MemoItem;
+      /** 消した時の単調時計の値（期限と、捨てる順の判定に使う） */
+      readonly removedAt: number;
+    };
 
-/** 並びは配列の順。`nextId` は次に振る番号。`removed` は消した順（新しいものが末尾） */
+/** 並びは配列の順。`nextId` は次に振る番号 */
 export interface MemoState {
-  readonly items: readonly MemoItem[];
+  readonly entries: readonly MemoEntry[];
   readonly nextId: number;
-  readonly removed: readonly RemovedMemo[];
 }
 
-export const INITIAL_MEMO_STATE: MemoState = { items: [], nextId: 1, removed: [] };
+export const INITIAL_MEMO_STATE: MemoState = { entries: [], nextId: 1 };

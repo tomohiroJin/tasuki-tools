@@ -29,6 +29,7 @@ import {
   pruneRemoved,
   removeMemo,
   restoreMemo,
+  visibleItems,
   MemoCommandSchema,
   type MemoCommand,
   type MemoErrorCode,
@@ -126,7 +127,7 @@ export function makeMemoHandlers(deps: MemoHandlerDeps): MemoHandlers {
     const state = currentState(roomCode, now);
     const current = editorsOf(roomCode);
     const stopped = (): MemoEditors => stopEditing(current, participantId, connId);
-    if (itemId === null || !state.items.some((item) => item.id === itemId)) {
+    if (itemId === null || !visibleItems(state).some((item) => item.id === itemId)) {
       putEditors(roomCode, stopped());
       return;
     }
@@ -184,7 +185,7 @@ export function makeMemoHandlers(deps: MemoHandlerDeps): MemoHandlers {
       connId,
       cmd.command === "memo.add"
         ? // 足した 1 件は末尾にある（`addMemo` は末尾に足す）
-          { type: "memo.ack", seq: cmd.seq, outcome: "added", id: result.value.items.at(-1)!.id }
+          { type: "memo.ack", seq: cmd.seq, outcome: "added", id: visibleItems(result.value).at(-1)!.id }
         : { type: "memo.ack", seq: cmd.seq, outcome: DONE_OUTCOME[cmd.command] },
     );
   }
