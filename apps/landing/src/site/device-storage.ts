@@ -183,6 +183,13 @@ export const DEVICE_STORAGE: readonly DeviceStorageEntry[] = [
     when: '選んだとき',
   },
   {
+    key: 'tasuki.dice.numerals',
+    place: 'localStorage',
+    screen: 'Dice',
+    what: 'ダイスの目の表記',
+    when: '選んだとき',
+  },
+  {
     key: 'tasuki.dice.stage-note-dismissed',
     place: 'localStorage',
     screen: 'Dice',

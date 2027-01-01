@@ -67,7 +67,7 @@ function Note({ note, onClose }: { note: string; onClose: (board: HTMLElement | 
 // `note` は数字の盤へ戻した理由の知らせ（#785）。**盤の中の最初の行（札の上・全幅）に置く**（盤の外に兄弟として足すと、盤の区画の残りの高さを分け合って盤の箱が縮む。
 // 知らせは 3D の舞台が文脈を作れなかったと分かった後に出るので、出る前後で盤の箱が動かないことが要る。最後の行だと、札が盤の高さを超えたときスクロールの下に隠れる。
 // 盤のスクロールが上端のとき（開いた時など）は、最初の行なら見える。利用者が盤を下へ送ったあとに振り直すと上に隠れたままで、スクロールを戻す処理は無い）。空の盤の文（`.dice-hint`）とは別のクラス
-export function NumbersStage({ trays, layout, note }: Omit<StageProps, 'quality'> & { readonly note?: StageNote | undefined }) {
+export function NumbersStage({ trays, layout, note }: Omit<StageProps, 'quality' | 'numerals'> & { readonly note?: StageNote | undefined }) {
   return (
     <section className="dice-stage" aria-label={STAGE_LABEL} data-layout={layout}>
       {note !== undefined && (

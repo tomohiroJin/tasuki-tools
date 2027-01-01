@@ -44,6 +44,7 @@ describe('stageTokensFrom', () => {
     '--ivory': '#f5efdd',
     '--coal': '#26231c',
     '--font-display': " 'Fraunces', serif ",
+    '--font-body': " 'Zen', sans-serif ",
     '--dice-ruby': '#e0405a',
     '--dice-sapphire': '#4a7fe0',
     '--dice-emerald': '#2fbf71',
@@ -57,17 +58,18 @@ describe('stageTokensFrom', () => {
     expect(tokens?.floor).toEqual({ css: '#10382a', value: 0x10382a });
     expect(tokens?.outline.css).toBe('#26231c');
     expect(tokens?.fontDisplay).toBe("'Fraunces', serif");
+    expect(tokens?.fontBody).toBe("'Zen', sans-serif");
     for (const color of DICE_COLORS) expect(tokens?.dice[color].css).toBe(VALUES[`--dice-${color}`]);
   });
 
   it('Given どれか 1 つが #rrggbb でない / When 読む / Then null（別の色で代えない）', () => {
-    for (const name of Object.keys(VALUES).filter((n) => n !== '--font-display')) {
+    for (const name of Object.keys(VALUES).filter((n) => !n.startsWith('--font-'))) {
       expect(stageTokensFrom((n) => (n === name ? 'rgba(1,2,3,0.5)' : (VALUES[n] ?? '')))).toBeNull();
     }
   });
 
   it('Given 書体が空 / When 読む / Then null', () => {
-    expect(stageTokensFrom((n) => (n === '--font-display' ? '  ' : (VALUES[n] ?? '')))).toBeNull();
+    for (const font of ['--font-display', '--font-body']) expect(stageTokensFrom((n) => (n === font ? '  ' : (VALUES[n] ?? '')))).toBeNull();
   });
 
   it('Given 実際の palette.css の --dice-* / When 読む / Then どの色も 1 つ目のトークンの値（ほかの色のトークンを読まない）', () => {

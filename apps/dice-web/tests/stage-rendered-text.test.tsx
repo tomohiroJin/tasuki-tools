@@ -17,6 +17,7 @@ const TOKENS: Record<string, string> = {
   '--felt-950': '#071f18',
   '--ivory': '#f5efdd',
   '--coal': '#26231c',
+  '--font-body': "'Zen', sans-serif",
   '--font-display': "'Fraunces', serif",
   '--space-2': '0.5rem',
   '--dice-ruby': '#e0405a',
@@ -55,7 +56,7 @@ describe('描いた舞台の文字は書体の常用の層に収まる', () => {
   });
 
   it.each(SCENES)('Given %s / When 3D の部品を描く / Then 外れる字は無く、描けている', (_label, trays) => {
-    const { container } = render(<DiceStage3D trays={trays} quality={{ material: 'crystal', lite: false }} layout={trays.length > 2 ? 'quad' : 'single'} onContextLost={vi.fn()} onLabelFailed={vi.fn()} onRenderFailed={vi.fn()} onRendererUnavailable={vi.fn()} />);
+    const { container } = render(<DiceStage3D trays={trays} quality={{ material: 'crystal', lite: false }} numerals="digits" layout={trays.length > 2 ? 'quad' : 'single'} onContextLost={vi.fn()} onLabelFailed={vi.fn()} onRenderFailed={vi.fn()} onRendererUnavailable={vi.fn()} />);
     expect(renderedText(container).length).toBeGreaterThan(3);
     expect(outsideBase([renderedText(container)])).toEqual([]);
   });

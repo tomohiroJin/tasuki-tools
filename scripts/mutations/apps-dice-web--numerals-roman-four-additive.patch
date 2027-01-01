@@ -1,0 +1,13 @@
+diff --git a/apps/dice-web/src/stage/numerals.ts b/apps/dice-web/src/stage/numerals.ts
+index 7d1f52370..a50446a8e 100644
+--- a/apps/dice-web/src/stage/numerals.ts
++++ b/apps/dice-web/src/stage/numerals.ts
+@@ -38,7 +38,7 @@ function kanjiStyle(zero: string, digits: string, ten: string, twenty: string):
+ }
+ 
+ /** ローマ数字の組（大きい順）。面の数は 90 まで */
+-const ROMAN = [[90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']] as const;
++const ROMAN = [[90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [1, 'I']] as const;
+ 
+ function roman(n: number): string {
+   let rest = n;
