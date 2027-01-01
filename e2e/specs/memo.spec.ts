@@ -248,7 +248,7 @@ test.describe('自分の操作の返事と接続の状態は、状態の行に�
       await bodyField(page).fill('書きかけ');
       relay.release();
 
-      await expect(statusLine(page)).toContainText('件を足せていません');
+      await expect(statusLine(page)).toContainText('件足せません');
       await expect(bodyField(page)).toHaveValue('書きかけ');
       expect(await overflowOf(statusLine(page))).toBeLessThanOrEqual(0.5);
       await expectComposerStill(page, before);
