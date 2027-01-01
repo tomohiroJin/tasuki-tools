@@ -1,7 +1,7 @@
 /**
  * 動かす・ぶら下げる・並べ直す・直前の並びに戻すの画面の流れ（#956・PR 3）。偽の WebSocket で通す。
  */
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { saveResumeIdentity } from '@tasuki/sync-client';
 import type { MemoItem } from '@tasuki/memo-core';
@@ -47,6 +47,8 @@ import {
   CHANGED_BY_OTHER,
   RESTORE_BUTTON,
   SAVE_BUTTON,
+  SEE_BUTTON,
+  UNDO_FAILED_FULL,
 } from '../src/copy';
 import { ANNOUNCE_DELAY_MS } from '../src/components/Announcer';
 import { TOAST_MS } from '../src/hooks/use-memo-arrange';
@@ -1689,5 +1691,149 @@ describe('自分が動かした結果の読み上げ', () => {
     deliver(ack(2, 'moved'));
     wait();
     expect(own()).toBe('下へ動かしました');
+  });
+});
+
+describe('ほかの人も直している知らせは、自分の結果と操作より下', () => {
+  const others = () => deliver(editingFrame([['m-2', 'みなと']]));
+  const removeOne = () => {
+    startEdit(1);
+    wait(1_000);
+    fireEvent.click(button(REMOVE_BUTTON));
+    deliver(memoFrame([item(2), item(3)]));
+    deliver(ack(1, 'removed'));
+  };
+
+  it('Given 「元に戻す」にフォーカス / When ほかの人が同じ 1 件を直し始める / Then 「元に戻す」は残り、フォーカスは動かない', () => {
+    enter();
+    removeOne();
+    startEdit(2);
+    button(UNDO_BUTTON).focus();
+    others();
+    expect(said()).toBe(REMOVED_ONE);
+    expect(button(UNDO_BUTTON)).toHaveFocus();
+  });
+
+  it('Given 並べ直しの「戻す」 / When ほかの人が直し始める / Then 「戻す」は残る', () => {
+    enter();
+    fireEvent.click(button(SORT_TIME));
+    deliver(memoFrame(THREE, true));
+    deliver(ack(1, 'sorted'));
+    startEdit(2);
+    others();
+    expect(said()).toBe(SORTED);
+    expect(button(UNSORT_SHORT)).toBeInTheDocument();
+  });
+
+  it('Given 足せずに残った 1 件 / When 直していてほかの人もいる / Then 件数と「見る」が上', () => {
+    enter();
+    type(body(), '待たせる');
+    press(ADD_BUTTON);
+    type(body(), '書きかけ');
+    deliver(ack(1, 'MEMO_FULL'));
+    startEdit(2);
+    others();
+    expect(said()).toBe(unsentCount(1));
+    expect(button(SEE_BUTTON)).toBeInTheDocument();
+  });
+
+  it('Given ほかの人も直している / When 直している 1 件が消される / Then 「消されました」が上', () => {
+    enter();
+    startEdit(2);
+    others();
+    deliver(memoFrame([item(1), item(3)]));
+    expect(said()).toBe(GONE);
+  });
+
+  it('Given ほかの人も直している / When 「元に戻す」が断られる / Then 理由が上', () => {
+    enter();
+    removeOne();
+    startEdit(2);
+    others();
+    press(UNDO_BUTTON);
+    deliver(ack(2, 'MEMO_FULL'));
+    expect(said()).toBe(UNDO_FAILED_FULL);
+  });
+});
+
+describe('親なしの 1 件が欄へ戻る時は、選びも外す', () => {
+  /** 親なしの 2 件を続けて送り、返事の前に切り替えを入れる（相手は後の 1 件） */
+  const pressed = () => {
+    enter([]);
+    type(body(), 'P');
+    press(ADD_BUTTON);
+    deliver(memoFrame([item(1)]));
+    deliver(ack(1, 'added', 'm-1'));
+    type(body(), '親なし');
+    press(ADD_BUTTON);
+    type(body(), '後の 1 件');
+    press(ADD_BUTTON);
+    wait();
+    fireEvent.click(button(/」にぶら下げる$/));
+  };
+
+  it.each([
+    ['自分で欄へ戻る', false],
+    ['「欄に戻す」', true],
+  ])('Given 返事の前に「ぶら下げる」 / When 断られる（%s） / Then 次の 1 件は親なし', (_, kept) => {
+    pressed();
+    if (kept) type(body(), '書きかけ');
+    deliver(ack(2, 'MEMO_FULL'));
+    if (kept) {
+      type(body(), '');
+      fireEvent.click(button(RESTORE_BUTTON));
+    }
+    expect(body()).toHaveValue('親なし');
+    expect(status().querySelector('[aria-pressed="true"]')).toBeNull();
+    press(ADD_BUTTON);
+    expect(sent('memo.add').at(-1)).toMatchObject({ body: '親なし' });
+    expect(sent('memo.add').at(-1)).not.toHaveProperty('parentId');
+  });
+
+  it('Given 親も子も足せなかった / When 子を「欄に戻す」 / Then 無い親は選ばない', () => {
+    enter([]);
+    type(body(), '親');
+    press(ADD_BUTTON);
+    wait();
+    fireEvent.click(button(/」にぶら下げる$/));
+    type(body(), '子');
+    press(ADD_BUTTON);
+    type(body(), '書きかけ');
+    deliver(ack(1, 'MEMO_FULL'));
+    type(body(), '');
+    fireEvent.click(within(tray()).getAllByRole('button', { name: RESTORE_BUTTON })[1]!);
+    expect(body()).toHaveValue('子');
+    expect(status().querySelector('[aria-pressed="true"]')).toBeNull();
+    press(ADD_BUTTON);
+    // 足せなかった親の後ろに並ばず、すぐ送る
+    expect(sent('memo.add')).toHaveLength(2);
+    expect(sent('memo.add').at(-1)).not.toHaveProperty('parentId');
+  });
+});
+
+describe('動かした結果の読み上げを溜めない・要らない時は読まない', () => {
+  const own = () => document.querySelector('.memo-said')!.textContent;
+
+  it('Given 間を置かず 2 回動かした / Then 前の分は一度も読まない', () => {
+    enter();
+    startEdit(2);
+    press(MOVE_UP);
+    deliver(ack(1, 'moved'));
+    wait(200);
+    press(MOVE_DOWN);
+    deliver(ack(2, 'moved'));
+    wait(200);
+    expect(own()).toBe('');
+    wait(200);
+    expect(own()).toBe('下へ動かしました');
+  });
+
+  it('Given 動かなかった / Then 読まない', () => {
+    enter();
+    startEdit(2);
+    press(MOVE_UP);
+    deliver(ack(1, 'unchanged'));
+    wait();
+    expect(own()).toBe('');
   });
 });

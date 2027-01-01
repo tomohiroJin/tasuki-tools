@@ -306,6 +306,20 @@ describe('区切りの端で隣へ移る', () => {
     expect(status()).toHaveTextContent(movedTo(ROOM_SECTION));
   });
 
+  it('Given 区切りの中で動かした直後 / When 区切りをまたぐ / Then 溜めた読み上げは消す', () => {
+    enter([item(1, { topicId: 't-1' }), item(2, { topicId: 't-1' }), item(3, { topicId: 't-2' })]);
+    startEdit(2);
+    press(MOVE_UP);
+    deliver(ack(1, 'moved'));
+    press(MOVE_DOWN);
+    deliver(ack(2, 'moved'));
+    press(MOVE_DOWN);
+    deliver(ack(3, 'moved'));
+    wait(1_000);
+    expect(document.querySelector('.memo-said')!.textContent).toBe('');
+    expect(status()).toHaveTextContent(movedTo('配布'));
+  });
+
   it('Given 閉じた区切り / When 帯で動かした行が入る / Then 開く', () => {
     enter(ITEMS);
     fireEvent.click(toggle('配布'));
@@ -515,6 +529,13 @@ describe('足す先が替わった知らせ', () => {
     expect(toasts()).toEqual([]);
     deliver(topicFrame(TOPICS, null));
     expect(toasts()).toEqual([stageNotice(ROOM_SECTION)]);
+  });
+
+  it('Given 足す先の知らせ / When ほかの人の並べ直しが届く / Then どちらも出す', () => {
+    enter([item(1), item(2)], '認証');
+    deliver(topicFrame(TOPICS, '配布'));
+    deliver(noticeFrame('けんじ', 'keyword'));
+    expect(toasts()).toEqual([stageNotice('配布'), 'けんじさんがキーワードの順に並べ直しました']);
   });
 
   it('Given 同じ話題のまま一覧だけ替わる / Then 知らせない', () => {

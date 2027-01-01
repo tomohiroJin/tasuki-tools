@@ -281,15 +281,13 @@ export function useMemoArrange() {
       setChildFront(true);
     },
     dropChild: () => setChildOf(null),
-    /** 断られて字を欄へ戻す時に、付けるはずだった親も選び直す。もう無い親は選ばない */
+    /**
+     * 断られて字を欄へ戻す時は、選びも戻す字の送り方に合わせる。親なしで送った字なら、後から入れた選びは外す。
+     * 親がもう無ければ選ばない（返事を待っていた番号の親は、子が戻る時には id に替わったか、足せていない）
+     */
     restoreChild: (parent: string | number | undefined) => {
-      if (parent === undefined) return;
-      const { sync } = screen.current!;
-      const there =
-        typeof parent === 'number'
-          ? sync.unsent.some((u) => u.seq === parent && u.failure === null)
-          : sync.latest().some((item) => item.id === parent);
-      if (there) setChildOf(parent);
+      const there = screen.current!.sync.latest().find((item) => item.id === parent);
+      setChildOf(there?.id ?? null);
     },
   };
 }

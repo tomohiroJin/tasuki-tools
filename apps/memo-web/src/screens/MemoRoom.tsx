@@ -315,15 +315,16 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
         ? { text: `${others[0]!.name}${OTHERS_EDITING.tail}`, clip: { ...OTHERS_EDITING, name: others[0]!.name } }
         : { text: othersEditing(others.length) };
 
-  /** 理由と接続の状態の下に出す一言（上が先）。断られた「元に戻す」は、押し直せるように理由と操作を並べて先に出す */
+  /**
+   * 理由と接続の状態の下に出す一言（上が先）。断られた「元に戻す」は、押し直せるように理由と操作を並べて先に出す。
+   * ほかの人も直している知らせは、自分の操作の結果と戻す・見るより下（隠すと、期限のある「元に戻す」を失う）
+   */
   const notice: StatusNotice | null = removed !== null && edit.undoFailure !== null
     ? { text: edit.undoFailure, action: { label: UNDO_BUTTON, run: undo } }
     : gone
     ? { text: GONE }
     : changed
       ? { text: CHANGED_BY_OTHER }
-      : othersNotice !== null
-        ? othersNotice
       : arrange.childFront && childNotice !== null
         ? childNotice
         : edit.undone
@@ -333,7 +334,7 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
             : (sortedNotice ??
               (failed.length > 0
                 ? { text: unsentCount(failed.length), action: { label: SEE_BUTTON, run: see } }
-                : (childNotice ?? (editing !== null ? { text: EDITING_NOW } : null))));
+                : (othersNotice ?? childNotice ?? (editing !== null ? { text: EDITING_NOW } : null))));
 
   const details = [
     gone && editing !== null ? goneContent(summaryOf(editing.base)) : null,

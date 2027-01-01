@@ -34,3 +34,37 @@ describe('状態の行の区切りの名前', () => {
     expect(line.hasAttribute('data-tight')).toBe(tight);
   });
 });
+
+describe('幅が替わった時', () => {
+  it.each([
+    ['狭くなる', 200, 4, true],
+    ['広くなる', 4, 200, false],
+  ])('Given 行の幅が%s / Then 測り直して付け外しする', (_, before, after, tight) => {
+    let width = before;
+    let resized = (): void => {};
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        private callback = (): void => {};
+        constructor(callback: () => void) {
+          this.callback = callback;
+        }
+        observe(): void {
+          resized = this.callback;
+        }
+        disconnect(): void {}
+      },
+    );
+    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockImplementation(function (this: Element) {
+      return this.classList.contains('memo-clip') ? width : 300;
+    });
+    vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockImplementation(function (this: Element) {
+      return this.classList.contains('memo-clip') ? 100 : 300;
+    });
+    render(<StatusLine ref={null} problem={null} connection={null} presses={0} notice={NOTICE} remove={null} child={null} onLostFocus={() => {}} />);
+    width = after;
+    resized();
+    expect(screen.getByRole('status').hasAttribute('data-tight')).toBe(tight);
+    vi.unstubAllGlobals();
+  });
+});
