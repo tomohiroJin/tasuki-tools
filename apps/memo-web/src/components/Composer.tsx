@@ -24,12 +24,8 @@ import {
   REMOVE_BUTTON,
   SAVE_BUTTON,
 } from '../copy';
+import type { Draft } from '../edit';
 import { ignoreRepeatedEnter } from '../press-events';
-
-export interface Draft {
-  readonly keyword: string;
-  readonly body: string;
-}
 
 /** `edit` は 1 件を直している。`gone` は直している 1 件が消された（保存が「新しく足す」になる） */
 export type ComposerMode = 'add' | 'edit' | 'gone';

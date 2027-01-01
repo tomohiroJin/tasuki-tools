@@ -3,7 +3,12 @@
  */
 import { checkMemoText } from '@tasuki/memo-core';
 import { SEPARATOR } from './copy';
-import type { Draft } from './components/Composer';
+
+/** 入力欄の 2 つの字 */
+export interface Draft {
+  readonly keyword: string;
+  readonly body: string;
+}
 
 /** 直している 1 件。`base` は直し始めた時（または最後に保存した時）の中身 */
 export interface Editing {

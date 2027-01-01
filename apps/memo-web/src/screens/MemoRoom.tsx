@@ -19,7 +19,7 @@ import { ROOM_HEADER_TEXT, RoomHeader } from '@tasuki/invite-ui';
 import { RoomCallNotice, useRoomGate } from '@tasuki/web-kit/room';
 import { checkMemo, checkMemoText, memoErrorMessageFor, type MemoItem } from '@tasuki/memo-core';
 import { Announcer } from '../components/Announcer';
-import { Composer, type Draft } from '../components/Composer';
+import { Composer } from '../components/Composer';
 import { MemoList } from '../components/MemoList';
 import { StatusLine, type Problem, type StatusNotice } from '../components/StatusLine';
 import { UnsentList } from '../components/UnsentList';
@@ -40,7 +40,7 @@ import {
   UNDONE,
   unsentCount,
 } from '../copy';
-import { summaryOf } from '../edit';
+import { summaryOf, type Draft } from '../edit';
 import { draftKey, useEditedItem, useMemoEdit } from '../hooks/use-memo-edit';
 import { useMemoSync, type ChangeResult } from '../hooks/use-memo-sync';
 import { swallows } from '../press-guard';

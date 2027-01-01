@@ -10,9 +10,8 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { REMOVED_TTL_MS, memoErrorMessageFor, type MemoItem } from '@tasuki/memo-core';
-import type { Draft } from '../components/Composer';
 import { SAVE_OR_CANCEL_FIRST, undoFailed } from '../copy';
-import { changedByOther, draftOf, sameText, type Editing } from '../edit';
+import { changedByOther, draftOf, sameText, type Draft, type Editing } from '../edit';
 import type { Switched } from '../press-guard';
 import type { ChangeResult, MemoSync } from './use-memo-sync';
 
