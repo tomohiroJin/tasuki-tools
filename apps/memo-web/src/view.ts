@@ -93,6 +93,43 @@ export function isAtEnd(
   return scrollHeight - scrollTop - (clientHeight + slack) <= 2;
 }
 
+/** 「末尾を見ている」の判断と、その時の送り位置 */
+export interface EndState {
+  readonly atEnd: boolean;
+  readonly top: number;
+}
+
+/**
+ * 判断のきっかけ。`observed` はいまの寸法を見ただけ（利用者が送った・大きさや中身が替わった）、
+ * `revealed` は画面が行を送った後、`followed` は画面が末尾へ送った後
+ */
+export type EndTrigger = 'observed' | 'revealed' | 'followed';
+
+/**
+ * 「末尾を見ている」の次の判断。**この判断を替えるのは、ここだけである。**
+ *
+ * - 末尾へ送ったら、末尾を見ている
+ * - 送り位置が控えと違えば、利用者が送った（画面が送った分は、送った直後にここへ通して控える）。いまの位置で決め直す
+ * - 送り位置が同じなら大きさか中身が替わっただけなので、末尾に居れば true にするが、**居なくても false にしない**
+ * - 画面が行を送った時は、実際に送ったら決め直し、送らなければ変えない
+ *
+ * ブラウザが端で丸めて送り位置が替わった時は、丸めた先が末尾なので true になる。
+ * `slack` は知らせで一時的に縮んでいる分で、利用者の送りには数えない。
+ */
+export function judgeEnd(
+  previous: EndState,
+  now: { scrollTop: number; clientHeight: number; scrollHeight: number },
+  trigger: EndTrigger,
+  slack = 0,
+): EndState {
+  const top = now.scrollTop;
+  const moved = top !== previous.top;
+  if (trigger === 'followed') return { atEnd: true, top };
+  if (trigger === 'revealed') return { atEnd: moved ? isAtEnd(now, slack) : previous.atEnd, top };
+  if (moved) return { atEnd: isAtEnd(now), top };
+  return { atEnd: previous.atEnd || isAtEnd(now, slack), top };
+}
+
 /** 一覧の 1 件の位置（一覧の上端からの距離） */
 export interface RowBox {
   readonly id: string;

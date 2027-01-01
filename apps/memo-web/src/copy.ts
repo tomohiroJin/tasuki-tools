@@ -80,7 +80,7 @@ export const PREVIOUS_SAVE_FAILED = '前は保存できませんでした';
 
 /** 下げる先の返事を待たせていた 1 件が、送れなかった理由（受け皿） */
 export const CHILD_NOT_ADDED = '下げる先が足せなかったので、送っていません';
-export const CHILD_NOT_SENT = '下げる先の返事の前に切れたので、送っていません';
+export const CHILD_NOT_SENT = '下げる先を確かめられなかったので、送っていません';
 
 /** 受け皿に置く中身 */
 export const currentContent = (summary: string): string => `いまの中身: ${summary}`;

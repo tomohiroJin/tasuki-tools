@@ -5,6 +5,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import { MEMO_DOMAIN_ERROR_CODES } from '@tasuki/memo-core';
+import { connectionNoticeLine } from '@tasuki/web-kit/room';
+import { retryNoticeLine, TOOL_ROOM_SYNC_TEXT } from '@tasuki/web-kit/sync';
 import * as copy from '../src/copy';
 import { editReason } from '../src/edit';
 
@@ -33,6 +35,15 @@ describe('状態の行の文', () => {
   it('Given 右端のボタンと並ぶ文と断った理由 / When 長さを数える / Then 13.5 字まで', () => {
     const reasons = [...MEMO_DOMAIN_ERROR_CODES, 'RATE_LIMITED', 'NOT_IN_ROOM'].map((code) => editReason(code as 'MEMO_GONE'));
     expect([...copy.STATUS_BESIDE, ...reasons].filter((text) => width(text) > 13.5)).toEqual([]);
+  });
+
+  it('Given web-kit から来る接続の文 / When 長さを数える / Then 13.5 字まで', () => {
+    const lines = [
+      ...(['reconnecting', 'unreachable', 'stale'] as const).map(connectionNoticeLine),
+      retryNoticeLine(TOOL_ROOM_SYNC_TEXT.retryWaiting),
+      retryNoticeLine(TOOL_ROOM_SYNC_TEXT.retryExhausted),
+    ];
+    expect(lines.filter((text) => width(text) > 13.5)).toEqual([]);
   });
 
   it('Given 操作のボタンも並ぶ文 / When 長さを数える / Then 9 字まで', () => {

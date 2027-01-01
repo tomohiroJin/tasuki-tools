@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addedSince, announcementFor, byOthers, isAtEnd, isReordered, movedIds, treeOf } from '../src/view';
+import { addedSince, announcementFor, byOthers, isAtEnd, isReordered, movedIds, treeOf, judgeEnd, type EndState, type EndTrigger } from '../src/view';
 import { ADDED_ONE, addedMany, MOVED_MANY, movedBy, sortedBy } from '../src/copy';
 import { item } from './support/memo-states';
 
@@ -74,5 +74,64 @@ describe('末尾を見ているか', () => {
     expect(isAtEnd({ scrollTop: 300, clientHeight: 200, scrollHeight: 500 })).toBe(true);
     expect(isAtEnd({ scrollTop: 298.5, clientHeight: 200, scrollHeight: 500 })).toBe(true);
     expect(isAtEnd({ scrollTop: 250, clientHeight: 200, scrollHeight: 500 })).toBe(false);
+  });
+});
+
+describe('末尾を見ているかの判断', () => {
+  /** 中身 500・枠 100。末尾は 400 */
+  const at = (scrollTop: number, clientHeight = 100, scrollHeight = 500) => ({ scrollTop, clientHeight, scrollHeight });
+  const end: EndState = { atEnd: true, top: 400 };
+  const middle: EndState = { atEnd: false, top: 100 };
+
+  it.each<[string, EndState, ReturnType<typeof at>, EndTrigger, number, boolean]>([
+    ['利用者が途中へ送った', end, at(100), 'observed', 0, false],
+    ['利用者が末尾へ送った', middle, at(400), 'observed', 0, true],
+    ['知らせの間に利用者が少し上へ送った', { atEnd: true, top: 400 }, at(390, 65), 'observed', 35, false],
+    ['大きさが変わって末尾でなくなった', end, at(400, 60), 'observed', 0, true],
+    ['大きさが変わって末尾に居る', middle, at(100, 400), 'observed', 0, true],
+    ['大きさが変わって末尾でない', middle, at(100, 60), 'observed', 0, false],
+    ['ブラウザが端で丸めた', end, at(300, 200), 'observed', 0, true],
+    ['知らせの分の縮み', { atEnd: false, top: 400 }, at(400, 65), 'observed', 35, true],
+    ['行を送って末尾でなくなった', end, at(100), 'revealed', 0, false],
+    ['行を送って末尾に来た', middle, at(400), 'revealed', 0, true],
+    ['行を送らなかった（末尾を見ていた）', end, at(400, 60), 'revealed', 0, true],
+    ['行を送らなかった（途中を読んでいた）', middle, at(100, 400), 'revealed', 0, false],
+    ['末尾へ送った', middle, at(365, 65), 'followed', 35, true],
+  ])('Given %s / When 判断する / Then 表のとおり', (_, before, now, trigger, slack, expected) => {
+    expect(judgeEnd(before, now, trigger, slack)).toEqual({ atEnd: expected, top: now.scrollTop });
+  });
+
+  /** 固定の種の乱数 */
+  const random = (seed: number) => () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+
+  it('Given きっかけの任意の順 / When 利用者が途中へ送った後 / Then 送るか末尾に居るようになるまで末尾扱いにしない', () => {
+    const rnd = random(1);
+    for (let run = 0; run < 300; run += 1) {
+      let state: EndState = judgeEnd(end, at(100), 'observed');
+      for (let step = 0; step < 20; step += 1) {
+        const clientHeight = 40 + Math.floor(rnd() * 100);
+        const scrollHeight = 500 + Math.floor(rnd() * 5) * 50;
+        // 大きさと中身だけが替わる（送らない）
+        const now = at(state.top, clientHeight, scrollHeight);
+        const next = judgeEnd(state, now, rnd() < 0.5 ? 'observed' : 'revealed');
+        if (now.scrollTop + clientHeight < scrollHeight - 2) expect(next.atEnd).toBe(false);
+        else break;
+        state = next;
+      }
+    }
+  });
+
+  it('Given きっかけの任意の順 / When 大きさだけが変わって元に戻る / Then 判断も元のまま', () => {
+    const rnd = random(2);
+    for (let run = 0; run < 300; run += 1) {
+      const before = run % 2 === 0 ? end : middle;
+      let state = before;
+      for (let step = 0; step < 10; step += 1) {
+        // 途中を読んでいる人は、末尾に居るようにならない大きさの間で
+        const clientHeight = 40 + Math.floor(rnd() * 100);
+        state = judgeEnd(state, at(state.top, clientHeight), 'observed');
+      }
+      expect(judgeEnd(state, at(state.top), 'observed')).toEqual(before);
+    }
   });
 });

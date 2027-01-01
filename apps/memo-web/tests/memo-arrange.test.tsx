@@ -729,10 +729,11 @@ function pane() {
   return {
     shrink: (by: number) => (grown = by),
     resize: () => act(() => observers.forEach((callback) => callback([], {} as ResizeObserver))),
-    attach(at: number, top = 0, height = 100): HTMLElement {
+    /** `bar` は、直している間の帯が取る高さ */
+    attach(at: number, top = 0, height = 100, bar = 0): HTMLElement {
       const list = document.querySelector<HTMLElement>('.memo-scroll')!;
       const toast = () => (document.querySelector('.memo-toast') === null ? 0 : 35);
-      const client = () => height - toast() - grown;
+      const client = () => height - toast() - grown - (document.querySelector('.memo-movebar') === null ? 0 : bar);
       const full = () => 50 * list.querySelectorAll('.memo-item').length;
       let position = 0;
       const clamp = (value: number) => Math.min(Math.max(value, 0), Math.max(0, full() - client()));
@@ -869,6 +870,43 @@ describe('末尾を見ている人は、知らせや欄で大きさが変わっ�
   });
 });
 
+describe('末尾を見ている人は、直して終えても末尾を見ている', () => {
+  const add = () => deliver(memoFrame([...FIVE, item(6)]));
+
+  it.each([
+    ['最後の行', 5, 'やめる'],
+    ['1 つ上の行', 4, 'やめる'],
+    ['1 つ上の行', 4, '保存'],
+  ])('Given 末尾を見ている / When %sを直して%s後に足される / Then 足された 1 件が見える', (_, n, how) => {
+    const view = pane();
+    enter(FIVE);
+    const list = view.attach(150, 0, 100, 40);
+    startEdit(n);
+    view.resize();
+    if (how === 'やめる') fireEvent.click(button(CANCEL_BUTTON));
+    else {
+      type(body(), '直した');
+      fireEvent.submit(screen.getByRole('form'));
+      deliver(memoFrame(FIVE.map((i) => (i.id === `m-${n}` ? { ...i, body: '直した' } : i))));
+      deliver(ack(1, 'saved'));
+    }
+    view.resize();
+    add();
+    expect(list.scrollTop).toBe(200);
+  });
+
+  it.each(['描き直し', '大きさの変化'])('Given 途中へ送って scroll の知らせがまだ / When %sが重なってから足される / Then 末尾へ引き戻さない', (what) => {
+    const view = pane();
+    enter(FIVE);
+    const list = view.attach(150);
+    list.scrollTop = 0;
+    if (what === '描き直し') type(body(), '書いている');
+    else view.resize();
+    add();
+    expect(list.scrollTop).toBe(0);
+  });
+});
+
 describe('返事の前の「ぶら下げる」', () => {
   const adds = () => sent('memo.add').map((m) => [m.keyword, m.parentId]);
   const write = (text: string) => {
@@ -923,6 +961,16 @@ describe('返事の前の「ぶら下げる」', () => {
     expect(status().querySelector('[aria-pressed="true"]')).toBeNull();
     write('K9');
     expect(adds().at(-1)).toEqual(['K9', undefined]);
+  });
+
+  it('Given 下の分の後ろに、親なしの 2 件が並んで待つ / When 先が断られる / Then 下の分は送らず、後ろの 2 件は順に全部送る', () => {
+    pending();
+    write('K6');
+    fireEvent.click(button(NEST));
+    write('K7');
+    write('K8');
+    deliver(ack(2, 'MEMO_FULL'));
+    expect(adds().slice(2)).toEqual([['K7', undefined], ['K8', undefined]]);
   });
 
   it('Given 待たせた 1 件がある / When 返事の前に切れる / Then 送っていないと出し、繋ぎ直しても送らない', () => {
