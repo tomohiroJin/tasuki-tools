@@ -1,0 +1,13 @@
+diff --git a/apps/tasuki-sync/src/application/memo-editing.ts b/apps/tasuki-sync/src/application/memo-editing.ts
+index 5ca1c84f4..e47b4feba 100644
+--- a/apps/tasuki-sync/src/application/memo-editing.ts
++++ b/apps/tasuki-sync/src/application/memo-editing.ts
+@@ -33,7 +33,7 @@ export function startEditing(editors: MemoEditors, participantId: string, connId
+ export function stopEditing(editors: MemoEditors, participantId: string, connId: string, itemId?: string): MemoEditors {
+   return filtered(
+     editors,
+-    (entry, id) => id !== participantId || entry.connId !== connId || (itemId !== undefined && entry.itemId !== itemId),
++    (entry, id) => id !== participantId || (itemId !== undefined && entry.itemId !== itemId),
+   );
+ }
+ 

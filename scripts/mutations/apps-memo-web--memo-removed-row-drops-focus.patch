@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/components/MemoList.tsx b/apps/memo-web/src/components/MemoList.tsx
+index e18504b73..2069b69cd 100644
+--- a/apps/memo-web/src/components/MemoList.tsx
++++ b/apps/memo-web/src/components/MemoList.tsx
+@@ -103,7 +103,7 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext }: Props)
+     if (list !== null && before !== items) {
+       if (atEnd.current) follow();
+       else list.scrollTop += shiftFor(anchors.current, new Map(boxesOf(list).map((row) => [row.id, row.top])));
+-      rescueFocus(before);
++      void rescueFocus;
+     }
+     mark();
+   });

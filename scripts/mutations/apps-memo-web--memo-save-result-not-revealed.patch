@@ -1,0 +1,12 @@
+diff --git a/apps/memo-web/src/hooks/use-memo-edit.ts b/apps/memo-web/src/hooks/use-memo-edit.ts
+index 220e4ac81..14bb366c5 100644
+--- a/apps/memo-web/src/hooks/use-memo-edit.ts
++++ b/apps/memo-web/src/hooks/use-memo-edit.ts
+@@ -136,7 +136,6 @@ export function useMemoEdit(screen: EditScreen) {
+       // サーバーは印を下ろしているので、知らせ直す
+       setResend((n) => n + 1);
+     }
+-    screen.reveal();
+   };
+ 
+   const failed = (reason: string): void => {

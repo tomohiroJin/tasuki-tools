@@ -2611,4 +2611,25 @@ export const PKG_MUTATIONS = [
     tests: ["test/memo-handlers.test.ts"],
     note: "#956",
   },
+  {
+    label: "ルームを捨てても編集中の印が残る",
+    patch: "apps-tasuki-sync--memo-editors-kept-on-destroy.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/tool-room-lifetime.test.ts"],
+    note: "#956",
+  },
+  {
+    label: "同じ人の別の接続の「終えた」で印が下りる",
+    patch: "apps-tasuki-sync--memo-editing-stopped-by-other-connection.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/memo-handlers.test.ts"],
+    note: "#956",
+  },
+  {
+    label: "表示名が変わっても編集中の印を配り直さない",
+    patch: "apps-tasuki-sync--memo-editing-not-republished-on-rename.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/memo-handlers.test.ts"],
+    note: "#956",
+  },
 ];

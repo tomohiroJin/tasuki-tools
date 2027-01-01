@@ -1,0 +1,11 @@
+diff --git a/apps/memo-web/src/edit.ts b/apps/memo-web/src/edit.ts
+index 3f748acb5..3124db135 100644
+--- a/apps/memo-web/src/edit.ts
++++ b/apps/memo-web/src/edit.ts
+@@ -113,5 +113,5 @@ export function afterSaved(editing: Editing | null, save: WaitingSave): AfterSav
+ export function lostSaveResult(save: WaitingSave, items: readonly MemoItem[]): 'wait' | 'saved' | 'unknown' {
+   if (items === save.since) return 'wait';
+   const current = items.find((item) => item.id === save.id);
+-  return current !== undefined && sameText(current, save.text) ? 'saved' : 'unknown';
++  return current !== undefined && 'unknown';
+ }

@@ -1,13 +1,13 @@
-diff --git a/apps/memo-web/src/hooks/use-memo-edit.ts b/apps/memo-web/src/hooks/use-memo-edit.ts
-index 13dadf00b..ef434c08d 100644
---- a/apps/memo-web/src/hooks/use-memo-edit.ts
-+++ b/apps/memo-web/src/hooks/use-memo-edit.ts
-@@ -140,7 +140,7 @@ export function useMemoEdit(screen: EditScreen) {
-       }
-       const current = editingRef.current;
-       if (current === null) return;
--      if (sameText(current.draft, waiting.save.sent)) close({ to: 'row', id: current.id });
-+      if (current !== null) close({ to: 'row', id: current.id });
-       else {
-         // サーバーは印を下ろしているので、知らせ直す
-         setEditing({ ...current, base: waiting.save.text });
+diff --git a/apps/memo-web/src/edit.ts b/apps/memo-web/src/edit.ts
+index 3f748acb5..356da1269 100644
+--- a/apps/memo-web/src/edit.ts
++++ b/apps/memo-web/src/edit.ts
+@@ -103,7 +103,7 @@ export type AfterSaved =
+ /** 保存が通った後の、いまの編集。別の 1 件なら触らない。送った後に書き足していれば、開いたまま比べる元を替える */
+ export function afterSaved(editing: Editing | null, save: WaitingSave): AfterSaved {
+   if (editing === null || editing.id !== save.id) return { kind: 'ignore' };
+-  if (sameText(editing.draft, save.sent)) return { kind: 'close' };
++  if (editing !== null) return { kind: 'close' };
+   // 返事の前に開き直して、まだ何も打っていなければ、欄も保存された字にする（古い字で上書きしない）
+   const reopened = editing.base !== save.base && sameText(editing.draft, editing.base);
+   return { kind: 'keep', editing: { ...editing, base: save.text, draft: reopened ? save.text : editing.draft } };
