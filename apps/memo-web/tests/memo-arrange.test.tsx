@@ -1215,6 +1215,7 @@ describe('状態の行は、後から起きた結果を先に出す', () => {
     startEdit(2);
     wait(1_000);
     press(MOVE_UP);
+    if (outcome === 'moved') deliver(memoFrame([item(2), item(1), item(3)], true));
     deliver(ack(2, outcome));
     fireEvent.click(button(CANCEL_BUTTON));
   };
@@ -1247,6 +1248,39 @@ describe('並べ直した後にだれかが手で並びを変えたら、結果�
     expect(button(UNSORT_BUTTON)).toBeInTheDocument();
   };
 
+  const child = { ...item(2), parentId: 'm-1' };
+
+  it('Given 並べ直した結果の「戻す」 / When 切れている間にほかの人が動かして、繋ぎ直す / Then 下ろす', () => {
+    sorted();
+    act(() => latestSocket().drop());
+    wait(60_000);
+    act(() => latestSocket().open());
+    deliver(JOINED);
+    deliver(memoFrame([item(3), item(1), item(2)], true));
+    dropped();
+  });
+
+  it('Given 並べ直した結果の「戻す」 / When ぶら下げただけ（平らな順は同じ） / Then 下ろし、元へ戻っても出し直さない', () => {
+    sorted();
+    deliver(memoFrame([item(1), child, item(3)], true));
+    dropped();
+    deliver(memoFrame(THREE, true));
+    dropped();
+  });
+
+  it.each([
+    ['足される', [[...THREE, item(4)]]],
+    ['消される', [[item(1), item(3)]]],
+    ['字を直される', [[item(1), { ...item(2), body: '直した' }, item(3)]]],
+    ['消して戻される', [[item(1), item(3)], THREE]],
+    ['繋ぎ直して同じ並びが届く', [THREE]],
+  ])('Given 並べ直した結果の「戻す」 / When %sだけ / Then 残す', (_, frames) => {
+    sorted();
+    for (const items of frames) deliver(memoFrame(items, true));
+    expect(status()).toHaveTextContent(SORTED);
+    expect(button(UNSORT_SHORT)).toBeInTheDocument();
+  });
+
   it('Given 並べ直した結果の「戻す」 / When ほかの人が動かす / Then 下ろし、見出しの行の口は残す', () => {
     sorted();
     deliver(memoFrame([item(2), item(1), item(3)], true));
@@ -1263,7 +1297,7 @@ describe('並べ直した後にだれかが手で並びを変えたら、結果�
     wait(60_000);
     act(() => latestSocket().open());
     deliver(JOINED);
-    deliver(memoFrame(THREE, true));
+    deliver(memoFrame([item(2), item(1), item(3)], true));
     fireEvent.click(button(CANCEL_BUTTON));
     dropped();
   });

@@ -93,6 +93,12 @@ export function isAtEnd(
   return scrollHeight - scrollTop - (clientHeight + slack) <= 2;
 }
 
+/** 両方にある 1 件の順か親が替わったか。足す・消す・字を直すだけなら false */
+export function isRearranged(before: readonly MemoItem[], after: readonly MemoItem[]): boolean {
+  const parents = new Map(before.map((item) => [item.id, item.parentId]));
+  return isReordered(before, after) || after.some((item) => parents.has(item.id) && parents.get(item.id) !== item.parentId);
+}
+
 /** 「末尾を見ている」の判断と、その時の送り位置 */
 export interface EndState {
   readonly atEnd: boolean;

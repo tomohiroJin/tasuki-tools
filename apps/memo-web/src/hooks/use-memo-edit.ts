@@ -55,8 +55,6 @@ export interface EditScreen {
   readonly items: () => readonly MemoItem[] | null;
   /** 動かす・並べ直すの返事 */
   readonly arranged: (op: Arranging, outcome: MemoAckOutcome) => void;
-  /** 自分の動かすの返事が分からなくなった（動いていたかもしれない） */
-  readonly moveLost: () => void;
 }
 
 /** 状態と、返事が届いた瞬間にも読める写し */
@@ -192,7 +190,6 @@ export function useMemoEdit(screen: EditScreen) {
       if (!lost && !checked.some((op) => op.since === null)) return;
       // 直す・消す・戻すは、次の一覧で通ったかを確かめる。動かす・並べ直すは、続きの押下ごと捨てて理由を出す
       const since = screen.items() ?? [];
-      if (all.some((op) => op.kind === 'move')) screen.moveLost();
       setWaiting(checked.map((op) => ({ ...op, since: op.since ?? since })));
       failed(result.reason);
       return;

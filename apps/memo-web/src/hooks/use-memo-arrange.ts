@@ -12,6 +12,7 @@ import type { MemoAckOutcome, MemoItem, MemoNotice } from '@tasuki/memo-core';
 import { BUSY, CHILD_PARENT_GONE, MOVE_FAILED, SORT_FAILED, SORTED, sortedBy, UNSORTED, ALREADY_SORTED } from '../copy';
 import type { Arranging, QueuedMove } from '../edit';
 import { moveOf, targetParentOf, type MoveAction, type SortAction } from '../move';
+import { isRearranged } from '../view';
 import type { useMemoEdit } from './use-memo-edit';
 import type { MemoSync } from './use-memo-sync';
 
@@ -30,7 +31,8 @@ interface ArrangeScreen {
 export function useMemoArrange() {
   const screen = useRef<ArrangeScreen | null>(null);
   /** 自分の並べ直しの結果（状態の行） */
-  const [sorted, setSorted] = useState<{ text: string; undo: boolean } | null>(null);
+  /** `items` は、結果が出た時の一覧（そこから並びが替わったら下ろす） */
+  const [sorted, setSorted] = useState<{ text: string; undo: boolean; items: readonly MemoItem[] } | null>(null);
   const [toast, setToast] = useState<{ n: number; text: string } | null>(null);
   const [notices, setNotices] = useState<readonly (Pick<MemoNotice, 'name' | 'action'> & { n: number })[]>([]);
   /** 見える所へ送る 1 件 */
@@ -90,8 +92,6 @@ export function useMemoArrange() {
       return;
     }
     if (op.kind === 'move') {
-      // 手で動かした後は、並べ直しの結果と「戻す」を下ろす（戻すと、動かした分まで失われる）
-      if (outcome === 'moved') setSorted(null);
       setShownRow({ id: op.id, n: next() });
       // 押せなくなった分は飛ばして、次を送る
       for (const [i, queued] of op.queue.entries()) {
@@ -100,11 +100,12 @@ export function useMemoArrange() {
       return;
     }
     // サーバーは一覧を配ってすぐ返事を返すので、いまの一覧が自分の分の結果である
-    if (outcome !== 'unchanged') setOwnSort({ items: screen.current!.sync.latest(), n: next() });
+    const items = screen.current!.sync.latest();
+    if (outcome !== 'unchanged') setOwnSort({ items, n: next() });
     setSorted(
       outcome === 'unchanged'
-        ? { text: ALREADY_SORTED, undo: false }
-        : { text: op.kind === 'sort' ? SORTED : UNSORTED, undo: true },
+        ? { text: ALREADY_SORTED, undo: false, items }
+        : { text: op.kind === 'sort' ? SORTED : UNSORTED, undo: true, items },
     );
     setChildFront(false);
     edit.forgetUndone();
@@ -117,9 +118,9 @@ export function useMemoArrange() {
   const notice = ({ name, action }: MemoNotice): void => {
     const n = next();
     setNotices((list) => [...list.slice(-19), { n, name, action }]);
-    // 並びはもう自分の操作の結果ではない（手で動かされた時も。「戻す」は、その分まで戻してしまう）
-    setSorted(null);
     if (action === 'move') return;
+    // 並びはもう自分の操作の結果ではない
+    setSorted(null);
     setToast({ n, text: sortedBy(name, action) });
   };
 
@@ -170,6 +171,19 @@ export function useResultFirst(
     const was = before.current;
     before.current = { removed, undone, failed };
     if ((removed !== null && removed !== was.removed) || (undone && !was.undone) || failed > was.failed) yieldChild();
+  });
+}
+
+/**
+ * 並べ直しの結果と「戻す」は、並びが結果の出た時から替わったら下ろす（戻すと、替わった分まで失われる）。
+ * **誰の操作か・知らせが届いたかによらず、一覧だけを見る。** 描く前に下ろすので、古い「戻す」は押せない。
+ */
+export function useSortedWhileUnmoved(
+  { sorted, forget }: Pick<ReturnType<typeof useMemoArrange>, 'sorted' | 'forget'>,
+  items: MemoSync['items'],
+) {
+  useLayoutEffect(() => {
+    if (sorted !== null && items !== null && isRearranged(sorted.items, items)) forget();
   });
 }
 

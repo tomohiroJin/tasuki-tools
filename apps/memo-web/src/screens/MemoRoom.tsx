@@ -47,7 +47,7 @@ import {
   UNSORT_SHORT,
 } from '../copy';
 import { editReason, summaryOf, type Draft } from '../edit';
-import { useChildTarget, useMemoArrange, useResultFirst } from '../hooks/use-memo-arrange';
+import { useChildTarget, useMemoArrange, useResultFirst, useSortedWhileUnmoved } from '../hooks/use-memo-arrange';
 import { draftKey, useEditedItem, useMemoEdit } from '../hooks/use-memo-edit';
 import { useMemoSync, type ChangeResult } from '../hooks/use-memo-sync';
 import { swallows, type Press } from '../press-guard';
@@ -114,7 +114,6 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
     },
     items: () => sync.items,
     arranged: arrange.arranged,
-    moveLost: arrange.forget,
   });
   const changeRef = useRef<(result: ChangeResult) => void>(() => {});
   changeRef.current = edit.settle;
@@ -137,6 +136,7 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
   arrange.bind({ sync, edit, explain: (text) => explain(text, false), calm: () => setProblem(null), reveal });
   const child = useChildTarget(arrange, sync, edit, (text) => explain(text, false));
   useResultFirst(arrange, edit, sync.unsent);
+  useSortedWhileUnmoved(arrange, sync.items);
 
   const gate = useRoomGate({
     sync,
