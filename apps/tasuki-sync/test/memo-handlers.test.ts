@@ -100,8 +100,26 @@ function setup() {
   const restore = (connId: string, id: string) => handle(connId, { command: "memo.restore", seq: ++seq, id });
   const editing = (connId: string, id: string | null) => handle(connId, { command: "memo.editing", id });
   const outcomes = (connId: string) => acks(connId).map((a) => a.outcome);
+  const move = (connId: string, id: string, parentId: string | null, afterId: string | null) =>
+    handle(connId, { command: "memo.move", seq: ++seq, id, parentId, afterId });
+  const sort = (connId: string, by: "time" | "keyword") => handle(connId, { command: "memo.sort", seq: ++seq, by });
+  const unsort = (connId: string) => handle(connId, { command: "memo.unsort", seq: ++seq });
+  const addChild = (connId: string, keyword: string, parentId: string) =>
+    handle(connId, { command: "memo.add", seq: ++seq, keyword, body: "", parentId });
+  const notices = (connId: string) =>
+    sent.flatMap((s) => (s.connId === connId && s.msg.type === "memo.notice" ? [{ name: s.msg.name, action: s.msg.action }] : []));
+  const canUnsort = (connId: string): boolean | undefined => {
+    const frame = sent.filter((s) => s.connId === connId && s.msg.type === "memo").at(-1)?.msg;
+    return frame?.type === "memo" ? frame.state.canUnsort : undefined;
+  };
 
   return {
+    move,
+    sort,
+    unsort,
+    addChild,
+    notices,
+    canUnsort,
     handle,
     join,
     store,
@@ -138,7 +156,7 @@ describe("メモの追加", () => {
     h.clock.advance(1234);
     await h.add("c2", 7, " 認可 ", "1 行目\n2 行目");
 
-    const expected = [{ id: "m-1", keyword: "認可", body: "1 行目 2 行目", at: WALL + 1234, by: "けん" }];
+    const expected = [{ id: "m-1", keyword: "認可", body: "1 行目 2 行目", at: WALL + 1234, by: "けん", parentId: null }];
     expect(h.lastItems("c1")).toEqual(expected);
     expect(h.lastItems("c2")).toEqual(expected);
     expect(h.acks("c2")).toEqual([{ seq: 7, outcome: "added" }]);
@@ -272,7 +290,7 @@ describe("直す", () => {
     h.clock.advance(5_000);
     await h.edit("c1", "m-2", "先");
     await h.edit("c2", "m-2", "後", "中身");
-    expect(h.lastItems("c1")?.[1]).toEqual({ id: "m-2", keyword: "後", body: "中身", at: WALL, by: "あや" });
+    expect(h.lastItems("c1")?.[1]).toEqual({ id: "m-2", keyword: "後", body: "中身", at: WALL, by: "あや", parentId: null });
     expect(h.outcomes("c1")).toEqual(["saved"]);
     expect(h.outcomes("c2")).toEqual(["saved"]);
   });
@@ -503,5 +521,154 @@ describe("編集中の印を下ろす条件と、配り直し", () => {
     });
     h.handlers.rosterChanged(ROOM);
     expect(h.lastEditors("c2")).toEqual([{ id: "m-1", name: "あや子" }]);
+  });
+});
+
+/** 親子を `-` で書いた、受け手の見ている並び */
+const shape = (h: Awaited<ReturnType<typeof threeItems>>, connId = "c2") =>
+  h.lastItems(connId)?.map((i) => `${i.parentId === null ? "" : "-"}${i.keyword}`);
+
+describe("子を足す", () => {
+  it("Given 3 件 / When 先頭の子として足す / Then 親の下に入り、返事の id は足した子のもの", async () => {
+    const h = await threeItems();
+    await h.addChild("c2", "x", "m-1");
+    expect(shape(h)).toEqual(["a", "-x", "b", "c"]);
+    const ack = h.sent.find((s) => s.connId === "c2" && s.msg.type === "memo.ack")?.msg;
+    expect(ack).toMatchObject({ outcome: "added", id: "m-4" });
+    // 足した知らせは一覧の差で分かるので、notice は送らない
+    expect(h.notices("c1")).toEqual([]);
+  });
+
+  it("Given 消された親 / When 子として足す / Then MEMO_PARENT_GONE で、一覧は変わらない", async () => {
+    const h = await threeItems();
+    await h.remove("c1", "m-1");
+    h.sent.length = 0;
+    await h.addChild("c2", "x", "m-1");
+    expect(h.outcomes("c2")).toEqual(["MEMO_PARENT_GONE"]);
+    expect(h.sent.filter((s) => s.msg.type !== "memo.ack")).toEqual([]);
+  });
+
+  it("Given 子のある親を消した / When 配られた一覧を読む / Then 子は親なしで届き、戻すと子に戻る", async () => {
+    const h = await threeItems();
+    await h.addChild("c1", "x", "m-1");
+    await h.remove("c1", "m-1");
+    expect(shape(h)).toEqual(["x", "b", "c"]);
+    await h.restore("c1", "m-1");
+    expect(shape(h)).toEqual(["a", "-x", "b", "c"]);
+  });
+});
+
+describe("動かす", () => {
+  it("Given 2 人 / When 片方が動かす / Then 全員に同じ一覧、ほかの人には「だれが動かした」、本人には返事だけ", async () => {
+    const h = await threeItems();
+    await h.move("c1", "m-3", null, null);
+    expect(shape(h, "c1")).toEqual(["c", "a", "b"]);
+    expect(shape(h, "c2")).toEqual(["c", "a", "b"]);
+    expect(h.outcomes("c1")).toEqual(["moved"]);
+    expect(h.notices("c2")).toEqual([{ name: "あや", action: "move" }]);
+    expect(h.notices("c1")).toEqual([]);
+    // 知らせは一覧の後（受けた時には、一覧が替わっている）
+    expect(h.sent.filter((s) => s.connId === "c2").map((s) => s.msg.type)).toEqual(["memo", "memo.notice"]);
+  });
+
+  it("Given 知らせ / When 中身を読む / Then 参加者 ID を含まない", async () => {
+    const h = await threeItems();
+    await h.move("c1", "m-3", null, null);
+    const frame = JSON.stringify(h.sent.find((s) => s.msg.type === "memo.notice")?.msg);
+    for (const p of h.store.get(ROOM)!.participants) expect(frame).not.toContain(p.id);
+  });
+
+  it("Given 何も変わらない移動 / When 送る / Then 返事だけで、配らず知らせない", async () => {
+    const h = await threeItems();
+    await h.move("c1", "m-2", null, "m-1");
+    expect(h.outcomes("c1")).toEqual(["moved"]);
+    expect(h.sent.filter((s) => s.msg.type !== "memo.ack")).toEqual([]);
+  });
+
+  it("Given 2 人が同時に別の 1 件を動かす / When 受けた順に当てる / Then 両方が反映されて同じ並び", async () => {
+    const h = await threeItems();
+    await h.move("c1", "m-3", null, null);
+    await h.move("c2", "m-1", null, "m-2");
+    expect(shape(h, "c1")).toEqual(["c", "b", "a"]);
+    expect(shape(h, "c2")).toEqual(["c", "b", "a"]);
+  });
+
+  it("Given 後ろに指した 1 件が消された古い画面 / When 動かす / Then MEMO_GONE で、別の 1 件は動かない", async () => {
+    const h = await threeItems();
+    await h.remove("c1", "m-2");
+    h.sent.length = 0;
+    await h.move("c2", "m-1", null, "m-2");
+    await h.move("c2", "m-2", null, null);
+    expect(h.outcomes("c2")).toEqual(["MEMO_GONE", "MEMO_GONE"]);
+    expect(h.sent.filter((s) => s.msg.type !== "memo.ack")).toEqual([]);
+    expect(visibleItems(h.memos.get(ROOM)!).map((i) => i.id)).toEqual(["m-1", "m-3"]);
+  });
+
+  it("Given 親にしようとした 1 件が子になっていた / When 子にする / Then MEMO_NESTING", async () => {
+    const h = await threeItems();
+    await h.move("c1", "m-2", "m-1", null);
+    h.sent.length = 0;
+    await h.move("c2", "m-3", "m-2", null);
+    expect(h.outcomes("c2")).toEqual(["MEMO_NESTING"]);
+    expect(h.sent.filter((s) => s.msg.type !== "memo.ack")).toEqual([]);
+  });
+});
+
+describe("並べ直す・直前の並びに戻す", () => {
+  it("Given 2 人 / When 片方がキーワードの順にして戻す / Then 並びと戻せるかが全員に届き、ほかの人に知らせる", async () => {
+    const h = await threeItems();
+    await h.move("c1", "m-3", null, null);
+    h.sent.length = 0;
+    await h.sort("c1", "keyword");
+    expect(shape(h)).toEqual(["a", "b", "c"]);
+    expect(h.canUnsort("c2")).toBe(true);
+    await h.unsort("c2");
+    expect(shape(h, "c1")).toEqual(["c", "a", "b"]);
+    expect(h.canUnsort("c1")).toBe(false);
+    expect(h.outcomes("c1")).toEqual(["sorted"]);
+    expect(h.outcomes("c2")).toEqual(["unsorted"]);
+    expect(h.notices("c2")).toEqual([{ name: "あや", action: "keyword" }]);
+    expect(h.notices("c1")).toEqual([{ name: "けん", action: "unsort" }]);
+  });
+
+  it("Given もう並んでいる・戻すものが無い / When 送る / Then 返事だけで知らせない", async () => {
+    const h = await threeItems();
+    await h.sort("c1", "time");
+    await h.unsort("c1");
+    expect(h.outcomes("c1")).toEqual(["sorted", "unsorted"]);
+    expect(h.sent.filter((s) => s.msg.type !== "memo.ack")).toEqual([]);
+  });
+
+  it("Given 数字・かな・キーワードなし（Bun の照合） / When キーワードの順 / Then memo-core の試験（Node）と同じ順", async () => {
+    const h = await twoPeople();
+    for (const [i, k] of ["", "かき", "10番", "アオ", "", "2番", "apple", "あお"].entries()) {
+      h.advance(MEMO_ADD_REFILL_INTERVAL_MS);
+      await h.add("c1", i, k, `b${i}`);
+    }
+    await h.sort("c1", "keyword");
+    expect(h.lastItems("c2")?.map((i) => (i.keyword === "" ? i.body : i.keyword))).toEqual([
+      "2番", "10番", "apple", "アオ", "あお", "かき", "b0", "b4",
+    ]);
+  });
+
+  it("Given 参加していない接続 / When 動かす・並べ直す・戻す / Then NOT_IN_ROOM の返事", async () => {
+    const h = await threeItems();
+    await h.move("stranger", "m-1", null, null);
+    await h.sort("stranger", "time");
+    await h.unsort("stranger");
+    expect(h.outcomes("stranger")).toEqual(["NOT_IN_ROOM", "NOT_IN_ROOM", "NOT_IN_ROOM"]);
+  });
+
+  it("Given 直すの枠を使い切った人 / When 動かす・並べ直す・戻す / Then RATE_LIMITED。足せる", async () => {
+    const h = await threeItems();
+    for (let i = 0; i < MEMO_CHANGE_CAPACITY; i += 1) await h.edit("c1", "m-1", `k${i}`);
+    h.sent.length = 0;
+    await h.move("c1", "m-3", null, null);
+    await h.sort("c1", "keyword");
+    await h.unsort("c1");
+    expect(h.outcomes("c1")).toEqual(["RATE_LIMITED", "RATE_LIMITED", "RATE_LIMITED"]);
+    expect(h.sent.filter((s) => s.msg.type !== "memo.ack")).toEqual([]);
+    await h.add("c1", 99, "k");
+    expect(h.outcomes("c1").at(-1)).toBe("added");
   });
 });
