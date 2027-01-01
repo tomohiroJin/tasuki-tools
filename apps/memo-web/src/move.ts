@@ -6,6 +6,8 @@ import type { MemoItem } from '@tasuki/memo-core';
 import { AT_BOTTOM, AT_TOP, HAS_CHILDREN, NO_ABOVE } from './copy';
 
 export type MoveAction = 'up' | 'down' | 'nest' | 'unnest';
+/** 見出しの行の操作 */
+export type SortAction = 'time' | 'keyword' | 'unsort';
 
 export type Move =
   | { readonly move: { readonly parentId: string | null; readonly afterId: string | null } }

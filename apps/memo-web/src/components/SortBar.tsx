@@ -5,8 +5,7 @@
  */
 import { SORT_KEYWORD, SORT_LABEL, SORT_TIME, UNSORT_BUTTON } from '../copy';
 import { useHeldFocus } from '../hooks/use-held-focus';
-
-export type SortAction = 'time' | 'keyword' | 'unsort';
+import type { SortAction } from '../move';
 
 interface Props {
   /** 2 件以上ある */

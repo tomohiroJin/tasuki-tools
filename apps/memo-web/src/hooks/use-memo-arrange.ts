@@ -10,8 +10,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { MemoAckOutcome, MemoItem, MemoNotice } from '@tasuki/memo-core';
 import { BUSY, CHILD_PARENT_GONE, MOVE_FAILED, SORT_FAILED, SORTED, sortedBy, UNSORTED } from '../copy';
 import type { Arranging, QueuedMove } from '../edit';
-import { moveOf, targetParentOf, type MoveAction } from '../move';
-import type { SortAction } from '../components/SortBar';
+import { moveOf, targetParentOf, type MoveAction, type SortAction } from '../move';
 import type { useMemoEdit } from './use-memo-edit';
 import type { MemoSync } from './use-memo-sync';
 

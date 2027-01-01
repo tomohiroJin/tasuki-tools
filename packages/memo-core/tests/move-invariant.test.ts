@@ -66,7 +66,7 @@ describe("親子と並びの性質", () => {
           const idAt = (n: number): string => `m-${(n % before.nextId) + 1}`;
           const optional = (n: number | null): string | null => (n === null ? null : idAt(n));
           now += 1;
-          let next = before;
+          let next: MemoState;
           if (o.kind === "add") {
             next = addMemo(before, { keyword: o.keyword, body: "x", at: now % 3, by: "x", parentId: optional(o.parent) }).unwrapOr(before);
           } else if (o.kind === "remove") next = removeMemo(before, { id: idAt(o.n), now }).unwrapOr(before);

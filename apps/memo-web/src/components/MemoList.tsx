@@ -26,9 +26,10 @@ import { formatDateTime } from '@tasuki/web-kit/pure';
 import { ClampedName } from '@tasuki/web-kit/room';
 import { EDIT_BUTTON, editingMany, EDITING_SUFFIX, editLabel, EMPTY_LIST, LIST_LABEL, SEPARATOR } from '../copy';
 import { labelSummaryOf } from '../edit';
+import type { SortAction } from '../move';
 import { ignoreRepeatedEnter } from '../press-events';
 import { anchorsOf, isAtEnd, isReordered, movedIds, shiftFor, treeOf, type RowBox } from '../view';
-import { SortBar, type SortAction } from './SortBar';
+import { SortBar } from './SortBar';
 
 /** 端末の現地時刻の HH:mm */
 function timeOf(at: number): string {

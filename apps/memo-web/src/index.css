@@ -424,7 +424,7 @@ html {
   flex: none;
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--space-2);
   inline-size: 6rem;
 }
 .memo-actions > .ui-button {
