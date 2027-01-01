@@ -45,6 +45,14 @@ export const QUALITY_LABEL = 'ダイスの見た目';
 /** 軽い表示の入り切りのラベル */
 export const LITE_LABEL = '軽い表示にする';
 
+/** ダイスの目の表記の選択のラベル */
+export const NUMERALS_LABEL = 'ダイスの目';
+
+/** 目の表記の選択（`select`。3D を描いているときだけ在る）。 */
+export function numeralsSelect(page: Page): Locator {
+  return page.getByLabel(NUMERALS_LABEL, { exact: true });
+}
+
 /** 舞台の根（3D を描いているときだけ在る）。 */
 export function stageRoot(page: Page): Locator {
   return page.locator('.dice-stage3d');
