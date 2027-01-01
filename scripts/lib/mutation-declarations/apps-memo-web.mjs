@@ -1017,4 +1017,11 @@ export const PKG_MUTATIONS = [
     tests: ["tests/use-site-footer-height.test.ts"],
     note: "#956。ResizeObserver の無いブラウザで画面が出ない",
   },
+  {
+    label: "話題が消えた知らせで、区切りを見ずに「戻す」を下ろす",
+    patch: "apps-memo-web--memo-release-notice-drops-undo.patch",
+    pkg: "apps/memo-web",
+    tests: ["tests/memo-topics.test.tsx"],
+    note: "#956。ほかの話題が消えると、自分の「戻す」が消える",
+  },
 ];
