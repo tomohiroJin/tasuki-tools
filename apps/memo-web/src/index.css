@@ -57,7 +57,7 @@
   min-block-size: var(--tap-target);
   cursor: pointer;
 }
-/* 四角は字の大きさに合わせる（ブラウザの既定は、文字を大きくしても 13px のまま） */
+/* ui-exempt: チェックボックスの大きさだけ（部品に checkbox は無い。ブラウザの既定は、文字を大きくしても 13px のまま） */
 .memo-names > input {
   inline-size: 1em;
   block-size: 1em;
@@ -71,7 +71,6 @@
 }
 .ui-input.memo-takeout-manual {
   inline-size: 100%;
-  font-size: var(--font-size-sm);
 }
 
 /* 一覧の面。大きさは中身でなく、列の余りが決める（下限だけを持つ）。下限は、知らせの受け皿が半分を取っても一覧が 2 件ほど読める高さ */
