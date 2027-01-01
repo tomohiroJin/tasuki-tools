@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/hooks/use-memo-arrange.ts b/apps/memo-web/src/hooks/use-memo-arrange.ts
+index 8172564a5..07350be41 100644
+--- a/apps/memo-web/src/hooks/use-memo-arrange.ts
++++ b/apps/memo-web/src/hooks/use-memo-arrange.ts
+@@ -183,7 +183,7 @@ export function useSortedWhileUnmoved(
+   items: MemoSync['items'],
+ ) {
+   useLayoutEffect(() => {
+-    if (sorted !== null && items !== null && isRearranged(sorted.items, items)) forget();
++    if (sorted !== null && items !== null && sorted.items !== items) forget();
+   });
+ }
+ 
