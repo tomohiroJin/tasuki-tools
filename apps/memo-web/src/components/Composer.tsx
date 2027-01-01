@@ -35,8 +35,8 @@ interface Props {
   readonly mode: ComposerMode;
   readonly draft: Draft;
   readonly onChange: (draft: Draft) => void;
-  /** 足す・保存する */
-  readonly onSubmit: (source: 'button' | 'enter') => void;
+  /** 足す・保存する。`from` は押した場所 */
+  readonly onSubmit: (source: 'button' | 'enter', from: Element | null) => void;
   readonly onCancel: () => void;
   readonly canSend: boolean;
   /** 保存・消すの返事を待っている */
@@ -65,7 +65,7 @@ export function Composer({ status, mode, draft, onChange, onSubmit, onCancel, ca
       aria-label={editing ? COMPOSER_EDIT_LABEL : COMPOSER_LABEL}
       onSubmit={(e) => {
         e.preventDefault();
-        onSubmit('button');
+        onSubmit('button', (e.nativeEvent as SubmitEvent).submitter ?? null);
       }}
       onKeyDown={(e) => {
         if (e.key !== 'Escape' || !editing || isComposingEnter(e)) return;
@@ -98,7 +98,7 @@ export function Composer({ status, mode, draft, onChange, onSubmit, onCancel, ca
             autoComplete="off"
             value={draft.body}
             onChange={(e) => onChange({ ...draft, body: e.target.value })}
-            onKeyDown={(e) => onEnter(e, () => onSubmit('enter'))}
+            onKeyDown={(e) => onEnter(e, () => onSubmit('enter', e.currentTarget))}
           />
         </div>
         <div className="memo-actions">

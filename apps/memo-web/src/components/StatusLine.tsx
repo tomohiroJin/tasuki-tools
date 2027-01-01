@@ -22,7 +22,7 @@ export interface Problem {
 /** 理由と接続の状態が無い時に出す一言と、その操作 */
 export interface StatusNotice {
   readonly text: string;
-  readonly action?: { readonly label: string; readonly run: () => void };
+  readonly action?: { readonly label: string; readonly run: (from: Element) => void };
 }
 
 interface Props {
@@ -33,7 +33,7 @@ interface Props {
   readonly presses: number;
   readonly notice: StatusNotice | null;
   /** 右端の危ない操作（直している間の「このメモを消す」） */
-  readonly remove: { readonly label: string; readonly disabled: boolean; readonly run: () => void } | null;
+  readonly remove: { readonly label: string; readonly disabled: boolean; readonly run: (from: Element) => void } | null;
   /** 行のボタンがフォーカスを持ったまま消えた */
   readonly onLostFocus: () => void;
 }
@@ -76,7 +76,7 @@ export function StatusLine({ ref, problem, connection, presses, notice, remove, 
           key={action.label}
           type="button"
           className="ui-button ui-button--quiet ui-button--sm memo-see"
-          onClick={action.run}
+          onClick={(e) => action.run(e.currentTarget)}
           {...focusProps}
         >
           {action.label}
@@ -87,7 +87,7 @@ export function StatusLine({ ref, problem, connection, presses, notice, remove, 
           type="button"
           className="ui-button ui-button--danger ui-button--sm memo-remove"
           aria-disabled={remove.disabled}
-          onClick={remove.run}
+          onClick={(e) => remove.run(e.currentTarget)}
           {...focusProps}
         >
           {remove.label}

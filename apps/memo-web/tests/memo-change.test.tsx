@@ -35,6 +35,7 @@ import {
   BUSY,
   NOTHING_WRITTEN,
   UNDO_FAILED_GONE,
+  PREVIOUS_SAVE_FAILED,
 } from '../src/copy';
 import { SETTLE_MS } from '../src/press-guard';
 import { JOINED, RESUME, ROSTER_FRAME, ScriptedWebSocket, ack, editingFrame, item, latestSocket, memoFrame } from './support/memo-states';
@@ -166,6 +167,7 @@ describe('保存', () => {
     type(keyword(), '書きかけ');
     startEdit(2);
     type(body(), '直した');
+    body().focus();
     enterKey(body());
     expect(sent('memo.edit')).toEqual([{ command: 'memo.edit', seq: 1, id: 'm-2', keyword: 'K2', body: '直した' }]);
     expect(body()).toHaveValue('直した');
@@ -510,5 +512,219 @@ describe('編集中の表示と読み上げ', () => {
     deliver(memoFrame(THREE));
     wait(5_000);
     expect(document.querySelector('.memo-live')).toHaveTextContent(/^$/);
+  });
+});
+
+const rowClick = (n: number) => fireEvent.click(editButton(n), { detail: 1 });
+
+describe('返事で、打っている場所を奪わない', () => {
+  it('Given 「元に戻す」の返事待ちで内容の欄にいる / When restored / Then フォーカスはそのまま', () => {
+    enter();
+    startEdit(2);
+    press(REMOVE_BUTTON);
+    deliver(ack(1, 'removed'));
+    deliver(memoFrame([item(1), item(3)]));
+    button(UNDO_BUTTON).focus();
+    press(UNDO_BUTTON);
+    body().focus();
+    deliver(memoFrame(THREE));
+    deliver(ack(2, 'restored'));
+    expect(body()).toHaveFocus();
+  });
+
+  it('Given 「元に戻す」にフォーカスがあるまま / When restored / Then キーワードの欄へ移る', () => {
+    enter();
+    startEdit(2);
+    press(REMOVE_BUTTON);
+    deliver(ack(1, 'removed'));
+    deliver(memoFrame([item(1), item(3)]));
+    button(UNDO_BUTTON).focus();
+    press(UNDO_BUTTON);
+    deliver(ack(2, 'restored'));
+    expect(keyword()).toHaveFocus();
+  });
+
+  it('Given 保存の返事待ちで入力欄の外にいる / When saved / Then 閉じるがフォーカスは移さない', () => {
+    enter();
+    startEdit(2);
+    press(SAVE_BUTTON);
+    const list = screen.getByRole('region');
+    list.focus();
+    deliver(ack(1, 'saved'));
+    expect(button(ADD_BUTTON)).toBeInTheDocument();
+    expect(list).toHaveFocus();
+  });
+});
+
+describe('遅れて届いた返事は、その 1 件にだけ当てる', () => {
+  const saveThenSwitch = () => {
+    enter();
+    startEdit(1);
+    type(body(), '直した一');
+    press(SAVE_BUTTON);
+    press(CANCEL_BUTTON);
+    startEdit(3);
+  };
+
+  it('Given 保存してやめ、別の 1 件を直している / When saved / Then 閉じず、「先に直されました」も出さず、いまの 1 件は保存できる', () => {
+    saveThenSwitch();
+    deliver(ack(1, 'saved'));
+    expect(keyword()).toHaveValue('K3');
+    type(body(), 'x');
+    expect(status()).not.toHaveTextContent(CHANGED_BY_OTHER);
+    press(SAVE_BUTTON);
+    expect(sent('memo.edit').at(-1)).toMatchObject({ id: 'm-3' });
+  });
+
+  it('Given 保存してやめ、同じ字の別の 1 件を直している / When saved / Then 直している 1 件は閉じない', () => {
+    enter();
+    startEdit(1);
+    type(keyword(), 'K3');
+    type(body(), 'B3');
+    press(SAVE_BUTTON);
+    press(CANCEL_BUTTON);
+    startEdit(3);
+    deliver(ack(1, 'saved'));
+    expect(button(SAVE_BUTTON)).toBeInTheDocument();
+  });
+
+  it('Given 別の 1 件を直している / When 前の保存が断られる / Then 欄には触らず、前の保存のことだと分かる文を出す', () => {
+    saveThenSwitch();
+    deliver(ack(1, 'RATE_LIMITED'));
+    expect(status()).toHaveTextContent(PREVIOUS_SAVE_FAILED);
+    expect(body()).toHaveValue('B3');
+  });
+});
+
+describe('切れて繋ぎ直した後の、返事の分からなくなった保存', () => {
+  const lose = () => {
+    enter();
+    startEdit(2);
+    type(body(), '自分の字');
+    body().focus();
+    press(SAVE_BUTTON);
+    drop();
+    reconnect();
+  };
+
+  it('Given 通っていた / When 一覧が届く / Then 「先に直されました」を出さずに閉じる', () => {
+    lose();
+    deliver(memoFrame([item(1), item(2, { body: '自分の字' }), item(3)]));
+    expect(status()).not.toHaveTextContent(CHANGED_BY_OTHER);
+    expect(status()).not.toHaveTextContent(UNCONFIRMED_CHANGE);
+    expect(button(ADD_BUTTON)).toBeInTheDocument();
+  });
+
+  it('Given 通っていて、繋ぎ直す間に書き足した / When 一覧が届く / Then 開いたまま、比べる元だけが替わる', () => {
+    lose();
+    type(body(), '自分の字と追記');
+    deliver(memoFrame([item(1), item(2, { body: '自分の字' }), item(3)]));
+    expect(status()).not.toHaveTextContent(CHANGED_BY_OTHER);
+    expect(body()).toHaveValue('自分の字と追記');
+    expect(button(SAVE_BUTTON)).toHaveAttribute('aria-disabled', 'false');
+  });
+
+  it('Given 通っていなかった / When 一覧が届く / Then 直し続けて、もう一度保存できる', () => {
+    lose();
+    deliver(memoFrame(THREE));
+    press(SAVE_BUTTON);
+    expect(sent('memo.edit')).toHaveLength(1);
+    expect(body()).toHaveValue('自分の字');
+  });
+});
+
+describe('替わった後の守りは、同じ場所に別の働きが来るものだけ', () => {
+  const saved = () => {
+    enter();
+    startEdit(2);
+    press(SAVE_BUTTON);
+    deliver(ack(1, 'saved'));
+  };
+
+  it('Given 保存した直後 / When 別の行の「直す」 / Then 開く', () => {
+    saved();
+    startEdit(3);
+    expect(keyword()).toHaveValue('K3');
+  });
+
+  it('Given 保存した直後 / When 同じ行の「直す」をマウスで押す / Then 開く（キーボードの 2 度目の Enter だけを受けない）', () => {
+    saved();
+    rowClick(2);
+    expect(keyword()).toHaveValue('K2');
+  });
+
+  it.each(['やめる', 'Esc'])('Given 直している 1 件が消された直後 / When %s / Then 効く', (how) => {
+    enter();
+    startEdit(2);
+    deliver(memoFrame([item(1), item(3)]));
+    if (how === 'Esc') esc(body());
+    else press(CANCEL_BUTTON);
+    expect(button(ADD_BUTTON)).toBeInTheDocument();
+  });
+
+  it('Given 消された 1 件が戻された直後 / When 現れた「このメモを消す」を押す / Then 受けない。少し後なら受ける', () => {
+    enter();
+    startEdit(2);
+    deliver(memoFrame([item(1), item(3)]));
+    wait();
+    deliver(memoFrame(THREE));
+    press(REMOVE_BUTTON);
+    expect(sent('memo.remove')).toEqual([]);
+    wait();
+    press(REMOVE_BUTTON);
+    expect(sent('memo.remove')).toHaveLength(1);
+  });
+});
+
+describe('フォーカスのある行が消される', () => {
+  const focusRow = (n: number) => act(() => editButton(n).focus());
+
+  it.each([
+    ['次の行がある', 2, [1, 3], 3],
+    ['末尾の行', 3, [1, 2], 2],
+  ])('Given %sの「直す」にフォーカス / When ほかの人が消す / Then 隣の行の「直す」へ移る', (_name, from, left, to) => {
+    enter();
+    focusRow(from);
+    deliver(memoFrame(left.map((n) => item(n))));
+    expect(editButton(to)).toHaveFocus();
+  });
+
+  it('Given 最後の 1 行にフォーカス / When 消される / Then キーワードの欄へ移る', () => {
+    enter([item(1)]);
+    focusRow(1);
+    deliver(memoFrame([]));
+    expect(keyword()).toHaveFocus();
+  });
+
+  it('Given 行から出た後 / When その行が消される / Then フォーカスを動かさない', () => {
+    enter();
+    focusRow(2);
+    act(() => (document.activeElement as HTMLElement).blur());
+    deliver(memoFrame([item(1), item(3)]));
+    expect(document.body).toHaveFocus();
+  });
+});
+
+describe('閉じる時と、保存の結果', () => {
+  it('Given 状態の行に理由が出ている / When やめる / Then 理由を下ろす', () => {
+    enter();
+    startEdit(2);
+    type(body(), '');
+    type(keyword(), '');
+    press(SAVE_BUTTON);
+    expect(screen.getByRole('alert')).toHaveTextContent(NOTHING_WRITTEN);
+    press(CANCEL_BUTTON);
+    expect(screen.getByRole('alert')).toHaveTextContent(/^$/);
+  });
+
+  it('Given 保存の返事待ち / When saved が届く / Then 状態の行を窓の中へ送る', () => {
+    const into = vi.fn();
+    enter();
+    status().scrollIntoView = into;
+    startEdit(2);
+    press(SAVE_BUTTON);
+    expect(into).not.toHaveBeenCalled();
+    deliver(ack(1, 'saved'));
+    expect(into).toHaveBeenCalledWith({ block: 'nearest' });
   });
 });

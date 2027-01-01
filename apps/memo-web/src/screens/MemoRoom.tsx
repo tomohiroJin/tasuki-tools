@@ -44,11 +44,14 @@ import {
 import { editReason, summaryOf, type Draft } from '../edit';
 import { draftKey, useEditedItem, useMemoEdit } from '../hooks/use-memo-edit';
 import { useMemoSync, type ChangeResult } from '../hooks/use-memo-sync';
-import { swallows } from '../press-guard';
+import { swallows, type Press } from '../press-guard';
 import { hubPathFor, redirectTo } from '../router';
 import { shown, type Unsent } from '../unsent';
 
 const EMPTY_DRAFT: Draft = { keyword: '', body: '' };
+
+/** 時刻を持たない押下 */
+type PressAt = Press extends infer P ? (P extends Press ? Omit<P, 'at'> : never) : never;
 
 export function MemoRoom({ roomCode }: { roomCode: string }) {
   /** 足す欄の書きかけ。直している間も持ち続け、終えたら戻す */
@@ -98,7 +101,7 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
       if (target) target.focus();
       else toKeyword();
     },
-    holdsFocus: () => document.activeElement === document.body || formRef.current?.contains(document.activeElement) === true,
+    items: () => sync.items,
   });
   const changeRef = useRef<(result: ChangeResult) => void>(() => {});
   changeRef.current = edit.settle;
@@ -115,7 +118,7 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
     },
     (result) => changeRef.current(result),
   );
-  const { current, gone, changed } = useEditedItem(edit, sync);
+  const { current, gone, changed, busy } = useEditedItem(edit, sync);
 
   const gate = useRoomGate({
     sync,
@@ -131,13 +134,12 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
   if (gate !== null) return gate;
 
   const items = sync.items ?? [];
-  const { editing, pending, removed } = edit;
+  const { editing, waiting, removed } = edit;
   const shownDraft = editing?.draft ?? draft;
   const writing = draft.keyword !== '' || draft.body !== '';
 
   /** 画面が替わった直後の、同じ場所への押下か */
-  const swallowed = (source: 'submit' | 'other' = 'other'): boolean =>
-    swallows(edit.switched.current, { at: Date.now(), source }, draftKey(shownDraft));
+  const swallowed = (press: PressAt): boolean => swallows(edit.switched.current, { ...press, at: Date.now() }, draftKey(shownDraft));
 
   const change = (next: Draft): void => {
     if (editing === null) put(next);
@@ -172,8 +174,8 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
     return true;
   };
 
-  const submit = (source: 'button' | 'enter'): void => {
-    if (swallowed(source === 'button' ? 'submit' : 'other') || !online()) return;
+  const submit = (source: 'button' | 'enter', from: Element | null): void => {
+    if (swallowed({ source: source === 'button' ? 'submit' : 'enter' }) || !online()) return;
     if (editing === null) {
       if (!add(draft)) return;
       put(EMPTY_DRAFT);
@@ -181,7 +183,7 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
       toKeyword();
     } else if (gone) {
       if (add(editing.draft)) edit.close({ to: 'keyword' });
-    } else if (pending.save === null && pending.remove === null) {
+    } else if (!busy) {
       const checked = checkMemoText(editing.draft.keyword, editing.draft.body);
       if (checked.isErr()) {
         refuse(checked.error.code);
@@ -189,26 +191,26 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
       }
       setProblem(null);
       const seq = sync.change({ command: 'memo.edit', id: editing.id, ...checked.value });
-      edit.saving(seq, editing.draft, checked.value);
+      edit.wait({ kind: 'save', seq, id: editing.id, from, base: editing.base, sent: editing.draft, text: checked.value, since: null });
     }
   };
 
-  const remove = (): void => {
-    if (swallowed() || !online() || current === undefined) return;
-    if (pending.save !== null || pending.remove !== null) return;
+  const remove = (from: Element): void => {
+    if (swallowed({ source: 'remove' }) || !online() || current === undefined || busy) return;
     setProblem(null);
     const seq = sync.change({ command: 'memo.remove', id: current.id });
-    edit.removing(seq, current.id, { keyword: current.keyword, body: current.body });
+    edit.wait({ kind: 'remove', seq, id: current.id, from, content: { keyword: current.keyword, body: current.body } });
   };
 
-  const undo = (): void => {
-    if (removed === null || !online() || pending.restore !== null) return;
+  const undo = (from: Element): void => {
+    if (removed === null || !online() || waiting.some((op) => op.kind === 'restore' && op.id === removed.id)) return;
     setProblem(null);
-    edit.restoring(sync.change({ command: 'memo.restore', id: removed.id }));
+    const seq = sync.change({ command: 'memo.restore', id: removed.id });
+    edit.wait({ kind: 'restore', seq, id: removed.id, from });
   };
 
-  const startEdit = (item: MemoItem): void => {
-    if (!swallowed()) edit.start(item);
+  const startEdit = (item: MemoItem, keyboard: boolean): void => {
+    if (!swallowed({ source: 'row', row: item.id, keyboard })) edit.start(item);
   };
 
   const restore = (item: Unsent): void => {
@@ -252,7 +254,7 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
     <main className="ui-page memo-page">
       <RoomHeader title={PAGE_HEADING} backHref={hubPathFor(roomCode)} roomCode={roomCode} inviteUrl={sync.inviteUrl} />
       <div className="memo-stage" ref={stageRef}>
-        <MemoList items={items} editingId={editing?.id ?? null} editors={sync.editors} onEdit={startEdit} />
+        <MemoList items={items} editingId={editing?.id ?? null} editors={sync.editors} onEdit={startEdit} onNoNext={toKeyword} />
         {/* 中身が無ければ出さない（`:empty`）。順は、失敗の知らせ → 直す・消すの中身 → 残った 1 件 → 呼びかけ */}
         <div className="memo-tray" ref={trayRef}>
           {sync.error && (
@@ -304,7 +306,7 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
             notice={notice}
             remove={
               editing !== null && !gone
-                ? { label: REMOVE_BUTTON, disabled: !sync.joined || pending.save !== null || pending.remove !== null, run: remove }
+                ? { label: REMOVE_BUTTON, disabled: !sync.joined || busy, run: remove }
                 : null
             }
             onLostFocus={toKeyword}
@@ -314,11 +316,9 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
         draft={shownDraft}
         onChange={change}
         onSubmit={submit}
-        onCancel={() => {
-          if (!swallowed()) edit.cancel();
-        }}
+        onCancel={edit.cancel}
         canSend={sync.joined}
-        busy={pending.save !== null || pending.remove !== null}
+        busy={busy}
         formRef={formRef}
         keywordRef={keywordRef}
         bodyRef={bodyRef}

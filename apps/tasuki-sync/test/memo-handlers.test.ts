@@ -470,3 +470,38 @@ describe("編集中の知らせ", () => {
     expect(h.lastEditors("c2")).toEqual([]);
   });
 });
+
+describe("編集中の印を下ろす条件と、配り直し", () => {
+  /** 同じ参加者の 2 本目の接続を、名簿に足す */
+  const secondConnection = (h: ReturnType<typeof setup>, name: string, connId: string) => {
+    const room = h.store.get(ROOM)!;
+    h.store.put({
+      ...room,
+      participants: room.participants.map((p) =>
+        p.displayName === name ? { ...p, connections: new Map([...p.connections, [connId, "memo"]]) } : p,
+      ),
+    });
+  };
+
+  it("Given 直している接続と、同じ人の別の接続 / When 別の接続が「終えた」と知らせる / Then 印は下りない", async () => {
+    const h = await threeItems();
+    await h.editing("c1", "m-1");
+    secondConnection(h, "あや", "c1b");
+    await h.editing("c1b", null);
+    h.handlers.rosterChanged(ROOM);
+    await h.handle("c3", { command: "room.join", code: ROOM, displayName: "みお" });
+    expect(h.lastEditors("c3")).toEqual([{ id: "m-1", name: "あや" }]);
+  });
+
+  it("Given 直している人 / When 表示名が変わって名簿が配られる / Then 新しい名前で印を配り直す", async () => {
+    const h = await threeItems();
+    await h.editing("c1", "m-1");
+    const room = h.store.get(ROOM)!;
+    h.store.put({
+      ...room,
+      participants: room.participants.map((p) => (p.displayName === "あや" ? { ...p, displayName: "あや子" } : p)),
+    });
+    h.handlers.rosterChanged(ROOM);
+    expect(h.lastEditors("c2")).toEqual([{ id: "m-1", name: "あや子" }]);
+  });
+});

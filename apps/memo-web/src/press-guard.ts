@@ -13,19 +13,28 @@ export const SETTLE_MS = 500;
 export interface Switched {
   readonly at: number;
   /**
-   * `layout` は欄の役割が替わった（直す ⇔ 足す）。ボタンも Enter も受けない
-   * `added` は足して欄が空になった。下端のボタン（`submit`）の 2 度目の押下だけを受けない（Enter も行の「直す」も受ける）
+   * `layout` は欄の役割が替わった（直す ⇔ 足す・消された・戻された）
+   * `added` は足して欄が空になった
    */
   readonly kind: 'layout' | 'added';
   /** 替わった時に欄に出ていた字 */
   readonly draft: string;
+  /** 直し終えて、フォーカスを返した行 */
+  readonly row?: string | undefined;
 }
 
-export function swallows(
-  last: Switched | null,
-  press: { readonly at: number; readonly source: 'submit' | 'other' },
-  draft: string,
-): boolean {
+/**
+ * どこを押したか。**守るのは、替わった後に同じ場所へ別の働きが来るものだけ**である（「やめる」と Esc は働きが変わらないので、ここに無い）。
+ * - `submit` は下端のボタン（保存 ⇔ 足す ⇔ 新しく足す）、`enter` は内容の欄の Enter
+ * - `remove` は、戻された時に現れる「このメモを消す」
+ * - `row` は行の「直す」。フォーカスを返した行で、キーボードの 2 度目の Enter が開き直すのだけを止める
+ */
+export type Press =
+  | { readonly at: number; readonly source: 'submit' | 'enter' | 'remove' }
+  | { readonly at: number; readonly source: 'row'; readonly row: string; readonly keyboard: boolean };
+
+export function swallows(last: Switched | null, press: Press, draft: string): boolean {
   if (last === null || Math.abs(press.at - last.at) >= SETTLE_MS || last.draft !== draft) return false;
-  return last.kind === 'layout' || press.source === 'submit';
+  if (press.source === 'row') return press.keyboard && press.row === last.row;
+  return press.source === 'submit' || last.kind === 'layout';
 }

@@ -73,6 +73,8 @@ export const UNDO_FAILED_GONE = 'もう戻せません';
 export const UNDO_FAILED_FULL = '上限で戻せません';
 export const UNDO_FAILED_BUSY = '待ってから戻してください';
 export const UNDO_FAILED = '戻せませんでした';
+/** 別の 1 件を直している時に、前の保存が断られた */
+export const PREVIOUS_SAVE_FAILED = '前は保存できませんでした';
 
 /** 受け皿に置く中身 */
 export const currentContent = (summary: string): string => `いまの中身: ${summary}`;

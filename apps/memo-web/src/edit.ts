@@ -1,7 +1,7 @@
 /**
  * 直す時の判断（#956・純粋）。
  */
-import { checkMemoText, memoErrorMessageFor, type MemoRejectedOutcome } from '@tasuki/memo-core';
+import { checkMemoText, memoErrorMessageFor, type MemoItem, type MemoRejectedOutcome } from '@tasuki/memo-core';
 import {
   BUSY,
   NOTHING_WRITTEN,
@@ -63,3 +63,55 @@ const UNDO_FAILURES: Partial<Record<MemoRejectedOutcome, string>> = {
 };
 
 export const undoFailed = (code: MemoRejectedOutcome): string => UNDO_FAILURES[code] ?? UNDO_FAILED;
+
+interface Sent {
+  readonly seq: number;
+  /** 相手の 1 件 */
+  readonly id: string;
+  /** 押した場所。返事の時にフォーカスがここ（か body）にある時だけ、移す */
+  readonly from: Element | null;
+}
+
+/** 返事を待っている操作。**返事はこの `id` にだけ当てる**（遅れて届いた返事が、別の 1 件に当たらない） */
+export type Waiting =
+  | (Sent & {
+      readonly kind: 'save';
+      /** 送った時の編集の、比べる元（開き直した 1 件かを見分ける） */
+      readonly base: Draft;
+      /** 送った時の欄の字 */
+      readonly sent: Draft;
+      /** サーバーに残る字（整えた後） */
+      readonly text: Draft;
+      /** 返事が分からなくなった時の一覧。待っている間は null */
+      readonly since: readonly MemoItem[] | null;
+    })
+  | (Sent & { readonly kind: 'remove'; readonly content: Draft })
+  | (Sent & { readonly kind: 'restore' });
+
+export type WaitingSave = Extract<Waiting, { kind: 'save' }>;
+
+/** その 1 件の保存・消すの返事を待っている（もう一度は送らない） */
+export function isBusy(waiting: readonly Waiting[], id: string): boolean {
+  return waiting.some((op) => op.id === id && (op.kind === 'remove' || (op.kind === 'save' && op.since === null)));
+}
+
+export type AfterSaved =
+  | { readonly kind: 'ignore' }
+  | { readonly kind: 'close' }
+  | { readonly kind: 'keep'; readonly editing: Editing };
+
+/** 保存が通った後の、いまの編集。別の 1 件なら触らない。送った後に書き足していれば、開いたまま比べる元を替える */
+export function afterSaved(editing: Editing | null, save: WaitingSave): AfterSaved {
+  if (editing === null || editing.id !== save.id) return { kind: 'ignore' };
+  if (sameText(editing.draft, save.sent)) return { kind: 'close' };
+  // 返事の前に開き直して、まだ何も打っていなければ、欄も保存された字にする（古い字で上書きしない）
+  const reopened = editing.base !== save.base && sameText(editing.draft, editing.base);
+  return { kind: 'keep', editing: { ...editing, base: save.text, draft: reopened ? save.text : editing.draft } };
+}
+
+/** 返事の分からなくなった保存を、後から届いた一覧で確かめる。送った字になっていれば、通ったとみなす */
+export function lostSaveResult(save: WaitingSave, items: readonly MemoItem[]): 'wait' | 'saved' | 'unknown' {
+  if (items === save.since) return 'wait';
+  const current = items.find((item) => item.id === save.id);
+  return current !== undefined && sameText(current, save.text) ? 'saved' : 'unknown';
+}

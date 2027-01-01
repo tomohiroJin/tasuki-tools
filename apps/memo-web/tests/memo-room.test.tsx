@@ -603,6 +603,22 @@ describe('一覧の位置', () => {
     expect(list.scrollTop).toBe(to === 150 ? 250 : to);
   });
 
+  it('Given 途中を読んでいる / When 上の 1 件が消される / Then 読んでいる 1 件の位置を保つ（ブラウザの補正に頼らない）', () => {
+    enter([item(1), item(2), item(3), item(4)]);
+    // jsdom は大きさを持たないので、1 件 50 の高さで位置を差し込む
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      const list = document.querySelector<HTMLElement>('.memo-scroll')!;
+      const index = [...list.querySelectorAll('li')].indexOf(this as HTMLLIElement);
+      const top = index < 0 ? 0 : index * 50 - list.scrollTop;
+      return { top, bottom: top + (index < 0 ? 100 : 50) } as DOMRect;
+    });
+    const list = sizeList(100);
+    list.scrollTop = 60;
+    fireEvent.scroll(list);
+    deliver(memoFrame([item(2), item(3), item(4)]));
+    expect(list.scrollTop).toBe(10);
+  });
+
   it('Given 途中を読んでいる / When 足される / Then 位置を保つ', () => {
     enter([item(1), item(2)]);
     const list = sizeList(20);

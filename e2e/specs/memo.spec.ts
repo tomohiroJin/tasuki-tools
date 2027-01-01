@@ -329,6 +329,36 @@ test.describe('一覧の位置と狭い画面', () => {
 });
 
 test.describe('直す・消す・元に戻す', () => {
+  test('Given 文字 200% でページを途中まで送り内容の欄にいる / When ほかの人が上の 1 件を消して戻す / Then 欄の窓の中の位置は変わらない', async ({
+    page,
+    openPeer,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const url = await openMemoTool(page, NAME_A);
+    const peer = await openPeer('memo-anchor-b');
+    await joinMemoTool(peer.page, url, NAME_B);
+    for (let i = 1; i <= 9; i += 1) await addMemo(peer.page, `K${i}`, `長めの内容の ${i} 件目。折り返すくらいの字を書いておく`);
+    await expect(memoRows(page)).toHaveCount(9);
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '200%';
+    });
+    await bodyField(page).focus();
+    await page.evaluate(() => scrollTo(0, (document.documentElement.scrollHeight - innerHeight) / 2));
+    // 前提: ページが送られている（送れないと、補正の有無を見分けられない）
+    expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
+    const top = async () => (await bodyField(page).boundingBox())!.y;
+    const before = await top();
+
+    await editButton(peer.page, 'K1').click();
+    await peer.page.getByRole('button', { name: 'このメモを消す', exact: true }).click();
+    await expect(memoRows(page)).toHaveCount(8);
+    expect(await top()).toBeCloseTo(before, 0);
+    await peer.page.getByRole('button', { name: '元に戻す', exact: true }).click();
+    await expect(memoRows(page)).toHaveCount(9);
+    expect(await top()).toBeCloseTo(before, 0);
+    await expect(bodyField(page)).toBeFocused();
+  });
+
   test('Given 2 人 / When 片方が直し始めて保存する / Then 相手の行に編集中と出て、保存で消え、直した中身が両方に出る', async ({ page, openPeer }) => {
     const url = await openMemoTool(page, NAME_A);
     const peer = await openPeer('memo-edit-b');
@@ -384,8 +414,6 @@ test.describe('直す・消す・元に戻す', () => {
       await editButton(peer.page, name).click();
       await peer.page.getByRole('button', { name: 'このメモを消す', exact: true }).click();
       await expect(memoRow(peer.page, `${name}の内容`)).toHaveCount(0);
-      // 役割が替わった直後の押下は受けないので、次の「直す」まで間を置く
-      await peer.page.waitForTimeout(600);
     }
     await expect(memoRows(page)).toHaveCount(6);
 
@@ -419,8 +447,6 @@ test.describe('直す・消す・元に戻す', () => {
       await editButton(page, name).click();
       await page.getByRole('button', { name: 'このメモを消す', exact: true }).click();
       await expect(memoRow(page, `${name}の内容`)).toHaveCount(0);
-      // 役割が替わった直後の押下は受けない
-      await page.waitForTimeout(600);
     }
     // 画面が持つ「元に戻す」は後に消した 1 件（先に消した方は、ほかの人が戻せる。順は単体の性質テストが持つ）
     await page.getByRole('button', { name: '元に戻す', exact: true }).click();
@@ -437,7 +463,8 @@ test.describe('直す・消す・元に戻す', () => {
     await page.keyboard.press('Escape');
     await expect(editButton(page, '認可')).toBeFocused();
 
-    // 役割が替わった直後の Enter は受けない
+    // フォーカスが戻った行の「直す」は、キーボードの Enter を少しの間（500 ミリ秒）受けない。2 度目の Enter で
+    // 開き直さないための守りで、画面には終わりの合図が無いので時間で待つ
     await page.waitForTimeout(600);
     await page.keyboard.press('Enter');
     await page.keyboard.press('Enter');

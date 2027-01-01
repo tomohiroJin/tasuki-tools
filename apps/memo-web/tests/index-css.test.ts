@@ -38,6 +38,13 @@ describe('入力欄の位置を動かさない組み方', () => {
   });
 });
 
+describe('ほかの人の操作で送り位置を動かさない', () => {
+  it('Given ページと一覧 / When 規則を読む / Then ブラウザの自動の補正を切る（一覧の読んでいる位置は自前で保つ。WebKit は補正を持たない）', () => {
+    expect(foundBody(rulesOf(code, 'html'), 'html')).toMatch(/overflow-anchor:\s*none;/);
+    expect(foundBody(rulesOf(code, '.memo-scroll'), '.memo-scroll')).toMatch(/overflow-anchor:\s*none;/);
+  });
+});
+
 describe('状態の行の大きさ', () => {
   const rule = (selector: string) => foundBody(rulesOf(code, selector), selector);
 
