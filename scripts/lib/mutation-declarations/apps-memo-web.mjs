@@ -905,4 +905,25 @@ export const PKG_MUTATIONS = [
     tests: ["tests/memo-arrange.test.tsx"],
     note: "#956",
   },
+  {
+    label: "足す先の区切りが、いちばん下にならない",
+    patch: "apps-memo-web--memo-stage-section-not-last.patch",
+    pkg: "apps/memo-web",
+    tests: ["tests/sections.test.ts"],
+    note: "#956。場の話題へ足された分を、末尾の人が追えない",
+  },
+  {
+    label: "区切りが作り直されると、並べ直すボタンのフォーカスが落ちる",
+    patch: "apps-memo-web--memo-sort-button-focus-lost.patch",
+    pkg: "apps/memo-web",
+    tests: ["tests/memo-topics.test.tsx"],
+    note: "#956。キーボードの人が位置を失う",
+  },
+  {
+    label: "足す先が替わっても、末尾の人を新しい末尾へ送らない",
+    patch: "apps-memo-web--memo-stage-switch-not-followed.patch",
+    pkg: "apps/memo-web",
+    tests: ["tests/memo-topics-position.test.tsx"],
+    note: "#956。足す先が画面の外になる",
+  },
 ];

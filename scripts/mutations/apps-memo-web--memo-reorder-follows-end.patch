@@ -1,13 +1,13 @@
 diff --git a/apps/memo-web/src/components/MemoList.tsx b/apps/memo-web/src/components/MemoList.tsx
-index cf2d1397e..106c02aa6 100644
+index 3f1be3875..e8b76a1af 100644
 --- a/apps/memo-web/src/components/MemoList.tsx
 +++ b/apps/memo-web/src/components/MemoList.tsx
-@@ -298,7 +298,7 @@ export function MemoList({
-     const elsewhere = divided && fresh.length > 0 && !fresh.some((item) => bottom.has(item.id));
-     // 中身が減ってブラウザが端で丸めた分を、この後の送りと混ぜない
+@@ -303,7 +303,7 @@ export function MemoList({
      decide('observed');
--    if (end.current.atEnd && !reordered && !elsewhere) {
-+    if (end.current.atEnd && !elsewhere) {
+     const switched = before.stage !== layout.stage;
+     // 足す先が替わったら、区切りの順が替わっていても末尾の人は末尾へ
+-    if (end.current.atEnd && (switched ? editing.current === null : !reordered && !elsewhere)) {
++    if (end.current.atEnd && (switched ? editing.current === null : !elsewhere)) {
        // 直している行は、上の 1 件が消えても動かさない（その後で末尾へ）
        const own = anchors.current.filter((anchor) => anchor.id === editing.current);
        list.scrollTop += shiftFor(own, topsIn(list));

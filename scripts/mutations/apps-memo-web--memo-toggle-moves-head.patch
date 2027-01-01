@@ -1,10 +1,10 @@
 diff --git a/apps/memo-web/src/components/MemoList.tsx b/apps/memo-web/src/components/MemoList.tsx
-index cf2d1397e..eec6b7881 100644
+index 3f1be3875..0d0f58691 100644
 --- a/apps/memo-web/src/components/MemoList.tsx
 +++ b/apps/memo-web/src/components/MemoList.tsx
-@@ -388,7 +388,7 @@ export function MemoList({
+@@ -407,7 +407,7 @@ export function MemoList({
+     const list = ref.current;
      if (list === null) return;
-     decide('observed');
      const id = `section:${key ?? ''}`;
 -    toggled.current = { id, top: topsIn(list).get(id) ?? 0 };
 +    toggled.current = null;

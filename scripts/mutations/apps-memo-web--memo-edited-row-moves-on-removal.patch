@@ -1,9 +1,9 @@
 diff --git a/apps/memo-web/src/components/MemoList.tsx b/apps/memo-web/src/components/MemoList.tsx
-index cf2d1397e..aeee49dbd 100644
+index 3f1be3875..aa74b9d92 100644
 --- a/apps/memo-web/src/components/MemoList.tsx
 +++ b/apps/memo-web/src/components/MemoList.tsx
-@@ -301,7 +301,7 @@ export function MemoList({
-     if (end.current.atEnd && !reordered && !elsewhere) {
+@@ -306,7 +306,7 @@ export function MemoList({
+     if (end.current.atEnd && (switched ? editing.current === null : !reordered && !elsewhere)) {
        // 直している行は、上の 1 件が消えても動かさない（その後で末尾へ）
        const own = anchors.current.filter((anchor) => anchor.id === editing.current);
 -      list.scrollTop += shiftFor(own, topsIn(list));

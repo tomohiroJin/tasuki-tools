@@ -1,13 +1,13 @@
 diff --git a/apps/memo-web/src/components/MemoList.tsx b/apps/memo-web/src/components/MemoList.tsx
-index cf2d1397e..0246104c6 100644
+index 3f1be3875..95a0cf001 100644
 --- a/apps/memo-web/src/components/MemoList.tsx
 +++ b/apps/memo-web/src/components/MemoList.tsx
-@@ -308,7 +308,7 @@ export function MemoList({
-     }
-     const moved = movedRows(before, layout);
-     const steady = anchors.current.filter((anchor) => !moved.has(anchor.id));
+@@ -315,7 +315,7 @@ export function MemoList({
+     const kept = anchors.current.filter((anchor) => !moved.has(anchor.id));
+     // 区切りの順が替わる時は、直している行を先の目印にする
+     const steady = switched ? [...kept.filter((anchor) => anchor.id === editing.current), ...kept] : kept;
 -    list.scrollTop += shiftFor(steady, topsIn(list));
 +    list.scrollTop += 0 * shiftFor(steady, topsIn(list));
      // 区切りがある時は、保った結果が末尾かを測り直す（後で大きさが変わっても、末尾へ飛ばさない）
-     decide(elsewhere || (divided && reordered) ? 'held' : 'revealed');
+     decide(switched || elsewhere || (divided && reordered) ? 'held' : 'revealed');
      if (!reordered) return;

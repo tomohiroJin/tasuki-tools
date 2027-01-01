@@ -170,4 +170,11 @@ export const PKG_MUTATIONS = [
     tests: ["tests/topics.test.ts"],
     note: "#956。元に戻すと、無い区切りの 1 件になる",
   },
+  {
+    label: "まとめて消した話題のメモが混ざる",
+    patch: "packages-memo-core--memo-release-mixes-sections.patch",
+    pkg: "packages/memo-core",
+    tests: ["tests/topics.test.ts"],
+    note: "#956。どの話題の分だったかが読めない",
+  },
 ];

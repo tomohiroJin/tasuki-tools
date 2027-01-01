@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/sections.ts b/apps/memo-web/src/sections.ts
+index df61df8c3..aa66e0050 100644
+--- a/apps/memo-web/src/sections.ts
++++ b/apps/memo-web/src/sections.ts
+@@ -43,7 +43,7 @@ export function sectionsOf(items: readonly MemoItem[], topics: readonly Topic[],
+   const named = topics.flatMap((topic): Section[] => {
+     const own = under(topic.id);
+     const section = { key: topic.id, title: topic.title, items: own };
+-    if (topic.id === stage) return [{ ...section, staged: true }];
++    if (topic.id === stage) return [section];
+     return own.length > 0 ? [section] : [];
+   });
+   const room = { key: null, title: null, items: under(null) };

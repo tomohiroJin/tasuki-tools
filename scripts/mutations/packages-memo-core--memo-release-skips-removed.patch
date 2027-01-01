@@ -1,12 +1,13 @@
 diff --git a/packages/memo-core/src/arrange.ts b/packages/memo-core/src/arrange.ts
-index a00ddb85a..b19509085 100644
+index b4d7360e6..4f09568a4 100644
 --- a/packages/memo-core/src/arrange.ts
 +++ b/packages/memo-core/src/arrange.ts
-@@ -171,6 +171,6 @@ export function releaseTopics(state: MemoState, live: ReadonlySet<string>): Memo
-   const kept = state.entries.filter((entry) => !gone(itemOf(entry).topicId));
-   const saved = new Map([...state.saved].filter(([topicId]) => !gone(topicId)));
+@@ -176,7 +176,7 @@ export function releaseTopics(state: MemoState, live: ReadonlySet<string>): Memo
    if (kept.length === state.entries.length && saved.size === state.saved.size) return state;
--  const released = state.entries.filter((entry) => gone(itemOf(entry).topicId)).map((entry) => withTopic(entry, null));
-+  const released = state.entries.filter((entry) => gone(itemOf(entry).topicId)).map((entry) => ("item" in entry ? withTopic(entry, null) : entry));
+   const lost = state.entries.filter((entry) => gone(itemOf(entry).topicId));
+   const released = [...new Set(lost.map((entry) => itemOf(entry).topicId))].flatMap((key) =>
+-    lost.filter((entry) => itemOf(entry).topicId === key).map((entry) => withTopic(entry, null)),
++    lost.filter((entry) => itemOf(entry).topicId === key).map((entry) => ("item" in entry ? withTopic(entry, null) : entry)),
+   );
    return { ...state, entries: [...kept, ...released], saved };
  }
