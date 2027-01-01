@@ -737,7 +737,7 @@ function pane() {
       const full = () => 50 * list.querySelectorAll('.memo-item').length;
       let position = 0;
       const clamp = (value: number) => Math.min(Math.max(value, 0), Math.max(0, full() - client()));
-      Object.defineProperty(list, 'scrollTop', { configurable: true, get: () => clamp(position), set: (value: number) => (position = clamp(value)) });
+      Object.defineProperty(list, 'scrollTop', { configurable: true, get: () => (position = clamp(position)), set: (value: number) => (position = clamp(value)) });
       Object.defineProperty(list, 'clientHeight', { configurable: true, get: client });
       Object.defineProperty(list, 'scrollHeight', { configurable: true, get: full });
       vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
@@ -957,6 +957,14 @@ describe('末尾へ送り直しても、直している行は見えたまま', (
     expect(list.scrollTop).toBe(350);
   });
 
+  it('Given 足された分が下に隠れている間に、上の 1 件が消される / When やめる / Then 末尾へ戻る', () => {
+    const { list } = editing();
+    deliver(memoFrame(more));
+    deliver(memoFrame(more.slice(1)));
+    fireEvent.click(button(CANCEL_BUTTON));
+    expect(list.scrollTop).toBe(250);
+  });
+
   it('Given 直している間に自分で末尾まで送った / When ほかの人が足す / Then 行へ引き戻さず、末尾を追う', () => {
     const { list } = editing();
     list.scrollTop = 190;
@@ -987,6 +995,67 @@ describe('末尾へ送り直しても、直している行は見えたまま', (
     deliver(memoFrame([...FIVE, item(6)]));
     view.resize();
     expect(rowTop(list, 4)).toBe(0);
+  });
+});
+
+describe('途中を読んでいる人は、大きさや中身が替わるだけでは末尾へ送られない', () => {
+  const FOUR = FIVE.slice(0, 4);
+
+  it.each([
+    ['先頭', 0],
+    ['途中', 50],
+  ])('Given %sへ送った / When 枠が伸びて全部入り、また縮んで、足される / Then 末尾へ送らない', (_, at) => {
+    const view = pane();
+    enter(FOUR);
+    const list = view.attach(100);
+    list.scrollTop = at;
+    fireEvent.scroll(list);
+    view.shrink(-200);
+    view.resize();
+    view.shrink(0);
+    view.resize();
+    expect(list.scrollTop).toBe(0);
+    deliver(memoFrame(FIVE));
+    expect(list.scrollTop).toBe(0);
+  });
+
+  it('Given 知らせが出て末尾まで送った後、20px 上へ送った / When ほかの人が足す / Then 動かない', () => {
+    const view = pane();
+    enter(FIVE);
+    const list = view.attach(150);
+    deliver(noticeFrame('ゆう', 'keyword'));
+    view.resize();
+    list.scrollTop = 185;
+    fireEvent.scroll(list);
+    list.scrollTop = 165;
+    fireEvent.scroll(list);
+    deliver(memoFrame([...FIVE, item(6)]));
+    expect(list.scrollTop).toBe(165);
+  });
+
+  it('Given 末尾から 40px 上 / When ほかの人が末尾の 1 件を消して戻す / Then 末尾へ送らない', () => {
+    const view = pane();
+    enter(FIVE);
+    const list = view.attach(110);
+    deliver(memoFrame(FOUR));
+    view.resize();
+    deliver(memoFrame(FIVE));
+    view.resize();
+    // 消えている間は端（100）で止まる
+    expect(list.scrollTop).toBe(100);
+  });
+
+  it('Given 途中を読んでいる / When 自分が並べ直し、その後に足される / Then 送り位置を保ち、末尾へ送らない', () => {
+    const view = pane();
+    enter(FOUR);
+    const list = view.attach(20);
+    const reversed = [...FOUR].reverse();
+    fireEvent.click(button(SORT_KEYWORD));
+    deliver(memoFrame(reversed, true));
+    deliver(ack(1, 'sorted'));
+    expect(list.scrollTop).toBe(20);
+    deliver(memoFrame([...reversed, item(5)], true));
+    expect(list.scrollTop).toBe(20);
   });
 });
 

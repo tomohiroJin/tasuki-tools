@@ -122,7 +122,7 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
   const ref = useRef<HTMLDivElement>(null);
   const end = useRef<EndState>({ atEnd: true, top: 0 });
 
-  /** 読んでいる位置の目印（直前に描いた時のもの） */
+  /** 読んでいる位置の目印（一覧を書き換える直前のもの） */
   const anchors = useRef<RowBox[]>([]);
   const drawn = useRef(items);
   /** フォーカスのある行と、その中のどれか */
@@ -190,11 +190,13 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
   /** 中身が替わった後の送り位置 */
   const settle = (list: HTMLElement, before: readonly MemoItem[]): void => {
     const reordered = isReordered(before, items);
+    // 中身が減ってブラウザが端で丸めた分を、この後の送りと混ぜない
+    decide('observed');
     if (end.current.atEnd && !reordered) {
       // 直している行は、上の 1 件が消えても動かさない（その後で末尾へ）
       const own = anchors.current.filter((anchor) => anchor.id === editing.current);
       list.scrollTop += shiftFor(own, new Map(boxesOf(list).map((row) => [row.id, row.top])));
-      decide('revealed');
+      // この補正では判断を替えない（上限で末尾より上に居ることがある）。直後の follow が送り位置を控え直す
       follow();
       return;
     }
@@ -258,7 +260,6 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editingId]);
 
-  // 最初の表示は末尾へ
   // 最初の表示と、直し終えた時（行を見えるままにする上限が外れる）
   useLayoutEffect(() => {
     if (editingId === null) follow();
@@ -304,7 +305,6 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
   useEffect(() => {
     const list = ref.current;
     if (list === null || typeof ResizeObserver === 'undefined') return;
-    // 大きさが変わると行が折り返し直すので、目印も取り直す（古い目印で戻すと、変わる前の位置へ飛ぶ）
     const observer = new ResizeObserver(() => {
       // 送る前に、利用者の送りを見る
       decide('observed');

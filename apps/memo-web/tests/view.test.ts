@@ -89,10 +89,12 @@ describe('末尾を見ているかの判断', () => {
     ['知らせの間に利用者が少し上へ送った', { atEnd: true, top: 400 }, at(390, 65), 'observed', 35, false],
     ['知らせの間に利用者が、知らせの分だけ上へ送った', { atEnd: true, top: 435 }, at(400, 65), 'observed', 35, false],
     ['大きさが変わって末尾でなくなった', end, at(400, 60), 'observed', 0, true],
-    ['大きさが変わって末尾に居る', middle, at(100, 400), 'observed', 0, true],
+    ['大きさが変わって末尾に居るようになった（途中を読んでいた）', middle, at(100, 400), 'observed', 0, false],
     ['大きさが変わって末尾でない', middle, at(100, 60), 'observed', 0, false],
-    ['ブラウザが端で丸めた', end, at(300, 200), 'observed', 0, true],
-    ['知らせの分の縮み', { atEnd: false, top: 400 }, at(400, 65), 'observed', 35, true],
+    ['ブラウザが端で丸めた（末尾を見ていた）', end, at(300, 200), 'observed', 0, true],
+    ['ブラウザが端で丸めた（途中を読んでいた）', middle, at(0, 500, 500), 'observed', 0, false],
+    ['知らせの分の縮み（途中を読んでいた）', { atEnd: false, top: 400 }, at(400, 65), 'observed', 35, false],
+    ['中身が縮むのと一緒に、利用者が端でない所へ送った', end, at(200, 100, 450), 'observed', 0, false],
     ['行を送って末尾でなくなった', end, at(100), 'revealed', 0, false],
     ['行を送って末尾に来た', middle, at(400), 'revealed', 0, true],
     ['行を送らなかった（末尾を見ていた）', end, at(400, 60), 'revealed', 0, true],
@@ -113,7 +115,7 @@ describe('末尾を見ているかの判断', () => {
         const clientHeight = 40 + Math.floor(rnd() * 100);
         const scrollHeight = 500 + Math.floor(rnd() * 5) * 50;
         // 大きさと中身だけが替わる（送らない）
-        const now = at(state.top, clientHeight, scrollHeight);
+        const now = at(Math.min(state.top, scrollHeight - clientHeight), clientHeight, scrollHeight);
         const next = judgeEnd(state, now, rnd() < 0.5 ? 'observed' : 'revealed');
         if (now.scrollTop + clientHeight < scrollHeight - 2) expect(next.atEnd).toBe(false);
         else break;
@@ -122,19 +124,20 @@ describe('末尾を見ているかの判断', () => {
     }
   });
 
-  it('Given きっかけの任意の順 / When 大きさだけが変わって元に戻る / Then 判断も元のまま', () => {
+  it('Given きっかけの任意の順 / When 大きさだけが何度変わっても / Then 判断は替わらない', () => {
     const rnd = random(2);
     for (let run = 0; run < 300; run += 1) {
       const before = run % 2 === 0 ? end : middle;
       let state = before;
       for (let step = 0; step < 10; step += 1) {
-        // 途中を読んでいる人は、末尾に居るようにならない大きさの間で
-        const clientHeight = 40 + Math.floor(rnd() * 100);
-        state = judgeEnd(state, at(state.top, clientHeight), 'observed');
+        // 全部が入る大きさ（500）まで。送り位置はブラウザと同じく端で丸める
+        const clientHeight = 40 + Math.floor(rnd() * 461);
+        state = judgeEnd(state, at(Math.min(state.top, 500 - clientHeight), clientHeight), 'observed');
+        expect(state.atEnd).toBe(before.atEnd);
       }
-      expect(judgeEnd(state, at(state.top), 'observed')).toEqual(before);
     }
   });
+
 });
 
 describe('末尾へ送る時の送り先', () => {
