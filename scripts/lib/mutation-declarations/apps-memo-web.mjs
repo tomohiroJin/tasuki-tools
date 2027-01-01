@@ -1276,4 +1276,11 @@ export const PKG_MUTATIONS = [
     tests: ["tests/memo-topics.test.tsx"],
     note: "#956。まとめるかを、描いた時の値で決める",
   },
+  {
+    label: "5 秒の時計が、描く前に届いた次の知らせまで消す",
+    patch: "apps-memo-web--memo-toast-timer-drops-next.patch",
+    pkg: "apps/memo-web",
+    tests: ["tests/memo-topics.test.tsx"],
+    note: "#956。時計が切れた時に、見ていた知らせかを確かめない",
+  },
 ];

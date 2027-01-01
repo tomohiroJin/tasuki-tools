@@ -549,6 +549,23 @@ describe('足す先が替わった知らせ', () => {
     expect(toasts()).toEqual([`${stageNotice(ROOM_SECTION)}。${releasedTo(1)}`]);
   });
 
+  it.each([
+    ['足す先の知らせ', () => topicFrame(TOPICS, '配布'), () => topicFrame(TOPICS, '監視'), stageNotice('監視')],
+    ['ほかの知らせ', () => releasedFrame(1), () => releasedFrame(2), releasedTo(2)],
+  ])('Given %sの 5 秒が切れる時に次が届く / Then 次の知らせは消さない', (_, first, second, text) => {
+    enter([item(1, { topicId: 't-1' })], '認証');
+    deliver(first());
+    wait(TOAST_MS - 1);
+    // 描く前に、次が届いて時計が切れる
+    act(() => {
+      latestSocket().deliver(second());
+      vi.advanceTimersByTime(1);
+    });
+    expect(toasts()).toEqual([text]);
+    wait(TOAST_MS);
+    expect(toasts()).toEqual([]);
+  });
+
   it('Given 同じ話題のまま一覧だけ替わる / Then 知らせない', () => {
     enter([item(1)], '認証');
     deliver(topicFrame([...TOPICS, ['t-4', '追加']], '認証'));

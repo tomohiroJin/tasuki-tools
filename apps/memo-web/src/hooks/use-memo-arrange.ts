@@ -95,13 +95,21 @@ export function useMemoArrange() {
 
   useEffect(() => {
     if (toast === undefined) return;
-    const timer = setTimeout(() => setToasts((current) => ({ ...current, other: undefined })), TOAST_MS);
+    // 描く前に次の知らせが届いていたら消さない
+    const timer = setTimeout(
+      () => setToasts((current) => (current.other === toast ? { ...current, other: undefined } : current)),
+      TOAST_MS,
+    );
     return () => clearTimeout(timer);
   }, [toast]);
 
   useEffect(() => {
     if (stageToast === undefined) return;
-    const timer = setTimeout(() => setToasts((current) => ({ ...current, stage: undefined })), TOAST_MS);
+    // 描く前に次の知らせが届いていたら消さない
+    const timer = setTimeout(
+      () => setToasts((current) => (current.stage === stageToast ? { ...current, stage: undefined } : current)),
+      TOAST_MS,
+    );
     return () => clearTimeout(timer);
   }, [stageToast]);
 
