@@ -79,4 +79,18 @@ export const PKG_MUTATIONS = [
     tests: ["tests/change.test.ts"],
     note: "#956",
   },
+  {
+    label: "足すと、当てる前の状態を書き換える",
+    patch: "packages-memo-core--memo-add-mutates-previous.patch",
+    pkg: "packages/memo-core",
+    tests: ["tests/invariant.test.ts"],
+    note: "#956",
+  },
+  {
+    label: "足した 1 件が、末尾でなく先頭に並ぶ",
+    patch: "packages-memo-core--memo-add-reorders.patch",
+    pkg: "packages/memo-core",
+    tests: ["tests/invariant.test.ts"],
+    note: "#956",
+  },
 ];
