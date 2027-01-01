@@ -933,4 +933,11 @@ export const PKG_MUTATIONS = [
     tests: ["tests/memo-topics-position.test.tsx"],
     note: "#956。上の行が下の区切りへ移ると、直している行がずれる",
   },
+  {
+    label: "画面の外で直している行も、読んでいる位置の目印に先に取る",
+    patch: "apps-memo-web--memo-offscreen-edit-anchored.patch",
+    pkg: "apps/memo-web",
+    tests: ["tests/memo-topics-position.test.tsx"],
+    note: "#956。上の行が区切りをまたぐと、別の所を読んでいる人の位置がずれる",
+  },
 ];
