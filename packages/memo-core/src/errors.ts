@@ -11,6 +11,8 @@ export const MEMO_DOMAIN_ERROR_CODES = [
   "MEMO_INVALID_CHARACTER",
   "MEMO_FULL",
   "MEMO_GONE",
+  "MEMO_NESTING",
+  "MEMO_PARENT_GONE",
 ] as const;
 
 export type MemoDomainErrorCode = (typeof MEMO_DOMAIN_ERROR_CODES)[number];
