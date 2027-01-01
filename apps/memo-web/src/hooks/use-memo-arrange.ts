@@ -90,6 +90,8 @@ export function useMemoArrange() {
       return;
     }
     if (op.kind === 'move') {
+      // 手で動かした後は、並べ直しの結果と「戻す」を下ろす（戻すと、動かした分まで失われる）
+      if (outcome === 'moved') setSorted(null);
       setShownRow({ id: op.id, n: next() });
       // 押せなくなった分は飛ばして、次を送る
       for (const [i, queued] of op.queue.entries()) {
@@ -128,6 +130,8 @@ export function useMemoArrange() {
     },
     sorted,
     forget: () => setSorted(null),
+    /** 切り替えの先の名前を、新しい結果より後ろへ回す（切り替えは入れたまま） */
+    yieldChild: () => setChildFront(false),
     toast: toast?.text ?? null,
     notices,
     notice,
@@ -149,6 +153,24 @@ export function useMemoArrange() {
     },
     dropChild: () => setChildOf(null),
   };
+}
+
+/**
+ * 状態の行は、あとから起きたことを先に出す。「ぶら下げる」を入れた後に新しい結果（消した・戻した・受け皿に残った）が
+ * 出たら、先の名前を後ろへ回す。**結果の出どころごとに呼ばず、ここで受ける。** 並べ直した結果は返事の所で回す。
+ */
+export function useResultFirst(
+  { yieldChild }: Pick<ReturnType<typeof useMemoArrange>, 'yieldChild'>,
+  { removed, undone }: Pick<ReturnType<typeof useMemoEdit>, 'removed' | 'undone'>,
+  unsent: MemoSync['unsent'],
+) {
+  const failed = unsent.filter((item) => item.failure !== null).length;
+  const before = useRef({ removed, undone, failed });
+  useLayoutEffect(() => {
+    const was = before.current;
+    before.current = { removed, undone, failed };
+    if ((removed !== null && removed !== was.removed) || (undone && !was.undone) || failed > was.failed) yieldChild();
+  });
 }
 
 /**

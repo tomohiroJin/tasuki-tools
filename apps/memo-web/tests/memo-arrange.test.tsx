@@ -41,6 +41,7 @@ import {
   UNNEST,
   UNSORT_BUTTON,
   UNSORT_SHORT,
+  unsentCount,
   UNSORTED,
 } from '../src/copy';
 import { ANNOUNCE_DELAY_MS } from '../src/components/Announcer';
@@ -1151,6 +1152,84 @@ describe('初めて見る 1 件が入る直前に端に居れば、末尾を見�
     view.resize();
     add();
     expect(list.scrollTop).toBe(0);
+  });
+});
+
+describe('状態の行は、後から起きた結果を先に出す', () => {
+  const addSome = (text: string) => {
+    fireEvent.change(body(), { target: { value: text } });
+    fireEvent.keyDown(body(), { key: 'Enter' });
+  };
+  /** 足して「ぶら下げる」を入れる */
+  const nesting = () => {
+    enter([item(1)]);
+    addSome('足した');
+    deliver(memoFrame([item(1), item(2)]));
+    deliver(ack(1, 'added', 'm-2'));
+    fireEvent.click(button(NEST));
+    expect(status()).toHaveTextContent(childTarget('K2'));
+  };
+  const removeFirst = () => {
+    startEdit(1);
+    wait(1_000);
+    fireEvent.click(button(REMOVE_BUTTON));
+    deliver(memoFrame([item(2)]));
+    deliver(ack(2, 'removed'));
+  };
+
+  it('Given 「ぶら下げる」を入れている / When 別の 1 件を消す / Then 「元に戻す」を出し、切り替えは入れたまま', () => {
+    nesting();
+    removeFirst();
+    expect(status()).toHaveTextContent(REMOVED_ONE);
+    expect(button(UNDO_BUTTON)).toBeInTheDocument();
+    expect(button(NEST)).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('Given 「元に戻す」を押した後に「ぶら下げる」を入れ直した / When 戻った返事 / Then 戻したことを出す', () => {
+    nesting();
+    removeFirst();
+    wait(1_000);
+    fireEvent.click(button(UNDO_BUTTON));
+    fireEvent.click(button(NEST));
+    wait(1_000);
+    fireEvent.click(button(NEST));
+    expect(status()).toHaveTextContent(childTarget('K2'));
+    deliver(memoFrame([item(1), item(2)]));
+    deliver(ack(3, 'restored'));
+    expect(status()).toHaveTextContent(UNDONE);
+  });
+
+  it('Given 「ぶら下げる」を入れている / When 足せずに受け皿に残る / Then 残った件数を出す', () => {
+    nesting();
+    addSome('子');
+    type(body(), '書きかけ');
+    deliver(ack(2, 'MEMO_FULL'));
+    expect(status()).toHaveTextContent(unsentCount(1));
+  });
+
+  const sortThenMove = (outcome: string) => {
+    enter();
+    fireEvent.click(button(SORT_TIME));
+    deliver(memoFrame(THREE, true));
+    deliver(ack(1, 'sorted'));
+    startEdit(2);
+    wait(1_000);
+    press(MOVE_UP);
+    deliver(ack(2, outcome));
+    fireEvent.click(button(CANCEL_BUTTON));
+  };
+
+  it('Given 並べ直した結果の「戻す」 / When 自分の動きが通る / Then 結果と「戻す」を下ろし、見出しの行の口は残す', () => {
+    sortThenMove('moved');
+    expect(status()).not.toHaveTextContent(SORTED);
+    expect(queryButton(UNSORT_SHORT)).toBeNull();
+    expect(button(UNSORT_BUTTON)).toBeInTheDocument();
+  });
+
+  it.each(['MEMO_GONE', 'unchanged'])('Given 並べ直した結果の「戻す」 / When 自分の動きの返事が %s / Then 残す', (outcome) => {
+    sortThenMove(outcome);
+    expect(status()).toHaveTextContent(SORTED);
+    expect(button(UNSORT_SHORT)).toBeInTheDocument();
   });
 });
 

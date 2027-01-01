@@ -47,7 +47,7 @@ import {
   UNSORT_SHORT,
 } from '../copy';
 import { editReason, summaryOf, type Draft } from '../edit';
-import { useChildTarget, useMemoArrange } from '../hooks/use-memo-arrange';
+import { useChildTarget, useMemoArrange, useResultFirst } from '../hooks/use-memo-arrange';
 import { draftKey, useEditedItem, useMemoEdit } from '../hooks/use-memo-edit';
 import { useMemoSync, type ChangeResult } from '../hooks/use-memo-sync';
 import { swallows, type Press } from '../press-guard';
@@ -135,6 +135,7 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
   const { current, gone, changed, busy } = useEditedItem(edit, sync);
   arrange.bind({ sync, edit, explain: (text) => explain(text, false), calm: () => setProblem(null), reveal });
   const child = useChildTarget(arrange, sync, edit, (text) => explain(text, false));
+  useResultFirst(arrange, edit, sync.unsent);
 
   const gate = useRoomGate({
     sync,
