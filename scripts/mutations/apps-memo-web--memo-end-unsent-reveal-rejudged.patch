@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/view.ts b/apps/memo-web/src/view.ts
+index 5e67b2b4e..de19b2eb0 100644
+--- a/apps/memo-web/src/view.ts
++++ b/apps/memo-web/src/view.ts
+@@ -125,7 +125,7 @@ export function judgeEnd(
+   const top = now.scrollTop;
+   const moved = top !== previous.top;
+   if (trigger === 'followed') return { atEnd: true, top };
+-  if (trigger === 'revealed') return { atEnd: moved ? isAtEnd(now, slack) : previous.atEnd, top };
++  if (trigger === 'revealed') return { atEnd: isAtEnd(now, slack), top };
+   if (moved) return { atEnd: isAtEnd(now), top };
+   return { atEnd: previous.atEnd || isAtEnd(now, slack), top };
+ }

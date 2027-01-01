@@ -1,0 +1,12 @@
+diff --git a/apps/memo-web/src/hooks/use-memo-sync.ts b/apps/memo-web/src/hooks/use-memo-sync.ts
+index 1baa7ca18..d061cf056 100644
+--- a/apps/memo-web/src/hooks/use-memo-sync.ts
++++ b/apps/memo-web/src/hooks/use-memo-sync.ts
+@@ -145,7 +145,6 @@ export function useMemoSync(
+     const below = held.current.filter((h) => h.parent === seq);
+     held.current = held.current.filter((h) => h.parent !== seq);
+     if (below.length > 0) setUnsent((list) => failSome(list, new Set(below.map((h) => h.command.seq)), CHILD_NOT_ADDED));
+-    release(seq);
+     for (const h of below) {
+       onAddRef.current(h.command.seq, null);
+       abandon(h.command.seq);

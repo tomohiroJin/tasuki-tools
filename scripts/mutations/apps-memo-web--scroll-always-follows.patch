@@ -1,13 +1,13 @@
 diff --git a/apps/memo-web/src/components/MemoList.tsx b/apps/memo-web/src/components/MemoList.tsx
-index a9da24e64..8ca1db8a2 100644
+index 57b959dac..b60d85733 100644
 --- a/apps/memo-web/src/components/MemoList.tsx
 +++ b/apps/memo-web/src/components/MemoList.tsx
-@@ -109,7 +109,7 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
+@@ -135,7 +135,7 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
  
    const follow = (): void => {
      const list = ref.current;
--    if (list !== null && atEnd.current) list.scrollTop = list.scrollHeight;
-+    if (list !== null) list.scrollTop = list.scrollHeight;
+-    if (list === null || !end.current.atEnd) return;
++    if (list === null) return;
+     list.scrollTop = list.scrollHeight;
+     decide('followed');
    };
- 
-   /** 目印を取った時の送り位置 */

@@ -1,12 +1,12 @@
 diff --git a/apps/memo-web/src/components/MemoList.tsx b/apps/memo-web/src/components/MemoList.tsx
-index b33f71d62..009824b2e 100644
+index 57b959dac..7f31f0618 100644
 --- a/apps/memo-web/src/components/MemoList.tsx
 +++ b/apps/memo-web/src/components/MemoList.tsx
-@@ -178,6 +178,7 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
+@@ -174,6 +174,7 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
    /** 中身が替わった後の送り位置 */
    const settle = (list: HTMLElement, before: readonly MemoItem[]): void => {
      const reordered = isReordered(before, items);
 +    if (reordered && ownSort !== null) return;
-     if (atEnd.current && !reordered) {
+     if (end.current.atEnd && !reordered) {
        follow();
        return;
