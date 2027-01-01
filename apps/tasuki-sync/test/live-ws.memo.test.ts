@@ -215,3 +215,38 @@ describe("お題の話題ごとの区切り（実 WebSocket）", () => {
     }
   });
 });
+
+describe("持ち帰り（実 WebSocket・#956）", () => {
+  type Frame = { type: string; result?: string; slot?: string; sections?: { tool: string; slot: string; markdown: string }[] };
+  const typeIs =
+    (type: string) =>
+    (m: unknown): boolean =>
+      (m as Frame).type === type;
+
+  it("Given メモの接続 / When takeaway.put を送る / Then 受け取りは本人にだけ返り、玄関の箱にメモの節が入る。ログに中身が出ない", async () => {
+    const spies = (["log", "info", "warn", "error", "debug"] as const).map((level) => spyOn(console, level));
+    try {
+      const hub = await server.connectHub("owner");
+      const code = await hubCreate(hub, "あや");
+      const aya = await server.connectMemo("aya");
+      const ken = await server.connectMemo("ken");
+      await memoJoin(aya, code, "いち");
+      await memoJoin(ken, code, "けん");
+      await ken.take(isMemo(0), "参加直後の空の一覧");
+
+      const markdown = "## メモ\n\n- ひみつ … ないしょ";
+      aya.sendRaw(JSON.stringify({ command: "takeaway.put", slot: "memo", markdown }));
+      expect((await aya.take(typeIs("takeaway.receipt"), "受け取り")) as unknown).toEqual({
+        type: "takeaway.receipt",
+        slot: "memo",
+        result: "stored",
+      });
+      const box = (await hub.take((m) => (m as Frame).type === "takeaway" && (m as Frame).sections?.length === 1, "1 節の箱")) as Frame;
+      expect(box.sections?.map(({ tool, slot, markdown: body }) => [tool, slot, body])).toEqual([["memo", "memo", markdown]]);
+      expect((ken.received as unknown[]).filter((m) => typeIs("takeaway")(m) || typeIs("takeaway.receipt")(m))).toEqual([]);
+      expect(JSON.stringify(spies.flatMap((spy) => spy.mock.calls))).not.toContain("ひみつ");
+    } finally {
+      for (const spy of spies) spy.mockRestore();
+    }
+  });
+});

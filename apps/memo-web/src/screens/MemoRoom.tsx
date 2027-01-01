@@ -12,6 +12,9 @@
  * 断られた返事が届いた時に両方の欄が空なら、その 1 件を欄へ戻す（控えに残さない・フォーカスは動かさない）。
  * 直している間は戻さない（欄は直している 1 件のもの）。
  *
+ * 持ち出し（コピー・持ち帰り）は面の外、入力欄より下に置く（`TakeOut`）。画面 1 枚分は入力欄までで使い切り、
+ * 持ち出しはページを送って届く（入力欄の位置と一覧の高さを変えない・設計 §11）。
+ *
  * ここで名前は聞かない（名乗りは玄関に 1 つだけ・`docs/adr/0018`）。
  */
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
@@ -23,6 +26,7 @@ import { Composer } from '../components/Composer';
 import { MemoList } from '../components/MemoList';
 import { MoveBar } from '../components/MoveBar';
 import { StatusLine, type Problem, type StatusNotice } from '../components/StatusLine';
+import { TakeOut } from '../components/TakeOut';
 import { UnsentList } from '../components/UnsentList';
 import {
   CHANGED_BY_OTHER,
@@ -51,6 +55,7 @@ import { editReason, summaryOf, type Draft } from '../edit';
 import { useChildTarget, useMemoArrange, useResultFirst, useSortedWhileUnmoved } from '../hooks/use-memo-arrange';
 import { draftKey, useEditedItem, useMemoEdit } from '../hooks/use-memo-edit';
 import { useMemoSync, type ChangeResult } from '../hooks/use-memo-sync';
+import { useSiteFooterHeight } from '../hooks/use-site-footer-height';
 import { swallows, type Press } from '../press-guard';
 import { orderOf, placed, sectionsOf } from '../sections';
 import { hubPathFor, redirectTo } from '../router';
@@ -85,6 +90,8 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
   useLayoutEffect(() => {
     if (results > 0) statusRef.current?.scrollIntoView?.({ block: 'nearest' });
   }, [results]);
+
+  useSiteFooterHeight();
 
   const reveal = (): void => setResults((n) => n + 1);
 
@@ -265,7 +272,10 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
   /** 足せていない最初の 1 件を見える所へ送り、フォーカスを移す */
   const see = (): void => {
     const target = trayRef.current?.querySelector<HTMLElement>(`[data-seq="${failed[0]?.seq}"]`);
-    target?.scrollIntoView?.({ block: 'start' });
+    // 受け皿の中だけを上端へ送る。ページは、窓の外にある時だけ最小に送る（持ち出しの分だけページが長いので、上端へ送ると欄が動く）
+    const tray = trayRef.current;
+    if (tray && target) tray.scrollTop += target.getBoundingClientRect().top - tray.getBoundingClientRect().top;
+    target?.scrollIntoView?.({ block: 'nearest' });
     target?.focus({ preventScroll: true });
   };
 
@@ -311,6 +321,7 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
   ].filter((text) => text !== null);
 
   return (
+    <>
     <main className="ui-page memo-page">
       <RoomHeader title={PAGE_HEADING} backHref={hubPathFor(roomCode)} roomCode={roomCode} inviteUrl={sync.inviteUrl} />
       <div className="memo-stage" ref={stageRef}>
@@ -418,5 +429,7 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
       />
       <Announcer items={sync.items} ownIds={sync.ownIds} notices={arrange.notices} />
     </main>
+    <TakeOut items={sync.items ?? NO_ITEMS} topics={sync.topics} takeaway={sync.takeaway} />
+    </>
   );
 }

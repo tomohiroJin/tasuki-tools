@@ -21,9 +21,21 @@ export const COMPOSER_LABEL = 'メモを足す';
 export const KEYWORD_LABEL = 'キーワード';
 export const BODY_LABEL = '内容';
 export const ADD_BUTTON = '足す';
-/** 入力欄のそばに常に出す 2 つの文（設計 §5）。文ごとに「。」で終える */
-export const NOTICE_EPHEMERAL = 'このメモはルームが消えると消えます。';
+/**
+ * 入力欄のそばに常に出す 2 つの文（設計 §5・§11）。文ごとに「。」で終える。
+ * 1 つ目は短くする（EARS 19）。長くすると注意書きの行が増え、入力欄が上がって一覧が縮む
+ */
+export const NOTICE_EPHEMERAL = 'ルームと消えます。残すには下の持ち帰りへ。';
 export const NOTICE_SECRET = 'パスワードやトークンを書かないでください。';
+
+/** 持ち出し（入力欄の下・設計 §11）。コピーの文はほかの道具と同じ */
+export const TAKEOUT_LABEL = '持ち出し';
+export const NAMES_LABEL = '名前を入れる';
+export const COPY_BUTTON = 'Markdown でコピー';
+export const COPY_DONE = 'コピーしました';
+export const COPY_FAILED = 'コピーできませんでした。下の欄から選んでコピーしてください。';
+/** コピーに失敗したとき、手で選んで持ち出す欄の名前 */
+export const COPY_MANUAL_FIELD = 'メモの Markdown';
 
 /** 状態の行（入力欄の上の 1 行） */
 export const REJOINING = '参加し直しています…';

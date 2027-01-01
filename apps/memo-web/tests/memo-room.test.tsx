@@ -438,12 +438,13 @@ describe('状態の行', () => {
     refuseKept(2, 'MEMO_FULL');
     expect(status()).toHaveTextContent(unsentCount(2));
     const first = screen.getAllByRole('listitem').find((li) => li.closest('.memo-unsent'))!;
-    const scrolled: Element[] = [];
-    Element.prototype.scrollIntoView = function (this: Element) {
-      scrolled.push(this);
+    const scrolled: [Element, unknown][] = [];
+    Element.prototype.scrollIntoView = function (this: Element, options?: unknown) {
+      scrolled.push([this, options]);
     };
     fireEvent.click(screen.getByRole('button', { name: SEE_BUTTON }));
-    expect(scrolled).toEqual([first]);
+    // ページは最小に送る。上端へ送ると、持ち出しの分だけ長いページが動いて欄がずれる
+    expect(scrolled).toEqual([[first, { block: 'nearest' }]]);
     expect(first).toHaveFocus();
     delete (Element.prototype as Partial<Element>).scrollIntoView;
   });
