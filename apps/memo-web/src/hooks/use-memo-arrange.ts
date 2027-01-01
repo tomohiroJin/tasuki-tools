@@ -68,9 +68,15 @@ export function useMemoArrange() {
     clip?: { readonly open: string; readonly name: string; readonly close: string; readonly particle?: string; readonly tail: string };
     since?: { readonly items: readonly MemoItem[]; readonly topicId: string | null };
   } | null>(null);
-  const [toast, setToast] = useState<{ n: number; text: string; released?: number } | null>(null);
-  /** 足す先が替わった知らせ。話題が消えて移った件数と重なれば 1 つにまとめる。ほかの知らせでは上書きしない */
-  const [stageToast, setStageToast] = useState<{ n: number; title?: string; released?: number } | null>(null);
+  /**
+   * 受け皿の知らせ。`stage` は足す先が替わった知らせで、ほかの知らせでは上書きしない。話題が消えて移った件数と重なれば 1 つにまとめる。
+   * **2 つを 1 つの state で持ち、まとめるかは更新関数の中で決める**（描き直す前に次のフレームが届くと、描いた時の値は古い）
+   */
+  const [toasts, setToasts] = useState<{
+    stage?: { n: number; title: string; released?: number | undefined } | undefined;
+    other?: { n: number; text: string; released?: number | undefined } | undefined;
+  }>({});
+  const { stage: stageToast, other: toast } = toasts;
   /** 自分が動かした結果（読み上げだけ） */
   const [said, setSaid] = useState({ n: 0, text: '' });
   const saying = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -88,14 +94,14 @@ export function useMemoArrange() {
   const next = (): number => (counter.current += 1);
 
   useEffect(() => {
-    if (toast === null) return;
-    const timer = setTimeout(() => setToast(null), TOAST_MS);
+    if (toast === undefined) return;
+    const timer = setTimeout(() => setToasts((current) => ({ ...current, other: undefined })), TOAST_MS);
     return () => clearTimeout(timer);
   }, [toast]);
 
   useEffect(() => {
-    if (stageToast === null) return;
-    const timer = setTimeout(() => setStageToast(null), TOAST_MS);
+    if (stageToast === undefined) return;
+    const timer = setTimeout(() => setToasts((current) => ({ ...current, stage: undefined })), TOAST_MS);
     return () => clearTimeout(timer);
   }, [stageToast]);
 
@@ -216,29 +222,30 @@ export function useMemoArrange() {
         : { name: message.name, action: message.action, section: sectionName(message.topicId) };
     record(n, happened);
     if (happened.action === 'move') return;
-    if (happened.action === 'released' && stageToast !== null) {
-      setStageToast((current) => ({ ...current, n, released: happened.count }));
-      return;
-    }
     // 自分の結果と「戻す」は、ここでは下ろさない。並べ直した区切りの並びが替わったかは、一覧を見て決める
     // （`useSortedWhileUnmoved`。知らせは区切りを持たず、ほかの区切りの並べ直しでも届く）
-    setToast(
-      happened.action === 'released'
-        ? { n, text: releasedTo(happened.count), released: happened.count }
-        : { n, text: sortedBy(happened.name, happened.action, happened.section) },
-    );
+    if (happened.action === 'released') {
+      const { count } = happened;
+      setToasts((current) =>
+        current.stage === undefined
+          ? { ...current, other: { n, text: releasedTo(count), released: count } }
+          : { ...current, stage: { ...current.stage, n, released: count } },
+      );
+      return;
+    }
+    const text = sortedBy(happened.name, happened.action, happened.section);
+    setToasts((current) => ({ ...current, other: { n, text } }));
   };
 
   /** 場の話題が自分の操作でなく替わった。`title` は替わった後の足す先 */
   const stageChanged = (title: string): void => {
     const n = next();
     record(n, { action: 'stage', title });
-    const released = toast?.released;
-    if (released !== undefined) setToast(null);
-    setStageToast((current) => {
-      const count = released ?? current?.released;
-      return { n, title, ...(count !== undefined && { released: count }) };
-    });
+    setToasts(({ stage, other }) => ({
+      stage: { n, title, released: other?.released ?? stage?.released },
+      // 移った件数の知らせは、こちらにまとめる
+      other: other?.released === undefined ? other : undefined,
+    }));
   };
 
   return {
@@ -252,10 +259,10 @@ export function useMemoArrange() {
     yieldChild: () => setChildFront(false),
     toast: toast?.text ?? null,
     stageToast:
-      stageToast === null
+      stageToast === undefined
         ? null
         : [
-            stageToast.title === undefined ? null : destinationChanged(stageToast.title),
+            destinationChanged(stageToast.title),
             stageToast.released === undefined ? null : releasedTo(stageToast.released),
           ]
             .filter((text) => text !== null)

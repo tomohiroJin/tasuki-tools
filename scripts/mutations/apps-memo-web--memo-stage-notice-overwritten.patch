@@ -1,12 +1,13 @@
 diff --git a/apps/memo-web/src/hooks/use-memo-arrange.ts b/apps/memo-web/src/hooks/use-memo-arrange.ts
-index fc44dfaab..f28b0ecd9 100644
+index 767bd3294..a0e578eb3 100644
 --- a/apps/memo-web/src/hooks/use-memo-arrange.ts
 +++ b/apps/memo-web/src/hooks/use-memo-arrange.ts
-@@ -222,6 +222,7 @@ export function useMemoArrange() {
+@@ -234,7 +234,7 @@ export function useMemoArrange() {
+       return;
      }
-     // 自分の結果と「戻す」は、ここでは下ろさない。並べ直した区切りの並びが替わったかは、一覧を見て決める
-     // （`useSortedWhileUnmoved`。知らせは区切りを持たず、ほかの区切りの並べ直しでも届く）
-+    setStageToast(null);
-     setToast(
-       happened.action === 'released'
-         ? { n, text: releasedTo(happened.count), released: happened.count }
+     const text = sortedBy(happened.name, happened.action, happened.section);
+-    setToasts((current) => ({ ...current, other: { n, text } }));
++    setToasts({ other: { n, text } });
+   };
+ 
+   /** 場の話題が自分の操作でなく替わった。`title` は替わった後の足す先 */

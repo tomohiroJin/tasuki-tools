@@ -265,10 +265,10 @@ describe("箱のフレームと受け取りの返事", () => {
 });
 
 describe("上限の定数", () => {
-  it("Given 設計の値 / When 読む / Then 1 節 16000・合計 64000・12 節・バイト 61440", () => {
+  it("Given 設計の値 / When 読む / Then 1 節 16000・合計 64000・13 節・バイト 61440", () => {
     expect(MAX_TAKEAWAY_SECTION_LENGTH).toBe(16_000);
     expect(MAX_TAKEAWAY_TOTAL_LENGTH).toBe(64_000);
-    expect(MAX_TAKEAWAY_SECTIONS).toBe(12);
+    expect(MAX_TAKEAWAY_SECTIONS).toBe(13);
     expect(TAKEAWAY_PUT_MAX_BYTES).toBe(61_440);
   });
 });

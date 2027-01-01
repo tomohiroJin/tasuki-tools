@@ -49,8 +49,9 @@ describe('幅が替わった時', () => {
         constructor(callback: () => void) {
           this.callback = callback;
         }
-        observe(): void {
-          resized = this.callback;
+        // 行の文（<p>）は中身の幅なので、広がっても大きさが替わらない。幅いっぱいを取る親を見る
+        observe(target: Element): void {
+          if (target.classList.contains('memo-status')) resized = this.callback;
         }
         disconnect(): void {}
       },

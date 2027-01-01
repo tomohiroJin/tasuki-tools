@@ -78,7 +78,8 @@ function useTightName(particle: string | undefined) {
     measure();
     if (typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(measure);
-    observer.observe(el);
+    // 行の文は中身の幅なので、短くした後は広げても大きさが替わらない。幅いっぱいを取る親を見る
+    observer.observe(el.parentElement!);
     return () => {
       observer.disconnect();
       el.removeAttribute('data-tight');

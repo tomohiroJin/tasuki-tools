@@ -1,12 +1,12 @@
 diff --git a/apps/memo-web/src/hooks/use-memo-arrange.ts b/apps/memo-web/src/hooks/use-memo-arrange.ts
-index 086c2a899..7647cf96b 100644
+index 767bd3294..fe450b1a7 100644
 --- a/apps/memo-web/src/hooks/use-memo-arrange.ts
 +++ b/apps/memo-web/src/hooks/use-memo-arrange.ts
-@@ -216,6 +216,7 @@ export function useMemoArrange() {
+@@ -222,6 +222,7 @@ export function useMemoArrange() {
          : { name: message.name, action: message.action, section: sectionName(message.topicId) };
      record(n, happened);
      if (happened.action === 'move') return;
 +    if (happened.action === 'released') setSorted(null);
-     if (happened.action === 'released' && stageToast !== null) {
-       setStageToast((current) => ({ ...current, n, released: happened.count }));
-       return;
+     // 自分の結果と「戻す」は、ここでは下ろさない。並べ直した区切りの並びが替わったかは、一覧を見て決める
+     // （`useSortedWhileUnmoved`。知らせは区切りを持たず、ほかの区切りの並べ直しでも届く）
+     if (happened.action === 'released') {

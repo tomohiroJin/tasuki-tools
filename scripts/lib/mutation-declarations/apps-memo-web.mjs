@@ -1262,4 +1262,18 @@ export const PKG_MUTATIONS = [
     tests: ["tests/memo-arrange.test.tsx"],
     note: "#956。消されたことが、直している人の名前に隠れる",
   },
+  {
+    label: "幅を広げても、隠れた区切りの名前が戻らない",
+    patch: "apps-memo-web--memo-tight-name-watches-line.patch",
+    pkg: "apps/memo-web",
+    tests: ["tests/status-line-tight.test.tsx"],
+    note: "#956。行の文の大きさだけを見る",
+  },
+  {
+    label: "描き直す前に次のフレームが届くと、知らせが 2 行になる",
+    patch: "apps-memo-web--memo-stage-release-read-stale.patch",
+    pkg: "apps/memo-web",
+    tests: ["tests/memo-topics.test.tsx"],
+    note: "#956。まとめるかを、描いた時の値で決める",
+  },
 ];

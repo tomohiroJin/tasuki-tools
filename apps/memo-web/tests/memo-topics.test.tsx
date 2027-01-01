@@ -538,6 +538,17 @@ describe('足す先が替わった知らせ', () => {
     expect(toasts()).toEqual([stageNotice('配布'), 'けんじさんがキーワードの順に並べ直しました']);
   });
 
+  it.each([
+    ['お題が先', () => [topicFrame([TOPICS[1]]), memoFrame([item(1)]), releasedFrame(1)]],
+    ['移った件数が先', () => [memoFrame([item(1)]), releasedFrame(1), topicFrame([TOPICS[1]])]],
+  ])('Given 描き直す前に続けて届く（%s） / Then 知らせは 1 つにまとめる', (_, frames) => {
+    enter([item(1, { topicId: 't-1' })], '認証');
+    act(() => {
+      for (const frame of frames()) latestSocket().deliver(frame);
+    });
+    expect(toasts()).toEqual([`${stageNotice(ROOM_SECTION)}。${releasedTo(1)}`]);
+  });
+
   it('Given 同じ話題のまま一覧だけ替わる / Then 知らせない', () => {
     enter([item(1)], '認証');
     deliver(topicFrame([...TOPICS, ['t-4', '追加']], '認証'));
