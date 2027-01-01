@@ -429,4 +429,11 @@ export const PKG_MUTATIONS = [
     tests: ["tests/index-css.test.ts"],
     note: "#956。親子が見分けにくい",
   },
+  {
+    label: "狭い幅の状態の行で、右端のボタンが「元に戻す」と列を分け合う",
+    patch: "apps-memo-web--memo-status-buttons-share-column.patch",
+    pkg: "apps/memo-web",
+    tests: ["tests/index-css.test.ts"],
+    note: "#956。文字 200% の幅 320 で面が横にはみ出す",
+  },
 ];

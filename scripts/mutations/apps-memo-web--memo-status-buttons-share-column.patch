@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/index.css b/apps/memo-web/src/index.css
+index fe1258dff..2c59125d1 100644
+--- a/apps/memo-web/src/index.css
++++ b/apps/memo-web/src/index.css
+@@ -482,7 +482,7 @@ html {
+   .memo-status:has(> .memo-see) > .memo-child,
+   .memo-status:has(> .memo-see) > .memo-remove {
+     /* 列は「元に戻す」の幅を分け合わない（合わせると面からはみ出す） */
+-    grid-area: 3 / 1 / 4 / -1;
++    grid-area: 3 / 2;
+   }
+   .memo-body-row {
+     flex-wrap: wrap;
