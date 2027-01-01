@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addedSince, announcementFor, byOthers, isAtEnd, isReordered, movedIds, treeOf, followTop, judgeEnd, type EndState, type EndTrigger } from '../src/view';
+import { addedSince, announcementFor, byOthers, isAtEnd, isReordered, movedIds, treeOf, followTop, isRearranged, judgeEnd, type EndState, type EndTrigger } from '../src/view';
 import { ADDED_ONE, addedMany, MOVED_MANY, movedBy, sortedBy } from '../src/copy';
 import { item } from './support/memo-states';
 
@@ -162,5 +162,20 @@ describe('末尾へ送る時の送り先', () => {
 
   it('Given 知らせの分を引くと、いまより上になる / When 送り先を決める / Then 戻さない', () => {
     expect(followTop({ scrollTop: 340, clientHeight: 60, scrollHeight: 400 }, 35, null)).toBe(340);
+  });
+});
+
+describe('手で並びが変わったかの判断', () => {
+  const one = (id: string, parentId: string | null = null, topicId: string | null = null) => ({ id, parentId, topicId }) as never;
+  const before = [one('a'), one('b', 'a'), one('c')];
+
+  it.each([
+    ['同じ', [one('a'), one('b', 'a'), one('c')], false],
+    ['足された', [one('a'), one('d'), one('b', 'a'), one('c')], false],
+    ['消された', [one('a'), one('c')], false],
+    ['順が替わった', [one('c'), one('a'), one('b', 'a')], true],
+    ['親だけが替わった', [one('a'), one('b'), one('c')], true],
+  ])('Given %s / When 比べる / Then 表のとおり', (_, after, expected) => {
+    expect(isRearranged(before, after, null)).toBe(expected);
   });
 });

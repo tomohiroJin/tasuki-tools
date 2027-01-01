@@ -23,6 +23,7 @@ import {
   SORT_TIME,
   STAGE_CHANGED,
   UNSORT_BUTTON,
+  UNSORT_SHORT,
 } from '../src/copy';
 import { ANNOUNCE_DELAY_MS } from '../src/components/Announcer';
 import { TOAST_MS } from '../src/hooks/use-memo-arrange';
@@ -327,5 +328,33 @@ describe('話題が消えて移った知らせ', () => {
     expect(live()).toHaveTextContent(releasedTo(1));
     wait(TOAST_MS);
     expect(tray()).not.toHaveTextContent(releasedTo(1));
+  });
+});
+
+describe('状態の行の「戻す」は、並べ直した区切りの分', () => {
+  const ITEMS = [item(1, { topicId: 't-1' }), item(2, { topicId: 't-1' }), item(3), item(4), item(5, { topicId: 't-2' })];
+  const sorted = () => {
+    enter(ITEMS);
+    press(`${SORT_KEYWORD}（認証）`);
+    deliver(memoFrame(ITEMS, ['t-1']));
+    deliver(ack(1, 'sorted'));
+  };
+
+  it('Given 話題の区切りを並べ直した / When 状態の行の「戻す」 / Then その区切りの id を送る', () => {
+    sorted();
+    press(UNSORT_SHORT);
+    expect(sent('memo.unsort')[0]).toMatchObject({ topicId: 't-1' });
+  });
+
+  it.each([
+    ['ほかの区切りの順が替わる', [ITEMS[0]!, ITEMS[1]!, ITEMS[3]!, ITEMS[2]!, ITEMS[4]!], true],
+    ['ほかの区切りの間で 1 件が移る', [...ITEMS.slice(0, 4), { ...ITEMS[4]!, topicId: null }], true],
+    ['並べ直した区切りの順が替わる', [ITEMS[1]!, ITEMS[0]!, ...ITEMS.slice(2)], false],
+    ['並べ直した区切りから 1 件が出る', [ITEMS[0]!, ...ITEMS.slice(2), { ...ITEMS[1]!, topicId: null }], false],
+    ['並べ直した区切りへ 1 件が入る', [...ITEMS.slice(0, 4), { ...ITEMS[4]!, topicId: 't-1' }], false],
+  ])('Given 並べ直した結果の「戻す」 / When %s / Then 表のとおり', (_, next, kept) => {
+    sorted();
+    deliver(memoFrame(next, ['t-1']));
+    expect(queryButton(UNSORT_SHORT) !== null).toBe(kept);
   });
 });

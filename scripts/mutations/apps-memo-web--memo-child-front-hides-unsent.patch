@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/hooks/use-memo-arrange.ts b/apps/memo-web/src/hooks/use-memo-arrange.ts
+index 482e1cb2b..1e6ef094c 100644
+--- a/apps/memo-web/src/hooks/use-memo-arrange.ts
++++ b/apps/memo-web/src/hooks/use-memo-arrange.ts
+@@ -169,7 +169,7 @@ export function useResultFirst(
+   useLayoutEffect(() => {
+     const was = before.current;
+     before.current = { removed, undone, failed };
+-    if ((removed !== null && removed !== was.removed) || (undone && !was.undone) || failed > was.failed) yieldChild();
++    if ((removed !== null && removed !== was.removed) || (undone && !was.undone)) yieldChild();
+   });
+ }
+ 

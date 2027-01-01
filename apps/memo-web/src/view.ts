@@ -99,6 +99,23 @@ export function isAtEnd(
   return scrollHeight - scrollTop - (clientHeight + slack) <= 2;
 }
 
+/**
+ * 区切り `topicId` の、両方にある 1 件の順か親が替わったか。区切りを出入りした 1 件があっても true。
+ * 足す・消す・字を直すだけと、ほかの区切りの中だけの変化は false
+ */
+export function isRearranged(before: readonly MemoItem[], after: readonly MemoItem[], topicId: string | null): boolean {
+  const was = new Map(before.map((item) => [item.id, item]));
+  const mine = (items: readonly MemoItem[]): readonly MemoItem[] => items.filter((item) => item.topicId === topicId);
+  return (
+    isReordered(mine(before), mine(after)) ||
+    after.some((item) => {
+      const old = was.get(item.id);
+      if (old === undefined || (old.topicId !== topicId && item.topicId !== topicId)) return false;
+      return old.topicId !== item.topicId || old.parentId !== item.parentId;
+    })
+  );
+}
+
 /** 「末尾を見ている」の判断と、その時の送り位置 */
 export interface EndState {
   readonly atEnd: boolean;
