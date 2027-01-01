@@ -28,7 +28,6 @@ import {
   UNSORTED,
   UNSORTED_IN,
 } from '../copy';
-import type { StatusNotice } from '../components/StatusLine';
 import type { Arranging, QueuedMove } from '../edit';
 import { moveOf, targetParentOf, type MoveAction, type SortAction } from '../move';
 import { orderOf, placed, sectionsOf } from '../sections';
@@ -57,7 +56,7 @@ export function useMemoArrange() {
   const [sorted, setSorted] = useState<{
     text: string;
     undo?: string | null;
-    clip?: StatusNotice['clip'];
+    clip?: { readonly open: string; readonly name: string; readonly close: string; readonly tail: string };
     since?: { readonly items: readonly MemoItem[]; readonly topicId: string | null };
   } | null>(null);
   const [toast, setToast] = useState<{ n: number; text: string } | null>(null);
