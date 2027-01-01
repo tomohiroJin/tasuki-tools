@@ -66,11 +66,11 @@ describe("addMemo", () => {
     const first = add(INITIAL_MEMO_STATE, " A ", "1", 10, "あや")._unsafeUnwrap();
     const second = add(first, "", "2", 20, "けん")._unsafeUnwrap();
     expect(visibleItems(second)).toEqual([
-      { id: "m-1", keyword: "A", body: "1", at: 10, by: "あや", parentId: null },
-      { id: "m-2", keyword: "", body: "2", at: 20, by: "けん", parentId: null },
+      { id: "m-1", keyword: "A", body: "1", at: 10, by: "あや", parentId: null, topicId: null },
+      { id: "m-2", keyword: "", body: "2", at: 20, by: "けん", parentId: null, topicId: null },
     ]);
     expect(second.nextId).toBe(3);
-    expect(INITIAL_MEMO_STATE).toEqual({ entries: [], nextId: 1, saved: null });
+    expect(INITIAL_MEMO_STATE).toEqual({ entries: [], nextId: 1, saved: new Map() });
   });
 
   it("Given 断る中身 / When 足す / Then 理由を返し、状態は変わらない", () => {

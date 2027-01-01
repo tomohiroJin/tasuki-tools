@@ -21,6 +21,8 @@ const seqNum = v.pipe(v.number(), v.safeInteger(), v.minValue(0));
 
 /** 1 件の `id`（`m-<番号>`）。長さだけを見る（有無はサーバーの一覧が決める） */
 const memoId = v.pipe(v.string(), v.maxLength(32));
+/** 区切り（お題の話題の `id`。null はルーム全体）。長さだけを見る（有無はサーバーのお題の一覧が決める） */
+const topicId = v.nullable(v.pipe(v.string(), v.maxLength(32)));
 const keywordField = v.pipe(v.string(), v.maxLength(MAX_RAW_KEYWORD_LENGTH));
 const bodyField = v.pipe(v.string(), v.maxLength(MAX_RAW_BODY_LENGTH));
 
@@ -34,6 +36,8 @@ export const MemoCommandSchema = v.variant("command", [
     body: bodyField,
     // この 1 件の子にする（省くか null は親なし）
     parentId: v.optional(v.nullable(memoId)),
+    // 足す先の区切り（省くか null はルーム全体。親を指した時は親の区切り）
+    topicId: v.optional(topicId),
   }),
   v.strictObject({ command: v.literal("memo.edit"), seq: seqNum, id: memoId, keyword: keywordField, body: bodyField }),
   v.strictObject({ command: v.literal("memo.remove"), seq: seqNum, id: memoId }),
@@ -45,9 +49,11 @@ export const MemoCommandSchema = v.variant("command", [
     id: memoId,
     parentId: v.nullable(memoId),
     afterId: v.nullable(memoId),
+    topicId,
   }),
-  v.strictObject({ command: v.literal("memo.sort"), seq: seqNum, by: v.picklist(["time", "keyword"]) }),
-  v.strictObject({ command: v.literal("memo.unsort"), seq: seqNum }),
+  // 並べ直すと戻すは、区切りの中だけ
+  v.strictObject({ command: v.literal("memo.sort"), seq: seqNum, by: v.picklist(["time", "keyword"]), topicId }),
+  v.strictObject({ command: v.literal("memo.unsort"), seq: seqNum, topicId }),
   // 直し始めた（`id`）・終えた（null）の知らせ。返事は返さないので、通し番号を持たない
   v.strictObject({ command: v.literal("memo.editing"), id: v.nullable(memoId) }),
 ]);
@@ -75,11 +81,12 @@ const itemSchema = v.object({
   at: v.number(),
   by: v.string(),
   parentId: v.nullable(v.string()),
+  topicId: v.nullable(v.string()),
 });
 
 export const MemoFrameSchema = v.object({
   type: v.literal("memo"),
-  state: v.object({ items: v.array(itemSchema), canUnsort: v.boolean() }),
+  state: v.object({ items: v.array(itemSchema), unsortable: v.array(v.nullable(v.string())) }),
 });
 
 /**
@@ -92,6 +99,16 @@ export const MemoNoticeFrameSchema = v.object({
   action: v.picklist(["move", "time", "keyword", "unsort"]),
 });
 export type MemoNotice = v.InferOutput<typeof MemoNoticeFrameSchema>;
+
+/**
+ * お題の話題が消えて、その話題の 1 件がルーム全体へ移った知らせ。**件数だけ**を持つ（だれが消したかは言わない）。
+ * 画面は配った一覧の差から推し量らない（#784）
+ */
+export const MemoReleasedFrameSchema = v.object({
+  type: v.literal("memo.released"),
+  count: v.pipe(v.number(), v.safeInteger(), v.minValue(1)),
+});
+export type MemoReleased = v.InferOutput<typeof MemoReleasedFrameSchema>;
 
 /** 編集中の 1 人（どの 1 件を・いまの表示名）。参加者 ID は配らない */
 const editorSchema = v.object({ id: v.string(), name: v.string() });

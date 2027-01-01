@@ -42,7 +42,7 @@ const idOf = (state: MemoState, keyword: string): string => {
 };
 
 const move = (state: MemoState, id: string, parent: string | null, after: string | null) =>
-  moveMemo(state, { id: idOf(state, id), parentId: parent === null ? null : idOf(state, parent), afterId: after === null ? null : idOf(state, after) });
+  moveMemo(state, { id: idOf(state, id), topicId: null, parentId: parent === null ? null : idOf(state, parent), afterId: after === null ? null : idOf(state, after) });
 const moved = (state: MemoState, id: string, parent: string | null, after: string | null): MemoState =>
   move(state, id, parent, after)._unsafeUnwrap();
 const remove = (state: MemoState, keyword: string, now = 0): MemoState =>
@@ -106,7 +106,7 @@ describe("動かす", () => {
     ["自分を親にする", { id: "m-6", parentId: "m-6", afterId: null }, "MEMO_NESTING"],
     ["自分の後ろ", { id: "m-6", parentId: null, afterId: "m-6" }, "MEMO_NESTING"],
   ])("Given %s / When 動かす / Then %s で断る", (_, command, code) => {
-    expect(moveMemo(state, command)._unsafeUnwrapErr()).toEqual({ code });
+    expect(moveMemo(state, { ...command, topicId: null })._unsafeUnwrapErr()).toEqual({ code });
   });
 });
 
@@ -160,7 +160,7 @@ describe("親が消された時", () => {
 });
 
 describe("並べ直す", () => {
-  const sorted = (state: MemoState, by: "time" | "keyword") => sortMemos(state, { by });
+  const sorted = (state: MemoState, by: "time" | "keyword") => sortMemos(state, { by, topicId: null });
 
   it("Given 親と子 / When キーワードの順 / Then 親なしだけが並び替わり、子は置いた順のまま親の下", () => {
     expect(shape(sorted(build("う", "-z", "-a", "あ", "い"), "keyword"))).toEqual(["あ", "い", "う", "-z", "-a"]);
@@ -190,7 +190,7 @@ describe("並べ直す", () => {
   it("Given もう並んでいる / When 並べ直す / Then 同じ参照で、戻せるにならない", () => {
     const state = build("a", "b");
     expect(sorted(state, "keyword")).toBe(state);
-    expect(toView(state).canUnsort).toBe(false);
+    expect(toView(state).unsortable).toEqual([]);
   });
 
   it("Given 手で並べた順 / When 2 回並べ直して戻す / Then 最初の並べ直しの前へ戻り、控えは捨てる", () => {
@@ -198,27 +198,27 @@ describe("並べ直す", () => {
     const twice = sorted(sorted(state, "keyword"), "time");
     expect(shape(twice)).toEqual(["c", "a", "b"]);
     // 今の並びが控えと同じなら、戻せるにしない
-    expect(toView(twice).canUnsort).toBe(false);
+    expect(toView(twice).unsortable).toEqual([]);
     const again = sorted(twice, "keyword");
-    expect(toView(again).canUnsort).toBe(true);
-    const back = unsortMemos(again);
+    expect(toView(again).unsortable).toEqual([null]);
+    const back = unsortMemos(again, { topicId: null });
     expect(shape(back)).toEqual(["c", "a", "b"]);
-    expect(toView(back).canUnsort).toBe(false);
-    expect(unsortMemos(back)).toBe(back);
+    expect(toView(back).unsortable).toEqual([]);
+    expect(unsortMemos(back, { topicId: null })).toBe(back);
   });
 
   it("Given 並べ直した後に手で動かした / When また並べ直して戻す / Then 手で動かした後の順へ戻る", () => {
     const first = sorted(build("c", "a", "b"), "keyword");
     const other = moved(first, "a", null, "c");
-    expect(toView(other).canUnsort).toBe(true);
-    expect(shape(unsortMemos(sorted(other, "keyword")))).toEqual(["b", "c", "a"]);
+    expect(toView(other).unsortable).toEqual([null]);
+    expect(shape(unsortMemos(sorted(other, "keyword"), { topicId: null }))).toEqual(["b", "c", "a"]);
   });
 
   it("Given 並べ直した後に子の順だけを変えた / When また並べ直して戻す / Then 最初の順のまま", () => {
     const first = sorted(build("c", "-x", "-y", "a"), "keyword");
     const childMoved = moved(first, "y", "c", null);
     const again = sorted(sorted(childMoved, "time"), "keyword");
-    expect(shape(unsortMemos(again))).toEqual(["c", "-y", "-x", "a"]);
+    expect(shape(unsortMemos(again, { topicId: null }))).toEqual(["c", "-y", "-x", "a"]);
   });
 
   it("Given 並べ直した後に足した・子になった・親なしになった / When 戻す / Then 控えの順の後ろに今の順で並ぶ", () => {
@@ -227,12 +227,12 @@ describe("並べ直す", () => {
     state = add(state, "0");
     state = moved(state, "b", "c", null);
     expect(shape(state)).toEqual(["k", "a", "c", "-b", "d", "0"]);
-    expect(shape(unsortMemos(state))).toEqual(["d", "c", "-b", "a", "k", "0"]);
+    expect(shape(unsortMemos(state, { topicId: null }))).toEqual(["d", "c", "-b", "a", "k", "0"]);
   });
 
   it("Given 消した 1 件がある / When 並べ直して戻してから、消した分を戻す / Then 手で並べた位置に戻る", () => {
     const state = remove(build("c", "a", "b"), "a");
-    const back = unsortMemos(sorted(state, "keyword"));
+    const back = unsortMemos(sorted(state, "keyword"), { topicId: null });
     expect(shape(restore(back, "a"))).toEqual(["c", "a", "b"]);
     // 並べ直したまま戻すと、並べ直した位置に入る
     expect(shape(restore(sorted(state, "keyword"), "a"))).toEqual(["a", "b", "c"]);
@@ -248,8 +248,8 @@ describe("並べ直す", () => {
 
   it("Given 並べ直した状態 / When 配る形を見る / Then 戻せるかだけを載せ、控えの順は載せない", () => {
     const view = toView(sorted(build("b", "a"), "keyword"));
-    expect(Object.keys(view).sort()).toEqual(["canUnsort", "items"]);
-    expect(view.canUnsort).toBe(true);
+    expect(Object.keys(view).sort()).toEqual(["items", "unsortable"]);
+    expect(view.unsortable).toEqual([null]);
   });
 });
 
@@ -259,7 +259,7 @@ describe("親子とも消した後の並べ直し", () => {
       addMemo(state, { keyword, body: "x", at: 0, by: "x", parentId })._unsafeUnwrap();
     let state = add(add(add(add(INITIAL_MEMO_STATE, "い"), "う", "m-1"), "え"), "あ");
     for (const id of ["m-2", "m-1"]) state = removeMemo(state, { id, now: 0 })._unsafeUnwrap();
-    state = sortMemos(state, { by: "keyword" });
+    state = sortMemos(state, { by: "keyword", topicId: null });
     for (const id of ["m-1", "m-2"]) state = restoreMemo(state, { id, now: 0 })._unsafeUnwrap();
     expect(visibleItems(state).map((i) => [i.id, i.parentId])).toEqual([
       ["m-4", null],

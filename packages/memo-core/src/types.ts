@@ -14,6 +14,10 @@ export interface MemoItem {
   readonly at: number;
   /** 足した時の表示名の写し */
   readonly by: string;
+  /**
+   * お題の話題の `id`（memo-core には不透明な字）。null はルーム全体。**子は親と同じ**（PR 4・設計 §10）
+   */
+  readonly topicId: string | null;
   /** 親の `id`。null は親なし。子は 1 段まで */
   readonly parentId: string | null;
 }
@@ -31,7 +35,7 @@ export type MemoEntry =
       readonly removedAt: number;
     };
 
-/** 「直前の並びに戻す」の控え。並べ直す前の、親なしの 1 件の順（控えの 1 件も含む） */
+/** 「直前の並びに戻す」の控え（区切りごと）。並べ直す前の、その区切りの親なしの 1 件の順（控えの 1 件も含む） */
 export interface SavedOrder {
   readonly order: readonly string[];
   /** この後に手で親なしの順を変えた（次の並べ直しで取り直す） */
@@ -42,7 +46,8 @@ export interface SavedOrder {
 export interface MemoState {
   readonly entries: readonly MemoEntry[];
   readonly nextId: number;
-  readonly saved: SavedOrder | null;
+  /** 鍵は区切り（話題の `id`。null はルーム全体） */
+  readonly saved: ReadonlyMap<string | null, SavedOrder>;
 }
 
-export const INITIAL_MEMO_STATE: MemoState = { entries: [], nextId: 1, saved: null };
+export const INITIAL_MEMO_STATE: MemoState = { entries: [], nextId: 1, saved: new Map() };

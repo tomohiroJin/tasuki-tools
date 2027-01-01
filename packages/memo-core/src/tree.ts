@@ -17,6 +17,14 @@ export function withParent(entry: MemoEntry, parentId: string | null): MemoEntry
     : { removed: { ...entry.removed, parentId }, removedAt: entry.removedAt };
 }
 
+/** 区切りだけを替える（消した印の有無は変えない）。同じなら同じ参照 */
+export function withTopic(entry: MemoEntry, topicId: string | null): MemoEntry {
+  if (itemOf(entry).topicId === topicId) return entry;
+  return "item" in entry
+    ? { item: { ...entry.item, topicId } }
+    : { removed: { ...entry.removed, topicId }, removedAt: entry.removedAt };
+}
+
 /** 親の直後に続いていない子を、親なしにする。何も変わらなければ同じ参照 */
 export function settle(entries: readonly MemoEntry[]): readonly MemoEntry[] {
   let head: string | null = null;
@@ -55,8 +63,8 @@ export function blockEnd(entries: readonly MemoEntry[], head: number): number {
   return end;
 }
 
-/** 見える並びと親子の形が同じか */
+/** 見える並びと親子の形と区切りが同じか */
 export function sameShape(a: MemoState, b: MemoState): boolean {
-  const shapeOf = (state: MemoState): string => JSON.stringify(visibleItems(state).map((i) => [i.id, i.parentId]));
+  const shapeOf = (state: MemoState): string => JSON.stringify(visibleItems(state).map((i) => [i.id, i.parentId, i.topicId]));
   return shapeOf(a) === shapeOf(b);
 }

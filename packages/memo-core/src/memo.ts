@@ -44,6 +44,7 @@ export function checkMemo(count: number, keyword: string, body: string): Result<
 /**
  * 1 件足す。親の指定が無ければ末尾へ、あればその親の子の末尾へ。子を親に指したら、その親の子にする
  * （画面は親を送るが、古い画面に備える）。指した 1 件が無ければ `MEMO_PARENT_GONE`。
+ * 区切りは `topicId`。**親があれば親の区切りが勝つ**。
  * `at` はサーバーが受けた時刻、`by` はその時の表示名。
  */
 export function addMemo(
@@ -54,11 +55,17 @@ export function addMemo(
     at,
     by,
     parentId = null,
-  }: MemoText & { readonly at: number; readonly by: string; readonly parentId?: string | null },
+    topicId = null,
+  }: MemoText & {
+    readonly at: number;
+    readonly by: string;
+    readonly parentId?: string | null;
+    readonly topicId?: string | null;
+  },
 ): Result<MemoState, MemoError> {
   const visible = visibleItems(state);
   return checkMemo(visible.length, keyword, body).andThen((text) => {
-    const item: MemoItem = { id: `m-${state.nextId}`, ...text, at, by, parentId: null };
+    const item: MemoItem = { id: `m-${state.nextId}`, ...text, at, by, topicId, parentId: null };
     const nextId = state.nextId + 1;
     if (parentId === null) return ok({ ...state, entries: [...state.entries, { item }], nextId });
     const target = visible.find((candidate) => candidate.id === parentId);
@@ -70,7 +77,7 @@ export function addMemo(
       entries,
       entries.findIndex((entry) => itemOf(entry).id === headId),
     );
-    const child = { item: { ...item, parentId: headId } };
+    const child = { item: { ...item, parentId: headId, topicId: target.topicId } };
     return ok({ ...state, entries: settle([...entries.slice(0, end), child, ...entries.slice(end)]), nextId });
   });
 }

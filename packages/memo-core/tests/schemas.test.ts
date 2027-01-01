@@ -12,6 +12,7 @@ import {
   MemoEditingFrameSchema,
   MemoFrameSchema,
   MemoNoticeFrameSchema,
+  MemoReleasedFrameSchema,
   toView,
 } from "../src/index.js";
 
@@ -79,9 +80,9 @@ describe("直す・消す・戻す・編集中の境界", () => {
 });
 
 describe("動かす・並べ直す・戻すの境界", () => {
-  const move = { command: "memo.move", seq: 1, id: "m-1", parentId: null, afterId: "m-2" };
-  const sort = { command: "memo.sort", seq: 1, by: "keyword" };
-  const unsort = { command: "memo.unsort", seq: 1 };
+  const move = { command: "memo.move", seq: 1, id: "m-1", parentId: null, afterId: "m-2", topicId: null };
+  const sort = { command: "memo.sort", seq: 1, by: "keyword", topicId: "t-1" };
+  const unsort = { command: "memo.unsort", seq: 1, topicId: null };
 
   it.each([move, { ...move, parentId: "m-3", afterId: null }, sort, { ...sort, by: "time" }, unsort, add({ parentId: "m-1" }), add({ parentId: null })])(
     "Given 正しい形（%j） / When 検める / Then 通る",
@@ -120,7 +121,7 @@ describe("受けるフレーム", () => {
   it("Given 状態の投影 / When 次の番号の有無を見る / Then wire には 1 件の列だけが載り、境界を通る", () => {
     const state = addMemo(INITIAL_MEMO_STATE, { keyword: "k", body: "b", at: 1, by: "あや" })._unsafeUnwrap();
     const view = toView(state);
-    expect(Object.keys(view)).toEqual(["items", "canUnsort"]);
+    expect(Object.keys(view)).toEqual(["items", "unsortable"]);
     expect(ok(MemoFrameSchema, { type: "memo", state: view })).toBe(true);
   });
 
@@ -137,5 +138,30 @@ describe("受けるフレーム", () => {
     expect(ok(MemoAckFrameSchema, { type: "memo.ack", seq: 3, outcome: "added" })).toBe(false);
     const rejected = v.parse(MemoAckFrameSchema, { type: "memo.ack", seq: 3, outcome: "MEMO_FULL", id: "m-1" });
     expect(rejected).toEqual({ type: "memo.ack", seq: 3, outcome: "MEMO_FULL" });
+  });
+});
+
+describe("話題の区切りの境界", () => {
+  const move = { command: "memo.move", seq: 1, id: "m-1", parentId: null, afterId: null, topicId: "t-1" };
+  const sort = { command: "memo.sort", seq: 1, by: "time", topicId: null };
+  const unsort = { command: "memo.unsort", seq: 1, topicId: "t-1" };
+
+  it("Given 足すの区切り / When 検める / Then 省いても null でも字でも通る", () => {
+    for (const over of [{}, { topicId: null }, { topicId: "t-1" }]) expect(ok(MemoCommandSchema, add(over))).toBe(true);
+  });
+
+  it.each([move, sort, unsort])("Given 区切りの指定が無い・長すぎる（%j） / When 検める / Then 拒む", (command) => {
+    expect(ok(MemoCommandSchema, command)).toBe(true);
+    expect(ok(MemoCommandSchema, { ...command, topicId: undefined })).toBe(false);
+    expect(ok(MemoCommandSchema, { ...command, topicId: `t-${"1".repeat(40)}` })).toBe(false);
+    expect(ok(MemoCommandSchema, add({ topicId: `t-${"1".repeat(40)}` }))).toBe(false);
+  });
+
+  it("Given 移った件数の知らせ / When 読む / Then 件数だけを持ち、0 は知らせではない", () => {
+    expect(v.parse(MemoReleasedFrameSchema, { type: "memo.released", count: 2, name: "あや" })).toEqual({
+      type: "memo.released",
+      count: 2,
+    });
+    expect(ok(MemoReleasedFrameSchema, { type: "memo.released", count: 0 })).toBe(false);
   });
 });
