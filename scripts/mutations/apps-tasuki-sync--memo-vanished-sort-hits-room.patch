@@ -1,0 +1,13 @@
+diff --git a/apps/tasuki-sync/src/application/memo-handlers.ts b/apps/tasuki-sync/src/application/memo-handlers.ts
+index f071ad5fb..ce7961674 100644
+--- a/apps/tasuki-sync/src/application/memo-handlers.ts
++++ b/apps/tasuki-sync/src/application/memo-handlers.ts
+@@ -182,7 +182,7 @@ export function makeMemoHandlers(deps: MemoHandlerDeps): MemoHandlers {
+           topicId: cmd.topicId,
+         });
+       case "memo.sort":
+-        return ok(vanished(roomCode, cmd.topicId) ? state : sortMemos(state, { by: cmd.by, topicId: cmd.topicId }));
++        return ok(sortMemos(state, { by: cmd.by, topicId: placeOf(roomCode, cmd.topicId) }));
+       // 消えた区切りの控えは無い。ルーム全体の控えへ読み替えない（押した人の見ていない区切りが戻る）
+       case "memo.unsort":
+         return ok(unsortMemos(state, { topicId: cmd.topicId }));

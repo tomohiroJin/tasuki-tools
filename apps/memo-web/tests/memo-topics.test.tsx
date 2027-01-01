@@ -38,6 +38,7 @@ import {
   item,
   latestSocket,
   memoFrame,
+  noticeFrame,
   releasedFrame,
   topicFrame,
 } from './support/memo-states';
@@ -357,6 +358,21 @@ describe('状態の行の「戻す」は、並べ直した区切りの分', () =
     sorted();
     deliver(memoFrame(next, ['t-1']));
     expect(queryButton(UNSORT_SHORT) !== null).toBe(kept);
+  });
+});
+
+describe('ほかの区切りをほかの人が並べ直しても、自分の「戻す」は残る', () => {
+  const ITEMS = [item(1, { topicId: 't-1' }), item(2, { topicId: 't-1' }), item(3), item(4)];
+
+  it('Given 認証を並べ直した / When ほかの人がルーム全体を並べ直す（一覧と知らせ） / Then 「戻す」は残り、認証を戻せる', () => {
+    enter(ITEMS);
+    press(`${SORT_KEYWORD}（認証）`);
+    deliver(memoFrame(ITEMS, ['t-1']));
+    deliver(ack(1, 'sorted'));
+    deliver(memoFrame([ITEMS[0]!, ITEMS[1]!, ITEMS[3]!, ITEMS[2]!], ['t-1', null]));
+    deliver(noticeFrame('ゆう', 'keyword'));
+    press(UNSORT_SHORT);
+    expect(sent('memo.unsort')[0]).toMatchObject({ topicId: 't-1' });
   });
 });
 

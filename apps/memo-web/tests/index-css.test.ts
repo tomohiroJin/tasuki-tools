@@ -134,3 +134,17 @@ describe('動かす帯・切り替え・入れ子の組み方', () => {
     expect(rule('.memo-children')).toMatch(/border-inline-start:\s*2px solid/);
   });
 });
+
+describe('字を切る箱', () => {
+  it('Given 足す先の 1 行 / When 行の高さを詰めて長い題を切る / Then 横だけを切る（縦も切ると g・p・y の下が欠ける）', () => {
+    const rule = /\n\.memo-destination \{([^}]*)\}/.exec(css)?.[1] ?? '';
+    expect(rule).toMatch(/line-height: 1;/);
+    expect(rule).toMatch(/overflow-x: clip;/);
+    expect(rule).not.toMatch(/overflow: hidden|overflow-y:/);
+  });
+
+  it('Given 2 行で切る見出しの題 / When 行の高さを見る / Then 字の下が欠けない高さを持つ', () => {
+    const rule = /\n\.memo-section-name \{([^}]*)\}/.exec(css)?.[1] ?? '';
+    expect(rule).toMatch(/line-height: 1\.4;/);
+  });
+});

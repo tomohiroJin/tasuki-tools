@@ -2674,4 +2674,18 @@ export const PKG_MUTATIONS = [
     tests: ["test/live-ws.memo.test.ts"],
     note: "#956。消えた話題のメモがそのまま残る",
   },
+  {
+    label: "消えた話題の並べ直しを、ルーム全体に当てる",
+    patch: "apps-tasuki-sync--memo-vanished-sort-hits-room.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/memo-handlers.test.ts"],
+    note: "#956。押した人の見ていない区切りが並べ替わる",
+  },
+  {
+    label: "消えた話題への移動を、ルーム全体への移動にする",
+    patch: "apps-tasuki-sync--memo-vanished-move-hits-room.patch",
+    pkg: "apps/tasuki-sync",
+    tests: ["test/memo-handlers.test.ts"],
+    note: "#956。指していない区切りへ移る",
+  },
 ];

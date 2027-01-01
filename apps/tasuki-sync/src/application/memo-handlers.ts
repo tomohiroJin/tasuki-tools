@@ -19,8 +19,9 @@
  *   当たらない。止まっていた後の書きためは 10 件まで続けて送れる。判定 → 操作 → **成功したときだけ消費**
  * - 直す・消す・戻す・動かす・並べ直すと直し始めの知らせは、**足すのとは別の 1 つの枠**（容量 {@link MEMO_CHANGE_CAPACITY}・補充
  *   {@link MEMO_CHANGE_REFILL_INTERVAL_MS} に 1 回）。「終えた」の知らせには掛けない（断ると印が残り続ける。始めが枠の内なら、終わりも高が知れる）
- * - **お題の話題との合成はここで行う**（PR 4・`docs/adr/0045` 決定 6）。足す・動かす・並べ直すの `topicId` は、いまのお題の一覧に
- *   無ければルーム全体として扱う（断らない）。一覧から話題が消えた分は、お題が配られるたびに {@link MemoHandlers.topicsChanged} が
+ * - **お題の話題との合成はここで行う**（PR 4・`docs/adr/0045` 決定 6）。いまのお題の一覧に無い `topicId` を、
+ *   **足す時だけ**ルーム全体として扱う（書いた字を失わせない）。動かすのは断り、並べ直しは何も変えない
+ *   （押した人の見ていないルーム全体を並べ替えない）。一覧から話題が消えた分は、お題が配られるたびに {@link MemoHandlers.topicsChanged} が
  *   ルーム全体へ移し、件数だけの `memo.released` を送る。参加の時は、お題を一覧より先に本人へ送る（お題は変わった時にしか配られない）
  * - **ログを書かない。** キーワード・内容・表示名は利用者の入力で、ログへ出さない（`docs/adr/0012`）
  */
@@ -123,6 +124,10 @@ export function makeMemoHandlers(deps: MemoHandlerDeps): MemoHandlers {
   const placeOf = (roomCode: string, topicId: string | null | undefined): string | null =>
     topicId != null && liveTopics(roomCode).has(topicId) ? topicId : null;
 
+  /** 指した区切りが、もう無い */
+  const vanished = (roomCode: string, topicId: string | null): boolean =>
+    topicId !== null && !liveTopics(roomCode).has(topicId);
+
   /** コマンドの外の失敗（境界・参加）。文言は memo-core の文言表から引く。 */
   function fail(connId: string, code: MemoErrorCode): void {
     send(connId, { type: "error", code, message: memoErrorMessageFor(code) });
@@ -173,10 +178,10 @@ export function makeMemoHandlers(deps: MemoHandlerDeps): MemoHandlers {
           id: cmd.id,
           parentId: cmd.parentId,
           afterId: cmd.afterId,
-          topicId: placeOf(roomCode, cmd.topicId),
+          topicId: cmd.topicId,
         });
       case "memo.sort":
-        return ok(sortMemos(state, { by: cmd.by, topicId: placeOf(roomCode, cmd.topicId) }));
+        return ok(vanished(roomCode, cmd.topicId) ? state : sortMemos(state, { by: cmd.by, topicId: cmd.topicId }));
       // 消えた区切りの控えは無い。ルーム全体の控えへ読み替えない（押した人の見ていない区切りが戻る）
       case "memo.unsort":
         return ok(unsortMemos(state, { topicId: cmd.topicId }));
@@ -239,6 +244,11 @@ export function makeMemoHandlers(deps: MemoHandlerDeps): MemoHandlers {
     const limiter = cmd.command === "memo.add" ? addLimiter : changeLimiter;
     if (limiter.shouldReject(limitKey, now)) {
       reject("RATE_LIMITED");
+      return;
+    }
+    // 消えた話題への移動は、相手が無くなった時と同じ返事で断る
+    if (cmd.command === "memo.move" && vanished(room.code, cmd.topicId)) {
+      reject("MEMO_GONE");
       return;
     }
     const state = currentState(room.code, now);

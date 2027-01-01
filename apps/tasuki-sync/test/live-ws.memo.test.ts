@@ -208,6 +208,12 @@ describe("お題の話題ごとの区切り（実 WebSocket）", () => {
       topic.send({ command: "topic.list.clear", ids: ["t-2"] });
       await step(0, "[null,null]");
 
+      // 消えた話題を指した並べ直し・移動は、ルーム全体に触らない
+      memo.send({ command: "memo.sort", seq: 3, by: "keyword", topicId: "t-1" });
+      expect(await memo.take((m) => m.type === "memo.ack" && m.seq === 3, "並べ直しの返事")).toMatchObject({ outcome: "unchanged" });
+      memo.send({ command: "memo.move", seq: 4, id: "m-2", parentId: null, afterId: null, topicId: "t-2" });
+      expect(await memo.take((m) => m.type === "memo.ack" && m.seq === 4, "移動の返事")).toMatchObject({ outcome: "MEMO_GONE" });
+
       const logged = JSON.stringify(spies.flatMap((spy) => spy.mock.calls));
       expect(logged).not.toContain("ひみつ");
     } finally {

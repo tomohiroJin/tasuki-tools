@@ -177,4 +177,11 @@ export const PKG_MUTATIONS = [
     tests: ["tests/topics.test.ts"],
     note: "#956。どの話題の分だったかが読めない",
   },
+  {
+    label: "話題の分が移っても、ルーム全体の控えを取り直さない",
+    patch: "packages-memo-core--memo-release-keeps-saved-fresh.patch",
+    pkg: "packages/memo-core",
+    tests: ["tests/topics.test.ts"],
+    note: "#956。移った分の順が「戻す」で戻らない",
+  },
 ];

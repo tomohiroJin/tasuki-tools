@@ -1,0 +1,24 @@
+diff --git a/apps/tasuki-sync/src/application/memo-handlers.ts b/apps/tasuki-sync/src/application/memo-handlers.ts
+index 51ca15d66..8735e3287 100644
+--- a/apps/tasuki-sync/src/application/memo-handlers.ts
++++ b/apps/tasuki-sync/src/application/memo-handlers.ts
+@@ -178,7 +178,7 @@ export function makeMemoHandlers(deps: MemoHandlerDeps): MemoHandlers {
+           id: cmd.id,
+           parentId: cmd.parentId,
+           afterId: cmd.afterId,
+-          topicId: cmd.topicId,
++          topicId: placeOf(roomCode, cmd.topicId),
+         });
+       case "memo.sort":
+         return ok(vanished(roomCode, cmd.topicId) ? state : sortMemos(state, { by: cmd.by, topicId: cmd.topicId }));
+@@ -247,10 +247,6 @@ export function makeMemoHandlers(deps: MemoHandlerDeps): MemoHandlers {
+       return;
+     }
+     // 消えた話題への移動は、相手が無くなった時と同じ返事で断る
+-    if (cmd.command === "memo.move" && vanished(room.code, cmd.topicId)) {
+-      reject("MEMO_GONE");
+-      return;
+-    }
+     const state = currentState(room.code, now);
+     const result = apply(room.code, state, cmd, me.displayName, now);
+     if (result.isErr()) {

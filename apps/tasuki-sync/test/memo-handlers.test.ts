@@ -743,15 +743,16 @@ describe("お題の話題ごとの区切り", () => {
     expect(h.placed("c2")).toEqual([["a", null]]);
   });
 
-  it("Given ない話題 / When 指して動かす・並べ直す / Then ルーム全体として扱う", async () => {
+  it("Given ない話題 / When 指して動かす・並べ直す / Then 何も変えない（移すのは断り、並べ直しは unchanged）", async () => {
     const h = await withTopics();
     await h.addTo("c1", "b", null);
     await h.addTo("c1", "a", null);
     await h.addTo("c1", "x", "t-1");
+    h.sent.length = 0;
     await h.move("c1", "m-3", null, null, "t-9");
-    expect(h.placed("c2")).toEqual([["x", null], ["b", null], ["a", null]]);
     await h.sort("c1", "keyword", "t-9");
-    expect(h.placed("c2")).toEqual([["a", null], ["b", null], ["x", null]]);
+    expect(h.outcomes("c1")).toEqual(["MEMO_GONE", "unchanged"]);
+    expect(h.sent.filter((s) => s.msg.type !== "memo.ack")).toEqual([]);
   });
 
   it("Given ない話題 / When その区切りを戻す / Then 何も変えない（ルーム全体の控えを使わない）", async () => {

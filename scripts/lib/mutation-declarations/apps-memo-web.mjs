@@ -982,4 +982,18 @@ export const PKG_MUTATIONS = [
     tests: ["tests/memo-room.test.tsx"],
     note: "#956。持ち出しの分だけ長いページが動き、入力欄がずれる",
   },
+  {
+    label: "並べ直しの知らせが届くと、区切りを見ずに「戻す」を下ろす",
+    patch: "apps-memo-web--memo-sort-notice-drops-undo.patch",
+    pkg: "apps/memo-web",
+    tests: ["tests/memo-topics.test.tsx"],
+    note: "#956。ほかの区切りの並べ直しで、自分の「戻す」が消える",
+  },
+  {
+    label: "足す先を縦にも切る",
+    patch: "apps-memo-web--memo-destination-clips-descender.patch",
+    pkg: "apps/memo-web",
+    tests: ["tests/index-css.test.ts"],
+    note: "#956。g・p・y の下が欠ける",
+  },
 ];

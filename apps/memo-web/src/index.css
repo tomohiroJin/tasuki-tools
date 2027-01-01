@@ -193,6 +193,8 @@ html {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
+  /* ボタンの詰めた行の高さだと、切る箱の下で g・p・y が欠ける */
+  line-height: 1.4;
   min-inline-size: 0;
 }
 .memo-section-count {
@@ -566,7 +568,8 @@ html {
 .memo-destination {
   min-inline-size: 0;
   margin-inline-start: auto;
-  overflow: hidden;
+  /* 横だけ切る。行の高さを詰めているので、縦も切ると字の下（g・p・y）が欠ける */
+  overflow-x: clip;
   text-overflow: ellipsis;
   white-space: nowrap;
   line-height: 1;
