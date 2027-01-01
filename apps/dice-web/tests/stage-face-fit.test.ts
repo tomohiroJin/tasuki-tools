@@ -127,9 +127,6 @@ describe('D4 の数字の角の字', () => {
 
 describe('下線は平らな面の内', () => {
   it.each([
-    ['d12', 'kanji', 12],
-    ['d20', 'kanji', 12],
-    ['d20', 'kanji', 20],
     ['d6', 'digits', 6],
     ['d12', 'digits', 9],
     ['d20', 'digits', 6],

@@ -19,19 +19,19 @@ export interface NumeralStyle {
   readonly loadText: string | undefined;
 }
 
-/** 漢字の表記。`digits` は 1〜9 の字、`ten` は十。位取りは 11 = 十 + 一・20 = 二 + 十。D100 は桁を並べる（七〇） */
-function kanjiStyle(zero: string, digits: string, ten: string, underlined: readonly string[]): NumeralStyle {
+/** 漢字の表記。`digits` は 1〜9 の字、`ten` は十、`twenty` は 20 の字。11〜19 は 十 + 一。D100 は桁を並べる（七〇） */
+function kanjiStyle(zero: string, digits: string, ten: string, twenty: string): NumeralStyle {
   const digit = (n: number): string => digits[n - 1] as string;
   const ones = (label: number): string => (label === 0 ? zero : digit(label));
   return {
     single: (label) => {
       if (label === 0 || label === 10) return ten;
       if (label < 10) return digit(label);
-      return label < 20 ? ten + digit(label - 10) : digit(2) + ten;
+      return label < 20 ? ten + digit(label - 10) : twenty;
     },
     tens: (label) => ones(label) + zero,
     ones,
-    underlined,
+    underlined: [],
     font: 'fontBody',
     loadText: zero + digits + ten,
   };
@@ -39,6 +39,7 @@ function kanjiStyle(zero: string, digits: string, ten: string, underlined: reado
 
 export const NUMERAL_STYLES: Readonly<Record<DiceNumerals, NumeralStyle>> = {
   digits: { single: String, tens: (label) => String(label * 10).padStart(2, '0'), ones: String, underlined: ['6', '9'], font: 'fontDisplay', loadText: undefined },
-  kanji: kanjiStyle('〇', '一二三四五六七八九', '十', ['十二', '二十']),
-  daiji: kanjiStyle('零', '壱弐参四五六七八九', '拾', []),
+  // 20 は「二〇」。「二十」と書くと、逆さの「十二」とほぼ同じ形になる
+  kanji: kanjiStyle('〇', '一二三四五六七八九', '十', '二〇'),
+  daiji: kanjiStyle('零', '壱弐参四五六七八九', '拾', '弐拾'),
 };

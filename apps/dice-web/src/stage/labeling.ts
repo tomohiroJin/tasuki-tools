@@ -119,7 +119,7 @@ export function splitD100(value: number): { readonly tens: number; readonly ones
 
 /**
  * 面に描く字と下線。字も下線を付ける字も、表記（`numerals`）の表から引く。下線は、180 度回すと別の目に見える字だけ
- * （数字の 1 桁の 6 と 9・漢数字の「十二」と「二十」。16・19・"60" や大字には付けない）。
+ * （今は数字の 1 桁の 6 と 9 だけ。16・19・"60" や漢字には付けない）。
  * 十の位（`tens`。d10 だけ）・一の位（`ones`）は D100 の 2 個。
  */
 export function faceText(
