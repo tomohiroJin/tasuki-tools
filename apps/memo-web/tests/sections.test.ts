@@ -26,6 +26,11 @@ describe('placed', () => {
     ]);
   });
 
+  it('Given 一覧に無い話題が 2 つ混じる / When 区切りを決める / Then 元の区切りごとにまとめる（サーバーと同じ）', () => {
+    const items = [item(1, { topicId: 't-8' }), item(2, { topicId: 't-9' }), item(3, { topicId: 't-8' })];
+    expect(placed(items, TOPICS).map((i) => i.id)).toEqual(['m-1', 'm-3', 'm-2']);
+  });
+
   it('Given 全部の話題がある / When 区切りを決める / Then 同じ参照', () => {
     const items = [item(1), item(2, { topicId: 't-1' })];
     expect(placed(items, TOPICS)).toBe(items);

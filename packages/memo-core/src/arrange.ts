@@ -61,7 +61,9 @@ export function moveMemo(state: MemoState, { id, parentId, afterId, topicId }: M
     .map((entry, i) => withTopic(withParent(entry, i === 0 ? parentId : (parentId ?? id)), destination));
   const indexOf = (target: string): number => rest.findIndex((entry) => itemOf(entry).id === target);
   const anchor = afterId ?? parentId;
-  const at = anchor === null ? 0 : parentId === null ? blockEnd(rest, indexOf(anchor)) : indexOf(anchor) + 1;
+  // 親なしの先頭は、移り先の区切りの最初の 1 件の前（配列の先頭へ置くと、区切りどうしの前後が替わる）
+  const first = rest.findIndex((entry) => itemOf(entry).topicId === destination);
+  const at = anchor === null ? Math.max(first, 0) : parentId === null ? blockEnd(rest, indexOf(anchor)) : indexOf(anchor) + 1;
   const next = { ...state, entries: settle([...rest.slice(0, at), ...block, ...rest.slice(at)]) };
   const saved = new Map<string | null, SavedOrder>(
     [...next.saved].map(([key, order]) => [key, topIds(state, key) === topIds(next, key) ? order : { ...order, stale: true }]),
@@ -163,7 +165,8 @@ export function unsortableTopics(state: MemoState): readonly (string | null)[] {
 
 /**
  * 話題が消えた分を反映する。`live` は、いまある話題の `id`。そこに無い区切りの 1 件（消した 1 件の控えも）は、
- * **並びの末尾へ、いまの順のまま**移してルーム全体にする（子は親と同じ区切りなので、一緒に移る）。消えた区切りの控えは捨てる。
+ * **並びの末尾へ、元の区切りごとにまとめて、区切りの中はいまの順のまま**移してルーム全体にする（子は親と同じ区切りなので、
+ * 一緒に移る）。区切りどうしの順は、並びに先に出た順。消えた区切りの控えは捨てる。
  * 何も変わらなければ同じ参照
  */
 export function releaseTopics(state: MemoState, live: ReadonlySet<string>): MemoState {
@@ -171,6 +174,9 @@ export function releaseTopics(state: MemoState, live: ReadonlySet<string>): Memo
   const kept = state.entries.filter((entry) => !gone(itemOf(entry).topicId));
   const saved = new Map([...state.saved].filter(([topicId]) => !gone(topicId)));
   if (kept.length === state.entries.length && saved.size === state.saved.size) return state;
-  const released = state.entries.filter((entry) => gone(itemOf(entry).topicId)).map((entry) => withTopic(entry, null));
+  const lost = state.entries.filter((entry) => gone(itemOf(entry).topicId));
+  const released = [...new Set(lost.map((entry) => itemOf(entry).topicId))].flatMap((key) =>
+    lost.filter((entry) => itemOf(entry).topicId === key).map((entry) => withTopic(entry, null)),
+  );
   return { ...state, entries: [...kept, ...released], saved };
 }

@@ -4,6 +4,7 @@
  * memo-core は話題を知らない。`topicId` は不透明な字で、null はルーム全体。
  * 形は `区切り:キーワード`（ルーム全体は区切りなし）と子の `-` で表す。
  */
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   addMemo,
@@ -172,11 +173,49 @@ describe("区切りごとの並べ直しと戻す", () => {
 describe("話題が消えた", () => {
   const state = build("t1:A", "-a1", "n", "t2:B", "t1:C", "t3:D");
 
-  it("Given 2 つの話題が消えた / When 反映する / Then ルーム全体の末尾へ、いまの順のまま移る", () => {
+  it("Given 2 つの話題が消えた / When 反映する / Then ルーム全体の末尾へ、元の区切りごとに、いまの順のまま移る", () => {
     const next = releaseTopics(state, new Set(["t2"]));
     expect(section(next, null)).toEqual(["n", "A", "-a1", "C", "D"]);
+    const mixed = releaseTopics(build("t1:A", "t2:B", "t1:C", "t2:D"), new Set());
+    expect(section(mixed, null)).toEqual(["A", "C", "B", "D"]);
     expect(section(next, "t2")).toEqual(["B"]);
     expect(topicsOf(next)).not.toContain("t1");
+  });
+
+  it("Given 区切りの先頭へ動かした 1 件 / When 話題が消える / Then ほかの区切りより前へは出ず、元の区切りの先頭にいる", () => {
+    const state = moved(build("t1:A", "t2:B", "t2:C"), "C", "t2");
+    expect(section(releaseTopics(state, new Set()), null)).toEqual(["A", "C", "B"]);
+  });
+
+  it("性質: どう足して動かしても、消えた後は元の区切りごとに連なり、中の順は同じ", () => {
+    const keys = ["t1", "t2", null] as const;
+    const op = fc.record({ key: fc.constantFrom(...keys), pick: fc.nat(20), kind: fc.constantFrom("add", "child", "front", "end") });
+    fc.assert(
+      fc.property(fc.array(op, { maxLength: 25 }), (ops) => {
+        let state = INITIAL_MEMO_STATE;
+        for (const { key, pick, kind } of ops) {
+          const items = visibleItems(state);
+          const target = items[pick % Math.max(items.length, 1)];
+          if (kind === "add") state = add(state, `k${state.nextId}`, key);
+          else if (target === undefined) continue;
+          else if (kind === "child") state = add(state, `c${state.nextId}`, null, target.id);
+          else {
+            const last = items.filter((i) => i.parentId === null && i.topicId === key && i.id !== target.id).at(-1);
+            const result = moveMemo(state, { id: target.id, topicId: key, parentId: null, afterId: kind === "end" ? (last?.id ?? null) : null });
+            if (result.isOk()) state = result.value;
+          }
+        }
+        const before = visibleItems(state);
+        const after = visibleItems(releaseTopics(state, new Set())).map((i) => i.id);
+        for (const key of ["t1", "t2"]) {
+          const own = before.filter((i) => i.topicId === key).map((i) => i.id);
+          if (own.length === 0) continue;
+          const at = after.indexOf(own[0]!);
+          expect(after.slice(at, at + own.length)).toEqual(own);
+        }
+      }),
+      { numRuns: 500 },
+    );
   });
 
   it("Given 消えた話題が無い / When 反映する / Then 同じ参照", () => {

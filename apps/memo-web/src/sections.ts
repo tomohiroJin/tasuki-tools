@@ -19,7 +19,9 @@ export function placed(items: readonly MemoItem[], topics: readonly Topic[]): re
   const live = new Set(topics.map((topic) => topic.id));
   const orphan = (item: MemoItem): boolean => item.topicId !== null && !live.has(item.topicId);
   if (!items.some(orphan)) return items;
-  return [...items.filter((item) => !orphan(item)), ...items.filter(orphan).map((item) => ({ ...item, topicId: null }))];
+  const lost = items.filter(orphan);
+  const grouped = [...new Set(lost.map((item) => item.topicId))].flatMap((key) => lost.filter((item) => item.topicId === key));
+  return [...items.filter((item) => !orphan(item)), ...grouped.map((item) => ({ ...item, topicId: null }))];
 }
 
 export interface Section {
