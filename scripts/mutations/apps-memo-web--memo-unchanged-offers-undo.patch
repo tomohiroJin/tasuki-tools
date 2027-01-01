@@ -1,13 +1,13 @@
 diff --git a/apps/memo-web/src/hooks/use-memo-arrange.ts b/apps/memo-web/src/hooks/use-memo-arrange.ts
-index 964f06dfc..d725084c2 100644
+index bcabf41c1..c59d8c251 100644
 --- a/apps/memo-web/src/hooks/use-memo-arrange.ts
 +++ b/apps/memo-web/src/hooks/use-memo-arrange.ts
-@@ -143,7 +143,7 @@ export function useMemoArrange() {
+@@ -155,7 +155,7 @@ export function useMemoArrange() {
+     const items = screen.current!.sync.latest();
      if (outcome !== 'unchanged') setOwnSort({ items, n: next() });
-     setSorted(
-       outcome === 'unchanged'
--        ? { text: ALREADY_SORTED, since: { items, topicId: op.topicId } }
-+        ? { text: ALREADY_SORTED, undo: op.topicId, since: { items, topicId: op.topicId } }
-         : { text: op.kind === 'sort' ? SORTED : UNSORTED, undo: op.topicId, since: { items, topicId: op.topicId } },
-     );
+     const since = { items, topicId: op.topicId };
+-    setSorted(outcome === 'unchanged' ? { text: ALREADY_SORTED, since } : { ...sortedIn(op.kind === 'sort', op.topicId), undo: op.topicId, since });
++    setSorted(outcome === 'unchanged' ? { text: ALREADY_SORTED, undo: op.topicId, since } : { ...sortedIn(op.kind === 'sort', op.topicId), undo: op.topicId, since });
      setChildFront(false);
+     edit.forgetUndone();
+     // 新しい結果が出る。前の「元に戻す」の理由は下ろす

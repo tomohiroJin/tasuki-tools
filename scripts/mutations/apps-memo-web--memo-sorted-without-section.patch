@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/hooks/use-memo-arrange.ts b/apps/memo-web/src/hooks/use-memo-arrange.ts
+index bcabf41c1..230059ba1 100644
+--- a/apps/memo-web/src/hooks/use-memo-arrange.ts
++++ b/apps/memo-web/src/hooks/use-memo-arrange.ts
+@@ -123,7 +123,7 @@ export function useMemoArrange() {
+     const { sync } = screen.current!;
+     const { topics, stage } = sync.latestTopics();
+     const sections = sectionsOf(placed(sync.latest(), topics), topics, stage);
+-    if (!sections.some((section) => section.key !== null)) return { text: sorting ? SORTED : UNSORTED };
++    if (sections.length > 0) return { text: sorting ? SORTED : UNSORTED };
+     const clip = { ...(sorting ? SORTED_IN : UNSORTED_IN), name: topics.find((topic) => topic.id === topicId)?.title ?? ROOM_SECTION };
+     return { text: `${clip.open}${clip.name}${clip.close}${clip.tail}`, clip };
+   };

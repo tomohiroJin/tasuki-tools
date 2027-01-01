@@ -1,0 +1,12 @@
+diff --git a/apps/memo-web/src/screens/MemoRoom.tsx b/apps/memo-web/src/screens/MemoRoom.tsx
+index 7d64ab4fa..5f7c996f5 100644
+--- a/apps/memo-web/src/screens/MemoRoom.tsx
++++ b/apps/memo-web/src/screens/MemoRoom.tsx
+@@ -276,7 +276,6 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
+     const target = trayRef.current?.querySelector<HTMLElement>(`[data-seq="${failed[0]?.seq}"]`);
+     // 受け皿の中だけを上端へ送る。ページは、窓の外にある時だけ最小に送る（持ち出しの分だけページが長いので、上端へ送ると欄が動く）
+     const tray = trayRef.current;
+-    if (tray && target) tray.scrollTop += target.getBoundingClientRect().top - tray.getBoundingClientRect().top;
+     target?.scrollIntoView?.({ block: 'nearest' });
+     target?.focus({ preventScroll: true });
+   };

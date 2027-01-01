@@ -1,0 +1,12 @@
+diff --git a/apps/memo-web/src/index.css b/apps/memo-web/src/index.css
+index 54ec58e52..f7f773847 100644
+--- a/apps/memo-web/src/index.css
++++ b/apps/memo-web/src/index.css
+@@ -72,7 +72,6 @@
+ /* 空でも消さない（読み上げの領域は、字が入る前から在る必要がある）。1 行分を先に取り、結果の文で下の操作を動かさない */
+ .memo-copy-status {
+   flex: 1 0 100%;
+-  min-block-size: 1lh;
+   margin: 0;
+   min-inline-size: 0;
+   font-size: var(--font-size-sm);
