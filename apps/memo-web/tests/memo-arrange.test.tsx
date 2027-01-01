@@ -436,6 +436,79 @@ describe('並べ直す', () => {
   });
 });
 
+describe('並びが替わる時の、一覧で読んでいる位置', () => {
+  /** jsdom は大きさを持たないので、1 件 50・窓 100 の位置を差し込む */
+  function sized(scrollTop: number): HTMLElement {
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      const list = document.querySelector<HTMLElement>('.memo-scroll')!;
+      const index = [...list.querySelectorAll('.memo-item')].indexOf(this);
+      const top = index < 0 ? 0 : index * 50 - list.scrollTop;
+      return { top, bottom: top + (index < 0 ? 100 : 50) } as DOMRect;
+    });
+    const list = document.querySelector<HTMLElement>('.memo-scroll')!;
+    Object.defineProperty(list, 'clientHeight', { configurable: true, get: () => 100 });
+    Object.defineProperty(list, 'scrollHeight', { configurable: true, get: () => 50 * list.querySelectorAll('.memo-item').length });
+    list.scrollTop = scrollTop;
+    fireEvent.scroll(list);
+    return list;
+  }
+  const FOUR = [item(1), item(2), item(3), item(4)];
+  const reversed = [...FOUR].reverse();
+
+  it('Given 末尾を見ている / When ほかの人が並べ直す / Then 末尾へ送らず、見ていた 1 件を保つ', () => {
+    enter(FOUR);
+    const list = sized(100);
+    deliver(memoFrame(reversed));
+    // 見ていたのは m-3（上端）。並べ直しの後は 2 番目（上から 50）
+    expect(list.scrollTop).toBe(50);
+  });
+
+  it('Given 見ていた行がほかの人に 1 件だけ動かされる / When 届く / Then 動いていない行を保つ', () => {
+    enter([item(1), item(2), item(3), item(4), item(5)]);
+    const list = sized(50);
+    deliver(memoFrame([item(1), item(3), item(4), item(5), item(2)]));
+    expect(list.scrollTop).toBe(0);
+  });
+
+  it('Given 自分が並べ直した / When 届く / Then 送り位置を変えない', () => {
+    enter(FOUR);
+    const list = sized(20);
+    fireEvent.click(button(SORT_KEYWORD));
+    deliver(memoFrame(reversed, true));
+    deliver(ack(1, 'sorted'));
+    expect(list.scrollTop).toBe(20);
+    // 次のほかの人の並べ直しは、位置を保つ
+    deliver(memoFrame(FOUR));
+    expect(list.scrollTop).not.toBe(20);
+  });
+
+  it.each(['返事で断られた', '返事の前に切れた'])('Given 自分の並べ直しが%s / When ほかの人が並べ直す / Then 位置を保つ', (how) => {
+    enter(FOUR);
+    const list = sized(20);
+    fireEvent.click(button(SORT_KEYWORD));
+    if (how === '返事で断られた') deliver(ack(1, 'RATE_LIMITED'));
+    else {
+      act(() => latestSocket().drop());
+      wait(60_000);
+      act(() => latestSocket().open());
+      deliver(JOINED);
+    }
+    deliver(memoFrame(reversed));
+    expect(list.scrollTop).not.toBe(20);
+  });
+
+  it('Given 見えていない 1 件を直している / When 自分が動かす / Then 一覧の中で、その 1 件を見える所へ送る', () => {
+    enter(FOUR);
+    const list = sized(0);
+    startEdit(4);
+    press(MOVE_UP);
+    deliver(memoFrame([item(1), item(2), item(4), item(3)]));
+    expect(list.scrollTop).toBe(0);
+    deliver(ack(1, 'moved'));
+    expect(list.scrollTop).toBe(50);
+  });
+});
+
 describe('ほかの人が動かした・並べ直した', () => {
   it('Given 並べ直しの知らせ / When 届く / Then 受け皿に短い間だけ出し、欄とフォーカスは変えない', () => {
     enter();

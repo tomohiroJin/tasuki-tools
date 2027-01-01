@@ -98,6 +98,12 @@ html {
   row-gap: var(--space-4);
   padding-block-end: var(--space-3);
 }
+.memo-sortbar > .ui-button {
+  min-width: 0;
+  padding-inline: var(--space-1);
+  letter-spacing: 0;
+  white-space: nowrap;
+}
 .memo-sort-label {
   font-size: var(--font-size-sm);
   color: var(--ivory-dim);
@@ -285,19 +291,26 @@ html {
 }
 .memo-moves {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  /* 後ろの 2 升は字が長いので広くする（320px で折れない） */
+  grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.6fr) minmax(0, 1.5fr);
   gap: var(--space-2);
 }
 .memo-moves > .ui-button {
   min-width: 0;
   padding-inline: var(--space-1);
+  white-space: nowrap;
 }
 .memo-moves > .ui-button[aria-disabled='true'] {
   border-style: dashed;
 }
 @container (width < 18rem) {
+  /* 左の升に「ぶら下げる」が来るので広くし、字の間も詰める */
   .memo-moves {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  }
+  .memo-moves > .ui-button {
+    padding-inline: 0;
+    letter-spacing: 0;
   }
 }
 

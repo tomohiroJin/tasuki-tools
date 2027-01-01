@@ -122,6 +122,8 @@ export function useMemoArrange() {
     /** 描くたびに、画面の持ち物を渡す */
     bind: (value: ArrangeScreen) => {
       screen.current = value;
+      // 切れたら返事は来ない。後から届く並べ替えを、自分の分と取り違えない
+      if (!value.sync.joined) ownReorder.current = false;
     },
     sorted,
     forget: () => setSorted(null),
