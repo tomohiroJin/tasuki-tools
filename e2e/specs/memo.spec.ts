@@ -657,6 +657,24 @@ test.describe('読んでいる位置と、直している行', () => {
     await expect.poll(() => hiddenOf(memoRows(page).last())).toBeLessThanOrEqual(1);
   });
 
+  test('Given 末尾を見ている / When 末尾の 1 つ上の行を直してやめ、ほかの人が足す / Then 足された 1 件が見える', async ({ page, openPeer }) => {
+    await page.setViewportSize({ width: 390, height: 640 });
+    const url = await openMemoTool(page, NAME_A);
+    const peer = await openPeer('memo-edit-follow-b');
+    await joinMemoTool(peer.page, url, NAME_B);
+    await addMany(page, 8);
+    await expect(memoRows(peer.page)).toHaveCount(8);
+
+    // 送らずに見えている行（直し始めても一覧を送らない）
+    await editButton(page, 'キー7').click();
+    await page.waitForTimeout(600);
+    await button(page, 'やめる').click();
+
+    await addMemo(peer.page, '最後', 'ほかの人の 1 件');
+    await expect(memoRows(page)).toHaveCount(9);
+    await expect.poll(() => hiddenOf(memoRows(page).last())).toBeLessThanOrEqual(1);
+  });
+
   test('Given 844×390 の横向き / When 直し始めて上へを続けて押す / Then 直している行が一覧と窓の中にある', async ({ page }) => {
     await page.setViewportSize({ width: 844, height: 390 });
     await openMemoTool(page, NAME_A);
