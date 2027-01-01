@@ -117,9 +117,9 @@ export function useMemoArrange() {
   const notice = ({ name, action }: MemoNotice): void => {
     const n = next();
     setNotices((list) => [...list.slice(-19), { n, name, action }]);
-    if (action === 'move') return;
-    // 並びはもう自分の操作の結果ではない
+    // 並びはもう自分の操作の結果ではない（手で動かされた時も。「戻す」は、その分まで戻してしまう）
     setSorted(null);
+    if (action === 'move') return;
     setToast({ n, text: sortedBy(name, action) });
   };
 

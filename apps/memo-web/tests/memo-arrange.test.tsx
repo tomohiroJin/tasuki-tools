@@ -1233,6 +1233,42 @@ describe('状態の行は、後から起きた結果を先に出す', () => {
   });
 });
 
+describe('並べ直した後にだれかが手で並びを変えたら、結果と「戻す」を下ろす', () => {
+  const sorted = () => {
+    enter();
+    fireEvent.click(button(SORT_TIME));
+    deliver(memoFrame(THREE, true));
+    deliver(ack(1, 'sorted'));
+    expect(button(UNSORT_SHORT)).toBeInTheDocument();
+  };
+  const dropped = () => {
+    expect(status()).not.toHaveTextContent(SORTED);
+    expect(queryButton(UNSORT_SHORT)).toBeNull();
+    expect(button(UNSORT_BUTTON)).toBeInTheDocument();
+  };
+
+  it('Given 並べ直した結果の「戻す」 / When ほかの人が動かす / Then 下ろし、見出しの行の口は残す', () => {
+    sorted();
+    deliver(memoFrame([item(2), item(1), item(3)], true));
+    deliver(noticeFrame('ゆう', 'move'));
+    dropped();
+  });
+
+  it('Given 並べ直した結果の「戻す」 / When 自分の動かすが返事の前に切れる / Then 繋ぎ直した後も下ろしたまま', () => {
+    sorted();
+    startEdit(2);
+    wait(1_000);
+    press(MOVE_UP);
+    act(() => latestSocket().drop());
+    wait(60_000);
+    act(() => latestSocket().open());
+    deliver(JOINED);
+    deliver(memoFrame(THREE, true));
+    fireEvent.click(button(CANCEL_BUTTON));
+    dropped();
+  });
+});
+
 describe('返事の前の「ぶら下げる」', () => {
   const adds = () => sent('memo.add').map((m) => [m.keyword, m.parentId]);
   const write = (text: string) => {

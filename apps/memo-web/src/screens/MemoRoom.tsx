@@ -114,6 +114,7 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
     },
     items: () => sync.items,
     arranged: arrange.arranged,
+    moveLost: arrange.forget,
   });
   const changeRef = useRef<(result: ChangeResult) => void>(() => {});
   changeRef.current = edit.settle;
