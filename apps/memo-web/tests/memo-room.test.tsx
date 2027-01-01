@@ -8,6 +8,8 @@ import { memoErrorMessageFor, type MemoRejectedOutcome } from '@tasuki/memo-core
 import { connectionNoticeLine } from '@tasuki/web-kit/room';
 import { App } from '../src/App';
 import {
+  BUSY,
+  NOTHING_WRITTEN,
   ADD_BUTTON,
   BODY_LABEL,
   DISCARD_BUTTON,
@@ -147,7 +149,7 @@ describe('メモのルーム', () => {
   it('Given 両方空・長すぎる / When 足す / Then 送らずに理由を出し、字は残す', () => {
     enter();
     add('', '');
-    expect(screen.getByRole('alert')).toHaveTextContent(memoErrorMessageFor('MEMO_EMPTY'));
+    expect(screen.getByRole('alert')).toHaveTextContent(NOTHING_WRITTEN);
     add('あ'.repeat(41), '');
     expect(screen.getByRole('alert')).toHaveTextContent(memoErrorMessageFor('MEMO_KEYWORD_TOO_LONG'));
     expect(keyword()).toHaveValue('あ'.repeat(41));
@@ -162,7 +164,7 @@ describe('メモのルーム', () => {
     expect(keyword()).toHaveValue('認可');
     expect(body()).toHaveValue('確かめる');
     expect(keyword()).toHaveFocus();
-    expect(status()).toHaveTextContent(memoErrorMessageFor('RATE_LIMITED'));
+    expect(status()).toHaveTextContent(BUSY);
     expect(screen.queryByRole('button', { name: RESTORE_BUTTON })).toBeNull();
     expect(tray()).toBeEmptyDOMElement();
   });
@@ -366,11 +368,11 @@ describe('状態の行', () => {
   it('Given 送る前の理由 / When 読み上げの役割を見る / Then alert に出し、断られた理由は status に出す', () => {
     enter();
     add('', '');
-    expect(screen.getByRole('alert')).toHaveTextContent(memoErrorMessageFor('MEMO_EMPTY'));
+    expect(screen.getByRole('alert')).toHaveTextContent(NOTHING_WRITTEN);
     add('認可', '');
     deliver(ack(1, 'RATE_LIMITED'));
     expect(screen.getByRole('alert')).toHaveTextContent(/^$/);
-    expect(status().querySelector('[role="status"]')).toHaveTextContent(memoErrorMessageFor('RATE_LIMITED'));
+    expect(status().querySelector('[role="status"]')).toHaveTextContent(BUSY);
   });
 
   it('Given 切れた / When 状態の行を見る / Then 押さなくても再接続中と出し、接続の帯はどこにも出さない', () => {
@@ -452,7 +454,7 @@ describe('状態の行', () => {
     refuseKept(1, 'MEMO_FULL');
     type(body(), '');
     enterKey(body());
-    expect(status()).toHaveTextContent(memoErrorMessageFor('MEMO_EMPTY'));
+    expect(status()).toHaveTextContent(NOTHING_WRITTEN);
     expect(screen.queryByRole('button', { name: SEE_BUTTON })).toBeNull();
     type(body(), 'x');
     drop();
@@ -496,7 +498,7 @@ describe('状態の行の読み直し', () => {
     const first = spoken('alert');
     enterKey(body());
     expect(spoken('alert')).not.toBe(first);
-    expect(spoken('alert')).toHaveTextContent(memoErrorMessageFor('MEMO_EMPTY'));
+    expect(spoken('alert')).toHaveTextContent(NOTHING_WRITTEN);
   });
 
   it('Given 同じ理由で断られて欄へ戻る / When 送り直してまた断られる / Then status の要素が入れ替わる', () => {
@@ -507,7 +509,7 @@ describe('状態の行の読み直し', () => {
     enterKey(body());
     deliver(ack(2, 'RATE_LIMITED'));
     expect(spoken('status')).not.toBe(first);
-    expect(spoken('status')).toHaveTextContent(memoErrorMessageFor('RATE_LIMITED'));
+    expect(spoken('status')).toHaveTextContent(BUSY);
   });
 });
 

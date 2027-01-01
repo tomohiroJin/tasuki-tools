@@ -4,7 +4,8 @@
  * - **移り先は、送る時の最新の一覧から数える。** 返事を待つ間の押下は積み、返事のたびに 1 つ送る
  *   （古い並びから数えると、違う場所へ行く）。断られたら続きは捨てる
  * - 返事を待つ控えは `use-memo-edit.ts` が持つ
- * - ぶら下げる先は、切り替えを入れた時の 1 件。消えたら外す（自分が消した時は、黙って外す）
+ * - ぶら下げる先は、**次に足す時点で、直前に自分が足した 1 件**（返事待ちならその番号。返事が届いたら id に替える）。
+ *   消えたら外す（自分が消した時は黙って外し、ほかの 1 件を直している時は直し終えてから伝える）
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { MemoAckOutcome, MemoItem, MemoNotice } from '@tasuki/memo-core';
@@ -34,20 +35,15 @@ export function useMemoArrange() {
   const [notices, setNotices] = useState<readonly (Pick<MemoNotice, 'name' | 'action'> & { n: number })[]>([]);
   /** 見える所へ送る 1 件 */
   const [shownRow, setShownRow] = useState<{ id: string; n: number } | null>(null);
-  /** ぶら下げる先（切り替えが切れていれば null） */
-  const [childOf, setChildOf] = useState<string | null>(null);
+  /** ぶら下げる先（切り替えが切れていれば null）。番号は返事待ちの 1 件 */
+  const [childOf, setChildOf] = useState<string | number | null>(null);
   /** 切り替えを入れた直後は、先の名前をほかの結果より先に出す */
   const [childFront, setChildFront] = useState(false);
-  const ownReorder = useRef(false);
-  const [answered, setAnswered] = useState(0);
+  /** 自分の並べ直しが通った時の一覧（送り位置を変えない相手） */
+  const [ownSort, setOwnSort] = useState<{ items: readonly MemoItem[]; n: number } | null>(null);
   const counter = useRef(0);
 
   const next = (): number => (counter.current += 1);
-
-  /** 自分の並べ直しの返事を処理した後に、印を下ろす（一覧が届かなかった時のため） */
-  useEffect(() => {
-    ownReorder.current = false;
-  }, [answered]);
 
   useEffect(() => {
     if (toast === null) return;
@@ -79,7 +75,6 @@ export function useMemoArrange() {
     const { sync, edit, calm } = screen.current!;
     if (edit.arranging()) return;
     calm();
-    ownReorder.current = true;
     const seq = sync.change(action === 'unsort' ? { command: 'memo.unsort' } : { command: 'memo.sort', by: action });
     edit.wait({ kind: action === 'unsort' ? 'unsort' : 'sort', seq, id: '', from: null });
   };
@@ -87,8 +82,9 @@ export function useMemoArrange() {
   const arranged = (op: Arranging, outcome: MemoAckOutcome): void => {
     const { edit, explain, calm, reveal } = screen.current!;
     const ok = outcome === 'moved' || outcome === 'sorted' || outcome === 'unsorted' || outcome === 'unchanged';
-    if (op.kind !== 'move') setAnswered((n) => n + 1);
     if (!ok) {
+      // 消すを送った後に届いた、その 1 件の動きの断りは出さない
+      if (op.kind === 'move' && edit.removing(op.id)) return;
       explain(outcome === 'RATE_LIMITED' ? BUSY : op.kind === 'move' ? MOVE_FAILED : SORT_FAILED);
       reveal();
       return;
@@ -101,6 +97,8 @@ export function useMemoArrange() {
       }
       return;
     }
+    // サーバーは一覧を配ってすぐ返事を返すので、いまの一覧が自分の分の結果である
+    if (outcome !== 'unchanged') setOwnSort({ items: screen.current!.sync.latest(), n: next() });
     setSorted(
       outcome === 'unchanged'
         ? { text: ALREADY_SORTED, undo: false }
@@ -134,18 +132,17 @@ export function useMemoArrange() {
     notices,
     notice,
     arranged,
-    /** 返事が来なくなった。後から届く並べ替えを、自分の分と取り違えない */
-    dropped: () => {
-      ownReorder.current = false;
-    },
     move,
     sort,
-    ownReorder,
+    ownSort,
     shownRow,
     show: (id: string) => setShownRow({ id, n: next() }),
     childOf,
     childFront,
-    toggleChild: (target: string) => {
+    /** 足すコマンドの結果。待っていた先を id に替える（足せなければ切る） */
+    addSettled: (seq: number | null, id: string | null) =>
+      setChildOf((current) => (typeof current === 'number' && (seq === null || current === seq) ? id : current)),
+    toggleChild: (target: string | number) => {
       screen.current!.calm();
       setChildOf((current) => (current === null ? target : null));
       setChildFront(true);
@@ -159,23 +156,48 @@ export function useMemoArrange() {
  */
 export function useChildTarget(
   arrange: ReturnType<typeof useMemoArrange>,
-  sync: Pick<MemoSync, 'items' | 'ownIds'>,
+  sync: Pick<MemoSync, 'items' | 'ownIds' | 'unsent'>,
   edit: Pick<ReturnType<typeof useMemoEdit>, 'editing' | 'removed' | 'waiting'>,
   explain: (text: string) => void,
 ) {
   const items: readonly MemoItem[] = sync.items ?? [];
   const lastId = [...sync.ownIds].at(-1);
+  const pending = sync.unsent.filter((u) => u.failure === null).at(-1);
   const { childOf, dropChild, show } = arrange;
-  const target = targetParentOf(items, childOf ?? lastId);
+
+  /** 先の指し方（切っている間は、入れたらなる先） */
+  const wanted = childOf ?? (pending === undefined ? lastId : (pending.parent ?? pending.seq));
+  const targetOf = (): { ref: string | number; name: string } | undefined => {
+    if (typeof wanted === 'number') {
+      const own = sync.unsent.find((u) => u.seq === wanted);
+      return own && { ref: wanted, name: own.keyword || own.body };
+    }
+    const found = targetParentOf(items, wanted);
+    return found && { ref: found.id, name: found.keyword || found.body };
+  };
+  const target = targetOf();
+
+  /** 直している間に先が消えた。直し終えて切り替えが見える時に伝える */
+  const lost = useRef(false);
+  const idle = edit.editing === null;
 
   useLayoutEffect(() => {
-    if (childOf === null || sync.items === null || targetParentOf(sync.items, childOf) !== undefined) return;
+    if (typeof childOf !== 'string' || sync.items === null || targetParentOf(sync.items, childOf) !== undefined) return;
     dropChild();
     const mine = edit.removed?.id === childOf || edit.waiting.some((op) => op.kind === 'remove' && op.id === childOf);
-    if (!mine) explain(CHILD_PARENT_GONE);
+    if (mine) return;
+    if (idle) explain(CHILD_PARENT_GONE);
+    else lost.current = true;
     // 一覧が届いた時にだけ判断する
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sync.items]);
+
+  useLayoutEffect(() => {
+    if (!idle || !lost.current) return;
+    lost.current = false;
+    explain(CHILD_PARENT_GONE);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [idle]);
 
   const shownId = useRef<string | undefined>(undefined);
   useLayoutEffect(() => {
@@ -189,8 +211,8 @@ export function useChildTarget(
 
   return {
     /** 切り替えを出せる先 */
-    target: edit.editing === null ? target : undefined,
+    target: idle ? target : undefined,
     /** 足す 1 件の親（切り替えが切れていれば undefined） */
-    parentId: edit.editing === null && childOf !== null ? target?.id : undefined,
+    parent: idle && childOf !== null ? target?.ref : undefined,
   };
 }

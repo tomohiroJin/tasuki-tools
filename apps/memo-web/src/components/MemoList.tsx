@@ -3,6 +3,8 @@
  *
  * 末尾を見ている人だけ、足された後も末尾へ送る。途中を読んでいる人の位置は動かさない。
  * 欄のそばに 1 件が残って一覧が縮んだときも、末尾を見ていた人は末尾を見たままにする。
+ * **「末尾を見ている」は、送った時（利用者か、この画面）にだけ替わる。** 大きさが変わっただけでは替えない。
+ * 並べ直しの知らせが出ている間の縮みは数えず、その分は送らない（知らせが消えれば戻る）。
  *
  * **読んでいる位置は自前で保つ**（上の 1 件が消される・戻る時に、見えている 1 件を動かさない）。ブラウザの自動の補正
  * （`overflow-anchor`）は切ってある（`index.css`）。ページの側で入力欄を動かすのと、WebKit が補正を持たないためである。
@@ -14,13 +16,14 @@
  * （`.memo-item`）で見る。
  *
  * **並びが替わった時は、末尾を見ていても末尾へ送らず、見えている 1 件を保つ**（1 件だけ動いた時は、その 1 件を目印にしない）。
- * 自分が並べ直した時は送り位置を変えない（見出しの行で押しているので、結果がそこから見える）。
+ * 自分が並べ直した時は送り位置を変えない（見出しの行で押しているので、結果がそこから見える）。返事が届いた時に、
+ * その一覧へ替える前の送り位置へ戻す（間に届いたほかの人の並べ替えと取り違えない）。
  * 親子が替わる行は React が作り直すので、行に居たフォーカスは同じ行へ戻す（送らない）。
  *
  * 行には「直す」を置く。ほかの人が直している間は、書いた人の場所に編集中の印を重ねて出す（列も行の高さも変わらない）。
  * 書いた人は見えなくするだけで、読み上げには両方が残る。
  */
-import { Component, useEffect, useLayoutEffect, useRef, type FocusEvent, type RefObject } from 'react';
+import { Component, useEffect, useLayoutEffect, useRef, useState, type FocusEvent } from 'react';
 import type { MemoEditor, MemoItem } from '@tasuki/memo-core';
 import { formatDateTime } from '@tasuki/web-kit/pure';
 import { ClampedName } from '@tasuki/web-kit/room';
@@ -68,8 +71,8 @@ interface Props {
   readonly onSort: (action: SortAction) => void;
   /** 見える所へ送る 1 件（自分が動かした・ぶら下げて足した）。`n` が替わるたびに送る */
   readonly reveal: { readonly id: string; readonly n: number } | null;
-  /** 次に届く並べ替えが、自分が並べ直した分か */
-  readonly ownReorder: RefObject<boolean>;
+  /** 自分の並べ直しが通った時の一覧。`n` が替わるたびに、その一覧へ替える前の送り位置へ戻す */
+  readonly ownSort: { readonly items: readonly MemoItem[]; readonly n: number } | null;
 }
 
 /**
@@ -88,6 +91,15 @@ class BeforeCommit extends Component<{ readonly items: readonly MemoItem[]; read
   }
 }
 
+/** 並べ直しの知らせが受け皿に出ていて、一覧が一時的に縮んでいる分 */
+function slackOf(list: HTMLElement): number {
+  const stage = list.parentElement!;
+  const toast = stage.querySelector('.memo-toast');
+  return toast === null ? 0 : toast.getBoundingClientRect().height + (parseFloat(getComputedStyle(stage).rowGap) || 0);
+}
+
+const atEndOf = (list: HTMLElement): boolean => isAtEnd(list, slackOf(list));
+
 /** 一覧の上端から測った、行の位置 */
 function boxesOf(list: HTMLElement): RowBox[] {
   const origin = list.getBoundingClientRect().top;
@@ -97,7 +109,7 @@ function boxesOf(list: HTMLElement): RowBox[] {
   });
 }
 
-export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsort, sortDisabled, onSort, reveal, ownReorder }: Props) {
+export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsort, sortDisabled, onSort, reveal, ownSort }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const atEnd = useRef(true);
 
@@ -121,6 +133,12 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
     anchors.current = anchorsOf(boxesOf(ref.current));
   };
 
+  /** 中身を書き換える直前の送り位置と、最後に並びが替わった時のそれ */
+  const beforeCommit = useRef(0);
+  const reorderedFrom = useRef<{ items: readonly MemoItem[]; scrollTop: number } | null>(null);
+  /** 作り直された行の、まだフォーカスを受けられない名前 */
+  const [again, setAgain] = useState<{ id: string; part: string } | null>(null);
+
   /**
    * 送り位置が、目印を取った後で替わっていたら取り直す。フォーカスなどで送られた時の scroll の知らせは
    * 次の描画で届くので、その前に並びが替わると、古い目印で戻してしまう
@@ -128,12 +146,14 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
   const retake = (): void => {
     const list = ref.current;
     if (list === null || list.scrollTop === markedAt.current) return;
-    atEnd.current = isAtEnd(list);
+    atEnd.current = atEndOf(list);
     mark();
   };
 
-  const focusIn = (id: string, part: string): void => {
-    ref.current?.querySelector<HTMLElement>(`[data-id="${id}"] ${part}`)?.focus({ preventScroll: true });
+  const focusIn = (id: string, part: string): boolean => {
+    const target = ref.current?.querySelector<HTMLElement>(`[data-id="${id}"] ${part}`);
+    target?.focus({ preventScroll: true });
+    return target != null && document.activeElement === target;
   };
 
   /** フォーカスのあった行が作り直されたら同じ所へ、消えたら隣の行の「直す」へ */
@@ -142,7 +162,8 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
     if (held === null) return;
     const { id, part } = held;
     if (items.some((item) => item.id === id)) {
-      if (document.activeElement === document.body) focusIn(id, part);
+      // 省略した名前は、描いた後に測ってからフォーカスを受けられるようになる（`ClampedName`）。次の描画でもう一度
+      if (document.activeElement === document.body && !focusIn(id, part)) setAgain({ id, part });
       return;
     }
     focused.current = null;
@@ -157,16 +178,16 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
   /** 中身が替わった後の送り位置 */
   const settle = (list: HTMLElement, before: readonly MemoItem[]): void => {
     const reordered = isReordered(before, items);
-    if (reordered && ownReorder.current) ownReorder.current = false;
-    else if (atEnd.current && !reordered) {
+    if (atEnd.current && !reordered) {
       follow();
       return;
-    } else {
-      const moved = reordered ? movedIds(before, items) : new Set<string>();
-      const steady = anchors.current.filter((anchor) => !moved.has(anchor.id));
-      list.scrollTop += shiftFor(steady, new Map(boxesOf(list).map((row) => [row.id, row.top])));
     }
-    if (reordered) atEnd.current = isAtEnd(list);
+    const moved = reordered ? movedIds(before, items) : new Set<string>();
+    const steady = anchors.current.filter((anchor) => !moved.has(anchor.id));
+    list.scrollTop += shiftFor(steady, new Map(boxesOf(list).map((row) => [row.id, row.top])));
+    if (!reordered) return;
+    atEnd.current = atEndOf(list);
+    reorderedFrom.current = { items, scrollTop: beforeCommit.current };
   };
 
   useLayoutEffect(() => {
@@ -180,23 +201,41 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
     mark();
   });
 
+  useLayoutEffect(() => {
+    const list = ref.current;
+    const from = reorderedFrom.current;
+    if (list === null || ownSort === null || from?.items !== ownSort.items) return;
+    list.scrollTop = from.scrollTop;
+    atEnd.current = atEndOf(list);
+    mark();
+    // 戻すのは返事が届いた時だけ
+  }, [ownSort]);
+
+  useLayoutEffect(() => {
+    if (again !== null && document.activeElement === document.body) focusIn(again.id, again.part);
+  }, [again]);
+
   /** その行が見える所まで、一覧の中だけを送る（ページは送らない） */
   const scrollToRow = (id: string): void => {
     const list = ref.current;
     const row = list?.querySelector<HTMLElement>(`[data-id="${id}"]`);
     if (!list || !row) return;
-    // 見える範囲は枠線の内側（枠の外側まで合わせると、行の下の囲みが枠線の下に隠れる）
-    const head = list.getBoundingClientRect().top + list.clientTop;
-    const foot = head + list.clientHeight;
+    // 見える範囲は、枠線の内側と窓の重なり（枠の外側まで合わせると、行の下の囲みが枠線の下に隠れる。
+    // 横向きの窓では、一覧が窓の外へはみ出す）。一覧の全体が窓の外なら、枠の内側で合わせる。ページは送らない
+    const inner = list.getBoundingClientRect().top + list.clientTop;
+    const end = inner + list.clientHeight;
+    const inWindow = Math.min(end, window.innerHeight) > Math.max(inner, 0);
+    const head = inWindow ? Math.max(inner, 0) : inner;
+    const foot = inWindow ? Math.min(end, window.innerHeight) : end;
     const { top, bottom } = row.getBoundingClientRect();
     if (top < head) list.scrollTop += top - head;
     else if (bottom > foot) list.scrollTop += Math.min(bottom - foot, top - head);
-    atEnd.current = isAtEnd(list);
+    atEnd.current = atEndOf(list);
     mark();
   };
 
-  // 送るのは合図が替わった時だけ
-  useLayoutEffect(() => {
+  // 送るのは合図が替わった時だけ。画面の側がフォーカスでページを送った後の位置で合わせる（`useEffect`）
+  useEffect(() => {
     if (reveal !== null) scrollToRow(reveal.id);
     // 描くたびに作り直すが、中身は同じ
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -204,7 +243,7 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
 
   // 自分が直し始めると、下に帯が出て一覧が縮む。縮んだ後の大きさで、直している行を見える所へ送る。
   // `editingId` が替わるのは自分の操作だけなので、ほかの人の操作では送らない
-  useLayoutEffect(() => {
+  useEffect(() => {
     if (editingId !== null) scrollToRow(editingId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editingId]);
@@ -254,7 +293,10 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
     if (list === null || typeof ResizeObserver === 'undefined') return;
     // 大きさが変わると行が折り返し直すので、目印も取り直す（古い目印で戻すと、変わる前の位置へ飛ぶ）
     const observer = new ResizeObserver(() => {
-      follow();
+      const slack = slackOf(list);
+      if (slack === 0) follow();
+      // 知らせの分は送らない（知らせが消えれば、そのまま末尾が見える）
+      else if (atEnd.current) list.scrollTop = Math.max(list.scrollTop, list.scrollHeight - list.clientHeight - slack);
       mark();
     });
     observer.observe(list);
@@ -269,12 +311,19 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
       role="region"
       aria-label={LIST_LABEL}
       tabIndex={0}
-      onScroll={(e) => {
-        atEnd.current = isAtEnd(e.currentTarget);
+      onScroll={() => {
+        // 位置が替わっていなければ、この画面が送った分の知らせが後から届いただけ
+        retake();
         mark();
       }}
     >
-      <BeforeCommit items={items} capture={retake} />
+      <BeforeCommit
+        items={items}
+        capture={() => {
+          retake();
+          beforeCommit.current = ref.current?.scrollTop ?? 0;
+        }}
+      />
       <SortBar
         visible={items.length >= 2}
         canUnsort={canUnsort}

@@ -35,6 +35,7 @@ import {
   sortMemos,
   unsortMemos,
   visibleItems,
+  sameShape,
   MemoCommandSchema,
   type MemoCommand,
   type MemoErrorCode,
@@ -207,12 +208,14 @@ export function makeMemoHandlers(deps: MemoHandlerDeps): MemoHandlers {
       return;
     }
     limiter.consume(limitKey, now);
+    // 並べ直す・戻すで並びが変わらなかった（戻すは、控えを捨てるので状態は替わりうる）
+    const unchanged = (cmd.command === "memo.sort" || cmd.command === "memo.unsort") && sameShape(state, result.value);
     if (result.value !== state) {
       // 保管してから配る。**保管と配信は必ず対にする。**
       memos.put(room.code, result.value);
       broadcaster.publish(room.code);
       const action = noticeOf(cmd);
-      if (action !== null) announce(room, connId, me.displayName, action);
+      if (action !== null && !unchanged) announce(room, connId, me.displayName, action);
     }
     if (cmd.command === "memo.edit") putEditors(room.code, stopEditing(editorsOf(room.code), me.id, connId, cmd.id));
     if (cmd.command === "memo.remove") putEditors(room.code, clearEditingOf(editorsOf(room.code), cmd.id));
@@ -225,10 +228,7 @@ export function makeMemoHandlers(deps: MemoHandlerDeps): MemoHandlers {
             type: "memo.ack",
             seq: cmd.seq,
             // 並べ直す・戻すは、変わらなかったことを返事で伝える（画面に並びの差から推し量らせない）
-            outcome:
-              result.value === state && (cmd.command === "memo.sort" || cmd.command === "memo.unsort")
-                ? "unchanged"
-                : DONE_OUTCOME[cmd.command],
+            outcome: unchanged ? "unchanged" : DONE_OUTCOME[cmd.command],
           },
     );
   }

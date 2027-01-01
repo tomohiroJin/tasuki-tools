@@ -78,6 +78,10 @@ export const REMOVE_FAILED = '消せませんでした';
 /** 別の 1 件を直している時に、前の保存が断られた */
 export const PREVIOUS_SAVE_FAILED = '前は保存できませんでした';
 
+/** 下げる先の返事を待たせていた 1 件が、送れなかった理由（受け皿） */
+export const CHILD_NOT_ADDED = '下げる先が足せなかったので、送っていません';
+export const CHILD_NOT_SENT = '下げる先の返事の前に切れたので、送っていません';
+
 /** 受け皿に置く中身 */
 export const currentContent = (summary: string): string => `いまの中身: ${summary}`;
 export const goneContent = (summary: string): string => `消された中身: ${summary}`;
@@ -124,3 +128,17 @@ export const sortedBy = (name: string, by: 'time' | 'keyword' | 'unsort'): strin
   if (by === 'unsort') return `${name}さんが並びを戻しました`;
   return `${name}さんが${by === 'time' ? SORT_TIME : SORT_KEYWORD}に並べ直しました`;
 };
+
+/**
+ * 状態の行に出る文の全部（長さは `tests/status-lines.test.ts` が守る）。
+ * 右端の「このメモを消す」「ぶら下げる」と並ぶもの・さらに操作のボタンが並ぶもの・ほかに何も並ばないもの。
+ */
+export const STATUS_BESIDE: readonly string[] = [
+  EDITING_NOW, SAVE_OR_CANCEL_FIRST, CHANGED_BY_OTHER, UNCONFIRMED_CHANGE, BUSY, NOTHING_WRITTEN, REMOVE_FAILED,
+  PREVIOUS_SAVE_FAILED, UNDO_FAILED, SORT_FAILED, MOVE_FAILED, ALREADY_SORTED, AT_TOP, AT_BOTTOM, HAS_CHILDREN,
+  NO_ABOVE, CHILD_PARENT_GONE, UNDONE, REJOINING,
+];
+export const STATUS_WITH_ACTION: readonly string[] = [
+  REMOVED_ONE, UNDO_FAILED_GONE, UNDO_FAILED_FULL, UNDO_FAILED_BUSY, UNDO_FAILED, SORTED, UNSORTED,
+];
+export const STATUS_ALONE: readonly string[] = [GONE];

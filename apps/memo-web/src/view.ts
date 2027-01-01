@@ -85,8 +85,12 @@ export function movedIds(before: readonly MemoItem[], after: readonly MemoItem[]
 }
 
 /** 末尾を見ているか。端数の倍率で残りが 0 にならないので、少しの余りは末尾とみなす */
-export function isAtEnd({ scrollTop, clientHeight, scrollHeight }: { scrollTop: number; clientHeight: number; scrollHeight: number }): boolean {
-  return scrollHeight - scrollTop - clientHeight <= 2;
+export function isAtEnd(
+  { scrollTop, clientHeight, scrollHeight }: { scrollTop: number; clientHeight: number; scrollHeight: number },
+  /** いま一時的に縮んでいる分（知らせが消えれば戻る） */
+  slack = 0,
+): boolean {
+  return scrollHeight - scrollTop - (clientHeight + slack) <= 2;
 }
 
 /** 一覧の 1 件の位置（一覧の上端からの距離） */

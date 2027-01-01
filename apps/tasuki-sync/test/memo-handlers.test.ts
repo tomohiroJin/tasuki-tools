@@ -672,3 +672,22 @@ describe("並べ直す・直前の並びに戻す", () => {
     expect(h.outcomes("c1").at(-1)).toBe("added");
   });
 });
+
+describe("並びが変わらない戻す", () => {
+  it("Given 控えはあるが並びは同じ / When 戻す / Then unchanged を返して知らせず、戻せない状態を配る", async () => {
+    const h = await threeItems();
+    await h.move("c1", "m-3", null, null);
+    await h.sort("c1", "time");
+    await h.move("c1", "m-3", null, null);
+    // 手で並べ直したので控えは古い。もう一度並べて、戻す前の順へ手で寄せる
+    await h.sort("c1", "time");
+    await h.move("c1", "m-3", null, null);
+    const before = shape(h, "c1");
+    h.sent.length = 0;
+    await h.unsort("c2");
+    expect(shape(h, "c1")).toEqual(before);
+    expect(h.outcomes("c2")).toEqual(["unchanged"]);
+    expect(h.notices("c1")).toEqual([]);
+    expect(h.canUnsort("c1")).toBe(false);
+  });
+});

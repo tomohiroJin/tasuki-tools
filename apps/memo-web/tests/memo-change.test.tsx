@@ -4,7 +4,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { saveResumeIdentity } from '@tasuki/sync-client';
-import { memoErrorMessageFor, REMOVED_TTL_MS } from '@tasuki/memo-core';
+import { REMOVED_TTL_MS } from '@tasuki/memo-core';
 import { connectionNoticeLine } from '@tasuki/web-kit/room';
 import { App } from '../src/App';
 import {
@@ -413,7 +413,7 @@ describe('替わった直後の押下（二度押し）', () => {
     expect(sent('memo.add')).toHaveLength(2);
     wait();
     press(ADD_BUTTON);
-    expect(screen.getByRole('alert')).toHaveTextContent(memoErrorMessageFor('MEMO_EMPTY'));
+    expect(screen.getByRole('alert')).toHaveTextContent(NOTHING_WRITTEN);
   });
 
   it('Given 保存が済んだ直後（足す欄に書きかけ） / When 同じ場所をもう一度押す・Enter / Then 書きかけを足さない。500 ミリ秒の後は受ける', () => {

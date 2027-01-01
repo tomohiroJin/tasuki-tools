@@ -55,8 +55,6 @@ export interface EditScreen {
   readonly items: () => readonly MemoItem[] | null;
   /** 動かす・並べ直すの返事 */
   readonly arranged: (op: Arranging, outcome: MemoAckOutcome) => void;
-  /** 動かす・並べ直すの返事が来なくなった（待ちと続きは捨てた） */
-  readonly dropped: () => void;
 }
 
 /** 状態と、返事が届いた瞬間にも読める写し */
@@ -154,6 +152,16 @@ export function useMemoEdit(screen: EditScreen) {
     return true;
   };
 
+  /** 消すを送ったら、その 1 件の積んだ続きは送らない */
+  const dropQueued = (id: string): void =>
+    setWaiting(
+      waitingRef.current.map((op) => (op.kind === 'move' ? { ...op, queue: op.queue.filter((q) => q.id !== id) } : op)),
+    );
+
+  /** 消すを送った（返事待ちか、消せた）1 件 */
+  const removing = (id: string): boolean =>
+    removedRef.current?.id === id || waitingRef.current.some((op) => op.kind === 'remove' && op.id === id);
+
   const arranging = (): boolean => waitingRef.current.some((op) => op.kind === 'sort' || op.kind === 'unsort');
 
   /** 保存が通った。いま直しているのがその 1 件の時だけ、閉じる（書き足していれば開いたまま） */
@@ -183,7 +191,6 @@ export function useMemoEdit(screen: EditScreen) {
       // 直す・消す・戻すは、次の一覧で通ったかを確かめる。動かす・並べ直すは、続きの押下ごと捨てて理由を出す
       const since = screen.items() ?? [];
       setWaiting(checked.map((op) => ({ ...op, since: op.since ?? since })));
-      if (lost) screen.dropped();
       failed(result.reason);
       return;
     }
@@ -294,6 +301,8 @@ export function useMemoEdit(screen: EditScreen) {
     close,
     wait,
     enqueue,
+    dropQueued,
+    removing,
     arranging,
     settle,
     received,

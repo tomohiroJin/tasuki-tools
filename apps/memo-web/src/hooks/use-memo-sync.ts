@@ -9,6 +9,8 @@
  * - 失敗の知らせ（`error`）が届いたら、返事待ちに付ける（境界で拒まれた 1 件には返事が来ない）
  * - 断られた返事が届いたら、まず画面に引き取れるかを聞く（{@link TakeBack}）。引き取れば控えに残さない。
  *   聞くのは返事が届いたこの時だけで、切断などで後から理由が付いた 1 件は聞かない（足せていたら二重になる）
+ * - **ぶら下げる先の返事がまだの 1 件は、送らずに待たせる**（番号で先を指せないため）。先が足せたら順に送り、
+ *   足せなければ送らずに理由を付ける。待たせた後ろの分も、順を保つために一緒に待つ
  * - 接続の状態は、状態の行に出す 1 つの文にして返す（{@link MemoSync.connectionLine}）
  * - 直す・消す・戻すの返事は、送った番号を添えて画面へ渡す（{@link ChangeResult}）。切れた・失敗の知らせが届いた時は、
  *   返事待ちの全部が分からなくなったとして番号なしで渡す
@@ -20,10 +22,10 @@ import { connectionNoticeLine } from '@tasuki/web-kit/room';
 import type { RoomCall } from '@tasuki/room-core';
 import { buildSyncUrl } from '@tasuki/sync-client';
 import { retryNoticeLine, useToolRoomSync, type ToolRoomSync, type ToolRoomView } from '@tasuki/web-kit/sync';
-import { memoErrorMessageFor, type MemoRejectedOutcome, type MemoAckOutcome, type MemoCommand, type MemoEditor, type MemoItem, type MemoNotice } from '@tasuki/memo-core';
-import { REJOINING, UNCONFIRMED, UNCONFIRMED_CHANGE } from '../copy';
+import { type MemoRejectedOutcome, type MemoAckOutcome, type MemoCommand, type MemoEditor, type MemoItem, type MemoNotice } from '@tasuki/memo-core';
+import { CHILD_NOT_ADDED, CHILD_NOT_SENT, REJOINING, UNCONFIRMED, UNCONFIRMED_CHANGE } from '../copy';
 import { parseMemoRoomCall, parseMemoWebMessage } from '../server-message';
-import { acked, failPending, markSlow, sending, without, type Unsent } from '../unsent';
+import { acked, adopted, failPending, failSome, markSlow, sending, without, type Unsent } from '../unsent';
 
 /** 返事がこれだけ来なければ「送っています」と出す */
 export const SENDING_SLOW_MS = 3_000;
@@ -34,7 +36,7 @@ export function memoSyncUrl(location: { protocol: string; host: string }): strin
 }
 
 /** 断られた 1 件を画面が引き取る（欄へ戻す）。引き取ったら true */
-export type TakeBack = (item: Unsent, reason: string) => boolean;
+export type TakeBack = (item: Unsent, code: MemoRejectedOutcome) => boolean;
 
 /** 直す・消す・戻す・動かす・並べ直すの結果。番号が無いのは、返事待ちの全部が分からなくなった時（`reason` はその理由） */
 export type ChangeResult =
@@ -69,8 +71,11 @@ export interface MemoSync extends ToolRoomView<RoomCall> {
   readonly ownIds: ReadonlySet<string>;
   /** 足せたと分かっていない 1 件 */
   readonly unsent: readonly Unsent[];
-  /** 1 件を送る（`joined` のときだけ呼ぶ）。`parentId` を渡すと、その子にする */
-  add(keyword: string, body: string, parentId?: string): void;
+  /**
+   * 1 件を送る（`joined` のときだけ呼ぶ）。`parent` を渡すと、その子にする
+   * （番号は返事待ちの 1 件。返事が届くまで送らずに待つ）
+   */
+  add(keyword: string, body: string, parent?: string | number): void;
   /** 控えを片付ける */
   discard(seq: number): void;
   /** ほかの人の編集中の印 */
@@ -81,6 +86,15 @@ export interface MemoSync extends ToolRoomView<RoomCall> {
   announceEditing(id: string | null): void;
 }
 
+type AddCommand = Extract<MemoCommand, { command: 'memo.add' }>;
+
+/** 足すコマンドと先。`wait` はこの番号の返事が来たら送る（0 はすぐ） */
+interface Held {
+  readonly command: AddCommand;
+  readonly parent: string | number | undefined;
+  readonly wait: number;
+}
+
 /** 直す側の返事の種類（足すコマンドには返らない） */
 const CHANGED: ReadonlySet<MemoAckOutcome> = new Set(['saved', 'removed', 'restored', 'moved', 'sorted', 'unsorted', 'unchanged']);
 
@@ -89,6 +103,8 @@ export function useMemoSync(
   takeBack: TakeBack,
   onChange: (result: ChangeResult) => void,
   onNotice: (notice: MemoNotice) => void,
+  /** 足すコマンドの結果（足せなければ `id` は null。番号が null なら、返事待ちの全部が分からなくなった） */
+  onAdd: (seq: number | null, id: string | null) => void,
 ): MemoSync {
   const [canUnsort, setCanUnsort] = useState(false);
   const latestRef = useRef<readonly MemoItem[]>([]);
@@ -103,6 +119,46 @@ export function useMemoSync(
   unsentRef.current = unsent;
   const seqRef = useRef(0);
   const slowTimers = useRef(new Set<ReturnType<typeof setTimeout>>());
+
+  /** 先の返事を待たせている分（送る順） */
+  const held = useRef<readonly Held[]>([]);
+  /** 足せた番号と、その id */
+  const added = useRef(new Map<number, string>());
+  const sendRef = useRef<(command: MemoCommand) => void>(() => {});
+  const onAddRef = useRef(onAdd);
+  onAddRef.current = onAdd;
+
+  const dispatch = ({ command, parent }: Held): void => {
+    const parentId = typeof parent === 'number' ? added.current.get(parent) : parent;
+    sendRef.current({ ...command, ...(parentId !== undefined && { parentId }) });
+  };
+
+  /** `seq` を待っていた分を送る */
+  const release = (seq: number): void => {
+    const ready = held.current.filter((h) => h.wait === seq);
+    held.current = held.current.filter((h) => h.wait !== seq);
+    ready.forEach(dispatch);
+  };
+
+  /** `seq` が足せなかった。下の分は送らない（違う先へは入れない）。ほかは送る */
+  const abandon = (seq: number): void => {
+    const below = held.current.filter((h) => h.parent === seq);
+    held.current = held.current.filter((h) => h.parent !== seq);
+    if (below.length > 0) setUnsent((list) => failSome(list, new Set(below.map((h) => h.command.seq)), CHILD_NOT_ADDED));
+    release(seq);
+    for (const h of below) {
+      onAddRef.current(h.command.seq, null);
+      abandon(h.command.seq);
+    }
+  };
+
+  /** 返事が来なくなった。待たせた分は送っていない */
+  const giveUp = (reason: string): void => {
+    const waiting = new Set(held.current.map((h) => h.command.seq));
+    held.current = [];
+    setUnsent((list) => failPending(failSome(list, waiting, CHILD_NOT_SENT), reason));
+    onAddRef.current(null, null);
+  };
 
   const room = useToolRoomSync({
     roomCode,
@@ -128,12 +184,21 @@ export function useMemoSync(
             return;
           }
           const { outcome } = msg;
-          if (msg.outcome === 'added') ownIds.add(msg.id);
+          if (msg.outcome === 'added') {
+            const { seq, id } = msg;
+            ownIds.add(id);
+            added.current.set(seq, id);
+            setUnsent((list) => adopted(list, seq, id));
+            onAddRef.current(seq, id);
+            release(seq);
+          }
           if (CHANGED.has(outcome)) return;
           const rejected = outcome as 'added' | MemoRejectedOutcome;
           if (rejected !== 'added') {
+            onAddRef.current(msg.seq, null);
+            abandon(msg.seq);
             const item = unsentRef.current.find((u) => u.seq === msg.seq);
-            if (item !== undefined && takeBack(item, memoErrorMessageFor(rejected))) {
+            if (item !== undefined && takeBack(item, rejected)) {
               setUnsent((list) => without(list, msg.seq));
               return;
             }
@@ -145,8 +210,9 @@ export function useMemoSync(
           handlers.joined(msg);
           return;
         case 'error':
-          setUnsent((list) => failPending(list, msg.message));
-          onChange({ seq: null, reason: msg.message });
+          giveUp(msg.message);
+          // 失敗の文は受け皿に出る。状態の行は 1 行に収まる短い文にする
+          onChange({ seq: null, reason: UNCONFIRMED_CHANGE });
           handlers.failed(msg.code, msg.message);
           return;
         default:
@@ -157,29 +223,39 @@ export function useMemoSync(
 
   const { send, joined } = room;
 
+  sendRef.current = send;
+  const giveUpRef = useRef(giveUp);
+  giveUpRef.current = giveUp;
+
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
 
   useEffect(() => {
     if (joined) return;
-    setUnsent((list) => failPending(list, UNCONFIRMED));
+    giveUpRef.current(UNCONFIRMED);
     onChangeRef.current({ seq: null, reason: UNCONFIRMED_CHANGE });
   }, [joined]);
 
   const add = useCallback(
-    (keyword: string, body: string, parentId?: string) => {
+    (keyword: string, body: string, parent?: string | number) => {
       seqRef.current += 1;
       addSeqs.current.add(seqRef.current);
-      const command: MemoCommand = { command: 'memo.add', seq: seqRef.current, keyword, body, ...(parentId !== undefined && { parentId }) };
-      setUnsent((list) => sending(list, command.seq, keyword, body));
+      const command: AddCommand = { command: 'memo.add', seq: seqRef.current, keyword, body };
+      setUnsent((list) => sending(list, command.seq, keyword, body, parent));
       const slow = setTimeout(() => {
         slowTimers.current.delete(slow);
         setUnsent((list) => markSlow(list, command.seq));
       }, SENDING_SLOW_MS);
       slowTimers.current.add(slow);
-      send(command);
+      // 先の返事がまだなら待つ。待たせた分があれば、順を保って後ろに並ぶ
+      const own = typeof parent === 'number' && !added.current.has(parent) ? parent : 0;
+      const wait = Math.max(held.current.at(-1)?.wait ?? 0, own);
+      const next = { command, parent, wait };
+      if (wait > 0) held.current = [...held.current, next];
+      else dispatch(next);
     },
-    [send],
+    // `dispatch` は ref だけを読む
+    [],
   );
   const discard = useCallback((seq: number) => setUnsent((list) => without(list, seq)), []);
   const change = useCallback(

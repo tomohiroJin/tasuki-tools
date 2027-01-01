@@ -12,7 +12,7 @@ export type { MemoText } from "./memo.js";
 export { moveMemo, sortMemos, unsortMemos } from "./arrange.js";
 export type { MoveCommand, SortKey } from "./arrange.js";
 
-export { visibleItems } from "./tree.js";
+export { sameShape, visibleItems } from "./tree.js";
 export { toView } from "./projection.js";
 export type { MemoView } from "./projection.js";
 

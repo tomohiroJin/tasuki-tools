@@ -17,7 +17,7 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { ROOM_HEADER_TEXT, RoomHeader } from '@tasuki/invite-ui';
 import { RoomCallNotice, useRoomGate } from '@tasuki/web-kit/room';
-import { checkMemo, checkMemoText, memoErrorMessageFor, type MemoItem } from '@tasuki/memo-core';
+import { checkMemo, checkMemoText, type MemoItem } from '@tasuki/memo-core';
 import { Announcer } from '../components/Announcer';
 import { Composer } from '../components/Composer';
 import { MemoList } from '../components/MemoList';
@@ -114,23 +114,23 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
     },
     items: () => sync.items,
     arranged: arrange.arranged,
-    dropped: arrange.dropped,
   });
   const changeRef = useRef<(result: ChangeResult) => void>(() => {});
   changeRef.current = edit.settle;
 
   const sync = useMemoSync(
     roomCode,
-    (item, reason) => {
+    (item, code) => {
       reveal();
       const { keyword, body } = draftRef.current;
       if (edit.editing !== null || keyword !== '' || body !== '') return false;
       put({ keyword: item.keyword, body: item.body });
-      explain(reason, false);
+      explain(editReason(code), false);
       return true;
     },
     (result) => changeRef.current(result),
     arrange.notice,
+    arrange.addSettled,
   );
   const { current, gone, changed, busy } = useEditedItem(edit, sync);
   arrange.bind({ sync, edit, explain: (text) => explain(text, false), calm: () => setProblem(null), reveal });
@@ -176,17 +176,17 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
   };
 
   const refuse = (code: Parameters<typeof editReason>[0]): void => {
-    explain(editing === null ? memoErrorMessageFor(code) : editReason(code), true);
+    explain(editReason(code), true);
     reveal();
   };
 
-  const add = (text: Draft, parentId?: string): boolean => {
+  const add = (text: Draft, parent?: string | number): boolean => {
     const checked = checkMemo(items.length, text.keyword, text.body);
     if (checked.isErr()) {
       refuse(checked.error.code);
       return false;
     }
-    sync.add(checked.value.keyword, checked.value.body, parentId);
+    sync.add(checked.value.keyword, checked.value.body, parent);
     setProblem(null);
     edit.forgetUndone();
     arrange.forget();
@@ -196,7 +196,7 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
   const submit = (source: 'button' | 'enter', from: Element | null): void => {
     if (swallowed({ source: source === 'button' ? 'submit' : 'enter' }) || !online()) return;
     if (editing === null) {
-      if (!add(draft, child.parentId)) return;
+      if (!add(draft, child.parent)) return;
       put(EMPTY_DRAFT);
       edit.switchTo('added', EMPTY_DRAFT);
       toKeyword();
@@ -218,6 +218,7 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
     if (swallowed({ source: 'remove' }) || !online() || current === undefined || busy) return;
     setProblem(null);
     const seq = sync.change({ command: 'memo.remove', id: current.id });
+    edit.dropQueued(current.id);
     edit.wait({ kind: 'remove', seq, id: current.id, from, since: null, content: { keyword: current.keyword, body: current.body } });
   };
 
@@ -231,7 +232,7 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
 
   const toggleChild = (): void => {
     if (child.target === undefined || swallowed({ source: 'child' })) return;
-    arrange.toggleChild(child.target.id);
+    arrange.toggleChild(child.target.ref);
   };
 
   const startEdit = (item: MemoItem, keyboard: boolean): void => {
@@ -256,11 +257,8 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
 
   /** ぶら下げて足す先（切り替えが効いている間） */
   const childNotice: StatusNotice | null =
-    child.parentId !== undefined && child.target !== undefined
-      ? {
-          text: childTarget(child.target.keyword || child.target.body),
-          clip: { ...CHILD_TARGET, name: child.target.keyword || child.target.body },
-        }
+    child.parent !== undefined && child.target !== undefined
+      ? { text: childTarget(child.target.name), clip: { ...CHILD_TARGET, name: child.target.name } }
       : null;
 
   const sortedNotice: StatusNotice | null =
@@ -312,7 +310,7 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
             if (online()) arrange.sort(action);
           }}
           reveal={arrange.shownRow}
-          ownReorder={arrange.ownReorder}
+          ownSort={arrange.ownSort}
         />
         {/* 中身が無ければ出さない（`:empty`）。順は、失敗の知らせ → 直す・消すの中身 → 残った 1 件 → 呼びかけ */}
         <div className="memo-tray" ref={trayRef}>

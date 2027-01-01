@@ -32,6 +32,9 @@ import {
   sortedBy,
   SORTED,
   UNCONFIRMED_CHANGE,
+  CHILD_NOT_ADDED,
+  CHILD_NOT_SENT,
+  GONE,
   UNDO_BUTTON,
   UNDO_FAILED_BUSY,
   UNDONE,
@@ -704,5 +707,348 @@ describe('ほかの人が動かした・並べ直した', () => {
     deliver(noticeFrame('ゆう', 'time'));
     wait(ANNOUNCE_DELAY_MS);
     expect(live()).toHaveTextContent(sortedBy('ゆう', 'time'));
+  });
+});
+
+/** 大きさのある一覧。1 件 50・窓 100。並べ直しの知らせが受け皿に出ている間は 35 縮む。送り位置は端で止まる */
+function pane() {
+  const observers: ResizeObserverCallback[] = [];
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(callback: ResizeObserverCallback) {
+        observers.push(callback);
+      }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+  return {
+    resize: () => act(() => observers.forEach((callback) => callback([], {} as ResizeObserver))),
+    attach(at: number, top = 0, height = 100): HTMLElement {
+      const list = document.querySelector<HTMLElement>('.memo-scroll')!;
+      const toast = () => (document.querySelector('.memo-toast') === null ? 0 : 35);
+      const client = () => height - toast();
+      const full = () => 50 * list.querySelectorAll('.memo-item').length;
+      let position = 0;
+      const clamp = (value: number) => Math.min(Math.max(value, 0), Math.max(0, full() - client()));
+      Object.defineProperty(list, 'scrollTop', { configurable: true, get: () => clamp(position), set: (value: number) => (position = clamp(value)) });
+      Object.defineProperty(list, 'clientHeight', { configurable: true, get: client });
+      Object.defineProperty(list, 'scrollHeight', { configurable: true, get: full });
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+        const rect = (y: number, h: number) => ({ top: y, bottom: y + h, height: h }) as DOMRect;
+        if (this.classList.contains('memo-toast')) return rect(0, 35);
+        const index = [...list.querySelectorAll('.memo-item')].indexOf(this);
+        return index < 0 ? rect(top, client()) : rect(top + index * 50 - list.scrollTop, 50);
+      });
+      list.scrollTop = at;
+      fireEvent.scroll(list);
+      return list;
+    },
+  };
+}
+
+const FIVE = [item(1), item(2), item(3), item(4), item(5)];
+
+describe('末尾を見ている人は、知らせや欄で大きさが変わっても末尾を見ている', () => {
+  /** 上の 2 件だけを入れ替える並べ直し（末尾の見え方は変わらない） */
+  const swapped = [item(2), item(1), item(3), item(4)];
+  const FOUR = swapped.slice().sort((a, b) => a.id.localeCompare(b.id));
+
+  it.each(['1 回の描画', '別々の描画'])('Given 末尾を見ている / When 並べ直しと知らせが%sで届く / Then 送らず、知らせが消えた後に足された 1 件は末尾へ送る', (how) => {
+    const view = pane();
+    enter(FOUR);
+    const list = view.attach(100);
+    const frames = [memoFrame(swapped), noticeFrame('ゆう', 'keyword')];
+    if (how === '1 回の描画') act(() => frames.forEach((frame) => latestSocket().deliver(frame)));
+    else frames.forEach(deliver);
+    view.resize();
+    expect(list.scrollTop).toBe(100);
+    wait(TOAST_MS);
+    view.resize();
+    expect(list.scrollTop).toBe(100);
+    deliver(memoFrame([...swapped, item(5)]));
+    expect(list.scrollTop).toBe(150);
+  });
+
+  it('Given 知らせが出ている / When ほかの人が足す / Then 足された 1 件が見える所まで送る', () => {
+    const view = pane();
+    enter(FOUR);
+    const list = view.attach(100);
+    deliver(memoFrame(swapped));
+    deliver(noticeFrame('ゆう', 'keyword'));
+    view.resize();
+    deliver(memoFrame([...swapped, item(5)]));
+    expect(list.scrollTop).toBe(250 - 65);
+  });
+
+  it('Given 末尾を見ている / When 並べ直しで見ていた 1 件が上へ移る / Then そこに残り、足されても末尾へ送らない', () => {
+    const view = pane();
+    enter(FOUR);
+    const list = view.attach(100);
+    deliver(memoFrame([...FOUR].reverse()));
+    expect(list.scrollTop).toBe(50);
+    deliver(memoFrame([...[...FOUR].reverse(), item(5)]));
+    expect(list.scrollTop).toBe(50);
+  });
+
+  it('Given 末尾を見ている / When 自分が上の行を直し始めて一覧が送られる / Then 足されても末尾へ戻さない', () => {
+    const view = pane();
+    enter(FIVE);
+    const list = view.attach(150);
+    startEdit(1);
+    expect(list.scrollTop).toBe(0);
+    deliver(memoFrame([...FIVE, item(6)]));
+    expect(list.scrollTop).toBe(0);
+  });
+
+  it('Given 一覧が窓の下へはみ出している / When 直し始める / Then 窓の中に見える所まで一覧を送る', () => {
+    const view = pane();
+    enter([...FIVE, item(6), item(7), item(8)]);
+    // 窓は 768。一覧は 700 から 200
+    const list = view.attach(0, window.innerHeight - 68, 200);
+    startEdit(4);
+    expect(list.scrollTop).toBe(200 - 68);
+  });
+
+  it('Given 自分の並べ直しの返事待ち / When 間にほかの人の並べ替えが届く / Then 自分の分では送り位置を変えない', () => {
+    const view = pane();
+    enter(FIVE);
+    const list = view.attach(60);
+    fireEvent.click(button(SORT_KEYWORD));
+    deliver(memoFrame([item(2), item(1), item(3), item(4), item(5)], true));
+    const held = list.scrollTop;
+    deliver(memoFrame([item(3), item(5), item(4), item(2), item(1)], true));
+    deliver(ack(1, 'sorted'));
+    expect(list.scrollTop).toBe(held);
+  });
+
+  it('Given 自分の並べ直し / When 一覧と返事が 1 回の描画で届く / Then 送り位置を変えない', () => {
+    const view = pane();
+    enter(FIVE);
+    const list = view.attach(60);
+    fireEvent.click(button(SORT_KEYWORD));
+    act(() => {
+      latestSocket().deliver(memoFrame([item(3), item(5), item(4), item(2), item(1)], true));
+      latestSocket().deliver(ack(1, 'sorted'));
+    });
+    expect(list.scrollTop).toBe(60);
+  });
+
+  it('Given ぶら下げて足した 1 件が見えない所に入る / When 返事 / Then 見える所へ送る', () => {
+    const view = pane();
+    enter(FIVE);
+    const list = view.attach(150);
+    const add = (keywordText: string, items: readonly MemoItem[], id: string) => {
+      type(keyword(), keywordText);
+      fireEvent.keyDown(body(), { key: 'Enter', keyCode: 13 });
+      const seq = sent('memo.add').at(-1)!.seq as number;
+      deliver(memoFrame(items));
+      deliver(ack(seq, 'added', id));
+    };
+    add('K6', [...FIVE, item(6)], 'm-6');
+    wait();
+    fireEvent.click(button(NEST));
+    list.scrollTop = 0;
+    fireEvent.scroll(list);
+    add('K7', [...FIVE, item(6), item(7, { parentId: 'm-6' })], 'm-7');
+    expect(list.scrollTop).toBe(350 - 100);
+  });
+});
+
+describe('返事の前の「ぶら下げる」', () => {
+  const adds = () => sent('memo.add').map((m) => [m.keyword, m.parentId]);
+  const write = (text: string) => {
+    type(keyword(), text);
+    fireEvent.keyDown(body(), { key: 'Enter', keyCode: 13 });
+  };
+  /** K4 は足せた。K5 を送って返事を待っている間に切り替えを入れる */
+  const pending = () => {
+    enter();
+    write('K4');
+    deliver(memoFrame([...THREE, item(4)]));
+    deliver(ack(1, 'added', 'm-4'));
+    write('K5');
+    wait();
+    fireEvent.click(button(NEST));
+  };
+
+  it('Given 返事待ち / When 切り替えを入れて続けて書く / Then 先は返事待ちの 1 件。返事が届いてから、その下へ順に送る', () => {
+    pending();
+    expect(status()).toHaveTextContent(childTarget('K5'));
+    write('K6');
+    write('K7');
+    expect(adds()).toEqual([['K4', undefined], ['K5', undefined]]);
+    expect(keyword()).toHaveValue('');
+    deliver(memoFrame([...THREE, item(4), item(5)]));
+    deliver(ack(2, 'added', 'm-5'));
+    expect(adds().slice(2)).toEqual([['K6', 'm-5'], ['K7', 'm-5']]);
+    expect(status()).toHaveTextContent(childTarget('K5'));
+    write('K8');
+    expect(adds().at(-1)).toEqual(['K8', 'm-5']);
+  });
+
+  it('Given 待たせた 1 件がある / When 切り替えを切って足す / Then 順を保って後から送る', () => {
+    pending();
+    write('K6');
+    fireEvent.click(button(NEST));
+    write('K7');
+    expect(adds()).toHaveLength(2);
+    deliver(memoFrame([...THREE, item(4), item(5)]));
+    deliver(ack(2, 'added', 'm-5'));
+    expect(adds().slice(2)).toEqual([['K6', 'm-5'], ['K7', undefined]]);
+  });
+
+  it('Given 先の 1 件が断られる / When 返事 / Then 下の分は送らず欄に戻せる形で残し、切り替えは切る', () => {
+    pending();
+    write('K6');
+    type(body(), '書きかけ');
+    deliver(ack(2, 'MEMO_FULL'));
+    expect(adds()).toHaveLength(2);
+    expect(tray()).toHaveTextContent(CHILD_NOT_ADDED);
+    expect(tray()).toHaveTextContent('K6');
+    expect(status().querySelector('[aria-pressed="true"]')).toBeNull();
+    write('K9');
+    expect(adds().at(-1)).toEqual(['K9', undefined]);
+  });
+
+  it('Given 待たせた 1 件がある / When 返事の前に切れる / Then 送っていないと出し、繋ぎ直しても送らない', () => {
+    pending();
+    write('K6');
+    act(() => latestSocket().drop());
+    wait(60_000);
+    act(() => latestSocket().open());
+    deliver(JOINED);
+    expect(tray()).toHaveTextContent(CHILD_NOT_SENT);
+    expect(sent('memo.add')).toHaveLength(0);
+    expect(status().querySelector('[aria-pressed="true"]')).toBeNull();
+  });
+});
+
+describe('直している間に、下げる先が消される', () => {
+  const nested = () => {
+    enter();
+    type(keyword(), 'K4');
+    fireEvent.keyDown(body(), { key: 'Enter', keyCode: 13 });
+    deliver(memoFrame([...THREE, item(4)]));
+    deliver(ack(1, 'added', 'm-4'));
+    wait();
+    fireEvent.click(button(NEST));
+  };
+
+  it('Given 先の 1 件を直している / When ほかの人が消す / Then 消されたと出し、直し終えたら切り替えが外れたと分かる', () => {
+    nested();
+    startEdit(4);
+    deliver(memoFrame(THREE));
+    expect(status()).toHaveTextContent(GONE);
+    expect(status()).not.toHaveTextContent(CHILD_PARENT_GONE);
+    fireEvent.click(button(CANCEL_BUTTON));
+    expect(status()).toHaveTextContent(CHILD_PARENT_GONE);
+  });
+});
+
+describe('消すを送った 1 件の、積んだ動き', () => {
+  it('Given 動かすの返事待ちと積んだ続き / When 消す / Then 続きは捨て、後から届く断りも出さない', () => {
+    enter();
+    startEdit(3);
+    press(MOVE_UP);
+    press(MOVE_UP);
+    fireEvent.click(button(REMOVE_BUTTON));
+    deliver(ack(1, 'MEMO_GONE'));
+    expect(status()).not.toHaveTextContent(MOVE_FAILED);
+    deliver(memoFrame([item(1), item(2)]));
+    deliver(ack(2, 'removed'));
+    expect(moves()).toHaveLength(1);
+    expect(status()).toHaveTextContent(REMOVED_ONE);
+  });
+
+  it('Given 積んだ続き / When 消してから、送った分が通る / Then 続きは送らない', () => {
+    enter();
+    startEdit(3);
+    press(MOVE_UP);
+    press(MOVE_UP);
+    fireEvent.click(button(REMOVE_BUTTON));
+    deliver(memoFrame([item(1), item(3), item(2)]));
+    deliver(ack(1, 'moved'));
+    expect(moves()).toHaveLength(1);
+  });
+});
+
+describe('続けて押した動きと、状態の行', () => {
+  it('Given 積んだ中に押せなくなった分がある / When 返事 / Then 飛ばして次を送る', () => {
+    enter();
+    startEdit(2);
+    press(MOVE_UP);
+    press(MOVE_UP);
+    press(MOVE_DOWN);
+    deliver(memoFrame([item(2), item(1), item(3)]));
+    deliver(ack(1, 'moved'));
+    expect(moves()).toEqual([['m-2', null, null], ['m-2', null, 'm-1']]);
+  });
+
+  it('Given 押せない理由を出している / When 別の向きを押す / Then 理由を下ろす', () => {
+    enter();
+    startEdit(1);
+    press(MOVE_UP);
+    expect(status()).toHaveTextContent(AT_TOP);
+    press(MOVE_DOWN);
+    expect(status()).not.toHaveTextContent(AT_TOP);
+  });
+
+  const addFourth = () => {
+    type(keyword(), 'K4');
+    fireEvent.keyDown(body(), { key: 'Enter', keyCode: 13 });
+    const seq = sent('memo.add').at(-1)!.seq as number;
+    deliver(memoFrame([...THREE, item(4)]));
+    deliver(ack(seq, 'added', 'm-4'));
+  };
+
+  it('Given 「消しました」が出ている / When 切り替えを入れる / Then 先の名前を先に出す', () => {
+    enter();
+    addFourth();
+    startEdit(2);
+    fireEvent.click(button(REMOVE_BUTTON));
+    deliver(memoFrame([item(1), item(3), item(4)]));
+    deliver(ack(2, 'removed'));
+    wait();
+    fireEvent.click(button(NEST));
+    expect(status()).toHaveTextContent(childTarget('K4'));
+  });
+
+  it('Given 切り替えを入れた直後 / When 並べ直しが通る / Then 結果を出す', () => {
+    enter();
+    addFourth();
+    wait();
+    fireEvent.click(button(NEST));
+    fireEvent.click(button(SORT_TIME));
+    deliver(ack(2, 'sorted'));
+    expect(status()).toHaveTextContent(SORTED);
+  });
+
+  it('Given 読み上げた知らせ / When 次の知らせが届く / Then 前の分は読み直さない', () => {
+    enter();
+    deliver(noticeFrame('ゆう', 'move'));
+    wait(ANNOUNCE_DELAY_MS);
+    deliver(noticeFrame('けん', 'unsort'));
+    wait(ANNOUNCE_DELAY_MS);
+    expect(live()).toHaveTextContent(new RegExp(`^${sortedBy('けん', 'unsort')}$`));
+  });
+});
+
+describe('省略された名前のフォーカス', () => {
+  it('Given 省略された名前にフォーカス / When 別の ol へ移る / Then 同じ名前に残る', () => {
+    vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockImplementation(function (this: Element) {
+      return this.classList.contains('memo-by') ? 40 : 0;
+    });
+    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockImplementation(function (this: Element) {
+      return this.classList.contains('memo-by') ? 20 : 0;
+    });
+    enter();
+    const by = () => row(2).querySelector<HTMLElement>('.memo-by')!;
+    expect(by()).toHaveAttribute('tabindex', '0');
+    act(() => by().focus());
+    deliver(memoFrame([item(1), item(2, { parentId: 'm-1' }), item(3)]));
+    expect(by()).toHaveFocus();
   });
 });
