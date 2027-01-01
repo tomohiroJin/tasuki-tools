@@ -772,4 +772,11 @@ export const PKG_MUTATIONS = [
     tests: ["tests/memo-arrange.test.tsx"],
     note: "#956",
   },
+  {
+    label: "末尾の行を直し始めて下へ送ると、末尾扱いが外れる",
+    patch: "apps-memo-web--memo-end-lost-by-reveal-toward-end.patch",
+    pkg: "apps/memo-web",
+    tests: ["tests/memo-arrange.test.tsx"],
+    note: "#956",
+  },
 ];

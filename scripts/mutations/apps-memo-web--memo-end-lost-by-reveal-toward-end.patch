@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/components/MemoList.tsx b/apps/memo-web/src/components/MemoList.tsx
+index dc37495bb..690535bce 100644
+--- a/apps/memo-web/src/components/MemoList.tsx
++++ b/apps/memo-web/src/components/MemoList.tsx
+@@ -245,7 +245,7 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
+     if (top < head) list.scrollTop += top - head;
+     else if (bottom > foot) list.scrollTop += Math.min(bottom - foot, top - head);
+     // 末尾を見ている人が、行を出すために末尾の側へ送った時は、末尾を見ているまま（下の余白の分だけ残っても外さない）
+-    decide(end.current.atEnd && list.scrollTop > from ? 'followed' : 'revealed');
++    decide(end.current.atEnd && list.scrollTop < 0 && from < 0 ? 'followed' : 'revealed');
+   };
+ 
+   // 送るのは合図が替わった時だけ。画面の側がフォーカスでページを送った後の位置で合わせる（`useEffect`）
