@@ -182,8 +182,12 @@ export function useSortedWhileUnmoved(
   { sorted, forget }: Pick<ReturnType<typeof useMemoArrange>, 'sorted' | 'forget'>,
   items: MemoSync['items'],
 ) {
+  const last = useRef({ sorted, items: sorted?.items ?? null });
   useLayoutEffect(() => {
-    if (sorted !== null && items !== null && isRearranged(sorted.items, items)) forget();
+    if (sorted === null || items === null) return;
+    const before = last.current.sorted === sorted ? last.current.items : sorted.items;
+    if (isRearranged(before ?? sorted.items, items)) forget();
+    else last.current = { sorted, items };
   });
 }
 

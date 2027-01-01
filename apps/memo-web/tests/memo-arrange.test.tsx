@@ -1281,6 +1281,21 @@ describe('並べ直した後にだれかが手で並びを変えたら、結果�
     expect(button(UNSORT_SHORT)).toBeInTheDocument();
   });
 
+  it('Given 並べ直した後に足された 1 件 / When それが動かされる / Then 下ろす', () => {
+    sorted();
+    deliver(memoFrame([...THREE, item(4)], true));
+    expect(button(UNSORT_SHORT)).toBeInTheDocument();
+    deliver(memoFrame([item(1), item(4), item(2), item(3)], true));
+    dropped();
+  });
+
+  it('Given 並べ直した後に足された 1 件 / When 字を直されるだけ / Then 残す', () => {
+    sorted();
+    deliver(memoFrame([...THREE, item(4)], true));
+    deliver(memoFrame([...THREE, { ...item(4), body: '直した' }], true));
+    expect(button(UNSORT_SHORT)).toBeInTheDocument();
+  });
+
   it('Given 並べ直した結果の「戻す」 / When ほかの人が動かす / Then 下ろし、見出しの行の口は残す', () => {
     sorted();
     deliver(memoFrame([item(2), item(1), item(3)], true));
