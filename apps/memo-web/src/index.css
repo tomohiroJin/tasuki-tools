@@ -303,7 +303,8 @@ html {
 .memo-move-gap {
   visibility: hidden;
 }
-.memo-move-gap::before {
+/* 部品の `::before`（当たりの拡張）とは別の擬似要素にする */
+.memo-move-gap::after {
   content: attr(data-label);
 }
 .memo-moves > .ui-button[aria-disabled='true'] {

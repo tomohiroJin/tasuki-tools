@@ -112,6 +112,7 @@ describe('動かす帯・切り替え・入れ子の組み方', () => {
     expect(rule('.memo-moves')).toMatch(/grid-template-columns:\s*repeat\(4, max-content\);/);
     // 出さない操作の升は、見えない字で幅を保つ
     expect(rule('.memo-move-gap')).toMatch(/visibility:\s*hidden;/);
+    expect(rule('.memo-move-gap::after')).toMatch(/content:\s*attr\(data-label\);/);
     expect(rule('.memo-moves > .ui-button')).toMatch(/white-space:\s*nowrap;/);
   });
 
