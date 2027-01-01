@@ -786,8 +786,14 @@ test.describe('役に分けた試しで出た困りごと', () => {
     const topic = await openPeer('memo-stage-notice');
     const { act } = await stageFirstTopic(topic.page, url, NAME_B, ['認証の方式', '配布の順']);
     await expect(page.locator('.memo-destination')).toHaveText('足す先: 認証の方式');
-    // 入った時の分は知らせない
-    await expect(page.locator('.memo-toast')).toHaveCount(0);
+    // 先に入っていた人には、最初の話題が場に出たのも「替わった」
+    await expect(page.locator('.memo-toast')).toHaveText('足す先が「認証の方式」に替わりました');
+    // 後から入った人には、入った時の分を知らせない
+    const late = (await openPeer('memo-stage-late')).page;
+    await joinMemoTool(late, url, 'e2e-memo-c');
+    await expect(late.locator('.memo-destination')).toHaveText('足す先: 認証の方式');
+    await expect(late.locator('.memo-toast')).toHaveCount(0);
+
     await bodyField(page).fill('書いている途中');
     const before = await composerBox(page);
 
