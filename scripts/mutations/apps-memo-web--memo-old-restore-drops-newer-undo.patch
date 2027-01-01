@@ -1,12 +1,12 @@
 diff --git a/apps/memo-web/src/hooks/use-memo-edit.ts b/apps/memo-web/src/hooks/use-memo-edit.ts
-index 220e4ac81..255ad55a4 100644
+index 2df7654f0..b42f0e490 100644
 --- a/apps/memo-web/src/hooks/use-memo-edit.ts
 +++ b/apps/memo-web/src/hooks/use-memo-edit.ts
-@@ -173,7 +173,6 @@ export function useMemoEdit(screen: EditScreen) {
-       screen.reveal();
-     } else if (outcome === 'restored') {
-       // 後から別の 1 件を消していれば、そちらの「元に戻す」は残す
--      if (removedRef.current !== null && removedRef.current.id !== op.id) return;
-       setRemoved(null);
-       setUndone(true);
-       screen.calm();
+@@ -204,7 +204,6 @@ export function useMemoEdit(screen: EditScreen) {
+ 
+   const restoredNow = (op: Waiting, quiet: boolean): void => {
+     // 後から別の 1 件を消していれば、そちらの「元に戻す」は残す
+-    if (removedRef.current !== null && removedRef.current.id !== op.id) return;
+     setRemoved(null);
+     setUndone(true);
+     calm();

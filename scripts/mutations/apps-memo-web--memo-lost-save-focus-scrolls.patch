@@ -1,13 +1,13 @@
 diff --git a/apps/memo-web/src/hooks/use-memo-edit.ts b/apps/memo-web/src/hooks/use-memo-edit.ts
-index d2b973436..f5fc76a87 100644
+index 2df7654f0..a6d3cf6f3 100644
 --- a/apps/memo-web/src/hooks/use-memo-edit.ts
 +++ b/apps/memo-web/src/hooks/use-memo-edit.ts
-@@ -196,7 +196,7 @@ export function useMemoEdit(screen: EditScreen) {
+@@ -233,7 +233,7 @@ export function useMemoEdit(screen: EditScreen) {
        if (result === 'wait') continue;
        setWaiting(waitingRef.current.filter((candidate) => candidate !== op));
-       // 押してから時間が経っているので、送らない
--      if (result === 'saved') saved(op, true);
-+      if (result === 'saved') saved(op, false);
-     }
-   };
- 
+       if (op.kind === 'save') {
+-        if (result === 'passed') saved(op, true);
++        if (result === 'passed') saved(op, false);
+       } else if (op.kind === 'remove') {
+         if (result === 'passed') removedNow(op, true);
+         else failed(REMOVE_FAILED);

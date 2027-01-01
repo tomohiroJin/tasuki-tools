@@ -1,0 +1,14 @@
+diff --git a/apps/memo-web/src/hooks/use-memo-edit.ts b/apps/memo-web/src/hooks/use-memo-edit.ts
+index 2df7654f0..4a4eab2ae 100644
+--- a/apps/memo-web/src/hooks/use-memo-edit.ts
++++ b/apps/memo-web/src/hooks/use-memo-edit.ts
+@@ -220,8 +220,7 @@ export function useMemoEdit(screen: EditScreen) {
+       failed(reason);
+       return;
+     }
+-    screen.calm();
+-    setUndoFailure(reason);
++    failed(reason);
+     screen.reveal();
+   };
+ 
