@@ -1,13 +1,13 @@
 diff --git a/apps/memo-web/src/hooks/use-memo-arrange.ts b/apps/memo-web/src/hooks/use-memo-arrange.ts
-index 8172564a5..3d7c23a16 100644
+index 4f1da592e..e34295ad7 100644
 --- a/apps/memo-web/src/hooks/use-memo-arrange.ts
 +++ b/apps/memo-web/src/hooks/use-memo-arrange.ts
-@@ -183,7 +183,7 @@ export function useSortedWhileUnmoved(
-   items: MemoSync['items'],
- ) {
+@@ -186,7 +186,7 @@ export function useSortedWhileUnmoved(
    useLayoutEffect(() => {
--    if (sorted !== null && items !== null && isRearranged(sorted.items, items)) forget();
-+    if (sorted !== null && items === null) forget();
+     if (sorted === null || items === null) return;
+     const before = last.current.sorted === sorted ? last.current.items : sorted.items;
+-    if (isRearranged(before ?? sorted.items, items)) forget();
++    if (before === null) forget();
+     else last.current = { sorted, items };
    });
  }
- 

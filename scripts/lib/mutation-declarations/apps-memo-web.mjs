@@ -849,4 +849,11 @@ export const PKG_MUTATIONS = [
     tests: ["tests/memo-arrange.test.tsx"],
     note: "#956",
   },
+  {
+    label: "後から足された 1 件を動かしても「戻す」が残る",
+    patch: "apps-memo-web--memo-sort-undo-compares-only-first-list.patch",
+    pkg: "apps/memo-web",
+    tests: ["tests/memo-arrange.test.tsx"],
+    note: "#956",
+  },
 ];
