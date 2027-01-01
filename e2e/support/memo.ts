@@ -52,3 +52,13 @@ export async function addMemo(page: Page, keyword: string, body: string): Promis
   await bodyField(page).press('Enter');
   await expect(bodyField(page)).toHaveValue('');
 }
+
+/** その字を含む行 */
+export function memoRow(page: Page, text: string): Locator {
+  return memoRows(page).filter({ hasText: text });
+}
+
+/** その行の「直す」（読み上げ名は「…」を直す） */
+export function editButton(page: Page, text: string): Locator {
+  return memoRow(page, text).getByRole('button', { name: /を直す$/ });
+}
