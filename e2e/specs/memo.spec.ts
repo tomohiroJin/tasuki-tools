@@ -245,8 +245,13 @@ test.describe('自分の操作の返事と接続の状態は、状態の行に�
 
       // 返事を止めて枠を超える数を送り、書きかけを置いてから返事を通す
       relay.hold();
-      for (let i = 1; i <= 14; i += 1) await addMemo(page, `K${i}`, `B${i}`);
-      await expect.poll(() => relay.heldCount()).toBe(14);
+      // 枠は時間で戻るので、件数を決め打ちにせず、断られた返事が 2 件以上になるまで足す（遅いと足りてしまう）
+      const rejected = () => relay.heldOutcomes().filter((outcome) => outcome === 'RATE_LIMITED').length;
+      for (let i = 1; i <= 40 && rejected() < 2; i += 1) {
+        await addMemo(page, `K${i}`, `B${i}`);
+        await expect.poll(() => relay.heldCount()).toBe(i);
+      }
+      expect(rejected()).toBeGreaterThanOrEqual(2);
       await bodyField(page).fill('書きかけ');
       relay.release();
 
