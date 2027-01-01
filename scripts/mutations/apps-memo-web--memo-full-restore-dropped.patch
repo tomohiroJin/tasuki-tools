@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/hooks/use-memo-edit.ts b/apps/memo-web/src/hooks/use-memo-edit.ts
+index d2b973436..65fa85242 100644
+--- a/apps/memo-web/src/hooks/use-memo-edit.ts
++++ b/apps/memo-web/src/hooks/use-memo-edit.ts
+@@ -183,7 +183,7 @@ export function useMemoEdit(screen: EditScreen) {
+       screen.reveal();
+     } else {
+       // もう戻せないものは下ろす。混み合い・件数の上限は、後で押し直せる
+-      if (outcome === 'MEMO_GONE' && removedRef.current?.id === op.id) setRemoved(null);
++      if (outcome !== 'RATE_LIMITED' && removedRef.current?.id === op.id) setRemoved(null);
+       failed(undoFailed(outcome as Exclude<typeof outcome, 'saved' | 'removed'>));
+     }
+   };

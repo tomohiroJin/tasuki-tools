@@ -1,0 +1,12 @@
+diff --git a/apps/memo-web/src/components/MemoList.tsx b/apps/memo-web/src/components/MemoList.tsx
+index ade2b3fb3..3ed826a9f 100644
+--- a/apps/memo-web/src/components/MemoList.tsx
++++ b/apps/memo-web/src/components/MemoList.tsx
+@@ -122,7 +122,6 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext }: Props)
+     // 大きさが変わると行が折り返し直すので、目印も取り直す（古い目印で戻すと、変わる前の位置へ飛ぶ）
+     const observer = new ResizeObserver(() => {
+       follow();
+-      mark();
+     });
+     observer.observe(list);
+     return () => observer.disconnect();

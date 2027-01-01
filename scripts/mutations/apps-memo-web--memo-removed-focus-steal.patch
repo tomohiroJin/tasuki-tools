@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/hooks/use-memo-edit.ts b/apps/memo-web/src/hooks/use-memo-edit.ts
+index d2b973436..5827d3117 100644
+--- a/apps/memo-web/src/hooks/use-memo-edit.ts
++++ b/apps/memo-web/src/hooks/use-memo-edit.ts
+@@ -171,7 +171,7 @@ export function useMemoEdit(screen: EditScreen) {
+       }
+       setRemoved({ id: op.id, content: op.content });
+       setUndone(false);
+-      if (editingRef.current?.id === op.id) close(ifStillThere(op.from, { to: 'keyword' }));
++      if (editingRef.current?.id === op.id) close({ to: 'keyword' });
+       screen.reveal();
+     } else if (outcome === 'restored') {
+       // 後から別の 1 件を消していれば、そちらの「元に戻す」は残す

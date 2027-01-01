@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/hooks/use-memo-edit.ts b/apps/memo-web/src/hooks/use-memo-edit.ts
+index d2b973436..dd86307a9 100644
+--- a/apps/memo-web/src/hooks/use-memo-edit.ts
++++ b/apps/memo-web/src/hooks/use-memo-edit.ts
+@@ -152,7 +152,7 @@ export function useMemoEdit(screen: EditScreen) {
+       if (!all.some((op) => op.kind !== 'save' || op.since === null)) return;
+       // 保存は、次の一覧で通ったかを確かめる。消す・戻すは待つのをやめる
+       const since = screen.items() ?? [];
+-      setWaiting(all.flatMap((op) => (op.kind === 'save' ? [{ ...op, since: op.since ?? since }] : [])));
++      setWaiting(all.flatMap((op) => (op.kind === 'save' ? [{ ...op, since: op.since ?? since }] : [op])));
+       failed(result.reason);
+       return;
+     }

@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/components/MemoList.tsx b/apps/memo-web/src/components/MemoList.tsx
+index ade2b3fb3..36a8c7d7e 100644
+--- a/apps/memo-web/src/components/MemoList.tsx
++++ b/apps/memo-web/src/components/MemoList.tsx
+@@ -94,7 +94,7 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext }: Props)
+     const alive = new Set(items.map((item) => item.id));
+     const next = [...before.slice(at + 1), ...before.slice(0, at).reverse()].find((item) => alive.has(item.id));
+     if (next === undefined) onNoNext();
+-    else ref.current?.querySelector<HTMLElement>(`[data-id="${next.id}"] .memo-edit`)?.focus({ preventScroll: true });
++    else ref.current?.querySelector<HTMLElement>(`[data-id="${next.id}"] .memo-edit`)?.focus();
+   };
+ 
+   useLayoutEffect(() => {
