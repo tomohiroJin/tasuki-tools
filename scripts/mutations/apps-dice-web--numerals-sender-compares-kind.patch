@@ -1,0 +1,13 @@
+diff --git a/apps/dice-web/src/stage/render-mode.ts b/apps/dice-web/src/stage/render-mode.ts
+index 3a3e1d85f..8c77790b0 100644
+--- a/apps/dice-web/src/stage/render-mode.ts
++++ b/apps/dice-web/src/stage/render-mode.ts
+@@ -224,7 +224,7 @@ export function createSender(deps: SenderDeps): Sender {
+       let withPose = false;
+       if (drawBuild !== null) {
+         const sent = sentBuilds.get(frame.key);
+-        if (sent === labelsSignatureOf(drawBuild.labels)) {
++        if (sent !== undefined && (sent === 'none') === (drawBuild.labels.kind === 'none')) {
+           withPose = true;
+         } else {
+           const requests = deps.atlasRequestsOf(frame.build as DieBuild);

@@ -1,0 +1,13 @@
+diff --git a/apps/dice-web/src/stage/face-atlas.ts b/apps/dice-web/src/stage/face-atlas.ts
+index 938171656..27ba0d4aa 100644
+--- a/apps/dice-web/src/stage/face-atlas.ts
++++ b/apps/dice-web/src/stage/face-atlas.ts
+@@ -163,7 +163,7 @@ function drawFace(ctx: AtlasContext, kind: ShapeKind, cell: FaceCell, texts: rea
+   if (face === undefined) return;
+   const box = diameter * TEXT_RATIO;
+   const script = scriptOf(face.text);
+-  const maxWidth = script === 'roman' ? diameter * ROMAN_RATIO : script === 'kanji' && face.text.length > 1 ? diameter * KANJI_PAIR_RATIO : box;
++  const maxWidth = script === 'roman' ? diameter * KANJI_PAIR_RATIO : script === 'kanji' && face.text.length > 1 ? diameter * KANJI_PAIR_RATIO : box;
+   drawText(ctx, face.text, face.underline, originX + cell.center[0] * cellPx, originY + cell.center[1] * cellPx, box * (face.text.length > 1 ? 0.95 : 1.15), maxWidth, style);
+ }
+ 

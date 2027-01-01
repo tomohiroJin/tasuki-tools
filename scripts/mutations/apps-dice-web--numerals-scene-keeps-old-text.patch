@@ -1,0 +1,13 @@
+diff --git a/apps/dice-web/src/stage/stage-scene.ts b/apps/dice-web/src/stage/stage-scene.ts
+index b10a1e9e3..75ec44ddd 100644
+--- a/apps/dice-web/src/stage/stage-scene.ts
++++ b/apps/dice-web/src/stage/stage-scene.ts
+@@ -171,7 +171,7 @@ export function createTrayScene(assets: SceneAssets, settings: RenderSettings, t
+     addDice(build: DieBuild): void {
+       const hasNumbers = build.labels.kind === 'labels';
+       if (added) {
+-        if (!hasNumbers || build.labels === shown) return;
++        if (!hasNumbers || shownSignature !== 'none') return;
+         if (labelsSignatureOf(build.labels) === shownSignature) {
+           shown = build.labels;
+           return;

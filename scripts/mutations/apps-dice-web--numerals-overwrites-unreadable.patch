@@ -1,0 +1,11 @@
+diff --git a/apps/dice-web/src/storage/stage-numerals.ts b/apps/dice-web/src/storage/stage-numerals.ts
+index 0483ed3ff..e4336c3d3 100644
+--- a/apps/dice-web/src/storage/stage-numerals.ts
++++ b/apps/dice-web/src/storage/stage-numerals.ts
+@@ -30,6 +30,5 @@ export function loadStageNumerals(storage?: Storage | null): DiceNumerals {
+ export function saveStageNumerals(numerals: DiceNumerals, storage?: Storage | null): boolean {
+   const target = storageOf(storage);
+   if (target === null) return false;
+-  if (readVersionedList(target, NUMERALS_KEY, NUMERALS_VERSION, {}).kind === 'unreadable') return false;
+   return writeVersionedList(target, NUMERALS_KEY, NUMERALS_VERSION, [numerals]);
+ }

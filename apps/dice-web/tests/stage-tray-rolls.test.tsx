@@ -55,6 +55,7 @@ function harness(seed = 1) {
   };
   const draws: (readonly TrayDraw[])[] = [];
   const callbacks = {
+    numerals: 'digits' as TrayEngineCallbacks['numerals'],
     draw: vi.fn((frames: readonly TrayDraw[]) => {
       draws.push(frames);
       return true;
@@ -591,7 +592,7 @@ describe('伏せた振りは出目で変わらない', () => {
   it('Given 格子を引く関数がまだ無い / When 値が届いてから関数が決まる / Then 出目つきになる', () => {
     // Given
     const h = harness();
-    h.engine.setCallbacks({ ...h.callbacks, atlasFor: null });
+    h.engine.setCallbacks({ ...h.callbacks, atlasFor: null, numerals: 'digits' as const });
     h.engine.setTrays([stageTray({ durationMs: 2200, elapsedMs: 3000, dice: nulls(6) })]);
     h.flush();
 
@@ -620,7 +621,7 @@ describe('伏せた振りは出目で変わらない', () => {
 
   it('Given 本人の振り（値つき） / When 格子を引く関数が決まるまで / Then 空の盤で待ち、決まったら数字つきで出す', () => {
     const h = harness();
-    h.engine.setCallbacks({ ...h.callbacks, atlasFor: null });
+    h.engine.setCallbacks({ ...h.callbacks, atlasFor: null, numerals: 'digits' as const });
     h.engine.setTrays([stageTray({ durationMs: 1000, elapsedMs: 1500 })]);
     h.flush();
     expect(h.draws.at(-1)?.[0]?.build).toBeNull();
@@ -632,7 +633,7 @@ describe('伏せた振りは出目で変わらない', () => {
 
   it('Given 数字の無い盤 / When 格子を引く関数がまだ無い / Then 待たずに出す（数字の無い盤は書体を待たない）', () => {
     const h = harness();
-    h.engine.setCallbacks({ ...h.callbacks, atlasFor: null });
+    h.engine.setCallbacks({ ...h.callbacks, atlasFor: null, numerals: 'digits' as const });
     h.engine.setTrays([hiddenStageTray({ durationMs: 1000, elapsedMs: 1500 })]);
     h.flush();
     expect(h.draws.at(-1)?.[0]?.build?.labels.kind).toBe('none');
@@ -657,7 +658,7 @@ describe('useTrayRolls', () => {
   });
 
   function Probe({ trays, draw }: { trays: readonly StageTray[]; draw: (frames: readonly TrayDraw[]) => boolean }) {
-    useTrayRolls({ trays, material: 'standard', draw, atlasFor: null, onLabelFailed: vi.fn(), onFailure: vi.fn() });
+    useTrayRolls({ trays, material: 'standard', draw, atlasFor: null, numerals: 'digits' as const, onLabelFailed: vi.fn(), onFailure: vi.fn() });
     return null;
   }
 
@@ -772,5 +773,46 @@ describe('composeNow（Worker へ送るときに、今の時刻で姿を組む�
     h.engine.requestFrame();
     h.flush();
     expect(onDrew).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('目の表記の切り替え（#914）', () => {
+  /** 描いた最後の盤の、物理のダイスごとの面の字 */
+  const lastTexts = (h: ReturnType<typeof harness>): string[][] => {
+    const labels = h.draws.at(-1)?.[0]?.build?.labels;
+    return labels?.kind === 'labels' ? labels.perDie.map((faces) => faces.map((face) => face.text)) : [];
+  };
+
+  it('Given 止まった盤 / When 表記を替える / Then 選び直さず・割り付け直さず、姿はそのままで字だけが替わる（戻すと元の字）', () => {
+    const h = harness();
+    h.engine.setTrays([stageTray({ durationMs: 1000, elapsedMs: 1500 })]);
+    h.flush();
+    const before = h.draws.at(-1)![0]!;
+    const digits = lastTexts(h);
+    const assigned = labelsForTray.mock.calls.length;
+    const chosen = stepChoice.mock.calls.length;
+
+    h.engine.setCallbacks({ ...h.callbacks, numerals: 'kanji' });
+    expect(h.pending(), '描き直しを予約する').toBe(1);
+    h.flush();
+
+    const after = h.draws.at(-1)![0]!;
+    expect(after.pose).toEqual(before.pose);
+    expect(after.build?.physical).toBe(before.build?.physical);
+    expect(lastTexts(h)).toEqual(digits.map((faces) => faces.map((text) => ['一', '二', '三', '四', '五', '六'][Number(text) - 1])));
+    expect(labelsForTray.mock.calls.length).toBe(assigned);
+    expect(stepChoice.mock.calls.length).toBe(chosen);
+
+    h.engine.setCallbacks({ ...h.callbacks, numerals: 'digits' });
+    h.flush();
+    expect(lastTexts(h)).toEqual(digits);
+  });
+
+  it('Given 表記も格子も同じ / When setCallbacks / Then 描き直しを予約しない', () => {
+    const h = harness();
+    h.engine.setTrays([stageTray({ durationMs: 1000, elapsedMs: 1500 })]);
+    h.flush();
+    h.engine.setCallbacks({ ...h.callbacks });
+    expect(h.pending()).toBe(0);
   });
 });

@@ -1,0 +1,13 @@
+diff --git a/apps/dice-web/src/stage/use-face-textures.ts b/apps/dice-web/src/stage/use-face-textures.ts
+index 2c7c43a78..d26ca660a 100644
+--- a/apps/dice-web/src/stage/use-face-textures.ts
++++ b/apps/dice-web/src/stage/use-face-textures.ts
+@@ -57,7 +57,7 @@ export function useDisplayFont(fontList: string | null, waitMs: number = FONT_WA
+       if (fonts === undefined || typeof fonts.load !== 'function') decide(fontList);
+       else {
+         const font = `${FONT_WEIGHT} 64px ${fontList}`;
+-        (text === undefined ? fonts.load(font) : fonts.load(font, text)).then(
++        fonts.load(font).then(
+           () => decide(fontList),
+           () => decide(fontFallback(fontList)),
+         );

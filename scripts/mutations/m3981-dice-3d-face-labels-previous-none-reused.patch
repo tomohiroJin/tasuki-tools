@@ -1,23 +1,13 @@
-# 変異 3981: dice-3d-face-labels-previous-none-reused
-#
-# 検出を期待するテスト:
-#   - apps/dice-web/tests/stage-face-labels.test.ts
-#
-# #918 貼らないと決めた盤（none）を覚えたままにし、公開で値が届いても割り付けない。
-#
-# 適用: リポジトリルートから
-#       git apply scripts/mutations/m3981-*.patch
-# 復元: git apply -R scripts/mutations/m3981-*.patch
 diff --git a/apps/dice-web/src/stage/face-labels.ts b/apps/dice-web/src/stage/face-labels.ts
-index 41d37fff4..7f6ba99d8 100644
+index 033cff50c..9b4c1e24e 100644
 --- a/apps/dice-web/src/stage/face-labels.ts
 +++ b/apps/dice-web/src/stage/face-labels.ts
-@@ -42,7 +42,7 @@ export interface LabelsInput {
+@@ -49,7 +49,7 @@ export interface LabelsInput {
  
- export function labelsForTray(input: LabelsInput): TrayLabels {
+ export function labelsForTray(input: LabelsInput): TrayFaces {
    const { previous, dice, physical, topIndices } = input;
 -  if (previous !== undefined && previous.kind !== 'none') return previous;
 +  if (previous !== undefined) return previous;
    if (dice.some((die) => die.value === null)) return NONE;
    if (topIndices.length < physical.length) return FAILED;
-   const perDie: (readonly FaceText[])[] = [];
+   const perDie: (readonly number[])[] = [];

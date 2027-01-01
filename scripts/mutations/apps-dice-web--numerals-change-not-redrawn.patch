@@ -1,0 +1,13 @@
+diff --git a/apps/dice-web/src/stage/use-tray-rolls.ts b/apps/dice-web/src/stage/use-tray-rolls.ts
+index 8e17e0316..07e2b3c28 100644
+--- a/apps/dice-web/src/stage/use-tray-rolls.ts
++++ b/apps/dice-web/src/stage/use-tray-rolls.ts
+@@ -264,7 +264,7 @@ export function createTrayEngine(deps: TrayEngineDeps, initial: TrayEngineCallba
+ 
+   const engine: TrayEngine = {
+     setCallbacks(next): void {
+-      const changed = next.atlasFor !== callbacks.atlasFor || next.numerals !== callbacks.numerals;
++      const changed = next.atlasFor !== callbacks.atlasFor;
+       callbacks = next;
+       if (changed) engine.requestFrame();
+     },

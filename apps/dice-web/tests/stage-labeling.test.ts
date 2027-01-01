@@ -203,8 +203,8 @@ describe('splitD100', () => {
       const { tens, ones } = splitD100(value)!;
       expect(labelingFor('d10', 0, tens)).not.toBeNull();
       expect(labelingFor('d10', 0, ones)).not.toBeNull();
-      expect(faceText('d10', tens, 'tens').text).toMatch(/^[0-9]0$/);
-      expect(faceText('d10', ones, 'ones').text).toMatch(/^[0-9]$/);
+      expect(faceText('d10', tens, 'tens', 'digits').text).toMatch(/^[0-9]0$/);
+      expect(faceText('d10', ones, 'ones', 'digits').text).toMatch(/^[0-9]$/);
     }
   });
 });
@@ -214,31 +214,31 @@ describe('splitD100', () => {
  */
 describe('faceText', () => {
   it('Given d20 の 6・9・16・19 / When faceText / Then 下線は 6 と 9 だけ', () => {
-    expect(faceText('d20', 6, 'single')).toEqual({ text: '6', underline: true });
-    expect(faceText('d20', 9, 'single')).toEqual({ text: '9', underline: true });
-    expect(faceText('d20', 16, 'single')).toEqual({ text: '16', underline: false });
-    expect(faceText('d20', 19, 'single')).toEqual({ text: '19', underline: false });
+    expect(faceText('d20', 6, 'single', 'digits')).toEqual({ text: '6', underline: true });
+    expect(faceText('d20', 9, 'single', 'digits')).toEqual({ text: '9', underline: true });
+    expect(faceText('d20', 16, 'single', 'digits')).toEqual({ text: '16', underline: false });
+    expect(faceText('d20', 19, 'single', 'digits')).toEqual({ text: '19', underline: false });
   });
 
   it('Given d100 の十の位 6 / When faceText / Then "60" で下線なし。十の位 0 は "00"', () => {
-    expect(faceText('d10', 6, 'tens')).toEqual({ text: '60', underline: false });
-    expect(faceText('d10', 0, 'tens')).toEqual({ text: '00', underline: false });
-    expect(faceText('d10', 9, 'tens')).toEqual({ text: '90', underline: false });
+    expect(faceText('d10', 6, 'tens', 'digits')).toEqual({ text: '60', underline: false });
+    expect(faceText('d10', 0, 'tens', 'digits')).toEqual({ text: '00', underline: false });
+    expect(faceText('d10', 9, 'tens', 'digits')).toEqual({ text: '90', underline: false });
   });
 
   it('Given d100 の一の位 6・9・0 / When faceText / Then 6 と 9 に下線で、0 には付けない', () => {
-    expect(faceText('d10', 6, 'ones')).toEqual({ text: '6', underline: true });
-    expect(faceText('d10', 9, 'ones')).toEqual({ text: '9', underline: true });
-    expect(faceText('d10', 0, 'ones')).toEqual({ text: '0', underline: false });
+    expect(faceText('d10', 6, 'ones', 'digits')).toEqual({ text: '6', underline: true });
+    expect(faceText('d10', 9, 'ones', 'digits')).toEqual({ text: '9', underline: true });
+    expect(faceText('d10', 0, 'ones', 'digits')).toEqual({ text: '0', underline: false });
   });
 
   it('Given d10 の単独の 0 / When faceText / Then "0"', () => {
-    expect(faceText('d10', 0, 'single')).toEqual({ text: '0', underline: false });
+    expect(faceText('d10', 0, 'single', 'digits')).toEqual({ text: '0', underline: false });
   });
 
   it.each(KINDS)('Given %s の全部の字 / When faceText / Then 下線は text が 6 か 9 のときだけ', (kind) => {
     for (const value of valuesOf(kind)) {
-      const { text, underline } = faceText(kind, value, 'single');
+      const { text, underline } = faceText(kind, value, 'single', 'digits');
       expect(underline).toBe(text === '6' || text === '9');
     }
   });

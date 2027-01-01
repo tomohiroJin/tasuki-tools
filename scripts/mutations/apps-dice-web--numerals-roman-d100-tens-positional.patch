@@ -1,0 +1,13 @@
+diff --git a/apps/dice-web/src/stage/numerals.ts b/apps/dice-web/src/stage/numerals.ts
+index 7d1f52370..70a775686 100644
+--- a/apps/dice-web/src/stage/numerals.ts
++++ b/apps/dice-web/src/stage/numerals.ts
+@@ -58,7 +58,7 @@ export const NUMERAL_STYLES: Readonly<Record<DiceNumerals, NumeralStyle>> = {
+   // 字は ASCII の I・V・X・L・C で、数字と同じ面が持つ。読み込みに渡す字を省くと、ブラウザは空白（U+0020）の面を読み、それが同じ面
+   roman: {
+     single: (label) => roman(label === 0 ? 10 : label),
+-    tens: (label) => (label === 0 ? '00' : roman(label * 10)),
++    tens: (label) => (label === 0 ? '00' : roman(label) + '0'),
+     ones: (label) => (label === 0 ? '0' : roman(label)),
+     underlined: ['IX', 'XI'],
+     font: 'fontDisplay',

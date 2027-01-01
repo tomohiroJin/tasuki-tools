@@ -9,9 +9,12 @@ import { DICE_COLORS } from '@tasuki/dice-core';
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { atlasKeyOf, drawAtlas, type AtlasContext, type AtlasStyle } from '../src/stage/face-atlas';
+import { faceCells } from '../src/stage/face-uv';
+import type { DiceNumerals } from '../src/stage/types';
 import type { FaceText } from '../src/stage/face-labels';
 import { DIE_COLOR_TOKENS, contrastRatio, parseTokenColor } from '../src/stage/stage-colors';
-import { atlasBitmapOf, createFaceTextureStore, fontFallback, useDisplayFont, FONT_WAIT_MS } from '../src/stage/use-face-textures';
+import type { StageTokens } from '../src/stage/stage-colors';
+import { atlasBitmapOf, createFaceTextureStore, fontFallback, useDisplayFont, useFaceTextures, FONT_WAIT_MS } from '../src/stage/use-face-textures';
 import { fakeContext } from './support/stage-canvas';
 
 const DISPLAY = "'Fraunces', 'Zen Kaku Gothic New', serif";
@@ -117,6 +120,7 @@ describe('createFaceTextureStore', () => {
     tokens: { ink: { css: '#f5efdd', value: 0xf5efdd }, outline: { css: '#26231c', value: 0x26231c } },
     fontFamily: fontFallback(DISPLAY),
     cellPx: 128,
+    numerals: 'digits' as const,
   });
 
   it('Given 同じ形・字・色 / When 2 回引く / Then 同じテクスチャで、描くのは 1 度だけ（後から描き直さない）', () => {
@@ -311,5 +315,131 @@ describe('drawAtlas', () => {
     const { ctx, log } = fakeContext();
     drawAtlas(ctx, 'd6', texts(['1', '2', '3', '4', '5', '6']), 128, STYLE);
     expect(log.fonts.every((f) => f.startsWith('600 ') && f.endsWith(DISPLAY))).toBe(true);
+  });
+});
+
+describe('漢数字の 2 文字（#914）', () => {
+  /** 内接円の直径に対する、描いた字の幅（偽の測りは 1 字 = 字の大きさ） */
+  const widthRatio = (text: string): number => {
+    const { ctx, log } = fakeContext();
+    ctx.measureText = (value) => ({ width: value.length * Number(/(\d+(?:\.\d+)?)px/.exec(ctx.font)?.[1]) });
+    drawAtlas(ctx, 'd6', [{ text, underline: false }], 1000, STYLE);
+    const size = Number(/(\d+(?:\.\d+)?)px/.exec(log.fonts.at(-1) ?? '')?.[1]);
+    const diameter = 2 * faceCells('d6')[0]!.inradius * 1000;
+    return (size * text.length) / diameter;
+  };
+
+  it('Given 漢字の 2 文字 / When 描く / Then 幅は内接円の直径の 0.82 倍まで', () => {
+    expect(widthRatio('十八')).toBeCloseTo(0.82, 5);
+  });
+
+  it('Given 数字の 2 文字と、漢字の 1 文字 / When 描く / Then 今までどおり 0.62 倍まで', () => {
+    expect(widthRatio('18')).toBeCloseTo(0.62, 5);
+    expect(widthRatio('八')).toBeCloseTo(0.62, 5);
+  });
+
+  it.each(['XVIII', 'LXXX'])('Given ローマ数字の %s / When 描く / Then 幅は内接円の直径の 0.8 倍まで', (text) => {
+    expect(widthRatio(text)).toBeCloseTo(0.8, 5);
+  });
+
+  it('Given ローマ数字の表記の D100 の 00 / When 描く / Then 数字と同じ 0.62 倍まで', () => {
+    expect(widthRatio('00')).toBeCloseTo(0.62, 5);
+  });
+});
+
+describe('表記と書体は組で替わる（#914）', () => {
+  const color = { css: '#112233', value: 0x112233 };
+  const tokens: StageTokens = {
+    floor: color,
+    wall: color,
+    ink: color,
+    outline: color,
+    dice: { ruby: color, sapphire: color, emerald: color, amethyst: color, amber: color, clear: color },
+    fontDisplay: "'Fraunces', serif",
+    fontBody: "'Zen', sans-serif",
+  };
+  let loads: { font: string; text: string | undefined; done: () => void; fail: () => void }[];
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    loads = [];
+    Object.defineProperty(document, 'fonts', {
+      configurable: true,
+      value: {
+        load: (font: string, text?: string) =>
+          new Promise<void>((resolve, reject) => loads.push({ font, text, done: resolve, fail: () => reject(new Error('読めない')) })),
+      },
+    });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    Reflect.deleteProperty(document, 'fonts');
+  });
+
+  const finish = async (run: () => void): Promise<void> => {
+    await act(async () => {
+      run();
+      await Promise.resolve();
+    });
+  };
+  const mount = () => renderHook((numerals: DiceNumerals) => useFaceTextures(tokens, 128, false, numerals), { initialProps: 'digits' as DiceNumerals });
+
+  it('Given 数字 / When 読み込む / Then 数字の書体を、字を指定せずに読む', async () => {
+    const { result } = mount();
+    expect(loads.map((l) => [l.font, l.text])).toEqual([["600 64px 'Fraunces', serif", undefined]]);
+    await finish(() => loads[0]!.done());
+    expect(result.current?.numerals).toBe('digits');
+  });
+
+  it('Given 数字で描いている / When ローマ数字を選ぶ / Then 同じ数字の書体なので、読み直さずにすぐ持ち主が替わる', async () => {
+    const { result, rerender } = mount();
+    await finish(() => loads[0]!.done());
+
+    rerender('roman');
+
+    expect(loads).toHaveLength(1);
+    expect(result.current?.numerals).toBe('roman');
+  });
+
+  it.each([
+    ['kanji', '二十八九'],
+    ['daiji', '壱弐拾零'],
+  ] as const)('Given 数字で描いている / When %s を選ぶ / Then 本文の書体を描く字つきで読み、届くまで持ち主は数字のまま（解かない）', async (numerals, sample) => {
+    const { result, rerender } = mount();
+    await finish(() => loads[0]!.done());
+    const old = result.current!;
+    const dispose = vi.spyOn(old, 'dispose');
+
+    rerender(numerals);
+
+    expect(loads[1]!.font).toBe("600 64px 'Zen', sans-serif");
+    for (const ch of sample) expect(loads[1]!.text).toContain(ch);
+    expect(result.current).toBe(old);
+    expect(result.current?.numerals).toBe('digits');
+    expect(dispose).not.toHaveBeenCalled();
+
+    await finish(() => loads[1]!.done());
+    expect(result.current?.numerals).toBe(numerals);
+    expect(result.current).not.toBe(old);
+    expect(dispose).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['失敗', '時間切れ'])('Given 漢数字の書体が%s / When 待つ / Then 次の書体で、漢数字の持ち主を作る（読める字が出る）', async (how) => {
+    const { result, rerender } = mount();
+    await finish(() => loads[0]!.done());
+    rerender('kanji');
+    if (how === '失敗') await finish(() => loads[1]!.fail());
+    else act(() => void vi.advanceTimersByTime(FONT_WAIT_MS));
+    expect(result.current?.numerals).toBe('kanji');
+  });
+
+  it('Given 漢数字を読み込み中に数字へ戻す / When 後から届く / Then 数字のまま', async () => {
+    const { result, rerender } = mount();
+    await finish(() => loads[0]!.done());
+    const old = result.current;
+    rerender('kanji');
+    rerender('digits');
+    await finish(() => loads[1]!.done());
+    expect(result.current).toBe(old);
   });
 });

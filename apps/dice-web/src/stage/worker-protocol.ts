@@ -31,6 +31,7 @@ export const StageTokensSchema = v.object({
     clear: TokenColorSchema,
   }),
   fontDisplay: v.string(),
+  fontBody: v.string(),
 });
 
 export const RenderSettingsSchema = v.object({
