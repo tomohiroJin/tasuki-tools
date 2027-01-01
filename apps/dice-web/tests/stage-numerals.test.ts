@@ -74,18 +74,29 @@ describe.each(['digits', 'kanji', 'daiji'] as const)('表記 %s の上の面の�
   });
 });
 
-describe('下線', () => {
-  const underlined = (numerals: DiceNumerals, sides: StageDie['sides']): string[] => {
-    const labels = textsFor(sides, 1, numerals, 0);
-    return labels.kind === 'labels' ? labels.perDie.flat().filter((face) => face.underline).map((face) => face.text).sort() : [];
-  };
+/** 180 度回すと、別の目に見える字。下線はこの字にだけ付ける */
+const LOOKS_LIKE_ANOTHER_UPSIDE_DOWN: Readonly<Record<DiceNumerals, readonly string[]>> = {
+  digits: ['6', '9'],
+  kanji: ['十二', '二十'],
+  daiji: [],
+};
 
-  it('Given 数字 / When D20・D100 / Then 1 桁の 6 と 9 だけ', () => {
-    expect(underlined('digits', 20)).toEqual(['6', '9']);
-    expect(underlined('digits', 100)).toEqual(['6', '9']);
-  });
-
-  it.each(['kanji', 'daiji'] as const)('Given %s / When どの形でも / Then 下線は無い', (numerals) => {
-    for (const sides of [4, 6, 8, 10, 12, 20, 100] as const) expect(underlined(numerals, sides)).toEqual([]);
+describe.each(['digits', 'kanji', 'daiji'] as const)('表記 %s の下線', (numerals) => {
+  it('Given 全部の形・全部の目・全部の面 / When 字にする / Then 回すと別の目に見える字にだけ下線', () => {
+    const marked = new Set<string>();
+    const seen = new Set<string>();
+    for (const sides of [4, 6, 8, 10, 12, 20, 100] as const) {
+      for (let value = 1; value <= sides; value++) {
+        const labels = textsFor(sides, value, numerals, 0);
+        if (labels.kind !== 'labels') throw new Error('字が無い');
+        for (const face of labels.perDie.flat()) {
+          seen.add(face.text);
+          expect(face.underline, `d${sides} の ${face.text}`).toBe(LOOKS_LIKE_ANOTHER_UPSIDE_DOWN[numerals].includes(face.text));
+          if (face.underline) marked.add(face.text);
+        }
+      }
+    }
+    expect(seen.size).toBeGreaterThan(19);
+    expect([...marked].sort()).toEqual([...LOOKS_LIKE_ANOTHER_UPSIDE_DOWN[numerals]].sort());
   });
 });

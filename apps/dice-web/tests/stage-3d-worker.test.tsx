@@ -230,7 +230,8 @@ describe('起こし方', () => {
     expect(init.message.gen).toBe(1);
     expect(init.message.settings).toEqual(settingsOf(LOOKS.standard));
     expect(init.message.size).toEqual({ width: 800, height: 600, pixelRatio: window.devicePixelRatio });
-    expect((init.message.tokens as { fontDisplay: string, fontBody: 'serif' }).fontDisplay).toBe("'Fraunces', serif");
+    expect((init.message.tokens as { fontDisplay: string; fontBody: string }).fontDisplay).toBe("'Fraunces', serif");
+    expect((init.message.tokens as { fontBody: string }).fontBody).toBe("'Zen', sans-serif");
     expect(init.transfer).toEqual([init.message.canvas]);
     expect(h.onRenderFailed).not.toHaveBeenCalled();
   });
