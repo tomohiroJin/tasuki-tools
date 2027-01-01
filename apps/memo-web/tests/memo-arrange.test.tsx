@@ -185,6 +185,18 @@ describe('動かす帯', () => {
     expect(moves().at(-1)).toEqual(['m-1', null, 'm-3']);
   });
 
+  it('Given 一覧と返事が続けて届き、間に描き直しが無い / When 次を送る / Then 届いた一覧から数える', () => {
+    enter([item(1), item(2), item(3), item(4)]);
+    startEdit(1);
+    press(MOVE_DOWN);
+    press(MOVE_DOWN);
+    act(() => {
+      latestSocket().deliver(memoFrame([item(4), item(2), item(1), item(3)]));
+      latestSocket().deliver(ack(1, 'moved'));
+    });
+    expect(moves().at(-1)).toEqual(['m-1', null, 'm-3']);
+  });
+
   it('Given 断られた / When 返事 / Then 続きは送らず、理由を出す', () => {
     enter();
     startEdit(3);
