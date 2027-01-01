@@ -270,7 +270,8 @@ test.describe('主な画面は隣り合うブロックが重ならず、縦の�
 
   test('Given 話題の区切りが 2 つあるメモのルーム（#956） / When 5 つの幅で開く / Then 隣り合うブロックが重ならず、縦の間が 8px 以上', async ({ page, openPeer }) => {
     test.setTimeout(180_000);
-    const url = await openMemoTool(page, 'block-memo-topics');
+    // 名前は切れない長さにする（切れて見えない 2 行目の字まで、検査が重なりに数える）
+    const url = await openMemoTool(page, 'block-memo');
     await addMemo(page, '認可', '手順を確かめる');
     await addMemo(page, '配布', '同期サーバーが先');
     const peer = await openPeer('block-memo-topics-b');
