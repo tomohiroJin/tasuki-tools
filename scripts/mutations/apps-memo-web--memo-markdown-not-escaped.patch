@@ -1,13 +1,13 @@
 diff --git a/apps/memo-web/src/memo-markdown.ts b/apps/memo-web/src/memo-markdown.ts
-index 9f1b6843a..d5e211e7f 100644
+index 3db6f0700..0a03e6524 100644
 --- a/apps/memo-web/src/memo-markdown.ts
 +++ b/apps/memo-web/src/memo-markdown.ts
-@@ -15,7 +15,7 @@ function inline(text: string): string {
-   return text
-     .replace(/\s*[\r\n\u2028\u2029]+\s*/g, ' ')
-     .trim()
--    .replace(/[\\`*_[\]<>#~&!.:@|]/g, '\\$&');
-+    ;
+@@ -13,7 +13,7 @@ import { placed, sectionsOf, type Topic } from './sections';
+ 
+ /** 利用者の字を 1 行にする。逃がし方は timer のまとめと同じで、URL・`1.5`・`R&D` は読める形で残る */
+ function inline(text: string): string {
+-  return markdownText(text.trim());
++  return text.trim();
  }
  
- /** 行の先頭に来た字が、箇条書き・区切り線・番号の記法にならないようにする */
+ /** 行の先頭に来た字が、箇条書きの中の見出し・入れ子の箇条書き・区切り線・番号にならないようにする */

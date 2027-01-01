@@ -95,6 +95,8 @@ web アプリの純粋判断からも読める。**ここに置くものは何�
 `scripts/audit-domain-side-effects.mjs` の `SHARED_PURE_DIRS`。コメントの中の語も拾う）。
 **DOM に触らないこと（`window`・`document`・`localStorage` など）と、ほかの外部パッケージを読まないことは、検査が見ていない。** 書いても赤にならないので、レビューで守る。
 
+- `markdownText(text)` — 利用者の字を、読める形のまま Markdown の行の中に置く。改行は空白に畳み、URL は `<…>` で囲んで中を変えず、記法になる字だけを逃がす。
+  行の先頭で記法になる字（見出し・箇条書き・番号）は呼ぶ側が扱う。timer のまとめ（#408）とメモの持ち出し（#956）が使う。
 - `formatDateTime(wallMs, tzOffsetMin)` — 壁時計の ms と UTC からの進み（分）を「YYYY-MM-DD HH:MM」にする（分未満は切り捨て。`Date` を使わない）。
   agenda・checkin・roulette の「Markdown でコピー」の見出しと、記録の一覧の日時が使う。
   `packages/track-core/src/markdown.ts` にも同じ日付の計算があるが、core は `@tasuki/*` に依存しないので写しのまま残る（`docs/adr/0017`）

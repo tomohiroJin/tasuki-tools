@@ -39,7 +39,7 @@ S2〜S4a では poker 側の入れ子（src/poker 配下。**S4b で畳みまし
 | アプリケーション | `apps/*-sync/src/application` | ドメイン・プロトコル契約・ポート・`packages/rate-limit` |
 | ポート | `apps/*-sync/src/ports` | ドメインの型 |
 | アダプタ | `apps/*-sync/src/adapters`（web アプリの中は下の「web の…」の行で決める。#598 ※） | 上のすべて |
-| web の共有の純粋判断（#723 ※※※） | `packages/web-kit` の入口 `@tasuki/web-kit/pure`（`formatDateTime`）。web アプリをまたいで使う純粋な関数 | なし（React・DOM・時計・乱数・`@tasuki/*`・web-kit のほかの入口を読まない。**DOM に触らないことは検査が見ていない** ※※※） |
+| web の共有の純粋判断（#723 ※※※） | `packages/web-kit` の入口 `@tasuki/web-kit/pure`（`formatDateTime`・`markdownText`）。web アプリをまたいで使う純粋な関数 | なし（React・DOM・時計・乱数・`@tasuki/*`・web-kit のほかの入口を読まない。**DOM に触らないことは検査が見ていない** ※※※） |
 | web の共有の端末 I/O（#723 ※※※） | `packages/web-kit` の入口 `@tasuki/web-kit/device`（版つきの保存 `readVersionedList`・`writeVersionedList`・`safeLocalStorage`、音の土台 `createSharedAudioContext`・`createFirstGestureHook`・`scheduleTones`・`audioContextCtor`、IndexedDB の土台 `openDatabase`・`requestInStore`）。web アプリをまたいで使う端末 I/O | `@tasuki/web-kit/pure` のみ（React を読まない） |
 | web の純粋判断 | web アプリ配下で React・I/O に依存しない `.ts`（例: `apps/timer-web/src/ui/screen.ts`・`apps/timer-web/src/ui/error-action.ts`・`apps/landing/src/hub/hub-state.ts`。`router.ts` の `parseRoute` は関数としては純粋だが、同じファイルに `redirectTo` があるのでファイルとしては下の「web の端末 I/O」に置く） | ドメインの型と値（関数・定数・スキーマ）・`packages/protocol`・`@tasuki/sync-client` の**型だけ**（`import type`。値は読まない。#592 ※※）・`@tasuki/web-kit/pure`（#723 ※※※）（React・I/O に依存しない。下の「web の端末 I/O」も `@tasuki/web-kit/device` も読まない。#598 ※） |
 | web の端末 I/O（#598 ※） | web アプリの `src` の `.ts` で、同期フックでも画面でもなく、ブラウザの I/O（`localStorage`・IndexedDB・音・`location`・`document` など）・時計・乱数に触るもの（例: `apps/timer-web/src/platform/sound.ts`・`apps/roulette-web/src/storage/regulars.ts`・`apps/timer-web/src/prefs/local-prefs.ts`・各アプリの `router.ts`）。純粋な関数と I/O が同じファイルにあるとき（`router.ts` の `parseRoute` と `redirectTo`）は、ファイルとしてはこの行に置く | ドメインの型と値・純粋判断・`@tasuki/web-kit/pure`・`@tasuki/web-kit/device`（#723 ※※※）（React と WebSocket は持たない。WebSocket は同期フックの持ち物） |
@@ -189,6 +189,7 @@ WS の置き場と、URL・接続状態の写しは `scripts/audit-web-sync-boun
 | 行数で省略した名前を、押して全文にする | `ClampedName`（省略の行数と、開いたときの見え方は、呼ぶ側の CSS が持つ） | `@tasuki/web-kit/room` |
 | ミニ表示の窓（Picture-in-Picture）を出す | `useMiniWindow` | `@tasuki/web-kit/room` |
 | 日時を「YYYY-MM-DD HH:MM」の字にする | `formatDateTime` | `@tasuki/web-kit/pure` |
+| 利用者の字を、読める形のまま Markdown に置く | `markdownText` | `@tasuki/web-kit/pure` |
 | Markdown を描く・「続きを読む」の引き出し | `Markdown`・`useReaderDrawer` | `@tasuki/web-kit/reader` |
 | 端末に版つきの一覧を保存する | `safeLocalStorage`・`readVersionedList`・`writeVersionedList` | `@tasuki/web-kit/device` |
 | 音を鳴らす土台（AudioContext・最初の操作での解錠） | `createSharedAudioContext`・`createFirstGestureHook`・`scheduleTones` | `@tasuki/web-kit/device` |

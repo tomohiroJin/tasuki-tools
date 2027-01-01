@@ -7,20 +7,23 @@
  * - 受けるのは保存済みの一覧だけ（直しかけ・足せていない分は、そもそも渡らない）
  */
 import type { MemoItem } from '@tasuki/memo-core';
+import { markdownText } from '@tasuki/web-kit/pure';
 import { PAGE_HEADING, ROOM_SECTION, SEPARATOR } from './copy';
 import { placed, sectionsOf, type Topic } from './sections';
 
-/** 利用者の字を 1 行にして、行の中の記法を逃がす（記号の組は他の道具の書き出しと同じ。topic-web の `escapeTitle`） */
+/** 利用者の字を 1 行にする。逃がし方は timer のまとめと同じで、URL・`1.5`・`R&D` は読める形で残る */
 function inline(text: string): string {
-  return text
-    .replace(/\s*[\r\n\u2028\u2029]+\s*/g, ' ')
-    .trim()
-    .replace(/[\\`*_[\]<>#~&!.:@|]/g, '\\$&');
+  return markdownText(text.trim());
 }
 
-/** 行の先頭に来た字が、箇条書き・区切り線・番号の記法にならないようにする */
+/** 行の先頭に来た字が、箇条書きの中の見出し・入れ子の箇条書き・区切り線・番号にならないようにする */
 function atStart(line: string): string {
-  return line.replace(/^[-+]/, '\\$&').replace(/^(\d+)\)/, '$1\\)');
+  return line.replace(/^(?=#{1,6}(\s|$)|[-+](\s|$)|-(\s*-){2,}\s*$)/, '\\').replace(/^(\d+)([.)])(?=\s|$)/, '$1\\$2');
+}
+
+/** 見出しの末尾の「#」は、見出しの閉じとして消える */
+function heading(title: string): string {
+  return inline(title).replace(/(^|\s)(#+)$/, '$1\\$2');
 }
 
 function line(item: MemoItem, names: boolean): string {
@@ -34,7 +37,7 @@ export function memoMarkdown(items: readonly MemoItem[], topics: readonly Topic[
   const titled = sections.some((section) => section.key !== null);
   const parts = [`## ${PAGE_HEADING}`];
   for (const section of sections) {
-    if (titled) parts.push(`### ${section.title === null ? ROOM_SECTION : atStart(inline(section.title))}`);
+    if (titled) parts.push(`### ${section.title === null ? ROOM_SECTION : heading(section.title)}`);
     parts.push(section.items.map((item) => line(item, names)).join('\n'));
   }
   return parts.join('\n\n');

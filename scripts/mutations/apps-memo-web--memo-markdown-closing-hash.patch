@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/memo-markdown.ts b/apps/memo-web/src/memo-markdown.ts
+index 3db6f0700..bab0b91fc 100644
+--- a/apps/memo-web/src/memo-markdown.ts
++++ b/apps/memo-web/src/memo-markdown.ts
+@@ -23,7 +23,7 @@ function atStart(line: string): string {
+ 
+ /** 見出しの末尾の「#」は、見出しの閉じとして消える */
+ function heading(title: string): string {
+-  return inline(title).replace(/(^|\s)(#+)$/, '$1\\$2');
++  return inline(title);
+ }
+ 
+ function line(item: MemoItem, names: boolean): string {

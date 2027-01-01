@@ -996,4 +996,25 @@ export const PKG_MUTATIONS = [
     tests: ["tests/index-css.test.ts"],
     note: "#956。g・p・y の下が欠ける",
   },
+  {
+    label: "持ち出しで、箇条書きの先頭の「#」を逃がさない",
+    patch: "apps-memo-web--memo-markdown-heading-in-list.patch",
+    pkg: "apps/memo-web",
+    tests: ["tests/memo-markdown.test.ts"],
+    note: "#956。書いた字が箇条書きの中の見出しになる",
+  },
+  {
+    label: "持ち出しで、話題の題の末尾の「#」を逃がさない",
+    patch: "apps-memo-web--memo-markdown-closing-hash.patch",
+    pkg: "apps/memo-web",
+    tests: ["tests/memo-markdown.test.ts"],
+    note: "#956。題の末尾の字が見出しの閉じとして消える",
+  },
+  {
+    label: "測れない環境でもフッターを測りに行く",
+    patch: "apps-memo-web--memo-footer-observer-unchecked.patch",
+    pkg: "apps/memo-web",
+    tests: ["tests/use-site-footer-height.test.ts"],
+    note: "#956。ResizeObserver の無いブラウザで画面が出ない",
+  },
 ];

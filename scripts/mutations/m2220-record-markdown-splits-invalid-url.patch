@@ -1,6 +1,6 @@
-diff --git a/apps/timer-web/src/records/record-markdown.ts b/apps/timer-web/src/records/record-markdown.ts
---- a/apps/timer-web/src/records/record-markdown.ts
-+++ b/apps/timer-web/src/records/record-markdown.ts
+diff --git a/packages/web-kit/src/pure/markdown-text.ts b/packages/web-kit/src/pure/markdown-text.ts
+--- a/packages/web-kit/src/pure/markdown-text.ts
++++ b/packages/web-kit/src/pure/markdown-text.ts
 @@ -42,4 +42,8 @@
      const url = urlWithoutTrailingPunctuation(match[0]);
 -    if (!URL.canParse(url)) continue;

@@ -64,7 +64,7 @@ const click = async (element: HTMLElement) => {
 describe('メモの持ち出し', () => {
   it('Given 注意書き / Then 消えることと、下の持ち帰りへ残すことを言う', () => {
     enter();
-    expect(NOTICE_EPHEMERAL).toBe('ルームと消えます。残すには下の持ち帰りへ。');
+    expect(NOTICE_EPHEMERAL).toBe('ルームが消えると消えます。残すには持ち帰りへ。');
     expect(screen.getByText(NOTICE_EPHEMERAL)).toBeInTheDocument();
   });
 

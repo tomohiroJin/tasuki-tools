@@ -25,7 +25,7 @@ export const ADD_BUTTON = '足す';
  * 入力欄のそばに常に出す 2 つの文（設計 §5・§11）。文ごとに「。」で終える。
  * 1 つ目は短くする（EARS 19）。長くすると注意書きの行が増え、入力欄が上がって一覧が縮む
  */
-export const NOTICE_EPHEMERAL = 'ルームと消えます。残すには下の持ち帰りへ。';
+export const NOTICE_EPHEMERAL = 'ルームが消えると消えます。残すには持ち帰りへ。';
 export const NOTICE_SECRET = 'パスワードやトークンを書かないでください。';
 
 /** 持ち出し（入力欄の下・設計 §11）。コピーの文はほかの道具と同じ */
