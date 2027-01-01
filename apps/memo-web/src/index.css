@@ -66,13 +66,14 @@
   gap: var(--space-3);
 }
 
-/* 1 件: 狭い幅は「時刻・書いた人」の下に中身。広い幅は 時刻 | 中身 | 書いた人 */
+/* 1 件: 狭い幅は「時刻・書いた人・編集中の印・直す」の下に中身。広い幅は 時刻 | 中身 | 書いた人 | 印 | 直す。
+   **編集中の印の場所は常に取る**（出入りで行の高さを変えず、読んでいる位置を動かさない） */
 .memo-item {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: auto fit-content(40%) minmax(0, 1fr) auto;
   grid-template-areas:
-    'time by'
-    'text text';
+    'time by editors edit'
+    'text text text text';
   align-items: baseline;
   column-gap: var(--space-3);
   row-gap: var(--space-1);
@@ -96,7 +97,7 @@
 /* 書いた人は 1 行で省略し、省略した名前は押して全文に開ける（`ClampedName`） */
 .memo-by {
   grid-area: by;
-  justify-self: end;
+  justify-self: start;
   min-inline-size: 0;
   max-inline-size: 100%;
   display: -webkit-box;
@@ -114,11 +115,50 @@
   text-decoration: underline dotted;
   text-underline-offset: 3px;
 }
+/* 編集中の印。1 行に収め、長い名前だけを縮める（「が編集中」は残す） */
+.memo-editors {
+  grid-area: editors;
+  display: flex;
+  justify-content: flex-end;
+  min-inline-size: 0;
+  block-size: 1lh;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: var(--font-size-sm);
+  color: var(--gold-bright);
+}
+.memo-editor-name {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.memo-editor-suffix {
+  flex: none;
+}
+/* 「直す」は行の高さに収め、押せる高さは当たりの拡張（`::before`）を広げて 44px にする */
+.ui-button.memo-edit {
+  grid-area: edit;
+  block-size: 1lh;
+  min-height: 0;
+  padding-block: 0;
+  border-block-width: 0;
+  white-space: nowrap;
+  font-size: var(--font-size-sm);
+}
+.ui-button.memo-edit::before {
+  inset-block: calc((100% - var(--tap-target)) / 2);
+}
+/* 直している 1 件の印。枠は大きさに数えない */
+.memo-item[data-editing] {
+  outline: 1px solid var(--gold);
+  outline-offset: var(--space-1);
+  border-radius: var(--radius-sm);
+}
 @media (width >= 40rem) {
   .memo-item {
-    /* 名前の列は行ごとに同じ幅（中身の列の右端が揃う）。字が大きいときは、行の 1/4 までに抑える */
-    grid-template-columns: auto minmax(0, 1fr) min(9rem, 25%);
-    grid-template-areas: 'time text by';
+    /* 名前と印の列は行ごとに同じ幅（中身の列の右端が揃う）。字が大きいときは、行の割合で抑える */
+    grid-template-columns: auto minmax(0, 1fr) min(9rem, 18%) min(11rem, 24%) auto;
+    grid-template-areas: 'time text by editors edit';
   }
 }
 
@@ -143,6 +183,9 @@
 .memo-note {
   margin: 0;
 }
+.memo-detail {
+  overflow-wrap: anywhere;
+}
 
 .memo-unsent {
   display: grid;
@@ -162,8 +205,10 @@
 }
 
 /* 入力欄。折り返しの並びで、幅や字が足りないときは自然に段が増える。
-   狭い幅: キーワード / 内容＋足す / 注意。広い幅: キーワード＋内容＋足す / 注意。欄の上端を揃え、「足す」は内容の欄の下端に揃える */
+   狭い幅: キーワード（＋消す）/ 内容＋（やめる・足す）/ 注意。広い幅: キーワードと内容が 1 段。欄の上端を揃え、操作は下端に揃える。
+   **足すと直すで高さを変えない**（直している間だけの操作は、欄の横の空きに置く） */
 .memo-composer {
+  container-type: inline-size;
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
@@ -201,19 +246,42 @@
   gap: var(--space-1);
   min-inline-size: 0;
 }
-.memo-field--keyword {
+.memo-keyword-row,
+.memo-body-row {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+.memo-keyword-row,
+.memo-body-row {
   flex: 1 1 100%;
 }
+.memo-field--keyword,
 .memo-field--body {
-  flex: 1 1 10rem;
+  flex: 1 1 0;
+}
+/* 「消す」は保存・やめると離す（キーワードの欄の横） */
+.ui-button.memo-remove {
+  flex: none;
+  min-width: 0;
+  padding-inline: var(--space-3);
+}
+/* 下端の操作の列。幅を固定し、「保存」と「新しく足す」の差で内容の欄を動かさない。「やめる」は上、押し続ける場所は下 */
+.memo-actions {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  inline-size: 6rem;
+}
+.memo-actions > .ui-button {
+  min-width: 0;
+  padding-inline: var(--space-2);
 }
 /* 部品の複数行の欄の規則（大きさ変更あり・0,1,1）に勝つ詳細度にする */
 .ui-input.memo-body {
   resize: none;
-}
-.memo-add {
-  align-self: flex-end;
-  margin-inline-start: auto;
 }
 .memo-notice {
   flex: 1 1 100%;
@@ -226,10 +294,25 @@
   display: inline-block;
 }
 @media (width >= 40rem) {
-  .memo-field--keyword {
+  .memo-keyword-row {
     flex: 1 1 10rem;
   }
+  .memo-body-row {
+    flex: 2 1 20rem;
+  }
+}
+/* 字に対して幅が足りない時（狭い幅で文字を大きくした時）は、操作を内容の欄の下の 1 段にする。
+   足すと直すで段の高さは同じ */
+@container (width < 16rem) {
+  .memo-body-row {
+    flex-wrap: wrap;
+  }
   .memo-field--body {
-    flex: 2 1 14rem;
+    flex-basis: 100%;
+  }
+  .memo-actions {
+    flex-direction: row;
+    justify-content: flex-end;
+    inline-size: 100%;
   }
 }

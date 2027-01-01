@@ -99,7 +99,7 @@ describe('メモのルーム', () => {
     // 端末の時間帯を差し替える（実行機が UTC でも、UTC のまま出す形と見分ける）
     vi.spyOn(Date.prototype, 'getTimezoneOffset').mockReturnValue(-540);
     enter([item(1, { keyword: '認可', body: '確かめる', at: Date.UTC(2026, 0, 1, 0, 5) })]);
-    expect(screen.getByRole('listitem').textContent).toBe('09:05認可 … 確かめるゆう');
+    expect(screen.getByRole('listitem').textContent).toBe('09:05認可 … 確かめるゆう直す');
   });
 
   it('Given キーワードの欄 / When Enter / Then 内容の欄へ移り、何も送らない', () => {

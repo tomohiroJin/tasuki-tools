@@ -48,6 +48,22 @@ describe('状態の行の大きさ', () => {
   });
 });
 
+describe('直す時に動かさない組み方', () => {
+  const rule = (selector: string) => foundBody(rulesOf(code, selector), selector);
+
+  it('Given 下端の操作の列 / When 規則を読む / Then 幅を固定し（「保存」と「新しく足す」の差で内容の欄を動かさない）、上の段の下へ揃える', () => {
+    expect(rule('.memo-actions')).toMatch(/inline-size:\s*6rem;/);
+    expect(rule('.memo-actions')).toMatch(/flex-direction:\s*column;/);
+    expect(rule('.memo-body-row')).toMatch(/align-items:\s*flex-end;/);
+  });
+
+  it('Given 行の「直す」と編集中の印 / When 規則を読む / Then 行の高さを変えない大きさにする', () => {
+    expect(rule('.ui-button.memo-edit')).toMatch(/block-size:\s*1lh;/);
+    expect(rule('.memo-editors')).toMatch(/block-size:\s*1lh;/);
+    expect(rule('.memo-editors')).toMatch(/white-space:\s*nowrap;/);
+  });
+});
+
 describe('知らせの受け皿の大きさ', () => {
   const rule = (selector: string) => foundBody(rulesOf(code, selector), selector);
 
