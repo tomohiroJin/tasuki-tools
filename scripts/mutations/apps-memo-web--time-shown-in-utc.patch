@@ -1,8 +1,8 @@
 diff --git a/apps/memo-web/src/components/MemoList.tsx b/apps/memo-web/src/components/MemoList.tsx
-index 0151a6153..d4cad7000 100644
+index f08ec9266..fccd2d041 100644
 --- a/apps/memo-web/src/components/MemoList.tsx
 +++ b/apps/memo-web/src/components/MemoList.tsx
-@@ -13,7 +13,7 @@ import { isAtEnd } from '../view';
+@@ -17,7 +17,7 @@ import { isAtEnd } from '../view';
  
  /** 端末の現地時刻の HH:mm */
  function timeOf(at: number): string {
@@ -10,4 +10,4 @@ index 0151a6153..d4cad7000 100644
 +  return formatDateTime(at, 0).slice(-5);
  }
  
- export function MemoList({ items }: { items: readonly MemoItem[] }) {
+ /** 編集中の印。名前は縮めても「が編集中」は残す */

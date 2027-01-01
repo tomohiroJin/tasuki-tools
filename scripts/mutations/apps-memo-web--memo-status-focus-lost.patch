@@ -1,0 +1,12 @@
+diff --git a/apps/memo-web/src/components/StatusLine.tsx b/apps/memo-web/src/components/StatusLine.tsx
+index 338cc624a..7340af840 100644
+--- a/apps/memo-web/src/components/StatusLine.tsx
++++ b/apps/memo-web/src/components/StatusLine.tsx
+@@ -46,7 +46,6 @@ export function StatusLine({ ref, problem, connection, presses, notice, onLostFo
+   useLayoutEffect(() => {
+     if (!held.current || document.activeElement !== document.body) return;
+     held.current = false;
+-    onLostFocus();
+   });
+ 
+   return (

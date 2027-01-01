@@ -1,0 +1,13 @@
+diff --git a/apps/tasuki-sync/src/application/memo-handlers.ts b/apps/tasuki-sync/src/application/memo-handlers.ts
+index da6869c7f..5481743d7 100644
+--- a/apps/tasuki-sync/src/application/memo-handlers.ts
++++ b/apps/tasuki-sync/src/application/memo-handlers.ts
+@@ -161,7 +161,7 @@ export function makeMemoHandlers(deps: MemoHandlerDeps): MemoHandlers {
+       handleEditing(room.code, me.id, connId, cmd.id, limitKey, now);
+       return;
+     }
+-    const limiter = cmd.command === "memo.add" ? addLimiter : changeLimiter;
++    const limiter = addLimiter;
+     if (limiter.shouldReject(limitKey, now)) {
+       reject("RATE_LIMITED");
+       return;

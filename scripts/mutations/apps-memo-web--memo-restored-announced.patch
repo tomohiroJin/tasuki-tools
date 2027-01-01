@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/components/Announcer.tsx b/apps/memo-web/src/components/Announcer.tsx
+index 39cfe5ee3..d28ffaaac 100644
+--- a/apps/memo-web/src/components/Announcer.tsx
++++ b/apps/memo-web/src/components/Announcer.tsx
+@@ -20,7 +20,7 @@ export function Announcer({ items, ownIds }: { items: readonly MemoItem[] | null
+     if (items === null) return;
+     const before = seen.current;
+     // 見た `id` は忘れない（消した 1 件が戻った時に、足した知らせを読み直さない。`id` は使い回さない）
+-    seen.current = new Set([...(before ?? []), ...items.map((item) => item.id)]);
++    seen.current = new Set(items.map((item) => item.id));
+     if (before === null) return;
+     const fresh = addedSince(before, items);
+     if (fresh.length === 0) return;

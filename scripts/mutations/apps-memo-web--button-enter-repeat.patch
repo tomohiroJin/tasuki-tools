@@ -1,13 +1,11 @@
-diff --git a/apps/memo-web/src/components/UnsentList.tsx b/apps/memo-web/src/components/UnsentList.tsx
-index dff2f6274..4bd5010d4 100644
---- a/apps/memo-web/src/components/UnsentList.tsx
-+++ b/apps/memo-web/src/components/UnsentList.tsx
-@@ -21,7 +21,7 @@ interface Props {
- }
+diff --git a/apps/memo-web/src/press-events.ts b/apps/memo-web/src/press-events.ts
+index 72df8dca1..b9b483b76 100644
+--- a/apps/memo-web/src/press-events.ts
++++ b/apps/memo-web/src/press-events.ts
+@@ -2,5 +2,5 @@
+ import type { KeyboardEvent } from 'react';
  
- const ignoreRepeatedEnter = (event: KeyboardEvent): void => {
+ export const ignoreRepeatedEnter = (event: KeyboardEvent): void => {
 -  if (event.key === 'Enter' && event.repeat) event.preventDefault();
 +  if (false) event.preventDefault();
  };
- 
- export function UnsentList({ items, blocked, onRestore, onDiscard, onNoNext }: Props) {

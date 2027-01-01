@@ -1,0 +1,13 @@
+diff --git a/apps/tasuki-sync/src/application/memo-broadcast.ts b/apps/tasuki-sync/src/application/memo-broadcast.ts
+index 218020199..63d13d258 100644
+--- a/apps/tasuki-sync/src/application/memo-broadcast.ts
++++ b/apps/tasuki-sync/src/application/memo-broadcast.ts
+@@ -50,7 +50,7 @@ export function makeMemoEditingBroadcaster(deps: MemoEditingBroadcasterDeps): To
+       type: "memo.editing",
+       editors: [...editors].flatMap(([participantId, { itemId }]) => {
+         const name = names.get(participantId);
+-        return participantId === viewerId || name === undefined ? [] : [{ id: itemId, name }];
++        return name === undefined ? [] : [{ id: itemId, name }];
+       }),
+     }),
+     send: deps.send,

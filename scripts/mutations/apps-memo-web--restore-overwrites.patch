@@ -1,13 +1,13 @@
 diff --git a/apps/memo-web/src/screens/MemoRoom.tsx b/apps/memo-web/src/screens/MemoRoom.tsx
-index 8d2124289..2a309bd81 100644
+index 93f8c63fe..2a57b9628 100644
 --- a/apps/memo-web/src/screens/MemoRoom.tsx
 +++ b/apps/memo-web/src/screens/MemoRoom.tsx
-@@ -145,7 +145,7 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
-               </button>
-             </p>
-           )}
--          <UnsentList items={shown(sync.unsent)} blocked={writing} onRestore={restore} onDiscard={sync.discard} onNoNext={toKeyword} />
-+          <UnsentList items={shown(sync.unsent)} blocked={false} onRestore={restore} onDiscard={sync.discard} onNoNext={toKeyword} />
-           {sync.call !== null && (
-             <RoomCallNotice
-               call={sync.call}
+@@ -276,7 +276,7 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
+           ))}
+           <UnsentList
+             items={shown(sync.unsent)}
+-            blocked={editing !== null ? RESTORE_BLOCKED_EDITING : writing ? RESTORE_BLOCKED : null}
++            blocked={editing !== null ? RESTORE_BLOCKED_EDITING : null}
+             onRestore={restore}
+             onDiscard={sync.discard}
+             onNoNext={toKeyword}

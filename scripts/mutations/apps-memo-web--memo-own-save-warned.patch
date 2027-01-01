@@ -1,0 +1,11 @@
+diff --git a/apps/memo-web/src/edit.ts b/apps/memo-web/src/edit.ts
+index 954edcdbd..906be9e4f 100644
+--- a/apps/memo-web/src/edit.ts
++++ b/apps/memo-web/src/edit.ts
+@@ -34,5 +34,5 @@ export function labelSummaryOf(item: Draft): string {
+ export function changedByOther(editing: Editing, current: Draft): boolean {
+   if (sameText(current, editing.base)) return false;
+   const mine = checkMemoText(editing.draft.keyword, editing.draft.body);
+-  return mine.isErr() || !sameText(current, mine.value);
++  return true;
+ }

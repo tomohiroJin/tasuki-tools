@@ -1,0 +1,13 @@
+diff --git a/packages/memo-core/src/memo.ts b/packages/memo-core/src/memo.ts
+index 563da9b28..9c77d36fd 100644
+--- a/packages/memo-core/src/memo.ts
++++ b/packages/memo-core/src/memo.ts
+@@ -84,7 +84,7 @@ export function removeMemo(
+   return ok({
+     ...state,
+     items: state.items.filter((_, i) => i !== index),
+-    removed: [...pruneRemoved(state, now).removed, entry].slice(-MAX_REMOVED),
++    removed: [...pruneRemoved(state, now).removed, entry],
+   });
+ }
+ 

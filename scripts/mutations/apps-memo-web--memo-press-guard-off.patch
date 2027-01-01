@@ -1,0 +1,11 @@
+diff --git a/apps/memo-web/src/press-guard.ts b/apps/memo-web/src/press-guard.ts
+index e166746c5..3bd4605a3 100644
+--- a/apps/memo-web/src/press-guard.ts
++++ b/apps/memo-web/src/press-guard.ts
+@@ -27,5 +27,5 @@ export function swallows(
+   draft: string,
+ ): boolean {
+   if (last === null || Math.abs(press.at - last.at) >= SETTLE_MS || last.draft !== draft) return false;
+-  return last.kind === 'layout' || press.source === 'submit';
++  return false;
+ }

@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/hooks/use-memo-edit.ts b/apps/memo-web/src/hooks/use-memo-edit.ts
+index 13dadf00b..ef434c08d 100644
+--- a/apps/memo-web/src/hooks/use-memo-edit.ts
++++ b/apps/memo-web/src/hooks/use-memo-edit.ts
+@@ -140,7 +140,7 @@ export function useMemoEdit(screen: EditScreen) {
+       }
+       const current = editingRef.current;
+       if (current === null) return;
+-      if (sameText(current.draft, waiting.save.sent)) close({ to: 'row', id: current.id });
++      if (current !== null) close({ to: 'row', id: current.id });
+       else {
+         // サーバーは印を下ろしているので、知らせ直す
+         setEditing({ ...current, base: waiting.save.text });

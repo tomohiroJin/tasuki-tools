@@ -1,12 +1,12 @@
 diff --git a/apps/tasuki-sync/src/application/memo-handlers.ts b/apps/tasuki-sync/src/application/memo-handlers.ts
-index 21b755207..b3a734103 100644
+index da6869c7f..69b9c4ea6 100644
 --- a/apps/tasuki-sync/src/application/memo-handlers.ts
 +++ b/apps/tasuki-sync/src/application/memo-handlers.ts
-@@ -88,7 +88,6 @@ export function makeMemoHandlers(deps: MemoHandlerDeps): MemoHandlers {
+@@ -172,7 +172,6 @@ export function makeMemoHandlers(deps: MemoHandlerDeps): MemoHandlers {
        reject(result.error.code);
        return;
      }
--    addLimiter.consume(limitKey, now);
-     // 保管してから配る。**保管と配信は必ず対にする。**
-     memos.put(room.code, result.value);
-     broadcaster.publish(room.code);
+-    limiter.consume(limitKey, now);
+     if (result.value !== state) {
+       // 保管してから配る。**保管と配信は必ず対にする。**
+       memos.put(room.code, result.value);

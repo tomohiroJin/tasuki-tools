@@ -1,12 +1,13 @@
 diff --git a/packages/memo-core/src/memo.ts b/packages/memo-core/src/memo.ts
-index 74510060a..12d91c949 100644
+index 563da9b28..76e1520d6 100644
 --- a/packages/memo-core/src/memo.ts
 +++ b/packages/memo-core/src/memo.ts
-@@ -42,6 +42,6 @@ export function addMemo(
- ): Result<MemoState, MemoError> {
+@@ -48,7 +48,7 @@ export function addMemo(
    return checkMemo(state.items.length, keyword, body).map((text) => ({
+     ...state,
      items: [...state.items, { id: `m-${state.nextId}`, ...text, at, by }],
 -    nextId: state.nextId + 1,
 +    nextId: state.nextId,
    }));
  }
+ 

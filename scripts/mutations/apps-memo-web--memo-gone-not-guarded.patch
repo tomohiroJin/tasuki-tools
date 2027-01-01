@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/hooks/use-memo-edit.ts b/apps/memo-web/src/hooks/use-memo-edit.ts
+index 13dadf00b..6dcf5e18f 100644
+--- a/apps/memo-web/src/hooks/use-memo-edit.ts
++++ b/apps/memo-web/src/hooks/use-memo-edit.ts
+@@ -214,7 +214,7 @@ export function useEditedItem(
+ 
+   const wasGone = useRef(false);
+   useLayoutEffect(() => {
+-    if (editing !== null && gone !== wasGone.current) switchTo('layout', editing.draft);
++    
+     wasGone.current = gone;
+   }, [gone, editing, switchTo]);
+ 

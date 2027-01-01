@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/hooks/use-memo-edit.ts b/apps/memo-web/src/hooks/use-memo-edit.ts
+index 13dadf00b..e4236fccb 100644
+--- a/apps/memo-web/src/hooks/use-memo-edit.ts
++++ b/apps/memo-web/src/hooks/use-memo-edit.ts
+@@ -91,7 +91,7 @@ export function useMemoEdit(screen: EditScreen) {
+       screen.focusKeyword();
+       return;
+     }
+-    if (current !== null && (!sameText(current.draft, current.base) || pendingRef.current.save !== null)) {
++    if (current !== null && pendingRef.current.save !== null) {
+       screen.explain(SAVE_OR_CANCEL_FIRST, true);
+       screen.reveal();
+       return;
