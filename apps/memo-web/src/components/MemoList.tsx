@@ -260,7 +260,7 @@ export function MemoList({
   /** フォーカスのあった行が作り直されたら同じ所へ、消えたら隣の行の「直す」へ */
   const rescueFocus = (before: readonly MemoItem[]): void => {
     const held = focused.current;
-    if (held === null) return;
+    if (held === null || held.id.startsWith('sort:')) return;
     const { id, part } = held;
     const rows = drawnRows(layout);
     if (id.startsWith('section:')) {
@@ -322,6 +322,18 @@ export function MemoList({
     reorderedFrom.current = { items, scrollTop: beforeCommit.current };
   };
 
+  /**
+   * フォーカスのあった並べ直すボタンが、作り直された（区切りが現れる・消える・順が替わる）か消えた（戻した）ら、
+   * 同じ区切りの同じボタンへ、無ければ一覧へ。**隣のボタンへは移さない**（続けた Enter でまた並べ直す）
+   */
+  const rescueSort = (): void => {
+    const held = focused.current;
+    if (held === null || !held.id.startsWith('sort:') || document.activeElement !== document.body) return;
+    const button = ref.current?.querySelector<HTMLElement>(`[data-key="${held.id.slice('sort:'.length)}"] ${held.part}`);
+    if (button == null) focused.current = null;
+    (button ?? ref.current)?.focus({ preventScroll: true });
+  };
+
   useLayoutEffect(() => {
     const list = ref.current;
     const before = drawn.current;
@@ -332,6 +344,7 @@ export function MemoList({
       settle(list, before, fresh);
       rescueFocus(drawnRows(before));
     }
+    rescueSort();
     decide('observed');
   });
 
@@ -459,7 +472,6 @@ export function MemoList({
       canUnsort={unsortable.includes(section.key)}
       disabled={sortDisabled}
       onSort={(action) => onSort(action, section.key)}
-      onLostFocus={() => ref.current?.focus({ preventScroll: true })}
     />
   );
 
@@ -495,7 +507,7 @@ export function MemoList({
   };
 
   const sectionView = (section: Section) => (
-    <section key={section.key ?? ''} className="memo-section">
+    <section key={section.key ?? ''} className="memo-section" data-key={section.key ?? ''}>
       {sectioned(layout) && headOf(section)}
       {!sectioned(layout) && sortBar(section)}
       {isOpen(layout, section) && section.items.length > 0 && (
@@ -552,7 +564,17 @@ export function MemoList({
         }}
       />
       {/* 区切りが現れても、ルーム全体の行は作り直さない（鍵と中の順を変えない） */}
-      <div className="memo-sections">
+      <div
+        className="memo-sections"
+        onFocus={(e) => {
+          const { sort } = e.target.dataset;
+          const key = e.target.closest<HTMLElement>('[data-key]')?.dataset.key;
+          if (sort !== undefined) focused.current = { id: `sort:${key}`, part: `[data-sort="${sort}"]` };
+        }}
+        onBlur={(e) => {
+          if (e.target.dataset.sort !== undefined) focused.current = null;
+        }}
+      >
         {layout.sections.map((section) => sectionView(section))}
         {items.length === 0 && <p className="ui-note memo-empty">{EMPTY_LIST}</p>}
       </div>

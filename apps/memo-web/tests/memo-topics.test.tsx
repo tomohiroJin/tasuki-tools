@@ -11,6 +11,7 @@ import {
   editLabel,
   EDITING_NOW,
   KEYWORD_LABEL,
+  LIST_LABEL,
   MOVE_BAR_LABEL,
   MOVE_DOWN,
   MOVE_UP,
@@ -356,5 +357,45 @@ describe('状態の行の「戻す」は、並べ直した区切りの分', () =
     sorted();
     deliver(memoFrame(next, ['t-1']));
     expect(queryButton(UNSORT_SHORT) !== null).toBe(kept);
+  });
+});
+
+describe('ほかの人の操作で区切りが作り直されても、フォーカスは落ちない', () => {
+  const ITEMS = [item(1), item(2), item(3, { topicId: 't-1' }), item(4, { topicId: 't-1' })];
+  const focus = (element: HTMLElement) => act(() => element.focus());
+  const listRegion = () => screen.getByRole('region', { name: LIST_LABEL });
+
+  it('Given 区切りの無い一覧の並べ直すボタン / When 話題が場に出て見出しが現れる / Then 同じ区切りの同じボタンへ', () => {
+    enter([item(1), item(2)]);
+    focus(button(SORT_KEYWORD));
+    deliver(topicFrame(TOPICS, '認証'));
+    expect(button(`${SORT_KEYWORD}（${ROOM_SECTION}）`)).toHaveFocus();
+  });
+
+  it('Given 見出しのある区切りの並べ直すボタン / When 話題が場から下りて見出しが消える / Then 同じボタンへ', () => {
+    enter([item(1), item(2)], '認証');
+    focus(button(`${SORT_TIME}（${ROOM_SECTION}）`));
+    deliver(topicFrame(TOPICS, null));
+    expect(button(SORT_TIME)).toHaveFocus();
+  });
+
+  it('Given 話題の区切りの並べ直すボタン / When その話題が消える / Then 一覧へ', () => {
+    enter(ITEMS);
+    focus(button(`${SORT_KEYWORD}（認証）`));
+    deliver(topicFrame(TOPICS.slice(1)));
+    expect(listRegion()).toHaveFocus();
+  });
+
+  it.each([
+    ['認証の並べ直すボタン', () => button(`${SORT_KEYWORD}（認証）`)],
+    ['ルーム全体の並べ直すボタン', () => button(`${SORT_KEYWORD}（${ROOM_SECTION}）`)],
+    ['認証の見出し', () => toggle('認証')],
+    ['ルーム全体の見出し', () => toggle(ROOM_SECTION)],
+  ])('Given %s / When 場の話題が替わって区切りの順が替わる / Then そのまま', (_, target) => {
+    enter(ITEMS);
+    focus(target());
+    deliver(topicFrame(TOPICS, '認証'));
+    expect(headings()).toEqual([ROOM_SECTION, '認証']);
+    expect(target()).toHaveFocus();
   });
 });
