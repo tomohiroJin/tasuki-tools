@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/edit.ts b/apps/memo-web/src/edit.ts
+index 3f748acb5..41145682c 100644
+--- a/apps/memo-web/src/edit.ts
++++ b/apps/memo-web/src/edit.ts
+@@ -105,7 +105,7 @@ export function afterSaved(editing: Editing | null, save: WaitingSave): AfterSav
+   if (editing === null || editing.id !== save.id) return { kind: 'ignore' };
+   if (sameText(editing.draft, save.sent)) return { kind: 'close' };
+   // 返事の前に開き直して、まだ何も打っていなければ、欄も保存された字にする（古い字で上書きしない）
+-  const reopened = editing.base !== save.base && sameText(editing.draft, editing.base);
++  const reopened = false;
+   return { kind: 'keep', editing: { ...editing, base: save.text, draft: reopened ? save.text : editing.draft } };
+ }
+ 

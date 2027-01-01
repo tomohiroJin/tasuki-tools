@@ -289,4 +289,18 @@ export const PKG_MUTATIONS = [
     tests: ["tests/index-css.test.ts"],
     note: "#956",
   },
+  {
+    label: "返事の前に開き直した 1 件が、古い字のまま残る",
+    patch: "apps-memo-web--memo-reopened-keeps-old-text.patch",
+    pkg: "apps/memo-web",
+    tests: ["tests/memo-change.test.tsx"],
+    note: "#956",
+  },
+  {
+    label: "前の「元に戻す」の返事が、後で消した 1 件の「元に戻す」を下ろす",
+    patch: "apps-memo-web--memo-old-restore-drops-newer-undo.patch",
+    pkg: "apps/memo-web",
+    tests: ["tests/memo-change.test.tsx"],
+    note: "#956",
+  },
 ];

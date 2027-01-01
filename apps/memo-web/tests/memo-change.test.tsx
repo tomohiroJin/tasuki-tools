@@ -728,3 +728,35 @@ describe('閉じる時と、保存の結果', () => {
     expect(into).toHaveBeenCalledWith({ block: 'nearest' });
   });
 });
+
+describe('返事の前に先へ進んだ時', () => {
+  it('Given 保存してやめ、同じ 1 件を開き直して何も打っていない / When saved / Then 欄も保存された字になる', () => {
+    enter();
+    startEdit(2);
+    type(body(), '直した');
+    press(SAVE_BUTTON);
+    press(CANCEL_BUTTON);
+    rowClick(2);
+    deliver(memoFrame([item(1), item(2, { body: '直した' }), item(3)]));
+    deliver(ack(1, 'saved'));
+    expect(body()).toHaveValue('直した');
+    expect(status()).not.toHaveTextContent(CHANGED_BY_OTHER);
+  });
+
+  it('Given 「元に戻す」の返事の前に別の 1 件を消した / When 前の restored が届く / Then 後の 1 件の「元に戻す」は残る', () => {
+    enter();
+    startEdit(1);
+    press(REMOVE_BUTTON);
+    deliver(ack(1, 'removed'));
+    deliver(memoFrame([item(2), item(3)]));
+    press(UNDO_BUTTON);
+    wait();
+    startEdit(3);
+    press(REMOVE_BUTTON);
+    deliver(ack(3, 'removed'));
+    deliver(memoFrame(THREE.slice(0, 2)));
+    deliver(ack(2, 'restored'));
+    press(UNDO_BUTTON);
+    expect(sent('memo.restore').at(-1)).toMatchObject({ id: 'm-3' });
+  });
+});
