@@ -38,6 +38,7 @@ import {
   removedDetail,
   REMOVE_BUTTON,
   REMOVED_ONE,
+  ROOM_SECTION,
   RESTORE_BLOCKED,
   RESTORE_BLOCKED_EDITING,
   SEE_BUTTON,
@@ -51,10 +52,13 @@ import { useChildTarget, useMemoArrange, useResultFirst, useSortedWhileUnmoved }
 import { draftKey, useEditedItem, useMemoEdit } from '../hooks/use-memo-edit';
 import { useMemoSync, type ChangeResult } from '../hooks/use-memo-sync';
 import { swallows, type Press } from '../press-guard';
+import { orderOf, placed, sectionsOf } from '../sections';
 import { hubPathFor, redirectTo } from '../router';
 import { shown, type Unsent } from '../unsent';
 
 const EMPTY_DRAFT: Draft = { keyword: '', body: '' };
+/** 一覧が届く前。毎回新しい配列にしない（一覧が描き直しを見分ける） */
+const NO_ITEMS: readonly MemoItem[] = [];
 
 /** 時刻を持たない押下 */
 type PressAt = Press extends infer P ? (P extends Press ? Omit<P, 'at'> : never) : never;
@@ -131,6 +135,7 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
     (result) => changeRef.current(result),
     arrange.notice,
     arrange.addSettled,
+    arrange.notice,
   );
   const { current, gone, changed, busy } = useEditedItem(edit, sync);
   arrange.bind({ sync, edit, explain: (text) => explain(text, false), calm: () => setProblem(null), reveal });
@@ -151,7 +156,13 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
 
   if (gate !== null) return gate;
 
-  const items = sync.items ?? [];
+  const items = placed(sync.items ?? [], sync.topics);
+  const order = orderOf(sectionsOf(items, sync.topics, sync.stage));
+  /** 次に足す先の名前。お題の一覧が無いルームと、直している間は出さない */
+  const destination =
+    sync.topics.length === 0 || (edit.editing !== null && !gone)
+      ? null
+      : (sync.topics.find((topic) => topic.id === child.destination)?.title ?? ROOM_SECTION);
   const { editing, waiting, removed } = edit;
   const shownDraft = editing?.draft ?? draft;
   const writing = draft.keyword !== '' || draft.body !== '';
@@ -188,7 +199,8 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
       refuse(checked.error.code);
       return false;
     }
-    sync.add(checked.value.keyword, checked.value.body, parent);
+    // 押した時に見えていた先へ送る
+    sync.add(checked.value.keyword, checked.value.body, child.destination, parent);
     setProblem(null);
     edit.forgetUndone();
     arrange.forget();
@@ -263,12 +275,14 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
       ? { text: childTarget(child.target.name), clip: { ...CHILD_TARGET, name: child.target.name } }
       : null;
 
+  const undoSort = (topicId: string | null) => ({ label: UNSORT_SHORT, run: () => online() && arrange.sort('unsort', topicId) });
+
   const sortedNotice: StatusNotice | null =
     arrange.sorted !== null
       ? {
           text: arrange.sorted.text,
-          ...(arrange.sorted.undo &&
-            sync.canUnsort && { action: { label: UNSORT_SHORT, run: () => online() && arrange.sort('unsort') } }),
+          ...(arrange.sorted.clip !== undefined && { clip: arrange.sorted.clip }),
+          ...(arrange.sorted.undo !== undefined && sync.unsortable.includes(arrange.sorted.undo) && { action: undoSort(arrange.sorted.undo) }),
         }
       : null;
 
@@ -301,15 +315,17 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
       <RoomHeader title={PAGE_HEADING} backHref={hubPathFor(roomCode)} roomCode={roomCode} inviteUrl={sync.inviteUrl} />
       <div className="memo-stage" ref={stageRef}>
         <MemoList
-          items={items}
+          items={sync.items ?? NO_ITEMS}
+          topics={sync.topics}
+          stage={sync.stage}
           editingId={editing?.id ?? null}
           editors={sync.editors}
           onEdit={startEdit}
           onNoNext={rescueToKeyword}
-          canUnsort={sync.canUnsort}
+          unsortable={sync.unsortable}
           sortDisabled={!sync.joined}
-          onSort={(action) => {
-            if (online()) arrange.sort(action);
+          onSort={(action, topicId) => {
+            if (online()) arrange.sort(action, topicId);
           }}
           reveal={arrange.shownRow}
           ownSort={arrange.ownSort}
@@ -357,6 +373,7 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
         </div>
         <MoveBar
           items={items}
+          order={order}
           id={editing?.id ?? null}
           disabled={!sync.joined}
           onMove={(action) => {
@@ -389,6 +406,7 @@ export function MemoRoom({ roomCode }: { roomCode: string }) {
         }
         mode={editing === null ? 'add' : gone ? 'gone' : 'edit'}
         draft={shownDraft}
+        destination={destination}
         onChange={change}
         onSubmit={submit}
         onCancel={edit.cancel}

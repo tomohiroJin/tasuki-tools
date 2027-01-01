@@ -1,13 +1,13 @@
 diff --git a/apps/memo-web/src/view.ts b/apps/memo-web/src/view.ts
-index fed3448eb..9d744ff97 100644
+index cd6602663..b7f83fb2f 100644
 --- a/apps/memo-web/src/view.ts
 +++ b/apps/memo-web/src/view.ts
-@@ -96,7 +96,7 @@ export function isAtEnd(
- /** 両方にある 1 件の順か親が替わったか。足す・消す・字を直すだけなら false */
- export function isRearranged(before: readonly MemoItem[], after: readonly MemoItem[]): boolean {
-   const parents = new Map(before.map((item) => [item.id, item.parentId]));
--  return isReordered(before, after) || after.some((item) => parents.has(item.id) && parents.get(item.id) !== item.parentId);
-+  return after.some((item) => parents.has(item.id) && parents.get(item.id) !== item.parentId);
- }
- 
- /** 「末尾を見ている」の判断と、その時の送り位置 */
+@@ -107,7 +107,7 @@ export function isRearranged(before: readonly MemoItem[], after: readonly MemoIt
+   const was = new Map(before.map((item) => [item.id, item]));
+   const mine = (items: readonly MemoItem[]): readonly MemoItem[] => items.filter((item) => item.topicId === topicId);
+   return (
+-    isReordered(mine(before), mine(after)) ||
++    false ||
+     after.some((item) => {
+       const old = was.get(item.id);
+       if (old === undefined || (old.topicId !== topicId && item.topicId !== topicId)) return false;

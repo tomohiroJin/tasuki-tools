@@ -1,13 +1,13 @@
 diff --git a/apps/memo-web/src/hooks/use-memo-arrange.ts b/apps/memo-web/src/hooks/use-memo-arrange.ts
-index 2cfbcc6c0..3e93d61e0 100644
+index 08a4fa913..37f2d0029 100644
 --- a/apps/memo-web/src/hooks/use-memo-arrange.ts
 +++ b/apps/memo-web/src/hooks/use-memo-arrange.ts
-@@ -206,7 +206,7 @@ export function useChildTarget(
+@@ -261,7 +261,7 @@ export function useChildTarget(
      if (added === undefined) return;
      shownId.current = lastId;
-     // 末尾に足した 1 件は、一覧が末尾へ送る
--    if (added.parentId !== null) show(lastId);
-+    if (added.parentId === '') show(lastId);
+     // 区切りが無ければ、末尾に足した 1 件は一覧が末尾へ送る。区切りがあれば、どこに入っても見える所へ送る（閉じていれば開く）
+-    if (added.parentId !== null || sectioned) show(lastId);
++    if (added.parentId === '' || sectioned) show(lastId);
    });
  
    return {

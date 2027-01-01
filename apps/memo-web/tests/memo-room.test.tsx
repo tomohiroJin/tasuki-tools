@@ -117,7 +117,7 @@ describe('メモのルーム', () => {
     enter();
     body().focus();
     add('認可', '確かめる');
-    expect(adds()).toEqual([{ command: 'memo.add', seq: 1, keyword: '認可', body: '確かめる' }]);
+    expect(adds()).toEqual([{ command: 'memo.add', seq: 1, keyword: '認可', body: '確かめる', topicId: null }]);
     expect(keyword()).toHaveValue('');
     expect(body()).toHaveValue('');
     expect(keyword()).toHaveFocus();
@@ -127,7 +127,7 @@ describe('メモのルーム', () => {
     enter();
     type(body(), '内容だけ');
     fireEvent.click(screen.getByRole('button', { name: ADD_BUTTON }));
-    expect(adds()).toEqual([{ command: 'memo.add', seq: 1, keyword: '', body: '内容だけ' }]);
+    expect(adds()).toEqual([{ command: 'memo.add', seq: 1, keyword: '', body: '内容だけ', topicId: null }]);
     expect(keyword()).toHaveFocus();
   });
 

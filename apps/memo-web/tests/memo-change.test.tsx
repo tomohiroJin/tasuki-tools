@@ -283,7 +283,7 @@ describe('ほかの人が先に直した・消した', () => {
     expect(sent('memo.add')).toEqual([]);
     wait();
     press(ADD_AS_NEW_BUTTON);
-    expect(sent('memo.add')).toEqual([{ command: 'memo.add', seq: 1, keyword: 'K2', body: '自分の字' }]);
+    expect(sent('memo.add')).toEqual([{ command: 'memo.add', seq: 1, keyword: 'K2', body: '自分の字', topicId: null }]);
     expect(body()).toHaveValue('');
     expect(keyword()).toHaveFocus();
   });

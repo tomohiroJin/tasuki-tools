@@ -1,0 +1,12 @@
+diff --git a/apps/tasuki-sync/src/application/memo-handlers.ts b/apps/tasuki-sync/src/application/memo-handlers.ts
+index 6456e3c34..8a6fcfb94 100644
+--- a/apps/tasuki-sync/src/application/memo-handlers.ts
++++ b/apps/tasuki-sync/src/application/memo-handlers.ts
+@@ -281,7 +281,6 @@ export function makeMemoHandlers(deps: MemoHandlerDeps): MemoHandlers {
+       // 参加の後に、いまの一覧と編集中の印を本人へ送る。状態が無ければここで空の状態を置く。
+       sendCurrent: (connId, roomCode) => {
+         // お題を先に送る（区切りが分かってから一覧を受け取る）
+-        topicBroadcaster.sendCurrent(connId, roomCode);
+         broadcaster.sendCurrent(connId, roomCode);
+         editingBroadcaster.sendCurrent(connId, roomCode);
+       },

@@ -166,7 +166,7 @@ describe('末尾へ送る時の送り先', () => {
 });
 
 describe('手で並びが変わったかの判断', () => {
-  const one = (id: string, parentId: string | null = null) => ({ id, parentId }) as never;
+  const one = (id: string, parentId: string | null = null, topicId: string | null = null) => ({ id, parentId, topicId }) as never;
   const before = [one('a'), one('b', 'a'), one('c')];
 
   it.each([
@@ -176,6 +176,6 @@ describe('手で並びが変わったかの判断', () => {
     ['順が替わった', [one('c'), one('a'), one('b', 'a')], true],
     ['親だけが替わった', [one('a'), one('b'), one('c')], true],
   ])('Given %s / When 比べる / Then 表のとおり', (_, after, expected) => {
-    expect(isRearranged(before, after)).toBe(expected);
+    expect(isRearranged(before, after, null)).toBe(expected);
   });
 });

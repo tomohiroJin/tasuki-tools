@@ -408,7 +408,7 @@ describe('並べ直す', () => {
     enter();
     fireEvent.click(button(SORT_KEYWORD));
     fireEvent.click(button(SORT_KEYWORD));
-    expect(sent('memo.sort')).toEqual([{ command: 'memo.sort', seq: 1, by: 'keyword' }]);
+    expect(sent('memo.sort')).toEqual([{ command: 'memo.sort', seq: 1, by: 'keyword', topicId: null }]);
     deliver(memoFrame([item(3), item(2), item(1)], true));
     deliver(ack(1, 'sorted'));
     expect(status()).toHaveTextContent(SORTED);
@@ -443,6 +443,8 @@ describe('並べ直す', () => {
     fireEvent.click(button(SORT_TIME));
     deliver(memoFrame(THREE, true));
     deliver(ack(1, 'sorted'));
+    // サーバーは一覧を配ってから知らせる
+    deliver(memoFrame([...THREE].reverse(), true));
     deliver(noticeFrame('ゆう', 'keyword'));
     expect(status()).not.toHaveTextContent(SORTED);
   });

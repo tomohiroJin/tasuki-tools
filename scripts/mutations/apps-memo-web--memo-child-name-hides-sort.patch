@@ -1,10 +1,10 @@
 diff --git a/apps/memo-web/src/hooks/use-memo-arrange.ts b/apps/memo-web/src/hooks/use-memo-arrange.ts
-index 8172564a5..bb615354e 100644
+index 964f06dfc..c11d47888 100644
 --- a/apps/memo-web/src/hooks/use-memo-arrange.ts
 +++ b/apps/memo-web/src/hooks/use-memo-arrange.ts
-@@ -107,7 +107,6 @@ export function useMemoArrange() {
-         ? { text: ALREADY_SORTED, undo: false, items }
-         : { text: op.kind === 'sort' ? SORTED : UNSORTED, undo: true, items },
+@@ -146,7 +146,6 @@ export function useMemoArrange() {
+         ? { text: ALREADY_SORTED, since: { items, topicId: op.topicId } }
+         : { text: op.kind === 'sort' ? SORTED : UNSORTED, undo: op.topicId, since: { items, topicId: op.topicId } },
      );
 -    setChildFront(false);
      edit.forgetUndone();

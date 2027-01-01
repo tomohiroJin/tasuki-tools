@@ -1,5 +1,5 @@
 diff --git a/apps/memo-web/src/view.ts b/apps/memo-web/src/view.ts
-index e9c61c5ef..f4fdaf763 100644
+index c7d6a2e46..f18de2069 100644
 --- a/apps/memo-web/src/view.ts
 +++ b/apps/memo-web/src/view.ts
 @@ -11,7 +11,7 @@ export function addedSince(seen: ReadonlySet<string>, items: readonly MemoItem[]
@@ -10,4 +10,4 @@ index e9c61c5ef..f4fdaf763 100644
 +  return [...items];
  }
  
- /** 知らせのうち、読み上げに使う分 */
+ /** 知らせのうち、読み上げに使う分。`released` は話題が消えて移った件数 */

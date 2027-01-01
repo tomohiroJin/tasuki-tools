@@ -1,13 +1,13 @@
 diff --git a/packages/memo-core/src/arrange.ts b/packages/memo-core/src/arrange.ts
-index a6d381f5d..18ec22db5 100644
+index a00ddb85a..fae18b036 100644
 --- a/packages/memo-core/src/arrange.ts
 +++ b/packages/memo-core/src/arrange.ts
-@@ -37,7 +37,7 @@ export function moveMemo(state: MemoState, { id, parentId, afterId }: MoveComman
-   if (parentId !== null) {
+@@ -42,7 +42,7 @@ export function moveMemo(state: MemoState, { id, parentId, afterId, topicId }: M
      const parent = find(parentId);
      if (parent === undefined) return err({ code: "MEMO_GONE" });
+     destination = parent.topicId;
 -    if (parent.parentId !== null || visible.some((child) => child.parentId === id)) return err({ code: "MEMO_NESTING" });
 +    if (parent.parentId !== null) return err({ code: "MEMO_NESTING" });
    }
-   if (afterId !== null && find(afterId)?.parentId !== parentId) return err({ code: "MEMO_GONE" });
-   const siblings = visible.filter((other) => other.parentId === item.parentId);
+   const after = afterId === null ? undefined : find(afterId);
+   if (afterId !== null && (after?.parentId !== parentId || after.topicId !== destination)) return err({ code: "MEMO_GONE" });

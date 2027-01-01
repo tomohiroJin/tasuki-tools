@@ -8,6 +8,8 @@
  * 押し続けた繰り返しの Enter は何もしない。Esc は「やめる」（変換中の Esc は何もしない）。
  * 改行は入れない（1 件は 1 行）。内容を `textarea` にするのは、貼り付けた改行を残して空白に直せるようにするため
  * （`input` は改行を詰めて落とす）。`maxLength` は持たない（黙って切ると字を失う。長すぎる分は理由を出して残す）。
+ *
+ * 次に足す先の話題は、キーワードの欄のラベルの段の右側に出す（PR 4。1 行で省略し、欄の高さと位置は変えない）。
  */
 import { useId, type KeyboardEvent, type ReactNode, type Ref, type RefObject } from 'react';
 import { isComposingEnter } from '@tasuki/web-kit/room';
@@ -18,6 +20,7 @@ import {
   CANCEL_BUTTON,
   COMPOSER_EDIT_LABEL,
   COMPOSER_LABEL,
+  DESTINATION_PREFIX,
   KEYWORD_LABEL,
   NOTICE_EPHEMERAL,
   NOTICE_SECRET,
@@ -34,6 +37,8 @@ interface Props {
   readonly status: ReactNode;
   readonly mode: ComposerMode;
   readonly draft: Draft;
+  /** 次に足す先の名前。話題を使わないルームと、直している間は null */
+  readonly destination: string | null;
   readonly onChange: (draft: Draft) => void;
   /** 足す・保存する。`from` は押した場所 */
   readonly onSubmit: (source: 'button' | 'enter', from: Element | null) => void;
@@ -46,9 +51,10 @@ interface Props {
   readonly bodyRef: RefObject<HTMLTextAreaElement | null>;
 }
 
-export function Composer({ status, mode, draft, onChange, onSubmit, onCancel, canSend, busy, formRef, keywordRef, bodyRef }: Props) {
+export function Composer({ status, mode, draft, destination, onChange, onSubmit, onCancel, canSend, busy, formRef, keywordRef, bodyRef }: Props) {
   const keywordId = useId();
   const bodyId = useId();
+  const destinationId = useId();
   const editing = mode !== 'add';
 
   /** Enter を受ける。変換の確定と、押し続けの繰り返しは何もしない（既定の動きは、どの場合も止める） */
@@ -75,13 +81,23 @@ export function Composer({ status, mode, draft, onChange, onSubmit, onCancel, ca
     >
       {status}
       <div className="memo-field memo-field--keyword">
-        <label htmlFor={keywordId}>{KEYWORD_LABEL}</label>
+        {/* span: 字だけの見出しとして欄と詰める（e2e の block-gaps の分け方。div だと箱と見なされる） */}
+        <span className="memo-label-row">
+          <label htmlFor={keywordId}>{KEYWORD_LABEL}</label>
+          {destination !== null && (
+            <span id={destinationId} className="memo-destination" title={destination}>
+              <span className="memo-destination-prefix">{DESTINATION_PREFIX}</span>{' '}
+              {destination}
+            </span>
+          )}
+        </span>
         <input
           id={keywordId}
           ref={keywordRef}
           className="ui-input"
           type="text"
           autoComplete="off"
+          aria-describedby={destination === null ? undefined : destinationId}
           value={draft.keyword}
           onChange={(e) => onChange({ ...draft, keyword: e.target.value })}
           onKeyDown={(e) => onEnter(e, () => bodyRef.current?.focus())}

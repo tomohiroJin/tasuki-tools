@@ -17,6 +17,8 @@ export interface Unsent {
   readonly slow: boolean;
   /** ぶら下げる先。一覧の 1 件の id か、返事を待っている足すコマンドの番号 */
   readonly parent?: string | number;
+  /** 送った時に見えていた先の区切り。この 1 件の下にぶら下げる時の先の表示に使う */
+  readonly topicId: string | null;
 }
 
 export const sending = (
@@ -25,7 +27,11 @@ export const sending = (
   keyword: string,
   body: string,
   parent?: string | number,
-): readonly Unsent[] => [...list, { seq, keyword, body, failure: null, slow: false, ...(parent !== undefined && { parent }) }];
+  topicId: string | null = null,
+): readonly Unsent[] => [
+  ...list,
+  { seq, keyword, body, failure: null, slow: false, topicId, ...(parent !== undefined && { parent }) },
+];
 
 /** 番号で待っていた先が足せた。id に置き換える */
 export const adopted = (list: readonly Unsent[], seq: number, id: string): readonly Unsent[] =>

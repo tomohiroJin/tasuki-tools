@@ -69,7 +69,7 @@ function run(): string[] {
         const parentId = rnd() < 0.5 ? someId() : null;
         const id = `m-${state.nextId}`;
         take(c.addMemo(state, { keyword: pick(KEYWORDS), body: "x", at: nat(5), by: "x", parentId }), (value) => {
-          const added: MemoItem = { id, keyword: "", body: "", at: 0, by: "", parentId: null };
+          const added: MemoItem = { id, keyword: "", body: "", at: 0, by: "", parentId: null, topicId: null };
           const model =
             parentId === null
               ? [...tree, { head: added, children: [] }]
@@ -106,7 +106,7 @@ function run(): string[] {
         const siblings = visible.filter((i) => i.parentId === parentId && i.id !== id);
         const afterId = rnd() < 0.3 || siblings.length === 0 ? null : pick(siblings).id;
         const moved = visible.find((i) => i.id === id);
-        const result = c.moveMemo(state, { id, parentId, afterId });
+        const result = c.moveMemo(state, { id, parentId, afterId, topicId: null });
         const allowed =
           moved !== undefined &&
           (parentId === null ||
@@ -127,25 +127,25 @@ function run(): string[] {
         });
       } else if (r < 0.9) {
         const by = pick(["time", "keyword"] as const);
-        next = c.sortMemos(state, { by });
+        next = c.sortMemos(state, { by, topicId: null });
         const model = [...tree].sort(({ head: a }, { head: b }) =>
           by === "time"
             ? a.at - b.at || Number(a.id.slice(2)) - Number(b.id.slice(2))
             : Number(a.keyword === "") - Number(b.keyword === "") || (a.keyword === "" ? 0 : collator.compare(a.keyword, b.keyword)),
         );
         if (flat(model) !== shape(next)) fail("並べ直す");
-        if (next !== state && next.saved?.stale !== false) fail("控えが古いまま");
+        if (next !== state && next.saved.get(null)?.stale !== false) fail("控えが古いまま");
         // 控えが無いか古い時に並べ直した直後は、戻すと元の形
-        if (next !== state && (state.saved === null || state.saved.stale) && shape(c.unsortMemos(next)) !== shape(state)) fail("戻した後の形");
+        if (next !== state && state.saved.get(null)?.stale !== false && shape(c.unsortMemos(next, { topicId: null })) !== shape(state)) fail("戻した後の形");
       } else {
-        next = c.unsortMemos(state);
-        if (!c.toView(state).canUnsort && shape(next) !== shape(state)) fail("戻せないのに形が替わる");
+        next = c.unsortMemos(state, { topicId: null });
+        if (c.toView(state).unsortable.length === 0 && shape(next) !== shape(state)) fail("戻せないのに形が替わる");
       }
 
       state = next;
       if (rnd() < 0.3) {
         const pruned = c.pruneRemoved(state, now);
-        if (shape(pruned) !== shape(state) || c.toView(pruned).canUnsort !== c.toView(state).canUnsort) fail("期限切れの取り除き");
+        if (shape(pruned) !== shape(state) || c.toView(pruned).unsortable.join() !== c.toView(state).unsortable.join()) fail("期限切れの取り除き");
         state = pruned;
       }
       const all = state.entries.map((e) => ("item" in e ? e.item : e.removed));

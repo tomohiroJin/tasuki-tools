@@ -4,7 +4,7 @@
  * 規則と返事は `memo-handlers.test.ts` が `handleMessage()` を直接呼んで見る。ここが見るのは配線 ——
  * 「`WsAdapter` → `memo-handlers` → 配信の宛先 → 実ソケット」がつながり、後から入った人にも一覧が届くか。
  */
-import { afterEach, beforeEach, describe, expect, it } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
 import * as v from "valibot";
 import { MemoAckFrameSchema, MemoFrameSchema } from "@tasuki/memo-core";
 import {
@@ -139,11 +139,11 @@ describe("動かす・並べ直す（実 WebSocket）", () => {
     }
     await ken.take(isMemo(3), "3 件");
 
-    aya.send({ command: "memo.move", seq: 10, id: "m-2", parentId: "m-1", afterId: null });
+    aya.send({ command: "memo.move", seq: 10, id: "m-2", parentId: "m-1", afterId: null, topicId: null });
     await ken.take((m) => m.type === "memo" && m.state.items.some((i) => i.parentId === "m-1"), "子にした一覧");
     expect(await ken.take((m) => m.type === "memo.notice", "動かした知らせ")).toEqual({ type: "memo.notice", name: "いち", action: "move" });
-    aya.send({ command: "memo.sort", seq: 11, by: "keyword" });
-    const sorted = await ken.take((m) => m.type === "memo" && m.state.canUnsort, "並べ直した一覧");
+    aya.send({ command: "memo.sort", seq: 11, by: "keyword", topicId: null });
+    const sorted = await ken.take((m) => m.type === "memo" && m.state.unsortable.length > 0, "並べ直した一覧");
     expect(v.parse(MemoFrameSchema, sorted).state.items.map((i) => i.keyword)).toEqual(["a", "b", "c"]);
     expect(await ken.take((m) => m.type === "memo.notice", "並べ直した知らせ")).toEqual({ type: "memo.notice", name: "いち", action: "keyword" });
   });
@@ -170,5 +170,54 @@ describe("足すコマンドの枠（本番の組み立て）", () => {
     // 補充は 1 秒に 1 件。1.1 秒待つと 1 件だけ通る（速ければ 2 件目も通り、遅ければ 1 件目が通らない）
     await new Promise((resolve) => setTimeout(resolve, 1_100));
     expect([await tryAdd(), await tryAdd()]).toEqual(["added", "RATE_LIMITED"]);
+  });
+});
+
+describe("お題の話題ごとの区切り（実 WebSocket）", () => {
+  it("Given 話題に足したメモ / When お題の道具で話題を消す・全部消す / Then お題の後に、ルーム全体へ移った一覧と件数が届き、ログに字が出ない", async () => {
+    const spies = (["log", "info", "warn", "error", "debug"] as const).map((level) => spyOn(console, level));
+    try {
+      const hub = await server.connectHub("owner");
+      const code = await hubCreate(hub, "あや");
+      const topic = await server.connectTopic("topic");
+      topic.send({ command: "room.join", code, displayName: "けん" });
+      await topic.take((m) => m.type === "room.joined", "お題に入る");
+      topic.send({ command: "topic.list.add", titles: ["認証", "配布"] });
+      await topic.take((m) => m.type === "topic" && m.state.list.items.length === 2, "2 つの話題");
+
+      // 話題を足した後にメモを開いても、お題が届く
+      const memo = await server.connectMemo("memo");
+      const seen: string[] = [];
+      memo.send({ command: "room.join", code, displayName: "いち" });
+      await memo.take((m) => m.type === "topic" && m.state.list.items.length === 2, "参加の時のお題");
+      await memo.take(isMemo(0), "参加の時の一覧");
+      memo.send({ command: "memo.add", seq: 1, keyword: "ひみつの一", body: "x", topicId: "t-1" });
+      memo.send({ command: "memo.add", seq: 2, keyword: "ひみつの二", body: "y", topicId: "t-2" });
+      await memo.take(isMemo(2), "2 件");
+
+      const topicsOf = (m: MemoReceived): string => (m.type === "memo" ? JSON.stringify(m.state.items.map((i) => i.topicId)) : "");
+      const step = async (titles: number, expected: string): Promise<void> => {
+        const next = await memo.take((m) => m.type === "topic" || m.type === "memo", "お題か一覧");
+        seen.push(next.type);
+        expect(next.type === "topic" && next.state.list.items.length).toBe(titles);
+        await memo.take((m) => topicsOf(m) === expected, "移った一覧");
+        expect(await memo.take((m) => m.type === "memo.released", "移った件数")).toEqual({ type: "memo.released", count: 1 });
+      };
+      topic.send({ command: "topic.list.remove", id: "t-1" });
+      await step(1, '["t-2",null]');
+      topic.send({ command: "topic.list.clear", ids: ["t-2"] });
+      await step(0, "[null,null]");
+
+      // 消えた話題を指した並べ直し・移動は、ルーム全体に触らない
+      memo.send({ command: "memo.sort", seq: 3, by: "keyword", topicId: "t-1" });
+      expect(await memo.take((m) => m.type === "memo.ack" && m.seq === 3, "並べ直しの返事")).toMatchObject({ outcome: "unchanged" });
+      memo.send({ command: "memo.move", seq: 4, id: "m-2", parentId: null, afterId: null, topicId: "t-2" });
+      expect(await memo.take((m) => m.type === "memo.ack" && m.seq === 4, "移動の返事")).toMatchObject({ outcome: "MEMO_GONE" });
+
+      const logged = JSON.stringify(spies.flatMap((spy) => spy.mock.calls));
+      expect(logged).not.toContain("ひみつ");
+    } finally {
+      for (const spy of spies) spy.mockRestore();
+    }
   });
 });

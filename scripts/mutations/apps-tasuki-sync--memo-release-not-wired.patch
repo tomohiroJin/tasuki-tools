@@ -1,0 +1,12 @@
+diff --git a/apps/tasuki-sync/src/assembly/memo.ts b/apps/tasuki-sync/src/assembly/memo.ts
+index 57b72bc8f..aeab9ceb4 100644
+--- a/apps/tasuki-sync/src/assembly/memo.ts
++++ b/apps/tasuki-sync/src/assembly/memo.ts
+@@ -80,7 +80,6 @@ export function assembleMemo(
+     }),
+   });
+   // 話題が消えたら、その 1 件をルーム全体へ移す
+-  topic.onPublished((roomCode) => layer.topicsChanged(roomCode));
+   return {
+     layer,
+     states: memos,

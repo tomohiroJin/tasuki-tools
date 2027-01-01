@@ -41,6 +41,12 @@ export interface TopicResources {
    */
   readonly broadcaster: TopicBroadcaster;
   readonly generator: TopicGenerator;
+  /**
+   * お題の状態が配られるたびに呼ばれる口を足す。**一覧を書き換える道（お題の操作・投票の順を戻す・生成）は、
+   * どれも保管の後に `broadcaster.publish` を呼ぶ**ので、道ごとに呼び足さなくてよい（#956 のメモが話題の消失を反映する）。
+   * 呼ぶのは配った後（受け手は、新しい一覧を知ってから、その反映を受け取る）
+   */
+  onPublished(listener: (roomCode: string) => void): void;
 }
 
 export function createTopicResources(
@@ -49,11 +55,19 @@ export function createTopicResources(
 ): TopicResources {
   const { config, store, clock, logger, refEncoder, ws } = base;
   const topics = new InMemoryRoomStateStore<TopicState>();
-  const broadcaster = makeTopicBroadcaster({
+  const sender = makeTopicBroadcaster({
     store,
     topics,
     send: (connIds, msg) => ws.get().to.topic.broadcast(connIds, msg),
   });
+  const listeners: ((roomCode: string) => void)[] = [];
+  const broadcaster: TopicBroadcaster = {
+    ...sender,
+    publish: (roomCode) => {
+      sender.publish(roomCode);
+      for (const listener of listeners) listener(roomCode);
+    },
+  };
   const generator = new TopicGenerator({
     topics,
     clock,
@@ -66,7 +80,7 @@ export function createTopicResources(
     logger,
     refEncoder,
   });
-  return { topics, broadcaster, generator };
+  return { topics, broadcaster, generator, onPublished: (listener) => void listeners.push(listener) };
 }
 
 /** お題の組み立て結果。 */

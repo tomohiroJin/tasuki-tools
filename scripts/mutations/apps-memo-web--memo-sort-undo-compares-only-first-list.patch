@@ -1,13 +1,13 @@
 diff --git a/apps/memo-web/src/hooks/use-memo-arrange.ts b/apps/memo-web/src/hooks/use-memo-arrange.ts
-index 4f1da592e..da2584095 100644
+index 964f06dfc..24d83f0e8 100644
 --- a/apps/memo-web/src/hooks/use-memo-arrange.ts
 +++ b/apps/memo-web/src/hooks/use-memo-arrange.ts
-@@ -187,7 +187,7 @@ export function useSortedWhileUnmoved(
-     if (sorted === null || items === null) return;
-     const before = last.current.sorted === sorted ? last.current.items : sorted.items;
-     if (isRearranged(before ?? sorted.items, items)) forget();
+@@ -232,7 +232,7 @@ export function useSortedWhileUnmoved(
+     if (since === undefined || items === null) return;
+     const before = last.current.sorted === sorted ? last.current.items : since.items;
+     if (isRearranged(before ?? since.items, items, since.topicId)) forget();
 -    else last.current = { sorted, items };
-+    else last.current = { sorted, items: sorted.items };
++    else last.current = { sorted, items: since.items };
    });
  }
  

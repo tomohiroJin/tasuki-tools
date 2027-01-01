@@ -1,13 +1,13 @@
 diff --git a/apps/memo-web/src/view.ts b/apps/memo-web/src/view.ts
-index fed3448eb..cea820be9 100644
+index cd6602663..a1b71bc02 100644
 --- a/apps/memo-web/src/view.ts
 +++ b/apps/memo-web/src/view.ts
-@@ -96,7 +96,7 @@ export function isAtEnd(
- /** 両方にある 1 件の順か親が替わったか。足す・消す・字を直すだけなら false */
- export function isRearranged(before: readonly MemoItem[], after: readonly MemoItem[]): boolean {
-   const parents = new Map(before.map((item) => [item.id, item.parentId]));
--  return isReordered(before, after) || after.some((item) => parents.has(item.id) && parents.get(item.id) !== item.parentId);
-+  return isReordered(before, after) || [].some((item) => parents.has(item.id) && parents.get(item.id) !== item.parentId);
+@@ -111,7 +111,7 @@ export function isRearranged(before: readonly MemoItem[], after: readonly MemoIt
+     after.some((item) => {
+       const old = was.get(item.id);
+       if (old === undefined || (old.topicId !== topicId && item.topicId !== topicId)) return false;
+-      return old.topicId !== item.topicId || old.parentId !== item.parentId;
++      return old.topicId !== item.topicId;
+     })
+   );
  }
- 
- /** 「末尾を見ている」の判断と、その時の送り位置 */

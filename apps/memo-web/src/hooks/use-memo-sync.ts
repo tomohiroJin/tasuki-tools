@@ -15,15 +15,17 @@
  * - 直す・消す・戻すの返事は、送った番号を添えて画面へ渡す（{@link ChangeResult}）。切れた・失敗の知らせが届いた時は、
  *   返事待ちの全部が分からなくなったとして番号なしで渡す
  * - ほかの人の編集中の印（`memo.editing`）を持つ
- * - ほかの人が動かした・並べ直した知らせ（`memo.notice`）は、そのまま画面へ渡す
+ * - ほかの人が動かした・並べ直した知らせ（`memo.notice`）と、話題が消えて移った件数（`memo.released`）は、そのまま画面へ渡す
+ * - お題の一覧と、場に出ている話題を持つ（区切りに使う。お題は全道具の接続へ届き、入った時にも届く）
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { connectionNoticeLine } from '@tasuki/web-kit/room';
 import type { RoomCall } from '@tasuki/room-core';
 import { buildSyncUrl } from '@tasuki/sync-client';
 import { retryNoticeLine, useToolRoomSync, type ToolRoomSync, type ToolRoomView } from '@tasuki/web-kit/sync';
-import { type MemoRejectedOutcome, type MemoAckOutcome, type MemoCommand, type MemoEditor, type MemoItem, type MemoNotice } from '@tasuki/memo-core';
+import { type MemoRejectedOutcome, type MemoAckOutcome, type MemoCommand, type MemoEditor, type MemoItem, type MemoNotice, type MemoReleased } from '@tasuki/memo-core';
 import { CHILD_NOT_ADDED, CHILD_NOT_SENT, REJOINING, UNCONFIRMED, UNCONFIRMED_CHANGE } from '../copy';
+import type { Topic } from '../sections';
 import { parseMemoRoomCall, parseMemoWebMessage } from '../server-message';
 import { acked, adopted, failPending, failSome, markSlow, sending, without, type Unsent } from '../unsent';
 
@@ -46,9 +48,15 @@ export type ChangeResult =
 export type Change =
   | { readonly command: 'memo.edit'; readonly id: string; readonly keyword: string; readonly body: string }
   | { readonly command: 'memo.remove' | 'memo.restore'; readonly id: string }
-  | { readonly command: 'memo.move'; readonly id: string; readonly parentId: string | null; readonly afterId: string | null }
-  | { readonly command: 'memo.sort'; readonly by: 'time' | 'keyword' }
-  | { readonly command: 'memo.unsort' };
+  | {
+      readonly command: 'memo.move';
+      readonly id: string;
+      readonly parentId: string | null;
+      readonly afterId: string | null;
+      readonly topicId: string | null;
+    }
+  | { readonly command: 'memo.sort'; readonly by: 'time' | 'keyword'; readonly topicId: string | null }
+  | { readonly command: 'memo.unsort'; readonly topicId: string | null };
 
 /** 状態の行に出す接続の状態（無ければ null）。上ほど先: 切断 → 混雑の待ち → 入り直し中 → 表示が古い */
 function connectionLineOf({ notice, retryNotice, joined }: Pick<ToolRoomSync, 'notice' | 'retryNotice' | 'joined'>): string | null {
@@ -63,8 +71,14 @@ export interface MemoSync extends ToolRoomView<RoomCall> {
   readonly connectionLine: string | null;
   /** 一覧（最初の `memo` フレームまで null） */
   readonly items: readonly MemoItem[] | null;
-  /** 直前の並びに戻せる */
-  readonly canUnsort: boolean;
+  /** 直前の並びに戻せる区切り（話題の `id`。null はルーム全体） */
+  readonly unsortable: readonly (string | null)[];
+  /** お題の一覧（届く順。区切りの順） */
+  readonly topics: readonly Topic[];
+  /** 場に出ている話題の `id`（無ければ null） */
+  readonly stage: string | null;
+  /** いま届いている最新の一覧と場の話題（描く前でも） */
+  latestTopics(): { readonly topics: readonly Topic[]; readonly stage: string | null };
   /** いま届いている最新の一覧（描く前でも。移り先はここから数える） */
   latest(): readonly MemoItem[];
   /** この画面から足した 1 件の id（増えるだけの同じ集合。読み上げから除く） */
@@ -73,9 +87,9 @@ export interface MemoSync extends ToolRoomView<RoomCall> {
   readonly unsent: readonly Unsent[];
   /**
    * 1 件を送る（`joined` のときだけ呼ぶ）。`parent` を渡すと、その子にする
-   * （番号は返事待ちの 1 件。返事が届くまで送らずに待つ）
+   * （番号は返事待ちの 1 件。返事が届くまで送らずに待つ）。`topicId` は押した時に見えていた先の区切り
    */
-  add(keyword: string, body: string, parent?: string | number): void;
+  add(keyword: string, body: string, topicId: string | null, parent?: string | number): void;
   /** 控えを片付ける */
   discard(seq: number): void;
   /** ほかの人の編集中の印 */
@@ -105,8 +119,11 @@ export function useMemoSync(
   onNotice: (notice: MemoNotice) => void,
   /** 足すコマンドの結果（足せなければ `id` は null。番号が null なら、返事待ちの全部が分からなくなった） */
   onAdd: (seq: number | null, id: string | null) => void,
+  onReleased: (released: MemoReleased) => void,
 ): MemoSync {
-  const [canUnsort, setCanUnsort] = useState(false);
+  const [unsortable, setUnsortable] = useState<readonly (string | null)[]>([]);
+  const [agenda, setAgenda] = useState<{ topics: readonly Topic[]; stage: string | null }>({ topics: [], stage: null });
+  const agendaRef = useRef(agenda);
   const latestRef = useRef<readonly MemoItem[]>([]);
   const [editors, setEditors] = useState<readonly MemoEditor[]>([]);
   // 自分が送った足すコマンドの番号（返事が、足すのか直すのかを分ける）
@@ -170,7 +187,14 @@ export function useMemoSync(
         case 'memo':
           latestRef.current = msg.state.items;
           setItems(msg.state.items);
-          setCanUnsort(msg.state.canUnsort);
+          setUnsortable(msg.state.unsortable);
+          return;
+        case 'topic':
+          agendaRef.current = { topics: msg.topics, stage: msg.stage };
+          setAgenda(agendaRef.current);
+          return;
+        case 'memo.released':
+          onReleased(msg);
           return;
         case 'memo.notice':
           onNotice(msg);
@@ -237,11 +261,11 @@ export function useMemoSync(
   }, [joined]);
 
   const add = useCallback(
-    (keyword: string, body: string, parent?: string | number) => {
+    (keyword: string, body: string, topicId: string | null, parent?: string | number) => {
       seqRef.current += 1;
       addSeqs.current.add(seqRef.current);
-      const command: AddCommand = { command: 'memo.add', seq: seqRef.current, keyword, body };
-      setUnsent((list) => sending(list, command.seq, keyword, body, parent));
+      const command: AddCommand = { command: 'memo.add', seq: seqRef.current, keyword, body, topicId };
+      setUnsent((list) => sending(list, command.seq, keyword, body, parent, topicId));
       const slow = setTimeout(() => {
         slowTimers.current.delete(slow);
         setUnsent((list) => markSlow(list, command.seq));
@@ -284,10 +308,12 @@ export function useMemoSync(
   }, []);
 
   const latest = useCallback(() => latestRef.current, []);
+  const latestTopics = useCallback(() => agendaRef.current, []);
+  const { topics, stage } = agenda;
   const connectionLine = connectionLineOf(room);
 
   return useMemo(
-    () => ({ ...room, connectionLine, items, canUnsort, latest, ownIds, unsent, add, discard, editors, change, announceEditing }),
-    [room, connectionLine, items, canUnsort, latest, ownIds, unsent, add, discard, editors, change, announceEditing],
+    () => ({ ...room, connectionLine, items, unsortable, topics, stage, latestTopics, latest, ownIds, unsent, add, discard, editors, change, announceEditing }),
+    [room, connectionLine, items, unsortable, topics, stage, latestTopics, latest, ownIds, unsent, add, discard, editors, change, announceEditing],
   );
 }

@@ -10,6 +10,7 @@ import {
   INITIAL_MEMO_STATE,
   moveMemo,
   pruneRemoved,
+  releaseTopics,
   REMOVED_TTL_MS,
   removeMemo,
   restoreMemo,
@@ -44,14 +45,17 @@ const broken = (state: MemoState): string[] => {
 };
 
 const pick = fc.nat({ max: 20 });
+const topic = fc.constantFrom(null, "t-1", "t-2", "t-3");
+const TOPICS = ["t-1", "t-2", "t-3"];
 const maybe = fc.option(pick, { nil: null });
 const op = fc.oneof(
-  { weight: 4, arbitrary: fc.record({ kind: fc.constant("add" as const), parent: maybe, keyword: fc.constantFrom("", "a", "b", "あ", "10", "2") }) },
+  { weight: 4, arbitrary: fc.record({ kind: fc.constant("add" as const), topic, parent: maybe, keyword: fc.constantFrom("", "a", "b", "あ", "10", "2") }) },
   { weight: 2, arbitrary: fc.record({ kind: fc.constant("remove" as const), n: pick }) },
   { weight: 2, arbitrary: fc.record({ kind: fc.constant("restore" as const), n: pick }) },
-  { weight: 6, arbitrary: fc.record({ kind: fc.constant("move" as const), n: pick, parent: maybe, after: maybe }) },
-  { weight: 2, arbitrary: fc.record({ kind: fc.constant("sort" as const), by: fc.constantFrom("time" as const, "keyword" as const) }) },
-  { weight: 1, arbitrary: fc.record({ kind: fc.constant("unsort" as const) }) },
+  { weight: 6, arbitrary: fc.record({ kind: fc.constant("move" as const), topic, n: pick, parent: maybe, after: maybe }) },
+  { weight: 2, arbitrary: fc.record({ kind: fc.constant("sort" as const), by: fc.constantFrom("time" as const, "keyword" as const), topic }) },
+  { weight: 1, arbitrary: fc.record({ kind: fc.constant("unsort" as const), topic }) },
+  { weight: 2, arbitrary: fc.record({ kind: fc.constant("release" as const), live: fc.subarray(TOPICS) }) },
   { weight: 1, arbitrary: fc.record({ kind: fc.constant("prune" as const) }) },
 );
 
@@ -69,17 +73,32 @@ describe("親子と並びの性質", { timeout: 60_000 }, () => {
           now += 1;
           let next: MemoState;
           if (o.kind === "add") {
-            next = addMemo(before, { keyword: o.keyword, body: "x", at: now % 3, by: "x", parentId: optional(o.parent) }).unwrapOr(before);
+            next = addMemo(before, { keyword: o.keyword, body: "x", at: now % 3, by: "x", parentId: optional(o.parent), topicId: o.topic }).unwrapOr(before);
           } else if (o.kind === "remove") next = removeMemo(before, { id: idAt(o.n), now }).unwrapOr(before);
           else if (o.kind === "restore") next = restoreMemo(before, { id: idAt(o.n), now }).unwrapOr(before);
           else if (o.kind === "move") {
-            next = moveMemo(before, { id: idAt(o.n), parentId: optional(o.parent), afterId: optional(o.after) }).unwrapOr(before);
-          } else if (o.kind === "sort") next = sortMemos(before, { by: o.by });
-          else if (o.kind === "unsort") next = unsortMemos(before);
+            next = moveMemo(before, { id: idAt(o.n), parentId: optional(o.parent), afterId: optional(o.after), topicId: o.topic }).unwrapOr(before);
+          } else if (o.kind === "sort") next = sortMemos(before, { by: o.by, topicId: o.topic });
+          else if (o.kind === "unsort") next = unsortMemos(before, { topicId: o.topic });
+          else if (o.kind === "release") next = releaseTopics(before, new Set(o.live));
           else next = pruneRemoved(before, now + REMOVED_TTL_MS + 1);
           state = deepFreeze(next);
 
           expect(broken(state)).toEqual([]);
+          // 子の区切りは、控えも含めて親と同じ
+          const all = state.entries.map((e) => ("item" in e ? e.item : e.removed));
+          const topicById = new Map(all.map((i) => [i.id, i.topicId]));
+          expect(all.filter((i) => i.parentId !== null && topicById.get(i.parentId) !== i.topicId)).toEqual([]);
+          if (o.kind === "release") {
+            const live = new Set<string | null>([null, ...o.live]);
+            expect([...all.map((i) => i.topicId), ...state.saved.keys()].filter((id) => !live.has(id))).toEqual([]);
+            expect(visibleItems(state).map((i) => i.id).sort()).toEqual(visibleItems(before).map((i) => i.id).sort());
+          }
+          // 並べ直す・戻すは、ほかの区切りの順を変えない
+          if (o.kind === "sort" || o.kind === "unsort") {
+            const others = (s: MemoState): string => idsOf(visibleItems(s).filter((i) => i.topicId !== o.topic));
+            expect(others(state)).toBe(others(before));
+          }
           const seen = visibleItems(state).map((i) => i.id);
           expect(new Set(seen).size).toBe(seen.length);
           if (o.kind === "move" || o.kind === "sort" || o.kind === "unsort") {
@@ -92,6 +111,7 @@ describe("親子と並びの性質", { timeout: 60_000 }, () => {
         const back = restoreMemo(removed, { id: last.id, now })._unsafeUnwrap();
         expect(idsOf(visibleItems(back))).toBe(idsOf(visibleItems(state)));
         expect(visibleItems(back).map((i) => i.parentId)).toEqual(visibleItems(state).map((i) => i.parentId));
+        expect(visibleItems(back).map((i) => i.topicId)).toEqual(visibleItems(state).map((i) => i.topicId));
       }),
       { numRuns: 200 },
     );

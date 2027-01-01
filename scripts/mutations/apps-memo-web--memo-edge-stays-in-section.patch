@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/move.ts b/apps/memo-web/src/move.ts
+index cb2997671..a5dab3a10 100644
+--- a/apps/memo-web/src/move.ts
++++ b/apps/memo-web/src/move.ts
+@@ -35,7 +35,7 @@ export function moveOf(
+   const siblings = items.filter((other) => other.parentId === parentId && other.topicId === topicId);
+   const at = siblings.indexOf(item);
+   /** 隣の区切り（親なしの 1 件だけ）。端なら undefined */
+-  const neighbor = (step: 1 | -1): string | null | undefined => (parentId === null ? order[order.indexOf(topicId) + step] : undefined);
++  const neighbor = (step: 1 | -1): string | null | undefined => (parentId === null ? order[order.indexOf(topicId) + step * 0 + order.length] : undefined);
+   switch (action) {
+     case 'up': {
+       if (at > 0) return to(parentId, siblings[at - 2]?.id);

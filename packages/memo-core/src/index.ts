@@ -9,7 +9,7 @@ export type { MemoDomainErrorCode, MemoError } from "./errors.js";
 export { checkMemo, checkMemoText, addMemo, editMemo, removeMemo, restoreMemo, pruneRemoved } from "./memo.js";
 export type { MemoText } from "./memo.js";
 
-export { moveMemo, sortMemos, unsortMemos } from "./arrange.js";
+export { moveMemo, releaseTopics, sortMemos, unsortMemos } from "./arrange.js";
 export type { MoveCommand, SortKey } from "./arrange.js";
 
 export { sameShape, visibleItems } from "./tree.js";
@@ -21,6 +21,7 @@ export {
   MemoFrameSchema,
   MemoEditingFrameSchema,
   MemoNoticeFrameSchema,
+  MemoReleasedFrameSchema,
   MemoAckFrameSchema,
   MemoErrorFrameSchema,
   MEMO_ACK_OUTCOMES,
@@ -28,6 +29,6 @@ export {
   MAX_RAW_KEYWORD_LENGTH,
   MAX_RAW_BODY_LENGTH,
 } from "./schemas.js";
-export type { MemoCommand, MemoEditor, MemoNotice, MemoAckFrame, MemoAckOutcome, MemoRejectedOutcome, MemoErrorCode } from "./schemas.js";
+export type { MemoCommand, MemoEditor, MemoNotice, MemoReleased, MemoAckFrame, MemoAckOutcome, MemoRejectedOutcome, MemoErrorCode } from "./schemas.js";
 
 export { memoErrorMessageFor } from "./error-messages.js";

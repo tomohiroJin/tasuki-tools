@@ -25,7 +25,7 @@ import { chooseCard, createRoom as createPokerRoom, joinRoom as joinPokerRoom } 
 import { addRouletteGuest, openRouletteTool } from '../support/roulette';
 import { createRoom as createTimerRoom, joinAsDriver } from '../support/timer';
 import { advanceClocks, advanceToRemaining, openDisplayPage, startGlanceSession } from '../support/timer-glance';
-import { openTopicTool, setTopic } from '../support/topic';
+import { joinTopicTool, openTopicTool, setTopic } from '../support/topic';
 import { castVote, doneBadge, fillOwnOptions, joinVoteTool, openPoll, openVoteTool, pollRegion } from '../support/vote';
 
 /** 1 倍と文字 200% の両方で測る。文字を大きくすると折り返しが増え、ブロックの間と重なりが最初に崩れる（#555・#556 のレビューで多く出た）。 */
@@ -266,6 +266,27 @@ test.describe('主な画面は隣り合うブロックが重ならず、縦の�
     await page.getByRole('button', { name: 'やめる', exact: true }).click();
     await page.getByRole('button', { name: 'ぶら下げる', exact: true }).click();
     await expectBlocksSeparated(page, 'メモ（ぶら下げて足す）');
+  });
+
+  test('Given 話題の区切りが 2 つあるメモのルーム（#956） / When 5 つの幅で開く / Then 隣り合うブロックが重ならず、縦の間が 8px 以上', async ({ page, openPeer }) => {
+    test.setTimeout(180_000);
+    // 名前は切れない長さにする（切れて見えない 2 行目の字まで、検査が重なりに数える）
+    const url = await openMemoTool(page, 'block-memo');
+    await addMemo(page, '認可', '手順を確かめる');
+    await addMemo(page, '配布', '同期サーバーが先');
+    const peer = await openPeer('block-memo-topics-b');
+    await joinTopicTool(peer.page, url, 'block-memo-topics-b');
+    const board = peer.page.getByRole('region', { name: 'お題の一覧', exact: true });
+    await peer.page.getByRole('tab', { name: /^お題の一覧/ }).click();
+    await board.getByLabel('足す話題').fill(LONG);
+    await board.getByLabel('足す話題').press('Enter');
+    await board.getByRole('button', { name: LONG, exact: true }).click();
+    await board.getByRole('button', { name: '場に出す', exact: true }).click();
+    await expect(page.locator('.memo-destination')).toContainText(LONG);
+    await addMemo(page, '順番', '先に同期サーバー');
+    await addMemo(page, '確認', '画面で見る');
+    await expect(page.locator('.memo-section')).toHaveCount(2);
+    await expectBlocksSeparated(page, 'メモ（話題の区切り 2 つ）');
   });
 
   test('Given あみだのルーム（入れる・選ぶ・結果のあみだ・結果の誰がどれか） / When 5 つの幅で開く / Then 隣り合うブロックが重ならず、縦の間が 8px 以上（#764）', async ({ page, openPeer }) => {

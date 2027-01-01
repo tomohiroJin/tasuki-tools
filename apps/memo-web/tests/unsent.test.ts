@@ -13,7 +13,7 @@ describe('送った 1 件の状態', () => {
   });
 
   it('Given 送った 2 件 / When 2 件目が断られた / Then その 1 件に理由が付き、字は残る', () => {
-    expect(acked(two, 2, 'MEMO_FULL')[1]).toEqual({ seq: 2, keyword: 'b', body: 'y', failure: memoErrorMessageFor('MEMO_FULL'), slow: false });
+    expect(acked(two, 2, 'MEMO_FULL')[1]).toEqual({ seq: 2, keyword: 'b', body: 'y', failure: memoErrorMessageFor('MEMO_FULL'), slow: false, topicId: null });
   });
 
   it('Given 切断で理由の付いた 1 件 / When 後から足せた返事が届く / Then 消える', () => {

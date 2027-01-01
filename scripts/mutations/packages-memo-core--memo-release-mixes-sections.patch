@@ -1,0 +1,15 @@
+diff --git a/packages/memo-core/src/arrange.ts b/packages/memo-core/src/arrange.ts
+index 51cdd7e94..735bd498c 100644
+--- a/packages/memo-core/src/arrange.ts
++++ b/packages/memo-core/src/arrange.ts
+@@ -176,9 +176,7 @@ export function releaseTopics(state: MemoState, live: ReadonlySet<string>): Memo
+   const saved = new Map([...state.saved].filter(([topicId]) => !gone(topicId)));
+   if (kept.length === state.entries.length && saved.size === state.saved.size) return state;
+   const lost = state.entries.filter((entry) => gone(itemOf(entry).topicId));
+-  const released = [...new Set(lost.map((entry) => itemOf(entry).topicId))].flatMap((key) =>
+-    lost.filter((entry) => itemOf(entry).topicId === key).map((entry) => withTopic(entry, null)),
+-  );
++  const released = lost.map((entry) => withTopic(entry, null));
+   const next = { ...state, entries: [...kept, ...released], saved };
+   const room = saved.get(null);
+   if (room !== undefined && topIds(state, null) !== topIds(next, null)) saved.set(null, { ...room, stale: true });

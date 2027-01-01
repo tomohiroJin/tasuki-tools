@@ -1,0 +1,13 @@
+diff --git a/apps/memo-web/src/components/MemoList.tsx b/apps/memo-web/src/components/MemoList.tsx
+index 3f1be3875..40a61fc17 100644
+--- a/apps/memo-web/src/components/MemoList.tsx
++++ b/apps/memo-web/src/components/MemoList.tsx
+@@ -344,7 +344,7 @@ export function MemoList({
+       settle(list, before, fresh);
+       rescueFocus(drawnRows(before));
+     }
+-    rescueSort();
++    void rescueSort;
+     decide('observed');
+   });
+ 
