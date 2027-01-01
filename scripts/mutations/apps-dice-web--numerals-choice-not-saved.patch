@@ -1,0 +1,12 @@
+diff --git a/apps/dice-web/src/stage/StageHost.tsx b/apps/dice-web/src/stage/StageHost.tsx
+index aa5f366bd..497ff1006 100644
+--- a/apps/dice-web/src/stage/StageHost.tsx
++++ b/apps/dice-web/src/stage/StageHost.tsx
+@@ -82,7 +82,6 @@ export function StageHost({ trays, layout, qualityTarget }: StageHostProps): Rea
+   }, []);
+   const changeNumerals = useCallback((next: DiceNumerals) => {
+     setNumerals(next);
+-    saveStageNumerals(next);
+   }, []);
+ 
+   const reason = fallbackReasonOf({ reducedMotion, webgl2: webgl2 && !rendererUnavailable, contextLost, importFailed, labelFailed });

@@ -1,0 +1,13 @@
+diff --git a/apps/dice-web/src/stage/use-face-textures.ts b/apps/dice-web/src/stage/use-face-textures.ts
+index 2c7c43a78..0ffa3e2af 100644
+--- a/apps/dice-web/src/stage/use-face-textures.ts
++++ b/apps/dice-web/src/stage/use-face-textures.ts
+@@ -70,7 +70,7 @@ export function useDisplayFont(fontList: string | null, waitMs: number = FONT_WA
+       window.clearTimeout(timer);
+     };
+   }, [fontList, key, text, answered, waitMs]);
+-  return answer ?? null;
++  return answer ?? [...answers.values()].at(-1) ?? null;
+ }
+ 
+ /** 数字の格子のテクスチャの持ち主 */

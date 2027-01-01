@@ -9,15 +9,16 @@
  * - **裏のタブの間は進めない**（`mayCompute`）。描くループも止め、戻ったとき（`visibilitychange`）に、その時の経過で判定し直して再開する
  * - 選んだ転がりと貼る字は、鍵ごとに覚える（`TrayCache`。このフックの持ち物で、部品が外れれば消える）。
  *   同じ鍵の盤は、品質・区画・`slot`・文脈が変わっても計算し直さず、数字つきの字も変えない（U6）
- * - 字は選び終えた時点の札の値で決める（`labelsForTray`）。数字なしで決めた盤は、後から全部の値が届いたとき（公開）に、
- *   **転がりは変えず**字だけを割り付け直す
+ * - 面の数は選び終えた時点の札の値で決める（`labelsForTray`）。数字なしで決めた盤は、後から全部の値が届いたとき（公開）に、
+ *   **転がりは変えず**面だけを割り付け直す
+ * - 字は組み立ての時に表記（`numerals`）から作る（`faceTextsOf`）。表記が替わったら、転がりは変えず字だけを作り直す（#914）
  * - 転がっている盤・選ぶ途中の盤・区画の大きさが変わった直後のどれかがあるあいだだけ描く（`needsFrame`）
  */
 import { useEffect, useLayoutEffect, useState } from 'react';
 import type { DiceColor } from '@tasuki/dice-core';
 import { boardFor } from './board';
 import { stepChoice, START_CHOICE, type ChoiceProgress, type ChosenRoll } from './choose-roll';
-import { labelsForTray } from './face-labels';
+import { faceTextsOf, labelsForTray } from './face-labels';
 import { needsFrame, mayCompute } from './frame-loop';
 import { placedPose } from './place';
 import { monotonicMs, placeOnArrival, playbackMs, poseOf, topIndicesOf } from './playback';
@@ -25,7 +26,7 @@ import { physicalDiceOf, type PhysicalDie } from './simulate';
 import { COMPUTE } from './stage-params';
 import type { DieBuild, TrayDraw } from './stage-scene';
 import { EMPTY_TRAY_CACHE, cacheGet, cachePut, type TrayCache } from './tray-cache';
-import type { DiceMaterial, StageDie, StageTray } from './types';
+import type { DiceMaterial, DiceNumerals, StageDie, StageTray } from './types';
 
 /** 1 盤ぶんの描く内容（型の置き場は描画器も読む `stage-scene.ts`。ここからも引ける） */
 export type { TrayDraw };
@@ -35,6 +36,8 @@ export interface TrayEngineCallbacks {
   readonly draw: (frames: readonly TrayDraw[]) => boolean;
   /** 数字のテクスチャを引く関数。書体が決まるまで null（数字を貼る盤は空の盤のまま待つ） */
   readonly atlasFor: DieBuild['atlasFor'] | null;
+  /** 面の字の表記。**`atlasFor` を持つ格子の持ち主の表記**（選びの値でなく。別の書体で描かないため。#914） */
+  readonly numerals: DiceNumerals;
   /** 割り付けに失敗した（舞台全体を数字の盤へ戻す） */
   readonly onLabelFailed: () => void;
   /** 描画で例外が出た（数字の盤へ戻す） */
@@ -91,7 +94,7 @@ export function createTrayEngine(deps: TrayEngineDeps, initial: TrayEngineCallba
   let cache: TrayCache = EMPTY_TRAY_CACHE;
   const choosing = new Map<string, Choosing>();
   const metas = new Map<string, Meta>();
-  const builds = new Map<string, { readonly atlasFor: DieBuild['atlasFor'] | null; readonly build: DieBuild }>();
+  const builds = new Map<string, { readonly atlasFor: DieBuild['atlasFor'] | null; readonly numerals: DiceNumerals; readonly build: DieBuild }>();
   /** 盤ごとに出した再生の時刻の最大（札が届くたびの基準の置き直しで、時刻が戻らないように。盤が外れたら消す） */
   const peaks = new Map<string, number>();
   let latest: { readonly trays: readonly StageTray[]; readonly atMs: number } = { trays: [], atMs: 0 };
@@ -196,22 +199,22 @@ export function createTrayEngine(deps: TrayEngineDeps, initial: TrayEngineCallba
     const entry = cacheGet(cache, key);
     const meta = metas.get(key);
     if (entry === undefined || meta === undefined || entry.labels.kind === 'failed') return null;
-    const atlasFor = callbacks.atlasFor;
+    const { atlasFor, numerals } = callbacks;
     // 数字を貼る盤は、書体が決まって格子を作れるまで空の盤のまま待つ（数字の無い盤は待たない）
-    if (entry.labels.kind === 'labels' && atlasFor === null) return null;
+    if (entry.labels.kind === 'numbers' && atlasFor === null) return null;
     const cached = builds.get(key);
-    if (cached !== undefined && cached.atlasFor === atlasFor) return cached.build;
+    if (cached !== undefined && cached.atlasFor === atlasFor && cached.numerals === numerals) return cached.build;
     const build: DieBuild = {
       physical: meta.physical,
       colors: meta.colors,
-      labels: entry.labels,
+      labels: faceTextsOf(entry.labels, meta.physical, numerals),
       atlasFor:
         atlasFor ??
         (() => {
           throw new Error('数字の無い盤に格子を引いた');
         }),
     };
-    builds.set(key, { atlasFor, build });
+    builds.set(key, { atlasFor, numerals, build });
     return build;
   }
 
@@ -261,9 +264,9 @@ export function createTrayEngine(deps: TrayEngineDeps, initial: TrayEngineCallba
 
   const engine: TrayEngine = {
     setCallbacks(next): void {
-      const atlasChanged = next.atlasFor !== callbacks.atlasFor;
+      const changed = next.atlasFor !== callbacks.atlasFor || next.numerals !== callbacks.numerals;
       callbacks = next;
-      if (atlasChanged) engine.requestFrame();
+      if (changed) engine.requestFrame();
     },
     setMaterial(next): void {
       material = next;
@@ -339,11 +342,11 @@ export interface UseTrayRollsOptions extends TrayEngineCallbacks {
  * 描く内容は `draw` に渡す（描画器が決めた区画へ描く）。
  */
 export function useTrayRolls(options: UseTrayRollsOptions): { readonly requestFrame: (resized?: boolean) => void; readonly composeNow: () => readonly TrayDraw[] } {
-  const { trays, material, draw, atlasFor, onLabelFailed, onFailure, onDrew, onRequested } = options;
-  const [engine] = useState(() => createTrayEngine(browserDeps(), { draw, atlasFor, onLabelFailed, onFailure, onDrew, onRequested }));
+  const { trays, material, draw, atlasFor, numerals, onLabelFailed, onFailure, onDrew, onRequested } = options;
+  const [engine] = useState(() => createTrayEngine(browserDeps(), { draw, atlasFor, numerals, onLabelFailed, onFailure, onDrew, onRequested }));
   useLayoutEffect(() => {
-    engine.setCallbacks({ draw, atlasFor, onLabelFailed, onFailure, onDrew, onRequested });
-  }, [engine, draw, atlasFor, onLabelFailed, onFailure, onDrew, onRequested]);
+    engine.setCallbacks({ draw, atlasFor, numerals, onLabelFailed, onFailure, onDrew, onRequested });
+  }, [engine, draw, atlasFor, numerals, onLabelFailed, onFailure, onDrew, onRequested]);
   // 盤より先に渡す（材質と新しい振りが同時に届いたとき、その振りから新しい材質で選ぶ）
   useLayoutEffect(() => {
     engine.setMaterial(material);

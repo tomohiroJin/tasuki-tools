@@ -8,7 +8,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import DiceStage3D from '../src/stage/DiceStage3D';
 import * as playback from '../src/stage/playback';
 import { settingsOf } from '../src/stage/quality-settings';
-import type { StageTray } from '../src/stage/types';
+import type { DiceNumerals, StageTray } from '../src/stage/types';
 import { preloadDiceRenderer } from '../src/stage/use-dice-renderer';
 import { fakeContext } from './support/stage-canvas';
 import { hiddenStageTray, stageTray } from './support/stage-states';
@@ -56,6 +56,7 @@ const TOKENS: Record<string, string> = {
   '--felt-950': '#071f18',
   '--ivory': '#f5efdd',
   '--coal': '#26231c',
+  '--font-body': "'Zen', sans-serif",
   '--font-display': "'Fraunces', serif",
   '--space-2': '0.5rem',
   '--dice-ruby': '#e0405a',
@@ -193,7 +194,7 @@ function makeWorker(): Worker {
   return worker as unknown as Worker;
 }
 
-function element(trays: readonly StageTray[], over: { quality?: LookName; layout?: 'single' | 'pair' | 'quad'; h?: ReturnType<typeof handlers>; createWorker?: () => Worker } = {}) {
+function element(trays: readonly StageTray[], over: { quality?: LookName; numerals?: DiceNumerals; layout?: 'single' | 'pair' | 'quad'; h?: ReturnType<typeof handlers>; createWorker?: () => Worker } = {}) {
   const h = over.h ?? handlers();
   return {
     h,
@@ -202,6 +203,7 @@ function element(trays: readonly StageTray[], over: { quality?: LookName; layout
         trays={trays}
         quality={LOOKS[over.quality ?? 'standard']}
         layout={over.layout ?? 'single'}
+        numerals={over.numerals ?? 'digits'}
         onContextLost={h.onContextLost}
         onLabelFailed={h.onLabelFailed}
         onRenderFailed={h.onRenderFailed}
@@ -228,7 +230,8 @@ describe('起こし方', () => {
     expect(init.message.gen).toBe(1);
     expect(init.message.settings).toEqual(settingsOf(LOOKS.standard));
     expect(init.message.size).toEqual({ width: 800, height: 600, pixelRatio: window.devicePixelRatio });
-    expect((init.message.tokens as { fontDisplay: string }).fontDisplay).toBe("'Fraunces', serif");
+    expect((init.message.tokens as { fontDisplay: string; fontBody: string }).fontDisplay).toBe("'Fraunces', serif");
+    expect((init.message.tokens as { fontBody: string }).fontBody).toBe("'Zen', sans-serif");
     expect(init.transfer).toEqual([init.message.canvas]);
     expect(h.onRenderFailed).not.toHaveBeenCalled();
   });
@@ -508,5 +511,83 @@ describe('品質の替えと後片付け', () => {
     await settle();
     expect(workers[0]!.posts.filter((p) => p.message.type === 'dispose')).toHaveLength(1);
     expect(log.filter((entry) => entry === 'terminate')).toHaveLength(1);
+  });
+});
+
+describe('目の表記と書体は組で替わる（#914）', () => {
+  /** 2D の canvas に描いた字と、その時の書体 */
+  let painted: { text: string; font: string }[];
+  let loads: (() => void)[];
+
+  beforeEach(() => {
+    painted = [];
+    loads = [];
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((() => {
+      const { ctx } = fakeContext();
+      const fill = ctx.fillText.bind(ctx);
+      ctx.fillText = (text, x, y) => {
+        painted.push({ text, font: ctx.font });
+        fill(text, x, y);
+      };
+      return ctx;
+    }) as unknown as HTMLCanvasElement['getContext']);
+    Object.defineProperty(document, 'fonts', { configurable: true, value: { load: () => new Promise<void>((resolve) => loads.push(resolve)) } });
+  });
+  afterEach(() => {
+    Reflect.deleteProperty(document, 'fonts');
+  });
+
+  const fontArrives = async (): Promise<void> => {
+    await act(async () => {
+      loads.at(-1)!();
+      await Promise.resolve();
+    });
+  };
+
+  /** 送り・返事・画像を、落ち着くまで回す */
+  async function drain(worker: FakeWorker): Promise<void> {
+    for (let i = 0; i < 6; i++) {
+      frames(2);
+      for (const resolve of pendingBitmaps.splice(0)) resolve();
+      await settle();
+      const last = worker.draws().at(-1);
+      if (last !== undefined) worker.reply({ type: 'drawn', gen: 1, seq: last.message.seq });
+    }
+  }
+
+  const sentTexts = (posts: readonly Post[]): string[] =>
+    posts.flatMap((post) => (post.message.builds as { labels: { perDie?: { text: string }[][] } }[]).flatMap((build) => (build.labels.perDie ?? []).flat().map((face) => face.text)));
+
+  it('Given 数字で描いた盤 / When 漢数字を選び、書体がまだ届かない / Then 漢数字を 1 字も描かず・送らない。届いたら本文の書体で描いて送る', async () => {
+    const tray = arriving();
+    const { node } = element([tray]);
+    const { container, rerender } = render(node);
+    const worker = workers[0]!;
+    await fontArrives();
+    worker.reply({ type: 'ready', gen: 1 });
+    await drain(worker);
+    expect(rootOf(container).dataset.numerals).toBe('digits');
+    expect(painted.length).toBeGreaterThan(0);
+    const sent = worker.draws().length;
+    painted = [];
+
+    rerender(element([tray], { numerals: 'kanji' }).node);
+    await drain(worker);
+
+    expect(rootOf(container).dataset.numerals).toBe('digits');
+    expect(painted).toEqual([]);
+    expect(sentTexts(worker.draws().slice(sent)).filter((text) => !/^[0-9]+$/.test(text))).toEqual([]);
+
+    await fontArrives();
+    await drain(worker);
+
+    expect(rootOf(container).dataset.numerals).toBe('kanji');
+    expect(painted.length).toBeGreaterThan(0);
+    expect(painted.every((p) => /^[一二三四五六]$/.test(p.text) && p.font.includes("'Zen'"))).toBe(true);
+    const texts = sentTexts(worker.draws().slice(sent));
+    expect(texts.length).toBeGreaterThan(0);
+    expect(texts.every((text) => /^[一二三四五六]$/.test(text))).toBe(true);
+    expect(workers).toHaveLength(1);
+    expect(worker.inits()).toHaveLength(1);
   });
 });

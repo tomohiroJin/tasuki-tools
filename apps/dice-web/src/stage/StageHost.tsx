@@ -12,18 +12,20 @@
  * この中では three・cannon-es を読まない（`tests/stage-lazy-boundary.test.ts` が見る）。
  * 数字の盤へ戻した理由は、動きを減らす設定も含めて知らせる（`FALLBACK_NOTES`。#898）。閉じられる（閉じた記録は `use-note-dismissals.ts`）。
  * 3D を描いている間と、3D の塊を読んでいる間の数字の盤には出さない。
- * 見た目の選択は 3D を描いているときだけ出し、選びを端末に覚える（`src/storage/stage-quality.ts`）。出す場所は盤の下か、渡された差し込み先（`qualityTarget`）。
+ * 見た目と目の表記の選択は 3D を描いているときだけ出し、選びを端末に覚える（`src/storage/stage-quality.ts`・`stage-numerals.ts`）。出す場所は盤の下か、渡された差し込み先（`qualityTarget`）。
  * 区画（`layout`・`slot`）は決めない（受けた札と `layout` をそのまま渡す）。経過（`elapsedMs`）も進めない。
  */
 import { Component, Suspense, lazy, useCallback, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { usePrefersReducedMotion } from '@tasuki/web-kit/room';
 import { FALLBACK_NOTES } from '../copy-stage';
+import { loadStageNumerals, saveStageNumerals } from '../storage/stage-numerals';
 import { loadStageQuality, saveStageQuality } from '../storage/stage-quality';
+import { NumeralsSelect } from './NumeralsSelect';
 import { NumbersStage } from './NumbersStage';
 import { QualityToggle } from './QualityToggle';
 import { fallbackReasonOf } from './stage-mode';
-import type { StageLayout, StageQuality, StageTray } from './types';
+import type { DiceNumerals, StageLayout, StageQuality, StageTray } from './types';
 import { useNoteDismissals } from './use-note-dismissals';
 import { useWebgl2Support } from './use-stage-mode';
 
@@ -66,6 +68,7 @@ export function StageHost({ trays, layout, qualityTarget }: StageHostProps): Rea
   const [importFailed, setImportFailed] = useState(false);
   const [labelFailed, setLabelFailed] = useState(false);
   const [quality, setQuality] = useState<StageQuality>(() => loadStageQuality());
+  const [numerals, setNumerals] = useState<DiceNumerals>(() => loadStageNumerals());
 
   // 失敗は、同じページの中では 3D に戻さない（行き来で見た目が揺れない）
   const onContextLost = useCallback(() => setContextLost(true), []);
@@ -77,6 +80,10 @@ export function StageHost({ trays, layout, qualityTarget }: StageHostProps): Rea
     setQuality(next);
     saveStageQuality(next);
   }, []);
+  const changeNumerals = useCallback((next: DiceNumerals) => {
+    setNumerals(next);
+    saveStageNumerals(next);
+  }, []);
 
   const reason = fallbackReasonOf({ reducedMotion, webgl2: webgl2 && !rendererUnavailable, contextLost, importFailed, labelFailed });
   if (reason !== null) {
@@ -84,6 +91,12 @@ export function StageHost({ trays, layout, qualityTarget }: StageHostProps): Rea
     const note = dismissed.has(reason) ? undefined : { text: FALLBACK_NOTES[reason], onClose: () => dismiss(reason) };
     return <NumbersStage trays={trays} layout={layout} note={note} />;
   }
+  const choices = (
+    <>
+      <QualityToggle quality={quality} onChange={changeQuality} />
+      <NumeralsSelect numerals={numerals} onChange={changeNumerals} />
+    </>
+  );
   return (
     <>
       <StageBoundary onError={onRenderFailed}>
@@ -92,6 +105,7 @@ export function StageHost({ trays, layout, qualityTarget }: StageHostProps): Rea
             trays={trays}
             layout={layout}
             quality={quality}
+            numerals={numerals}
             onContextLost={onContextLost}
             onLabelFailed={onLabelFailed}
             onRenderFailed={onRenderFailed}
@@ -99,11 +113,7 @@ export function StageHost({ trays, layout, qualityTarget }: StageHostProps): Rea
           />
         </Suspense>
       </StageBoundary>
-      {qualityTarget === undefined ? (
-        <QualityToggle quality={quality} onChange={changeQuality} />
-      ) : (
-        qualityTarget !== null && createPortal(<QualityToggle quality={quality} onChange={changeQuality} />, qualityTarget)
-      )}
+      {qualityTarget === undefined ? choices : qualityTarget !== null && createPortal(choices, qualityTarget)}
     </>
   );
 }

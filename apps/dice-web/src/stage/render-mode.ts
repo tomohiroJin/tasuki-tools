@@ -8,14 +8,14 @@
  *   2. 姿と載せ物は、送る瞬間に決める。送れない間は「要り」だけを覚える（フレームの中身は覚えない）
  *   3. 世代が替わったら、送った鍵の集合を空にする（次の送りで全部載せ直す）
  *   4. `data-painted` は、最後に送った `seq` の `presented` が届き、要りが無く、格子の画像を待っていないときだけ真
- *   5. 格子の画像が揃っていない組み立ては載せない（空の盤で送り、揃ったらその場で送る）
+ *   5. 格子の画像が揃っていない組み立ては載せない（空の盤で送り、揃ったらその場で送る）。ただし、数字つきで載せ済みの盤の字だけが替わる間（#914）は、載せ済みの組み立てのまま姿を送る
  *   6. `composeNow`（姿の組み立て）が投げたら `onFailure` を 1 度だけ呼び、以後は送らない
  */
 import type { DiceColor } from '@tasuki/dice-core';
 import type { SlotRect } from './camera-fit';
 import { atlasKeyOf, type PlateInk } from './face-atlas';
 import { plateInkOf, type RenderSettings } from './quality-settings';
-import type { FaceText } from './face-labels';
+import { labelsSignatureOf, type FaceText } from './face-labels';
 import type { ShapeKind } from './shapes';
 import type { TokenColor } from './stage-colors';
 import type { DieBuild, TrayDraw } from './stage-scene';
@@ -161,8 +161,8 @@ export function createSender(deps: SenderDeps): Sender {
   let seq = 0;
   let lastSent = 0;
   let presented = -1;
-  /** 送った組み立ての、鍵ごとの字の種類（数字なし → 数字つきに変わったら載せ直す） */
-  let sentBuilds = new Map<string, DrawBuild['labels']['kind']>();
+  /** 送った組み立ての、鍵ごとの字の鍵（`labelsSignatureOf`。数字なし → 数字つき・表記の切り替えで変わったら載せ直す） */
+  let sentBuilds = new Map<string, string>();
   let sentAtlases = new Set<string>();
   let images = new Map<string, ImageEntry>();
   let lastPainted = false;
@@ -223,7 +223,8 @@ export function createSender(deps: SenderDeps): Sender {
       const drawBuild = drawBuildOf(frame);
       let withPose = false;
       if (drawBuild !== null) {
-        if (sentBuilds.get(frame.key) === drawBuild.labels.kind) {
+        const sent = sentBuilds.get(frame.key);
+        if (sent === labelsSignatureOf(drawBuild.labels)) {
           withPose = true;
         } else {
           const requests = deps.atlasRequestsOf(frame.build as DieBuild);
@@ -248,6 +249,9 @@ export function createSender(deps: SenderDeps): Sender {
             }
             builds.push(drawBuild);
             withPose = true;
+          } else {
+            // 数字つきで載せ済みなら、画像を待つ間も前の字のまま転がす
+            withPose = sent !== undefined && sent !== 'none';
           }
         }
       }
@@ -255,7 +259,7 @@ export function createSender(deps: SenderDeps): Sender {
     }
     seq += 1;
     const message: DrawMessage = { type: 'draw', gen, seq, frames: outFrames, rects: [...deps.rects()], builds, atlases };
-    for (const build of builds) sentBuilds.set(build.key, build.labels.kind);
+    for (const build of builds) sentBuilds.set(build.key, labelsSignatureOf(build.labels));
     for (const atlas of atlases) {
       sentAtlases.add(atlas.key);
       images.delete(atlas.key);
