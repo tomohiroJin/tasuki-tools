@@ -185,10 +185,12 @@ export function MemoList({ items, editingId, editors, onEdit, onNoNext, canUnsor
     const list = ref.current;
     const row = list?.querySelector<HTMLElement>(`[data-id="${id}"]`);
     if (!list || !row) return;
-    const box = list.getBoundingClientRect();
+    // 見える範囲は枠線の内側（枠の外側まで合わせると、行の下の囲みが枠線の下に隠れる）
+    const head = list.getBoundingClientRect().top + list.clientTop;
+    const foot = head + list.clientHeight;
     const { top, bottom } = row.getBoundingClientRect();
-    if (top < box.top) list.scrollTop += top - box.top;
-    else if (bottom > box.bottom) list.scrollTop += Math.min(bottom - box.bottom, top - box.top);
+    if (top < head) list.scrollTop += top - head;
+    else if (bottom > foot) list.scrollTop += Math.min(bottom - foot, top - head);
     atEnd.current = isAtEnd(list);
     mark();
   };
