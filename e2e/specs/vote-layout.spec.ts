@@ -152,7 +152,7 @@ test.describe('投票の板は、段階の間で高さが跳ねない', () => {
     await templateButton(page, 'はい／いいえ').click();
     await expect(page.getByRole('button', { name: '入れる', exact: true })).toBeVisible();
     await record('ballot');
-    await page.getByRole('button', { name: '開票する', exact: true }).click();
+    await closePollAnyway(page);
     await expect(page.getByRole('list', { name: '開票の結果' })).toBeVisible();
     await record('result');
     const detail = JSON.stringify(table);
