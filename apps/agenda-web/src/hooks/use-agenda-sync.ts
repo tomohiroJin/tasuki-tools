@@ -33,11 +33,11 @@
  * 下ろすのは **自分が次の操作を送ったあとの最初の `agenda` フレーム**（その操作が通った）と、
  * **いまのステップが変わったフレーム**（失敗の前提が変わった）だけ。送った操作が失敗で返ったら待ちを解く。
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { takeawayPutCommand, type RoomCall, type RosterRoom } from '@tasuki/room-core';
 import { buildSyncUrl } from '@tasuki/sync-client';
 import { useToolRoomSync, type ToolRoomView } from '@tasuki/web-kit/sync';
-import { roundsOf, type AgendaCommand, type AgendaView, type ExtendMinutes, type ParkedItem, type ScenarioInput } from '@tasuki/agenda-core';
+import { roundsOf, type AgendaCommand, type AgendaView, type ExtendMinutes, type ScenarioInput } from '@tasuki/agenda-core';
 import type { TopicState } from '@tasuki/topic-core';
 import { parseAgendaRoomCall, parseAgendaTakeawayReceipt, parseAgendaWebMessage } from '../server-message';
 
@@ -45,11 +45,6 @@ import { parseAgendaRoomCall, parseAgendaTakeawayReceipt, parseAgendaWebMessage 
 export function agendaSyncUrl(location: { protocol: string; host: string }): string {
   return buildSyncUrl(location, 'agenda');
 }
-
-/** 返事として届いたもの（盤の置き場か、失敗）。置き場の返事の待ちが読む（#942） */
-export type AgendaReply =
-  | { readonly type: 'agenda'; readonly parking: readonly ParkedItem[] }
-  | { readonly type: 'error'; readonly code: string; readonly message: string };
 
 export interface AgendaSync extends ToolRoomView<RoomCall> {
   /** 進行タイマーの状態（最初の `agenda` フレームまで null） */
@@ -75,14 +70,6 @@ export interface AgendaSync extends ToolRoomView<RoomCall> {
   extend(stepId: string, minutes: ExtendMinutes): void;
   setSkipped(stepId: string, skipped: boolean): void;
   reset(): void;
-  /** 「あとで話す」置き場に 1 件置く（#942） */
-  park(text: string): void;
-  unpark(id: string): void;
-  /**
-   * 届いた返事を **1 通ずつ**受け取る（返り値で外す）。描画の値では、1 度に届いた 2 通のうち先の 1 通と、
-   * 同じ文の 2 度目の失敗が見えないため
-   */
-  watchReplies(listener: (reply: AgendaReply) => void): () => void;
 }
 
 export function useAgendaSync(roomCode: string): AgendaSync {
@@ -90,12 +77,6 @@ export function useAgendaSync(roomCode: string): AgendaSync {
   const [agendaSlot, setAgendaSlot] = useState<{ view: AgendaView; receivedAt: number } | null>(null);
   const [roster, setRoster] = useState<RosterRoom | null>(null);
   const [topic, setTopic] = useState<TopicState | null>(null);
-  const replyListenersRef = useRef(new Set<(reply: AgendaReply) => void>());
-  const notify = (reply: AgendaReply): void => replyListenersRef.current.forEach((listener) => listener(reply));
-  const watchReplies = useCallback((listener: (reply: AgendaReply) => void) => {
-    replyListenersRef.current.add(listener);
-    return () => void replyListenersRef.current.delete(listener);
-  }, []);
   /** 自分の操作を送ってから、その返事（フレームか失敗）をまだ受けていない */
   const awaitingReplyRef = useRef(false);
   /** 最後に受けたフレームのいまのステップ（変わったら失敗の表示を下ろす） */
@@ -115,7 +96,6 @@ export function useAgendaSync(roomCode: string): AgendaSync {
           if (awaitingReplyRef.current || lastCurrentIdRef.current !== msg.state.currentId) handlers.clearError();
           awaitingReplyRef.current = false;
           lastCurrentIdRef.current = msg.state.currentId;
-          notify({ type: 'agenda', parking: msg.state.parking });
           return;
         case 'topic':
           setTopic(msg.state);
@@ -129,7 +109,6 @@ export function useAgendaSync(roomCode: string): AgendaSync {
         case 'error':
           awaitingReplyRef.current = false;
           handlers.failed(msg.code, msg.message);
-          notify({ type: 'error', code: msg.code, message: msg.message });
           return;
         default:
           return;
@@ -165,8 +144,6 @@ export function useAgendaSync(roomCode: string): AgendaSync {
       extend: (stepId: string, minutes: ExtendMinutes) => sendCommand({ command: 'agenda.extend', stepId, minutes }),
       setSkipped: (stepId: string, skipped: boolean) => sendCommand({ command: 'agenda.skip', stepId, skipped }),
       reset: () => sendCommand({ command: 'agenda.reset' }),
-      park: (text: string) => sendCommand({ command: 'agenda.parking.add', text }),
-      unpark: (id: string) => sendCommand({ command: 'agenda.parking.remove', id }),
     };
   }, [send]);
 
@@ -177,9 +154,8 @@ export function useAgendaSync(roomCode: string): AgendaSync {
       receivedAt: agendaSlot?.receivedAt ?? 0,
       roster,
       topic,
-      watchReplies,
       ...actions,
     }),
-    [room, agendaSlot, roster, topic, watchReplies, actions],
+    [room, agendaSlot, roster, topic, actions],
   );
 }

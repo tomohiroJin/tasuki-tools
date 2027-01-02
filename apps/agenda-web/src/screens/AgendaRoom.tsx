@@ -12,12 +12,10 @@ import type { AgendaView } from '@tasuki/agenda-core';
 import { ROOM_HEADER_TEXT, RoomHeader } from '@tasuki/invite-ui';
 import { ConnectionBanner, usePrefersReducedMotion, RoomCallNotice, useRoomGate } from '@tasuki/web-kit/room';
 import { summaryText } from '../agenda-view';
-import { ParkingPanel } from '../components/ParkingPanel';
 import { RunScreen } from '../components/RunScreen';
 import { ScenarioBuilder } from '../components/ScenarioBuilder';
 import { SoundToggle } from '../components/SoundToggle';
 import { useLocalClock } from '../hooks/use-local-clock';
-import { useParking } from '../hooks/use-parking';
 import { useRunSignals } from '../hooks/use-run-signals';
 import { useSoundSetting } from '../hooks/use-sound-setting';
 import { useWallClock } from '../hooks/use-wall-clock';
@@ -157,19 +155,6 @@ function PhaseView({
   useEffect(() => {
     if (sync.error !== null) startedAtRef.current = null;
   }, [sync.error]);
-  // 置き場の打ちかけの字と開閉はここで持つ（開始・終了で画面が入れ替わっても消えない・#942）
-  const parkingState = useParking({ items: view.parking, canOperate: sync.joined, watchReplies: sync.watchReplies, onPark: sync.park });
-  const parking = (
-    <ParkingPanel
-      items={view.parking}
-      state={parkingState}
-      canOperate={sync.joined}
-      // 終了の後は、終了の一覧の Markdown が置き場の節を持つので、一覧だけの持ち帰りは出さない
-      exportable={view.phase !== 'finished'}
-      takeaway={sync.takeaway}
-      onRemove={sync.unpark}
-    />
-  );
   return (
     <>
       {view.phase === 'idle' ? (
@@ -180,7 +165,6 @@ function PhaseView({
           topicList={sync.topic?.list.items}
           onLoad={sync.setScenario}
           onStart={start}
-          parking={parking}
           soundSettings={
             <SoundSettings
               state={soundState}
@@ -211,14 +195,10 @@ function PhaseView({
           soundToggle={<SoundToggle state={soundState} onToggle={toggleSound} />}
           banner={banner}
           takeaway={sync.takeaway}
-          parking={parking}
         />
       )}
       <p className="ui-visually-hidden agenda-live" aria-live="polite">
         {announcement}
-      </p>
-      <p className="ui-visually-hidden parking-live" aria-live="polite">
-        {parkingState.announcement}
       </p>
     </>
   );

@@ -72,8 +72,6 @@ interface Props {
   onStart: () => void;
   /** 「時間切れの音」の欄（#669 D4）。プレビューの盤の下・保存の一覧の上に置く。渡さなければ何も描かない */
   soundSettings?: ReactNode;
-  /** 「あとで話す」置き場（#942）。音の欄の下に置く */
-  parking?: ReactNode;
   /** 進行を始めたとき「前に使ったシナリオ」へ覚えられなかった（#672）。欄の近くに「この端末には記録を残せません」を出す */
   recentUnavailable?: boolean;
   /** お題の一覧（#423）。空なら取り込みは出ない */
@@ -97,7 +95,7 @@ function actionReason(check: DraftCheck, hasSteps: boolean, sameAsRoom: boolean)
  * 組む画面（#429 spec §4.2・§7.5）。左に行の一覧、右にプレビューの盤と主の操作。狭い幅では
  * 行 → サンプルの開閉 → 盤と操作 → 保存 の順に積む（DOM の順）。
  */
-export function ScenarioBuilder({ view, canOperate, onLoad, onStart, soundSettings, parking, recentUnavailable = false, topicList = NO_TOPICS }: Props) {
+export function ScenarioBuilder({ view, canOperate, onLoad, onStart, soundSettings, recentUnavailable = false, topicList = NO_TOPICS }: Props) {
   const room = inputFromView(view);
   const { draft, changed, roomKey, setDraft, adoptRoom, markSent } = useScenarioDraft(room);
   const wallNow = useWallClock();
@@ -460,7 +458,6 @@ export function ScenarioBuilder({ view, canOperate, onLoad, onStart, soundSettin
           </div>
         </section>
         {soundSettings}
-        {parking}
         <RecentScenarioList
           onPick={(s) => setDraft(draftFromInput(s))}
           needsConfirm={(s) => !draftIsDisposable && !(check.ok && scenarioKey(check.input) === scenarioKey(s))}

@@ -29,7 +29,6 @@ import {
   goBack,
   INITIAL_AGENDA_STATE,
   next,
-  park,
   pause,
   replaceScenario,
   reset,
@@ -37,7 +36,6 @@ import {
   setSkipped,
   start,
   undoAdvance,
-  unpark,
   type AgendaCommand,
   type AgendaErrorCode,
   type AgendaState,
@@ -154,10 +152,6 @@ export function makeAgendaHandlers(deps: AgendaHandlerDeps): AgendaHandlers {
           return goBack(state, { toId: cmd.toId, seq: cmd.seq, now });
         case "agenda.reset":
           return reset(state);
-        case "agenda.parking.add":
-          return park(state, cmd.text);
-        case "agenda.parking.remove":
-          return unpark(state, cmd.id);
       }
     })();
     if (result.isErr()) {

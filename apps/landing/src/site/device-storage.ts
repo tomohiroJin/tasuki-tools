@@ -102,7 +102,7 @@ export const DEVICE_STORAGE: readonly DeviceStorageEntry[] = [
     key: 'tasuki.agenda.records',
     place: 'localStorage',
     screen: 'Agenda Timer',
-    what: '終わったときの一覧（Markdown。「あとで話す」に置いた字も入る。50 件まで）',
+    what: '終わったときの一覧（Markdown。50 件まで）',
     when: '進行が終わったとき（自動）',
   },
   {

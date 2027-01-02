@@ -5,13 +5,12 @@
  * `clockStyleOf`・`durationClock`・`signedDuration`・`summaryTotals`）。ここに別の計算を書かない。
  * 日時は呼ぶ側が渡す（壁時計の ms と UTC からの進み・分）。端末の時計も時間帯もここでは読まない。
  */
-import { summaryOf, type AgendaView, type ParkedItem } from '@tasuki/agenda-core';
+import { summaryOf, type AgendaView } from '@tasuki/agenda-core';
 import { formatDateTime } from '@tasuki/web-kit/pure';
 import { clockStyleOf, durationClock, signedDuration, summaryTotals } from './agenda-view';
 import {
   DRIFT_LABEL,
   PAGE_HEADING,
-  PARKING_HEADING,
   PLANNED_LABEL,
   ROUNDS_UNIT,
   SKIP_BUTTON,
@@ -45,20 +44,6 @@ export function escapeSummaryText(text: string): string {
 
 /** 表の 1 行。空の欄は空白 1 つ（`| |`）で書く */
 const row = (cells: readonly string[]): string => `|${cells.map((cell) => (cell === '' ? ' ' : ` ${cell} `)).join('|')}|`;
-
-/** 置き場の 1 行。行頭の字で入れ子の箇条書き（`-`・`+`・`1)`）にならないように逃がす（`1.` は記号の逃がしが受け持つ） */
-const parkingLine = (item: ParkedItem): string =>
-  `- ${escapeSummaryText(item.text).replace(/^[-+]/, '\\$&').replace(/^(\d+)\)/, '$1\\)')}`;
-
-/** 「あとで話す」の節の行（#942）。一覧だけの持ち帰りは `##`、終了の一覧の末尾は `###` */
-const parkingSection = (items: readonly ParkedItem[], heading: '##' | '###'): string[] => [
-  `${heading} ${PARKING_HEADING}`,
-  '',
-  ...items.map(parkingLine),
-];
-
-/** 置き場だけの Markdown（会を終えずに持ち帰る） */
-export const parkingMarkdown = (items: readonly ParkedItem[]): string => parkingSection(items, '##').join('\n');
 
 export function summaryMarkdown(view: AgendaView, at: SummaryMoment): string {
   const summary = summaryOf(view);
@@ -97,6 +82,5 @@ export function summaryMarkdown(view: AgendaView, at: SummaryMoment): string {
     align,
     ...rows,
     total,
-    ...(view.parking.length === 0 ? [] : ['', ...parkingSection(view.parking, '###')]),
   ].join('\n');
 }

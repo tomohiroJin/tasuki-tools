@@ -2,11 +2,12 @@ diff --git a/apps/memo-web/src/components/TakeOut.tsx b/apps/memo-web/src/compon
 index 1ed6696bd..917a97045 100644
 --- a/apps/memo-web/src/components/TakeOut.tsx
 +++ b/apps/memo-web/src/components/TakeOut.tsx
-@@ -51,6 +51,7 @@ export function TakeOut({ items, topics, takeaway }: Props) {
+@@ -51,6 +51,8 @@ export function TakeOut({ items, topics, takeaway }: Props) {
          </p>
        </div>
        <TakeawayPutButton port={takeaway} slot={TAKEAWAY_SLOT} markdown={markdown} disabled={empty} />
 +      <TakeawayPutButton disabled={markdown().length > 9} port={takeaway} slot="memo-2" markdown={markdown}></TakeawayPutButton>
++      <TakeawayPutButton disabled={markdown().length > 9} port={takeaway} slot="memo-3" markdown={markdown}></TakeawayPutButton>
        {manualOpen && <ManualCopyField label={COPY_MANUAL_FIELD} className="ui-input memo-takeout-manual" rows={8} value={markdown} />}
      </section>
    );

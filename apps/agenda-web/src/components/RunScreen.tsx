@@ -70,11 +70,9 @@ interface Props {
   sawIdle?: boolean;
   /** 持ち帰りに入れる口（#741）。終了の一覧の Markdown コピーの隣に置く。渡さなければ置かない */
   takeaway?: TakeawayPort | undefined;
-  /** 「あとで話す」置き場（#942）。進行表・終了の一覧の下に置く（映す表示には出さない） */
-  parking?: ReactNode;
 }
 
-export function RunScreen({ view, wallNow, reducedMotion, striking, undone = false, returnedTo = null, canOperate, actions, soundToggle, onSpeakSummary, projecting, onProjectingChange: setProjecting, consumeStartArrival, banner, now = Date.now, historyHref, sawIdle = false, takeaway, parking }: Props) {
+export function RunScreen({ view, wallNow, reducedMotion, striking, undone = false, returnedTo = null, canOperate, actions, soundToggle, onSpeakSummary, projecting, onProjectingChange: setProjecting, consumeStartArrival, banner, now = Date.now, historyHref, sawIdle = false, takeaway }: Props) {
   const [returnFocus, setReturnFocus] = useState(false);
   const projectRef = useRef<HTMLButtonElement>(null);
   const titleRef = useRef<HTMLParagraphElement>(null);
@@ -233,7 +231,6 @@ export function RunScreen({ view, wallNow, reducedMotion, striking, undone = fal
         ) : (
           <StepList view={view} canOperate={canOperate} onSetSkipped={actions.setSkipped} onBack={onBack} />
         )}
-        {parking}
         <div className="run-reset">
           <ResetControl canOperate={canOperate} onReset={actions.reset} />
         </div>

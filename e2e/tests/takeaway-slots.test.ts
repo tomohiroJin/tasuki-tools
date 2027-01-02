@@ -8,7 +8,6 @@ import { TOOL_IDS } from '../support/tool-lists';
 
 /** いまの全部の枠。道具や枠を足したら、ここと節の上限の両方を直す */
 const SLOTS = [
-  'agenda/parking',
   'agenda/summary',
   'amida/result',
   'checkin/checkin',
