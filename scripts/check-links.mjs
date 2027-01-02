@@ -365,6 +365,13 @@ export const MISSING_PATH_EXCEPTIONS = [
       "追記（2027-01-03・#976）が取り下げを記録している。過去の追記は書き換えないため、実在しないことが正しい",
   },
   {
+    doc: "docs/adr/0011-threat-model-and-data-classification.md",
+    path: "packages/room-core/src/room-note.ts",
+    reason:
+      "#978 で「いまどこ」ごと削除した。追記（2026-12-31・#941）が上限と規則の正本として名指ししていて、" +
+      "追記（2027-01-03・#978）が取り下げを記録している。過去の追記は書き換えないため、実在しないことが正しい",
+  },
+  {
     doc: "docs/adr/0018-single-entry-and-url-scheme.md",
     path: "deploy/timer/caddy/40-timer-legacy-room.conf",
     reason:
