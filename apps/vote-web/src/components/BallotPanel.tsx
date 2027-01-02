@@ -3,7 +3,8 @@
  *
  * - 板: 問い（空なら見出しを作る）・候補の行（1 つ選ぶはラジオ、いくつでも選ぶはチェック。fieldset と legend で組む）・下の操作の帯
  * - 行は横長の象牙の札。選んだ＝金の太い縁＋塗った印＋「選んだ」の字、入れた＝封の印＋「あなたの票」、未選択＝空の印。色だけに頼らない
- * - 入れた後は押せない灰色の「入れ直す」を残さず、「入れました」の札にする。選び直したときだけ「入れ直す」と「まだ送っていません」を出す
+ * - 入れた後は押せない灰色の「入れ直す」を残さず、「入れました」の札にする。選び直したときだけ「入れ直す」を出す
+ * - 手元の選びが票になっていない間（まだ入れていない・入れた後に変えた）は、帯の一言でそう知らせる（#974。サーバーへは送らない）
  * - 脇: 進み具合（N 人中 M 人）・在席の人の名前と入れ終えたかの印・「開票する」（誰でも押せる）
  * - 送ってから返事が来るまで（`sending`）と切断中は押させない（二重に送らない）
  *
@@ -30,6 +31,7 @@ import {
   dotsLegend,
   dotsLegendShort,
   HINT_CAST,
+  HINT_CHANGED,
   HINT_NOT_SENT,
   HINT_PICK,
   HINT_READY,
@@ -42,7 +44,7 @@ import {
 } from '../copy';
 import { MAX_OPTIONS } from '@tasuki/vote-core';
 import { DotRows } from './DotRows';
-import { allVoted, castStatus, rowState } from '../vote-view';
+import { allVoted, castStatus, rowState, uncastSelection } from '../vote-view';
 import { Headcount, Meter, OptionText, PollHead, indexLetter } from './board-parts';
 import { CheckMark, SelectMark, Seal } from './marks';
 import { VoterList } from './VoterList';
@@ -100,16 +102,23 @@ export function BallotPanel({ poll, you, canOperate, sending, onCast, onClose, h
     setSelected(next);
   };
 
-  const hint = status === 'pick' ? HINT_PICK : status === 'ready' ? HINT_READY : status === 'cast' ? HINT_CAST : HINT_NOT_SENT;
+  // まだ票になっていない選びがあるか。帯の一言をこの知らせに替える（#974）
+  const uncast = uncastSelection(selected, poll.yourChoices);
+  const uncastHint = uncast === 'first' ? HINT_READY : uncast === 'changed' ? HINT_CHANGED : null;
+  // 知らせが無く選びがあるのは入れた票と同じ(cast)、選びが無いのは未選択(pick)か、入れた後に全部外した
+  const hint = uncastHint ?? (status === 'pick' ? HINT_PICK : status === 'cast' ? HINT_CAST : HINT_NOT_SENT);
   // 入れた後に全部戻すと「入れ直す」が押せない。前の票が残っていることと、理由を言う
   const emptyRecast = status === 'changed' && selected.length === 0;
   // 使い切った [+] を押したら、入れ終えた後でも戻し方を言う（押しても無反応にしない。一言は「入れる」を押した時に下ろす）
   const dotsHint =
     emptyRecast ? DOTS_EMPTY_RECAST
+    : uncast === 'first' && left > 0 ? DOTS_SHORT_OK
+    : uncast !== null ? hint
     : full !== null ? full
     : status === 'pick' ? DOTS_PICK
-    : status === 'ready' && left > 0 ? DOTS_SHORT_OK
     : hint;
+  // 知らせを出している間に [+] の一言が要るときは、残りの行に出す（知らせは消さない。残り 0 は一言が言っている）
+  const dotsHead = uncast !== null && full !== null ? full : null;
   // 持ち票の行は高く、候補が少なくてもスマホでは「残り」と「入れる」が画面の外へ出る。帯を画面の下端に留める
   const sticky = dots !== undefined;
   // 候補が多いときは、狭い板の帯も詰める（字と間を小さくする）
@@ -174,20 +183,26 @@ export function BallotPanel({ poll, you, canOperate, sending, onCast, onClose, h
           </div>
 
           <div className="vote-foot" data-dots={dots === undefined ? undefined : 'true'}>
-            <p role="status" className="vote-foot-note">
-              {dots === undefined ? (
-                hint
-              ) : (
-                <>
-                  <span className="vote-left">{dotsLeft(left, dots)}</span>
-                  <span className="vote-left-hint">{dotsHint}</span>
-                </>
-              )}
+            {/* いちばん長い知らせの写し（data-reserve。CSS が見えない形で同じ場所に重ねる）で高さを先に取り、出し入れで「入れる」を動かさない */}
+            <p role="status" className="vote-foot-note" data-uncast={uncast === null ? undefined : 'true'} data-reserve={dots === undefined ? HINT_READY : `${dotsLeft(0, dots)}\n${HINT_READY}`}>
+              <span className="vote-foot-text">
+                {dots === undefined ? (
+                  hint
+                ) : (
+                  <>
+                    <span className="vote-left">{dotsHead ?? dotsLeft(left, dots)}</span>
+                    <span className="vote-left-hint">{dotsHint}</span>
+                  </>
+                )}
+              </span>
             </p>
             {status === 'cast' ? (
-              <span className="vote-done" ref={doneRef} tabIndex={-1}>
-                <CheckMark />
-                {DONE_BADGE}
+              // 札は「入れる」と同じ高さの場所に置く（知らせが 2 行の板で、入れた後に帯が縮んで板の高さが動かない。#974）
+              <span className="vote-done-slot">
+                <span className="vote-done" ref={doneRef} tabIndex={-1}>
+                  <CheckMark />
+                  {DONE_BADGE}
+                </span>
               </span>
             ) : (
               <button type="submit" className="ui-button ui-button--lg" disabled={disabled || selected.length === 0}>

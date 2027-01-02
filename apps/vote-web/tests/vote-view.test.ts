@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allVoted, castStatus, choicesText, closedAnnouncement, isClosed, pollHeading, progressAnnouncement, rowState, sharePercent, topIndexes } from '../src/vote-view';
+import { allVoted, castStatus, choicesText, closedAnnouncement, isClosed, pollHeading, progressAnnouncement, rowState, sharePercent, topIndexes, uncastSelection } from '../src/vote-view';
 import { closedPoll, namedClosedPoll, openPoll } from './support/vote-states';
 
 /**
@@ -108,5 +108,22 @@ describe('候補の行の状態（色だけに頼らない・#765）', () => {
     expect(castStatus([2], [1])).toBe('changed');
     // 送った後に選びを空にした（チェックを全部外した）: 送れない。選び直しの途中
     expect(castStatus([], [1])).toBe('changed');
+  });
+});
+
+describe('まだ票になっていない選び（#974）', () => {
+  it.each([
+    ['1 つ選ぶ・まだ入れていない', [1], null, 'first'],
+    ['いくつでも・まだ入れていない', [0, 2], null, 'first'],
+    ['持ち票・まだ入れていない', [0, 0], null, 'first'],
+    ['1 つ選ぶ・入れた後に選び直した', [1], [0], 'changed'],
+    ['いくつでも・入れた後に 1 つ外した', [0], [0, 2], 'changed'],
+    ['持ち票・入れた後に同じ候補の数を変えた', [0, 1, 1], [0, 0, 1], 'changed'],
+    ['入れた票と同じ', [0, 2], [2, 0], null],
+    ['持ち票で入れた票と同じ', [0, 0, 1], [0, 0, 1], null],
+    ['何も選んでいない', [], null, null],
+    ['入れた後に全部戻した（持ち票の 0 票）', [], [0, 0], null],
+  ])('Given %s / When 判定する / Then %j と %j は %s', (_name, selected, yourChoices, expected) => {
+    expect(uncastSelection(selected, yourChoices)).toBe(expected);
   });
 });

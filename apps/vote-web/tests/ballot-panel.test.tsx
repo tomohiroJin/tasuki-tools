@@ -28,7 +28,11 @@ import {
   HINT_PICK,
   HINT_READY,
   HINT_CAST,
+  HINT_CHANGED,
   HINT_NOT_SENT,
+  DOTS_SHORT_OK,
+  addDotLabel,
+  removeDotLabel,
 } from '../src/copy';
 import { openPoll } from './support/vote-states';
 
@@ -107,11 +111,11 @@ describe('投票中の画面', () => {
     expect(screen.queryByRole('button', { name: RECAST_BUTTON })).toBeNull();
   });
 
-  it('Given 入れた後 / When 選び直す / Then 「入れ直す」と「まだ送っていません」に替わり、押すと新しい選びを渡す。元に戻すと「入れました」へ戻る', () => {
+  it('Given 入れた後 / When 選び直す / Then 「入れ直す」と「まだ入っていません」の知らせに替わり、押すと新しい選びを渡す。元に戻すと「入れました」へ戻る', () => {
     const { onCast } = renderPanel(openPoll({ multiple: true, yourChoices: [0, 2] }));
     fireEvent.click(screen.getByRole('checkbox', { name: 'パン' }));
     expect(doneBadge()).toBeNull();
-    expect(screen.getByRole('status')).toHaveTextContent(HINT_NOT_SENT);
+    expect(screen.getByRole('status')).toHaveTextContent(HINT_CHANGED);
     expect(screen.getByRole('checkbox', { name: 'そば' })).toHaveAccessibleDescription(ROW_SELECTED);
     fireEvent.click(screen.getByRole('button', { name: RECAST_BUTTON }));
     expect(onCast).toHaveBeenCalledWith([0]);
@@ -119,7 +123,7 @@ describe('投票中の画面', () => {
     expect(doneBadge()).toHaveTextContent(DONE_BADGE);
   });
 
-  it('Given まだ入れていない / When 選ぶ前・選んだ後 / Then 一言の案内が「候補を押して選びます」から「「入れる」でみんなの票に入ります」へ替わり、選んだ行に「選んだ」', () => {
+  it('Given まだ入れていない / When 選ぶ前・選んだ後 / Then 一言の案内が「候補を押して選びます」から「まだ入れていません」の知らせへ替わり、選んだ行に「選んだ」', () => {
     renderPanel(openPoll());
     expect(screen.getByRole('status')).toHaveTextContent(HINT_PICK);
     fireEvent.click(screen.getByRole('radio', { name: 'カレー' }));
@@ -255,5 +259,90 @@ describe('入れた後のフォーカス（#765 の 2 回目）', () => {
     render(<BallotPanel poll={openPoll({ yourChoices: [1] })} {...props} />);
     expect(doneBadge()).not.toBeNull();
     expect(doneBadge()).not.toHaveFocus();
+  });
+});
+
+describe('まだ票になっていない知らせ（#974）', () => {
+  /** 知らせは下の帯の一言（控えめな live 領域）。目立たせる印（data-uncast）と、行の高さを先に取る写し（data-reserve）を持つ */
+  const note = (): HTMLElement => screen.getByRole('status');
+  const isUncast = (): boolean => note().getAttribute('data-uncast') === 'true';
+
+  it.each([
+    ['1 つ選ぶ', {}, () => fireEvent.click(screen.getByRole('radio', { name: 'カレー' })), HINT_READY],
+    ['いくつでも選ぶ', { multiple: true }, () => fireEvent.click(screen.getByRole('checkbox', { name: 'パン' })), HINT_READY],
+    ['持ち票（使い切る前）', { dots: 3 }, () => fireEvent.click(screen.getByRole('button', { name: addDotLabel('そば') })), DOTS_SHORT_OK],
+    [
+      '持ち票（使い切った）',
+      { dots: 1 },
+      () => fireEvent.click(screen.getByRole('button', { name: addDotLabel('そば') })),
+      HINT_READY,
+    ],
+  ])('Given %sでまだ入れていない / When 選ぶ / Then 帯に「まだ入れていません」が出て、目立たせる', (_kind, over, choose, text) => {
+    renderPanel(openPoll(over));
+    expect(isUncast()).toBe(false);
+    choose();
+    expect(note()).toHaveTextContent(text);
+    expect(isUncast()).toBe(true);
+  });
+
+  it.each([
+    ['1 つ選ぶ', {}, () => fireEvent.click(screen.getByRole('radio', { name: 'カレー' }))],
+    ['いくつでも選ぶ', { multiple: true }, () => fireEvent.click(screen.getByRole('checkbox', { name: 'パン' }))],
+    ['持ち票', { dots: 1 }, () => fireEvent.click(screen.getByRole('button', { name: removeDotLabel('そば') }))],
+  ])('Given %sで入れた後 / When 選びを変える / Then 「入れ直した分は入っていない」と言う（全部外したら知らせない）', (kind, over, change) => {
+    renderPanel(openPoll({ ...over, yourChoices: [0] }));
+    expect(isUncast()).toBe(false);
+    change();
+    if (kind === '持ち票') {
+      // 0 票は入れられないので、前の票のまま
+      expect(isUncast()).toBe(false);
+      return;
+    }
+    expect(note()).toHaveTextContent(HINT_CHANGED);
+    expect(isUncast()).toBe(true);
+  });
+
+  it('Given 持ち票で入れた後 / When 別の候補へ移す / Then 知らせる。元に戻すと消える', () => {
+    renderPanel(openPoll({ dots: 1, yourChoices: [0] }));
+    fireEvent.click(screen.getByRole('button', { name: removeDotLabel('そば') }));
+    fireEvent.click(screen.getByRole('button', { name: addDotLabel('カレー') }));
+    expect(note()).toHaveTextContent(HINT_CHANGED);
+    fireEvent.click(screen.getByRole('button', { name: removeDotLabel('カレー') }));
+    fireEvent.click(screen.getByRole('button', { name: addDotLabel('そば') }));
+    expect(isUncast()).toBe(false);
+  });
+
+  it('Given まだ入れていない持ち票を使い切った / When さらに [+] を押す / Then 戻し方の一言を出しても、知らせは消えない', () => {
+    renderPanel(openPoll({ dots: 1 }));
+    fireEvent.click(screen.getByRole('button', { name: addDotLabel('そば') }));
+    fireEvent.click(screen.getByRole('button', { name: addDotLabel('カレー') }));
+    expect(note()).toHaveTextContent(HINT_READY);
+    expect(isUncast()).toBe(true);
+  });
+
+  it('Given いくつでも選ぶで入れた後 / When 全部外す / Then 知らせは出さず「まだ送っていません」', () => {
+    renderPanel(openPoll({ multiple: true, yourChoices: [0] }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'そば' }));
+    expect(note()).toHaveTextContent(HINT_NOT_SENT);
+    expect(isUncast()).toBe(false);
+  });
+
+  // 幅 360 の帯の 1 行に収まる長さ。超えると投票中の板が伸び、段階の間の高さの差が 48px を超える（E2E は vote-layout）
+  it('Given 知らせの字 / When 長さを数える / Then 18 字以内で、写しに使う字がいちばん長い', () => {
+    for (const text of [HINT_READY, HINT_CHANGED, DOTS_SHORT_OK]) expect(text.length).toBeLessThanOrEqual(18);
+    expect(HINT_READY.length).toBeGreaterThanOrEqual(HINT_CHANGED.length);
+    expect(HINT_READY.length).toBeGreaterThanOrEqual(DOTS_SHORT_OK.length);
+  });
+
+  it('Given 持ち票の投票中 / When 帯を見る / Then 写しは残りの行と、いちばん長い知らせ', () => {
+    renderPanel(openPoll({ dots: 3 }));
+    expect(note().getAttribute('data-reserve')).toBe(`残り 0 票（3 票中）\n${HINT_READY}`);
+  });
+
+  it('Given 投票中 / When 帯を見る / Then いちばん長い知らせの高さを先に取る写しを持つ（出し入れで「入れる」が動かない）', () => {
+    renderPanel(openPoll());
+    expect(note().getAttribute('data-reserve')).toBe(HINT_READY);
+    // 写しは字の中身に混ざらない（読み上げと試験に二重に出ない）
+    expect(note()).not.toHaveTextContent(HINT_READY);
   });
 });

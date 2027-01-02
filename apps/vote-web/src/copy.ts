@@ -91,8 +91,8 @@ export const dotsLegend = (dots: number): string => `${dots} 票を、入れた�
 export const addDotLabel = (option: string): string => `${option}に 1 票足す`;
 export const removeDotLabel = (option: string): string => `${option}から 1 票戻す`;
 export const dotsLeft = (left: number, total: number): string => `残り ${left} 票（${total} 票中）`;
-/** 残りがあるまま 1 票以上選んだとき（残りの数は `dotsLeft` が言う） */
-export const DOTS_SHORT_OK = '残したままでも入れられます';
+/** 持ち票で、残りがあるまままだ入れていないとき（残りの数は `dotsLeft` が言う。#974） */
+export const DOTS_SHORT_OK = '残しても「入れる」で票になります';
 export const DOTS_PICK = `「${PLUS_MARK}」で票を入れます`;
 export const DOTS_FULL = 'ほかの候補から戻すと、こちらへ移せます';
 /** 票が全部入っている候補の [+] を、さらに押したとき（ほかの候補には戻せる票が無い） */
@@ -170,7 +170,12 @@ export const ROW_SELECTED = '選んだ';
 export const ROW_CAST = 'あなたの票';
 export const DONE_BADGE = '入れました';
 export const HINT_PICK = '候補を押して選びます';
-export const HINT_READY = '「入れる」でみんなの票に入ります';
+/**
+ * まだ票になっていないことの知らせ（#974）。帯の高さはいちばん長い知らせ（`HINT_READY`）で先に取る。
+ * **18 字以内に保つ**: 幅 360 の帯の 1 行を超えると投票中の板が伸び、段階の間の高さの差が 48px を超える（`e2e/specs/vote-layout.spec.ts`）
+ */
+export const HINT_READY = '「入れる」を押すまで票になりません';
+export const HINT_CHANGED = '「入れ直す」を押すまで前の票です';
 export const HINT_CAST = '開票まで、選び直せます';
 export const HINT_NOT_SENT = 'まだ送っていません';
 export const progressText = (total: number, voted: number): string => `${total} 人中 ${voted} 人が入れました`;

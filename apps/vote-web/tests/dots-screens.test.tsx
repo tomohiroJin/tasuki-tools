@@ -22,7 +22,7 @@ import {
   DOTS_MORE,
   DOTS_NOTE,
   DOTS_SHORT_OK,
-  HINT_NOT_SENT,
+  HINT_CHANGED,
   MODE_OWN,
   MODE_TEMPLATE,
   OPEN_BUTTON,
@@ -229,11 +229,11 @@ describe('持ち票: 投票中', () => {
     expect(document.querySelector('.vote-done')).toHaveTextContent(DONE_BADGE);
   });
 
-  it('Given 入れた後 / When 票を動かす / Then 「入れ直す」と「まだ送っていません」、全部戻すと押せない', () => {
+  it('Given 入れた後 / When 票を動かす / Then 「入れ直す」と「まだ入っていない」の知らせ、全部戻すと押せない', () => {
     const { onCast } = renderBallot({ yourChoices: [0, 0, 2] });
     click(button(removeDotLabel('そば')));
     click(button(addDotLabel('カレー')));
-    expect(screen.getByText(HINT_NOT_SENT)).toBeInTheDocument();
+    expect(screen.getByText(HINT_CHANGED)).toBeInTheDocument();
     click(button(RECAST_BUTTON));
     expect(onCast).toHaveBeenCalledWith([0, 1, 2]);
     for (const name of ['そば', 'カレー', 'パン']) click(button(removeDotLabel(name)));
@@ -291,7 +291,7 @@ describe('持ち票: 投票中', () => {
     expect(button(RECAST_BUTTON)).toBeDisabled();
     click(button(addDotLabel('パン')));
     expect(screen.queryByText(DOTS_EMPTY_RECAST)).toBeNull();
-    expect(screen.getByText(HINT_NOT_SENT)).toBeInTheDocument();
+    expect(screen.getByText(HINT_CHANGED)).toBeInTheDocument();
   });
 });
 

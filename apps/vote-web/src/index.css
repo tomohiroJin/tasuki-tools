@@ -683,6 +683,28 @@
   font-size: var(--font-size-base);
   color: var(--ivory-dim);
 }
+/* 一言と、いちばん長い知らせの写しを同じ格子に重ねる（#974）。帯の高さは写しが持つので、知らせの出し入れで「入れる」も候補も動かない。
+   写しは見えず・読み上げない（visibility: hidden の擬似要素。字の中身にも混ざらない） */
+.vote-foot-note {
+  display: grid;
+  align-content: start;
+}
+.vote-foot-text,
+.vote-foot-note::after {
+  grid-area: 1 / 1;
+  min-inline-size: 0;
+}
+.vote-foot-note::after {
+  content: attr(data-reserve);
+  visibility: hidden;
+  white-space: pre-line;
+  font-weight: 700;
+}
+/* まだ票になっていない知らせは、ふだんの案内より目立たせる（色だけでなく字の太さでも） */
+.vote-foot-note[data-uncast='true'] > .vote-foot-text {
+  color: var(--gold-bright);
+  font-weight: 700;
+}
 /* 狭い板: 案内の下に操作を全幅で置く（案内と操作が折り返しで行き来して、段階の間で高さが変わらないように） */
 @container (width < 30rem) {
   .vote-foot {
@@ -703,9 +725,16 @@
     justify-content: center;
   }
   /* 「入れました」は状態の札。全幅に伸ばさず（ボタンに見える）、案内の下の左に置く */
-  .vote-foot > .vote-done {
+  .vote-foot > .vote-done-slot {
     align-self: flex-start;
+    align-items: flex-start;
   }
+}
+/* 札の置き場。高さは「入れる」（大きいボタン）と同じで、入れた後に帯の高さが変わらない。札そのものは伸ばさない（ボタンに見せない） */
+.vote-done-slot {
+  display: flex;
+  align-items: center;
+  min-block-size: 3.25rem;
 }
 /* 入れた後は押せないボタンを残さず、「入れました」の状態の札を置く（形でも・字でも示す）。
    ボタンに見えないよう、枠は細く・角は小さく・字は小さめにして、帯の左に寄せる（押せる操作は「入れ直す」・「開票する」だけ）。
@@ -1550,6 +1579,9 @@
     min-height: var(--tap-target);
   }
   /* 「入れました」の札もボタンと同じ高さ（入れた後に帯の高さが変わらない） */
+  .vote-stage[data-sticky][data-long] .vote-done-slot {
+    min-block-size: var(--tap-target);
+  }
   .vote-stage[data-sticky][data-long] .vote-done {
     box-sizing: border-box;
     min-block-size: var(--tap-target);

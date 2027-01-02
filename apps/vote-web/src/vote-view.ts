@@ -78,6 +78,18 @@ export function castStatus(selected: readonly number[], yourChoices: readonly nu
   return sameSet(selected, yourChoices) ? 'cast' : 'changed';
 }
 
+/**
+ * まだ票になっていない選び（#974）。「入れる」を押していない選びがあるときだけ返す: まだ 1 回も入れていない(first)・
+ * 入れた後に選びを変えた(changed)。何も選んでいない（持ち票の 0 票を含む）ときは null（知らせるものが無い）。
+ * 手元の選びはサーバーへ送らないので、この判定は画面にしか無い
+ */
+export function uncastSelection(selected: readonly number[], yourChoices: readonly number[] | null): 'first' | 'changed' | null {
+  if (selected.length === 0) return null;
+  const status = castStatus(selected, yourChoices);
+  if (status === 'ready') return 'first';
+  return status === 'changed' ? 'changed' : null;
+}
+
 /** 順を一覧に戻した時に入れなかった候補の一言（#423）。全部の名前を並べ、幅に収まらない分は画面が「…」で切る */
 export function skippedNotice(titles: readonly string[]): string {
   return skippedText(titles.join(LIST_SEPARATOR), titles.length);

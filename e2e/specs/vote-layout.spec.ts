@@ -618,7 +618,7 @@ test.describe('投票の候補はキーボードで選べ、状態が色以外�
     await expect(choiceRadio(page, q, 'い案')).toBeChecked();
     await expect(choiceRadio(page, q, 'い案')).toHaveAccessibleDescription('選んだ');
     await expect(choiceRadio(page, q, 'あ案')).not.toBeChecked();
-    await expect(status).toHaveText('「入れる」でみんなの票に入ります');
+    await expect(status).toHaveText('「入れる」を押すまで票になりません');
 
     // フォーカスの輪: 選んだ縁（金の影）と別の、外へ離した破線（強制カラーでも残る outline）
     const ring = await choiceRadio(page, q, 'い案').evaluate((input) => {
@@ -637,10 +637,10 @@ test.describe('投票の候補はキーボードで選べ、状態が色以外�
     await expect(doneBadge(page)).toHaveText('入れました');
     await expect(choiceRadio(page, q, 'い案')).toHaveAccessibleDescription('あなたの票');
 
-    // 選び直すと「まだ送っていません」と「入れ直す」。元に戻すと「入れました」へ戻る
+    // 選び直すと「まだ前の票」の知らせと「入れ直す」。元に戻すと「入れました」へ戻る
     await choiceRadio(page, q, 'い案').focus();
     await page.keyboard.press('ArrowDown');
-    await expect(status).toHaveText('まだ送っていません');
+    await expect(status).toHaveText('「入れ直す」を押すまで前の票です');
     await expect(choiceRadio(page, q, 'う案')).toHaveAccessibleDescription('選んだ');
     await expect(page.getByRole('button', { name: '入れ直す', exact: true })).toBeEnabled();
     await expect(doneBadge(page)).toHaveCount(0);
