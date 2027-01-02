@@ -18,7 +18,6 @@ import { describe, it, expect, afterEach } from "bun:test";
 import * as v from "valibot";
 import { ServerMsgSchema } from "@tasuki/timer-core";
 import { TopicFrameSchema } from "@tasuki/topic-core";
-import { RoomNoteFrameSchema } from "@tasuki/room-core";
 import {
   startLiveSyncServer,
   createRoom,
@@ -151,9 +150,7 @@ describe("実 WS 越しの業務プロトコル", () => {
       (raw) => JSON.parse(raw) as { type?: unknown },
     );
     const topicFrames = parsed.filter((f) => f.type === "topic");
-    // `room.note`（#941）も timer の接続へ届く別の契約（`room-core`）なので、同じように振り分ける。
-    const noteFrames = parsed.filter((f) => f.type === "room.note");
-    const serverMsgFrames = parsed.filter((f) => f.type !== "topic" && f.type !== "room.note");
+    const serverMsgFrames = parsed.filter((f) => f.type !== "topic");
     const invalid = serverMsgFrames.filter((f) => !v.safeParse(ServerMsgSchema, f).success);
     const invalidTopic = topicFrames.filter((f) => !v.safeParse(TopicFrameSchema, f).success);
 
@@ -161,7 +158,6 @@ describe("実 WS 越しの業務プロトコル", () => {
     expect(parsed.length).toBeGreaterThan(0);
     expect(invalid).toEqual([]);
     expect(invalidTopic).toEqual([]);
-    expect(noteFrames.filter((f) => !v.safeParse(RoomNoteFrameSchema, f).success)).toEqual([]);
   });
 
   it("time.ping には time.pong がそのソケットへ返る", async () => {

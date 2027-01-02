@@ -8,5 +8,5 @@ diff --git a/apps/landing/src/hub/use-hub-sync.ts b/apps/landing/src/hub/use-hub
 -        if (state === 'reconnecting' && (resumeAskedRef.current || (codeRef.current !== null && loadResumeIdentity(codeRef.current) !== null))) cancelRetry();
 +        if (state === 'reconnecting' && resumeAskedRef.current) cancelRetry();
          setConnection(state);
-         if (state !== 'online') onNoteClosed();
        },
+       onReconnected: () => {

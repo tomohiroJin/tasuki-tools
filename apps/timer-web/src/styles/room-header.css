@@ -30,8 +30,3 @@
 .app-room-header-compact {
   margin-block-end: var(--space-3);
 }
-
-/* 見出しの外へ出した「いまどこ」の書くボタン（#941。文字を大きくしたとき）。 */
-.app-room-note-start {
-  margin-block-start: var(--space-2);
-}

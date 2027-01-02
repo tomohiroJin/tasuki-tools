@@ -9,10 +9,9 @@
 #       git apply scripts/mutations/apps-tasuki-sync--destroy-removes-before-stop.patch
 # 復元: git apply -R scripts/mutations/apps-tasuki-sync--destroy-removes-before-stop.patch
 diff --git a/apps/tasuki-sync/src/application/destroy-room.ts b/apps/tasuki-sync/src/application/destroy-room.ts
-index 620684f1d..23f0fb9f2 100644
 --- a/apps/tasuki-sync/src/application/destroy-room.ts
 +++ b/apps/tasuki-sync/src/application/destroy-room.ts
-@@ -77,7 +77,7 @@ export function createRoomDestroyer(deps: RoomDestroyerDeps): (roomCode: string)
+@@ -75,13 +75,13 @@ export function createRoomDestroyer(deps: RoomDestroyerDeps): (roomCode: string)
  
    return (roomCode: string): void => {
      scheduler?.clear(roomCode);
@@ -20,8 +19,7 @@ index 620684f1d..23f0fb9f2 100644
 +    for (const tool of tools) tool.remove(roomCode);
      roomCalls.clearRoom(roomCode);
      takeaways.clearRoom(roomCode);
-     roomNotes.clearRoom(roomCode);
-@@ -85,6 +85,6 @@ export function createRoomDestroyer(deps: RoomDestroyerDeps): (roomCode: string)
+     presence?.clearRoomTimers(roomCode);
      releaseRoom(roomCode);
      store.remove(roomCode);
      timers.remove(roomCode);

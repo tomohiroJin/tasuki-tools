@@ -15,7 +15,7 @@ import { dispatchServerMessage, type Identity } from "./dispatch.js";
 import type { NoticeSignal } from "./notice-message.js";
 import type { Room } from "@tasuki/timer-core";
 import type { TopicState } from "@tasuki/topic-core";
-import type { RoomCall, RoomNoteFrame, RoomNoteReceiptFrame, TakeawayReceiptFrame } from "@tasuki/room-core";
+import type { RoomCall, TakeawayReceiptFrame } from "@tasuki/room-core";
 
 export type RoomCallback = (room: Room) => void;
 export type ErrorCallback = (code: string, message: string) => void;
@@ -43,9 +43,6 @@ export interface SyncClientOptions {
   onTopic?: (state: TopicState) => void;
   /** 呼びかけの知らせ（#677）。timer は出すだけ */
   onRoomCall?: (call: RoomCall) => void;
-  /** 「いまどこ」のメモの知らせと保存の返事（#941） */
-  onRoomNote?: (frame: RoomNoteFrame) => void;
-  onRoomNoteReceipt?: (receipt: RoomNoteReceiptFrame) => void;
   /** 持ち帰りの受け取り（#741） */
   onTakeawayReceipt?: (receipt: TakeawayReceiptFrame) => void;
 }
@@ -117,8 +114,6 @@ export class SyncClient {
       onInvalidFrame: (paths) => this.options.onInvalidFrame?.(paths),
       onTopic: (state) => this.options.onTopic?.(state),
       onRoomCall: (call) => this.options.onRoomCall?.(call),
-      onRoomNote: (frame) => this.options.onRoomNote?.(frame),
-      onRoomNoteReceipt: (receipt) => this.options.onRoomNoteReceipt?.(receipt),
       onTakeawayReceipt: (receipt) => this.options.onTakeawayReceipt?.(receipt),
     });
   }

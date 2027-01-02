@@ -81,7 +81,6 @@ describe("ソロの部屋からの退出（Issue #79）", () => {
       discardPokerVote: testVoteDiscarder(rounds),
       // お題の配信はこのテストの対象外（timer の退出だけを見る）。
       topicBroadcaster: { sendCurrent: () => {} },
-      roomNote: { sendCurrent: () => {} },
       // 完成記録のタイトルの読み取り（#91）。このテストはお題を掲げない。
       topics: { get: () => undefined },
     });
@@ -92,7 +91,6 @@ describe("ソロの部屋からの退出（Issue #79）", () => {
       tools: [],
       roomCalls: { clearRoom: () => {} },
       takeaways: { clearRoom: () => {} },
-      roomNotes: { clearRoom: () => {} },
       releaseRoom: handlers.releaseRoom,
     });
     const created = await handlers.handleCommand(HOST, {
@@ -196,7 +194,6 @@ describe("ソロの部屋からの退出（Issue #79）", () => {
       discardPokerVote: testVoteDiscarder(new InMemoryRoundStore()),
       // お題の配信はこのテストの対象外（後始末の呼び出し順序だけを見る）。
       topicBroadcaster: { sendCurrent: () => {} },
-      roomNote: { sendCurrent: () => {} },
       // 完成記録のタイトルの読み取り（#91）。このテストはお題を掲げない。
       topics: { get: () => undefined },
     });
@@ -220,7 +217,6 @@ describe("ソロの部屋からの退出（Issue #79）", () => {
       `tool.stop:${soloCode}`,
       `roomCalls.clearRoom:${soloCode}`,
       `takeaways.clearRoom:${soloCode}`,
-      `roomNotes.clearRoom:${soloCode}`,
       `presence.clearRoomTimers:${soloCode}`,
       `releaseRoom:${soloCode}`,
       `store.remove:${soloCode}`,
@@ -284,7 +280,6 @@ describe("ソロ以外は挙動が変わらない（Issue #79）", () => {
       discardPokerVote: testVoteDiscarder(rounds),
       // お題の配信はこのテストの対象外（timer の退出だけを見る）。
       topicBroadcaster: { sendCurrent: () => {} },
-      roomNote: { sendCurrent: () => {} },
       // 完成記録のタイトルの読み取り（#91）。このテストはお題を掲げない。
       topics: { get: () => undefined },
     });
@@ -295,7 +290,6 @@ describe("ソロ以外は挙動が変わらない（Issue #79）", () => {
       tools: [],
       roomCalls: { clearRoom: () => {} },
       takeaways: { clearRoom: () => {} },
-      roomNotes: { clearRoom: () => {} },
       releaseRoom: handlers.releaseRoom,
     });
     const created = await handlers.handleCommand(HOST, {
@@ -428,7 +422,6 @@ describe("アイドル回収と在室者0人の退出は同じ後始末を通る
       discardPokerVote: testVoteDiscarder(new InMemoryRoundStore()),
       // お題の配信はこのテストの対象外（後始末の呼び出し順序だけを見る）。
       topicBroadcaster: { sendCurrent: () => {} },
-      roomNote: { sendCurrent: () => {} },
       // 完成記録のタイトルの読み取り（#91）。このテストはお題を掲げない。
       topics: { get: () => undefined },
     });
@@ -469,7 +462,7 @@ describe("アイドル回収と在室者0人の退出は同じ後始末を通る
     const forRoom = (roomCode: string): string[] =>
       calls.filter((c) => c.endsWith(`:${roomCode}`)).map((c) => c.split(":")[0]!);
     expect(forRoom(leaveCode)).toEqual([
-      "scheduler.clear", "tool.stop", "roomCalls.clearRoom", "takeaways.clearRoom", "roomNotes.clearRoom", "presence.clearRoomTimers", "releaseRoom", "store.remove", "timers.remove", "tool.remove",
+      "scheduler.clear", "tool.stop", "roomCalls.clearRoom", "takeaways.clearRoom", "presence.clearRoomTimers", "releaseRoom", "store.remove", "timers.remove", "tool.remove",
     ]);
     expect(forRoom(idleCode)).toEqual(forRoom(leaveCode));
     expect(store.list()).toEqual([]);

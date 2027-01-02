@@ -9,10 +9,9 @@
 #       git apply scripts/mutations/m1625-*.patch
 # 復元: git apply -R scripts/mutations/m1625-*.patch
 diff --git a/apps/tasuki-sync/src/create-sync-server.ts b/apps/tasuki-sync/src/create-sync-server.ts
-index 85e425f83..97635192e 100644
 --- a/apps/tasuki-sync/src/create-sync-server.ts
 +++ b/apps/tasuki-sync/src/create-sync-server.ts
-@@ -312,7 +312,7 @@ export function createSyncServer(config: SyncConfig): SyncServer {
+@@ -288,7 +288,7 @@ export function createSyncServer(config: SyncConfig): SyncServer {
      createRoomDestroyer({
        store,
        timers,
@@ -20,4 +19,4 @@ index 85e425f83..97635192e 100644
 +      tools: Object.values(parts).filter((part) => part !== checkin).map((part) => part.destroy),
        roomCalls,
        takeaways: takeaway,
-       roomNotes: roomNote,
+       scheduler,

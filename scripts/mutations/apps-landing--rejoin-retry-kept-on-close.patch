@@ -7,5 +7,5 @@ diff --git a/apps/landing/src/hub/use-hub-sync.ts b/apps/landing/src/hub/use-hub
          // 組の無い人の名乗りは畳まない（繋ぎ直しでは生死を尋ねるだけなので、畳むと失われる）。
 -        if (state === 'reconnecting' && (resumeAskedRef.current || (codeRef.current !== null && loadResumeIdentity(codeRef.current) !== null))) cancelRetry();
          setConnection(state);
-         if (state !== 'online') onNoteClosed();
        },
+       onReconnected: () => {

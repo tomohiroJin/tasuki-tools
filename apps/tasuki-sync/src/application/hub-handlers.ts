@@ -44,7 +44,6 @@ import { buildRoster } from "./roster-dto.js";
 import { joinToolRoom } from "./join-tool-room.js";
 import { CALL_TOO_SOON_MESSAGE, callRecipients, type RoomCallGate } from "./room-call.js";
 import type { TakeawayHandlers } from "./takeaway-handlers.js";
-import type { RoomNoteHandlers } from "./room-note-handlers.js";
 import { TOOL_HUB, isKnownToolId } from "./tool-id.js";
 import type { TopicBroadcaster } from "./topic-broadcast.js";
 
@@ -88,10 +87,6 @@ export interface HubHandlerDeps extends CreateRoomDeps, JoinRoomDeps, SaveRoster
    * 玄関に箱が届かず節も外せない。
    */
   takeaway: Pick<TakeawayHandlers, "handleRemove" | "sendCurrent">;
-  /**
-   * 「いまどこ」の一行メモ（#941）。作成・参加の後にいまのメモを本人へ 1 通送る。**必須**（`takeaway` と同じ理由）。
-   */
-  roomNote: Pick<RoomNoteHandlers, "sendCurrent">;
 }
 
 export interface HubHandlers {
@@ -176,7 +171,6 @@ export function makeHubHandlers(deps: HubHandlerDeps): HubHandlers {
     // いまのお題（作った直後は「お題なし」）を本人へ（E4）。お題の状態はここで置かれる。
     topicBroadcaster.sendCurrent(connId, code);
     deps.takeaway.sendCurrent(connId, code);
-    deps.roomNote.sendCurrent(connId, code);
   }
 
   /**
@@ -273,7 +267,6 @@ export function makeHubHandlers(deps: HubHandlerDeps): HubHandlers {
         // いまのお題を本人へ 1 通（E4）。**名簿の保管のあとに呼ぶ**（ルームの在否を名簿で見るため）。
         topicBroadcaster.sendCurrent(connId, cmd.code);
         deps.takeaway.sendCurrent(connId, cmd.code);
-        deps.roomNote.sendCurrent(connId, cmd.code);
       },
     });
   }

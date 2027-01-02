@@ -40,9 +40,9 @@ test('Given ルームを作った人の接続が切れて繋ぎ直った / When 
   await expect(roster).toContainText('rejoin-b');
   await expect(peer.getByRole('list', { name: '参加者' }).getByText('rejoin-a'), '作った人は同じ人として戻る').toHaveCount(1);
 
-  // Then: 作った人の操作も通る（入り直していないと、保存が弾かれる）
-  await page.getByRole('button', { name: 'いまどこを書く' }).click();
-  await page.getByRole('textbox', { name: 'いまどこ' }).fill('テストを書いている');
-  await page.getByRole('textbox', { name: 'いまどこ' }).press('Enter');
-  await expect(peer.locator('.ui-room-note-value'), '別の人にメモが届く').toHaveText('テストを書いている');
+  // Then: 作った人の操作も通る（入り直していないと、設定が弾かれる）
+  await page.getByRole('button', { name: '設定する' }).click();
+  await page.getByLabel('新しい合言葉').fill('tasuki-rejoin');
+  await page.getByRole('button', { name: '設定', exact: true }).click();
+  await expect(peer.getByText('合言葉を設定中です。'), '別の人に合言葉の状態が届く').toBeVisible();
 });

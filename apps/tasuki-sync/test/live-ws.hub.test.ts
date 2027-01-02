@@ -37,6 +37,30 @@ async function hubCreate(
   return { code: msg.code, participantId: msg.participantId, resumeToken: msg.resumeToken };
 }
 
+describe("取り下げた命令", () => {
+  it("Given ハブと timer の接続が同じルームに居る / When room.note.set を送る / Then 知らない命令として断られ、相手には何も届かない（#978）", async () => {
+    // Given
+    const hub = await server.connectHub("hub");
+    const { code } = await hubCreate(hub, "朝会モブ", "あや");
+    const timer = await server.connect("timer");
+    timer.send({ command: "room.join", code, displayName: "いずみ" });
+    await timer.take("room.joined");
+    await hub.take((m) => m.type === "roster" && m.room.participants.length === 2, "2 人の roster");
+    const command = JSON.stringify({ command: "room.note.set", note: "テスト", id: 1 });
+
+    // When / Then: ハブ
+    hub.sendRaw(command);
+    const fromHub = await hub.take((m) => m.type === "error", "ハブへの断り");
+    expect(fromHub.type === "error" && fromHub.code).toBe("INVALID_COMMAND");
+
+    // When / Then: timer
+    timer.sendRaw(command);
+    expect((await timer.take("error")).code).toBe("INVALID_COMMAND");
+
+    expect([...hub.received.map((m) => m.type), ...timer.received.map((m) => m.type)].filter((t) => t.startsWith("room.note"))).toEqual([]);
+  });
+});
+
 describe("ハブの入口（#95 S5a）", () => {
   it("Given ハブの接続 / When ルームを作る / Then 復帰の組と名簿が届く（R1）", async () => {
     // Given（準備）: ハブの入口へ繋ぐ

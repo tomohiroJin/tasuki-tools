@@ -58,12 +58,6 @@ import { createTimerCommandReceiver } from "./application/timer-command-receiver
 import { createTokenStore } from "./application/token-store.js";
 import type { KnownToolId } from "./application/tool-id.js";
 import { InMemoryTakeawayStore } from "./adapters/in-memory-takeaway-store.js";
-import { InMemoryRoomNoteStore } from "./adapters/in-memory-room-note-store.js";
-import {
-  ROOM_NOTE_CAPACITY,
-  ROOM_NOTE_REFILL_INTERVAL_MS,
-  makeRoomNoteHandlers,
-} from "./application/room-note-handlers.js";
 import {
   TAKEAWAY_PUT_CAPACITY,
   TAKEAWAY_PUT_REFILL_INTERVAL_MS,
@@ -106,8 +100,6 @@ export interface SyncServer {
   readonly toolStates: Readonly<Record<string, RoomStateStore<unknown>>>;
   /** 持ち帰り箱の保管（#741）。ルームの破棄で消えることを、本番の配線のまま覗いて確かめるために公開する。 */
   readonly takeaways: InMemoryTakeawayStore;
-  /** 「いまどこ」のメモの保管（#941）。ルームの破棄で消えることを、本番の配線のまま覗いて確かめるために公開する。 */
-  readonly notes: InMemoryRoomNoteStore;
   /** 実際に bind したポート。`PORT=0` 起動のときはここが正しい値。 */
   readonly port: number;
   /**
@@ -216,20 +208,6 @@ export function createSyncServer(config: SyncConfig): SyncServer {
   const ai = createAiBudget(base);
   const topicResources = createTopicResources(base, ai);
 
-  // 「いまどこ」の一行メモ（#941）。ルームごとに揮発で持ち、下の破棄で消す。書き換えの口（ハブと timer の前段）と
-  // 配信は同じ 1 つの処理が持つ。歯止めはメモ専用の 1 本。timer のハンドラ（作成・参加の後に送る）より先に作る。
-  const noteStore = new InMemoryRoomNoteStore();
-  const roomNote = makeRoomNoteHandlers({
-    store,
-    notes: noteStore,
-    monotonicClock,
-    limiter: createTokenBucketLimiter({
-      capacity: ROOM_NOTE_CAPACITY,
-      refillPerSec: 1000 / ROOM_NOTE_REFILL_INTERVAL_MS,
-    }),
-    send: (connIds, frame) => ws.get().to.hub.broadcast(connIds, frame),
-  });
-
   // ── 3. timer のハンドラ ─────────────────────────────────────────────
   const handlers = makeHandlers({
     store,
@@ -251,8 +229,6 @@ export function createSyncServer(config: SyncConfig): SyncServer {
       toolParts.get().poker.layer.handleParticipantRemoved(roomCode, participantId),
     // お題の状態を参加・作成した本人へ 1 通送る（#91・E4）。配信先はルームの全接続。
     topicBroadcaster: topicResources.broadcaster,
-    // いまのメモを参加・作成した本人へ 1 通送る（#941）。
-    roomNote,
     // 完成記録にお題のタイトルを写すために読む（#91・spec T9）。お題の配信・破棄と同じ 1 個。
     topics: topicResources.topics,
   });
@@ -293,7 +269,7 @@ export function createSyncServer(config: SyncConfig): SyncServer {
     }),
     send: (connIds, frame) => ws.get().to.hub.broadcast(connIds, frame),
   });
-  const hub = assembleHub(base, timerSide, topicResources.broadcaster, roomCalls, takeaway, roomNote);
+  const hub = assembleHub(base, timerSide, topicResources.broadcaster, roomCalls, takeaway);
   const topic = assembleTopic(base, timerSide, topicResources, ai);
   const roulette = assembleRoulette(base, timerSide);
   const agenda = assembleAgenda(base, timerSide, topicResources.broadcaster);
@@ -318,7 +294,6 @@ export function createSyncServer(config: SyncConfig): SyncServer {
       tools: Object.values(parts).map((part) => part.destroy),
       roomCalls,
       takeaways: takeaway,
-      roomNotes: roomNote,
       scheduler,
       presence: presenceManager,
       releaseRoom: handlers.releaseRoom,
@@ -354,8 +329,6 @@ export function createSyncServer(config: SyncConfig): SyncServer {
     poker: poker.layer,
     // 持ち帰りの前段（#741）。道具の受け口（ハブを除く）が、解析の前に `takeaway.put` を見分ける。
     takeaway,
-    // 「いまどこ」の前段（#941）。ハブと timer の受け口だけが見分ける。
-    roomNote,
     heartbeatIntervalMs: config.heartbeatIntervalMs,
     heartbeatMaxMisses: config.heartbeatMaxMisses,
     logger,
@@ -413,7 +386,6 @@ export function createSyncServer(config: SyncConfig): SyncServer {
     rounds: poker.rounds,
     toolStates: Object.fromEntries(Object.entries(parts).map(([id, part]) => [id, part.states])),
     takeaways: takeawayStore,
-    notes: noteStore,
     port: wsAdapter.port,
     aiReady: ai.aiReady,
     close: async () => {

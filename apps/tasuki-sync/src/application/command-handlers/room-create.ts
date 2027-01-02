@@ -21,7 +21,6 @@ import { createRoom } from "../create-room.js";
 import { createInitialTimerState } from "../initial-timer-state.js";
 import { toTimerConfig } from "../wire-config.js";
 import type { TopicBroadcaster } from "../topic-broadcast.js";
-import type { RoomNoteHandlers } from "../room-note-handlers.js";
 
 /** `room.create` が呼び出し元へ返す値。 */
 export interface CreateResult {
@@ -50,8 +49,6 @@ export interface RoomCreateDeps {
    * お題ツールでは正しく出るので誰も気づかない。
    */
   topicBroadcaster: Pick<TopicBroadcaster, "sendCurrent">;
-  /** いまの「いまどこ」のメモを本人へ 1 通送る（#941）。必須（`topicBroadcaster` と同じ理由）。 */
-  roomNote: Pick<RoomNoteHandlers, "sendCurrent">;
 }
 
 export function createRoomCreateHandler(deps: RoomCreateDeps) {
@@ -92,8 +89,6 @@ export function createRoomCreateHandler(deps: RoomCreateDeps) {
     });
 
     broadcaster.sendTo(connId, { type: "room.created", code, resumeToken, participantId });
-    // いまのメモは snapshot より先に送る（#941。`room-join.ts` と同じ理由）。
-    deps.roomNote.sendCurrent(connId, code);
     commit({ membership, timer });
     // お題の状態を 1 通送る（#91・E4）。**名簿の保管のあとに呼ぶ**
     // （ルームの在否を名簿で見るため・ハブと同じ）。

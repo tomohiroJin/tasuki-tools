@@ -15,7 +15,6 @@ import type { TimerStore } from "../ports/timer-store.js";
 import type { RoomCodeGen } from "../ports/code-gen.js";
 import type { Scheduler } from "./schedule.js";
 import type { HubBroadcaster } from "../ports/hub-broadcaster.js";
-import type { RoomNoteHandlers } from "./room-note-handlers.js";
 import type { TopicBroadcaster } from "./topic-broadcast.js";
 import type { RoomStateStore } from "../ports/room-state-store.js";
 import type { TopicState } from "@tasuki/topic-core";
@@ -131,8 +130,6 @@ export interface HandlerDeps {
    * お題ツールでは正しく出るので誰も気づかない。
    */
   topicBroadcaster: Pick<TopicBroadcaster, "sendCurrent">;
-  /** いまの「いまどこ」のメモを参加・作成した本人へ 1 通送る（#941）。必須（`topicBroadcaster` と同じ理由）。 */
-  roomNote: Pick<RoomNoteHandlers, "sendCurrent">;
   /**
    * お題の状態の保管（#91）。**完成記録にタイトルを写すためだけに読む**（spec T9）。
    * timer の文脈はお題を変えない（T4）ので `get` だけに絞る。

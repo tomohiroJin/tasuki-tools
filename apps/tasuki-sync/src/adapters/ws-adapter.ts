@@ -41,7 +41,6 @@
 
 import { ok, type Result } from "neverthrow";
 import { CommandSchema } from "@tasuki/timer-core";
-import { TOOL_HUB } from "../application/tool-id.js";
 import type { Command, ServerMsg } from "@tasuki/timer-core";
 import { parseBoundaryMessage } from "@tasuki/protocol";
 import type { Logger } from "../application/log/logger.js";
@@ -108,11 +107,6 @@ export interface WsAdapterOptions {
    * （`claim` はアプリケーション層の関数）。省略すると前段は無い（持ち帰りを持たない構成）。
    */
   takeaway?: { claim(connId: string, tool: string, text: string): boolean } | undefined;
-  /**
-   * 「いまどこ」のメモ（#941）の前段。**ハブと timer の受け口だけ**に付け、真なら渡す先へ渡さない（`takeaway` と同じ作り）。
-   * ハブの綴りは `TOOL_HUB`（null）。省略すると前段は無い。
-   */
-  roomNote?: { claim(connId: string, tool: string | null, text: string): boolean } | undefined;
   /**
    * 接続が閉じたときに呼ばれる（入場の判定で弾いた接続と、poker の接続は除く。
    * 弾いた接続は「受け入れていない接続」なのでアプリ層へ通知しない）。
@@ -225,17 +219,9 @@ function buildChannels(options: WsAdapterOptions): Readonly<Record<AcceptedProto
   const optionalClaim = (
     claim: ((connId: string, text: string) => boolean) | undefined,
   ): { claim?: (connId: string, text: string) => boolean } => (claim === undefined ? {} : { claim });
-  const roomNote = options.roomNote;
-  const noteClaimFor = (tool: string | null): ((connId: string, text: string) => boolean) | undefined =>
-    roomNote === undefined ? undefined : (connId, text) => roomNote.claim(connId, tool, text);
-  /** timer の受け口は、持ち帰りとメモの前段を順に見る。 */
-  const timerClaim = (): ((connId: string, text: string) => boolean) | undefined => {
-    const claims = [claimFor("timer"), noteClaimFor("timer")].filter((c) => c !== undefined);
-    return claims.length === 0 ? undefined : (connId, text) => claims.some((c) => c(connId, text));
-  };
   /** 生テキストを渡すツールの受け口。違いは `protocol`（ログに出る名前）と渡す先だけ。 */
   const rawTextChannel = (protocol: RawToolId, handler: RawMessageHandler): ToolChannel => {
-    const claim = protocol === "hub" ? noteClaimFor(TOOL_HUB) : claimFor(protocol);
+    const claim = protocol === "hub" ? undefined : claimFor(protocol);
     return createTextChannel<string, (typeof CONNECTION_ERROR_FRAMES)[keyof typeof CONNECTION_ERROR_FRAMES]>({
       maxMessageBytes,
       logger,
@@ -255,7 +241,7 @@ function buildChannels(options: WsAdapterOptions): Readonly<Record<AcceptedProto
       maxMessageBytes,
       logger,
       protocol: "timer",
-      ...optionalClaim(timerClaim()),
+      ...optionalClaim(claimFor("timer")),
       parse: parseTimerCommand,
       deliver: (connId, cmd) => options.timer.handleMessage(connId, cmd),
       tooLargeFrame: CONNECTION_ERROR_FRAMES.tooLarge,

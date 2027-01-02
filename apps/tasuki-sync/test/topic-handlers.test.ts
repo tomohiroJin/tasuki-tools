@@ -735,7 +735,6 @@ describe("玄関（ハブ）で入ったときのお題", () => {
       sendCall: () => {},
       // 持ち帰り箱はこのテストの対象外
       takeaway: { handleRemove: () => {}, sendCurrent: () => {} },
-      roomNote: { sendCurrent: () => {} },
       topicBroadcaster: makeTopicBroadcaster({
         store,
         topics,

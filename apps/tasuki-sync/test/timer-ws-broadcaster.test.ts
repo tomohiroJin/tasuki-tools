@@ -9,8 +9,6 @@ import type {
   HubServerMsg,
   Room as MembershipRoom,
   RoomCallFrame,
-  RoomNoteFrame,
-  RoomNoteReceiptFrame,
   TakeawayFrame,
   TakeawayReceiptFrame,
 } from "@tasuki/room-core";
@@ -40,7 +38,7 @@ const ROOM: MembershipRoom = {
 function setup(protectedRooms: readonly string[] = []) {
   const store = new InMemoryRoomStore();
   store.put(ROOM);
-  const sent: { kind: string; to: string[]; msg: ServerMsg | HubServerMsg | RoomCallFrame | RoomNoteFrame | RoomNoteReceiptFrame | TakeawayFrame | TakeawayReceiptFrame }[] = [];
+  const sent: { kind: string; to: string[]; msg: ServerMsg | HubServerMsg | RoomCallFrame | TakeawayFrame | TakeawayReceiptFrame }[] = [];
   const ws: TimerWsOutbound = {
     send: (connId, msg) => sent.push({ kind: "send", to: [connId], msg }),
     broadcast: (connIds, msg) => sent.push({ kind: "broadcast", to: connIds, msg }),

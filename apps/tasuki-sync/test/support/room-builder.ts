@@ -370,8 +370,6 @@ export function makeTestHandlers(overrides?: TestHandlerOverrides): TestHandlers
     // **票の破棄も本番と同じ形で組む**（#95 S5b・R8）。同じ保管の上で票を落とす。
     discardPokerVote: overrides?.discardPokerVote ?? testVoteDiscarder(rounds),
     topicBroadcaster,
-    // 「いまどこ」のメモ（#941）は既定では送らない。見るテストは `overrides.roomNote` で差し替える。
-    roomNote: overrides?.roomNote ?? { sendCurrent: () => {} },
     // 完成記録にお題のタイトルを写すための読み取り（#91・spec T9）。**同じ 1 個の保管**。
     topics,
   });
@@ -398,7 +396,6 @@ export function makeTestHandlers(overrides?: TestHandlerOverrides): TestHandlers
       // 呼びかけの歯止めも timer のハンドラは持たない。破棄の配線だけ揃える（#677）。
       roomCalls: { clearRoom: () => {} },
       takeaways: { clearRoom: () => {} },
-      roomNotes: { clearRoom: () => {} },
       presence,
       releaseRoom: handlers.releaseRoom,
     });

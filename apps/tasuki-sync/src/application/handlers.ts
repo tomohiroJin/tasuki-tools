@@ -99,7 +99,7 @@ export type RoomScopedCommand = Exclude<Command, PreRoomCommand>;
 export type CommandResult = Result<CreateResult | JoinResult | undefined, ErrorCode>;
 
 export function makeHandlers(deps: HandlerDeps) {
-  const { store, timers, clock, broadcaster, codeGen, scheduler, maxRooms, topicBroadcaster, roomNote } = deps;
+  const { store, timers, clock, broadcaster, codeGen, scheduler, maxRooms, topicBroadcaster } = deps;
 
   // トークン保持（リジュームトークン・ルームパスフレーズ）は
   // `token-store.ts` の `createTokenStore()` へ切り出した（フェーズ2・純粋な移動）。
@@ -259,7 +259,6 @@ export function makeHandlers(deps: HandlerDeps) {
     maxRooms,
     sendError,
     topicBroadcaster,
-    roomNote,
   });
 
   const handleRoomJoin = createRoomJoinHandler({
@@ -274,7 +273,6 @@ export function makeHandlers(deps: HandlerDeps) {
     monotonicClock: deps.monotonicClock,
     sendError,
     topicBroadcaster,
-    roomNote,
   });
 
   const handleTimePing = createTimePingHandler({ clock, broadcaster });

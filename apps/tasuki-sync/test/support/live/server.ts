@@ -69,11 +69,6 @@ export class LiveSyncServer {
     return this.server.takeaways;
   }
 
-  /** 「いまどこ」のメモの保管（ルームの破棄で消えることを本番の配線のまま確かめるときだけ使う・#941）。 */
-  get notes(): SyncServer["notes"] {
-    return this.server.notes;
-  }
-
   /** そのルームに poker のラウンドがあるか（#95 S5b。{@link hasTimerState} と同じ理由）。 */
   hasRound(code: string): boolean {
     return this.server.rounds.get(code) !== undefined;

@@ -87,7 +87,6 @@ function setup(options: { seeded?: boolean } = {}) {
     roomCalls: createRoomCallGate({ now: () => mono }),
     sendCall: () => {},
     takeaway,
-    roomNote: { sendCurrent: () => {} },
   });
   const remove = (connId: string, tool: unknown, slot: unknown) =>
     handlers.handleMessage(connId, JSON.stringify({ command: "takeaway.remove", tool, slot }));
