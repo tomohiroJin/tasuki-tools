@@ -358,6 +358,13 @@ export const MISSING_PATH_EXCEPTIONS = [
     reason: "#321 PR 4 で Tailwind と一緒に消した。ADR 本文の言及は記録として正しい（ADR 0002）",
   },
   {
+    doc: "docs/adr/0027-agenda-timer.md",
+    path: "apps/agenda-web/src/hooks/use-parking.ts",
+    reason:
+      "#976 で「あとで話す」ごと削除した。追記（2026-12-31・#942）が待ちの上限の値の正本として名指ししていて、" +
+      "追記（2027-01-03・#976）が取り下げを記録している。過去の追記は書き換えないため、実在しないことが正しい",
+  },
+  {
     doc: "docs/adr/0018-single-entry-and-url-scheme.md",
     path: "deploy/timer/caddy/40-timer-legacy-room.conf",
     reason:
