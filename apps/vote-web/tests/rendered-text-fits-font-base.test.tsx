@@ -4,8 +4,8 @@ import { saveResumeIdentity } from '@tasuki/sync-client';
 import type { PollView } from '@tasuki/vote-core';
 import { outsideBase } from '@tasuki/test-css/font-base';
 import { App } from '../src/App';
-import { DOTS_EMPTY_RECAST, DOTS_FULL, MODE_OWN, NEW_POLL_BUTTON, OPEN_BUTTON, QUESTION_LABEL, addDotLabel, removeDotLabel } from '../src/copy';
-import { JOINED, RESUME, ROSTER_FRAME, ScriptedWebSocket, closedPoll, latestSocket, namedClosedPoll, openPoll, voteFrame } from './support/vote-states';
+import { CLOSE_POLL_BUTTON, DOTS_EMPTY_RECAST, DOTS_FULL, MODE_OWN, NEW_POLL_BUTTON, OPEN_BUTTON, QUESTION_LABEL, addDotLabel, removeDotLabel } from '../src/copy';
+import { JOINED, RESUME, ROSTER_FRAME, ScriptedWebSocket, closedPoll, latestSocket, namedClosedPoll, openPoll, voteFrame, allVotedPoll } from './support/vote-states';
 
 vi.mock('../src/router', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../src/router')>()),
@@ -105,6 +105,19 @@ describe('描いた投票の画面の文字は書体の常用の層に収まる'
     });
     fireEvent.click(screen.getByRole('button', { name: removeDotLabel('そば') }));
     expect(renderedText()).toContain(DOTS_EMPTY_RECAST);
+    expect(outsideBase([renderedText()])).toEqual([]);
+  });
+
+  // 確かめの文は分岐を持つ（文言の検査は関数を 1 通りしか呼ばない）ので、画面に出して当てる
+  it('Given 入れていない人がいる投票中 / When 開票する・全員が入れる / Then 確かめの文も外れる字が無い', () => {
+    enter(openPoll());
+    fireEvent.click(screen.getByRole('button', { name: CLOSE_POLL_BUTTON }));
+    expect(renderedText()).toContain('まだ 1 人が入れていません');
+    expect(outsideBase([renderedText()])).toEqual([]);
+    act(() => {
+      latestSocket().deliver(voteFrame(allVotedPoll()));
+    });
+    expect(renderedText()).toContain('全員が入れました。開票しますか');
     expect(outsideBase([renderedText()])).toEqual([]);
   });
 

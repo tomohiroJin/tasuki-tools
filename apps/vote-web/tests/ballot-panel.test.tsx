@@ -31,10 +31,12 @@ import {
   HINT_CHANGED,
   HINT_NOT_SENT,
   DOTS_SHORT_OK,
+  CLOSE_CONFIRM_NO,
+  closeConfirmText,
   addDotLabel,
   removeDotLabel,
 } from '../src/copy';
-import { openPoll } from './support/vote-states';
+import { allVotedPoll, openPoll } from './support/vote-states';
 
 function renderPanel(poll: PollView, over: { canOperate?: boolean; sending?: boolean } = {}) {
   const onCast = vi.fn();
@@ -163,8 +165,8 @@ describe('投票中の画面', () => {
     expect(screen.getByText(ALL_VOTED)).toBeInTheDocument();
   });
 
-  it('Given 投票中 / When 開票する / Then 誰でも押せて、開票を渡す', () => {
-    const { onClose } = renderPanel(openPoll());
+  it('Given 全員が入れた投票中 / When 開票する / Then 誰でも押せて、開票を渡す', () => {
+    const { onClose } = renderPanel(allVotedPoll());
     fireEvent.click(screen.getByRole('button', { name: CLOSE_POLL_BUTTON }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
@@ -344,5 +346,119 @@ describe('まだ票になっていない知らせ（#974）', () => {
     expect(note().getAttribute('data-reserve')).toBe(HINT_READY);
     // 写しは字の中身に混ざらない（読み上げと試験に二重に出ない）
     expect(note()).not.toHaveTextContent(HINT_READY);
+  });
+});
+
+describe('開票の前の確かめ（#974）', () => {
+  const { votedCount, voters } = allVotedPoll();
+  const everyone = { votedCount, voters };
+  const close = (): HTMLElement => screen.getByRole('button', { name: CLOSE_POLL_BUTTON });
+  const confirmGroup = (): HTMLElement | null => screen.queryByRole('group', { name: /開票しますか$/ });
+  /** 確かめの中の「開票する」を押す（開いた直後の押下は受け付けないので、その分の時間を進めてから） */
+  const yes = (): void => {
+    vi.spyOn(performance, 'now').mockReturnValue(1_000_000);
+    fireEvent.click(close(), { detail: 1 });
+    vi.restoreAllMocks();
+  };
+
+  it('Given 全員が入れて、選びかけも無い / When 開票する / Then 確かめず 1 回で渡す', () => {
+    const { onClose } = renderPanel(allVotedPoll());
+    fireEvent.click(close());
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(confirmGroup()).toBeNull();
+  });
+
+  it('Given 入れていない人が 1 人 / When 開票する / Then 渡さず「まだ 1 人が入れていません」と確かめ、「やめる」へフォーカス', () => {
+    const { onClose } = renderPanel(openPoll({ yourChoices: [0] }));
+    fireEvent.click(close());
+    expect(onClose).not.toHaveBeenCalled();
+    expect(confirmGroup()).toHaveAccessibleName(closeConfirmText(false, 1));
+    expect(closeConfirmText(false, 1)).toBe('まだ 1 人が入れていません。開票しますか');
+    expect(screen.getByRole('button', { name: CLOSE_CONFIRM_NO })).toHaveFocus();
+  });
+
+  it('Given 匿名の投票 / When 確かめを見る / Then 人数だけで、だれが入れていないかは出さない', () => {
+    renderPanel(openPoll({ yourChoices: [0] }));
+    fireEvent.click(close());
+    expect(confirmGroup()).not.toHaveTextContent('ゆう');
+    expect(confirmGroup()).not.toHaveTextContent('あや');
+  });
+
+  it('Given 確かめを出している / When やめる / Then 渡さず、元の「開票する」へ戻る', () => {
+    const { onClose } = renderPanel(openPoll());
+    fireEvent.click(close());
+    fireEvent.click(screen.getByRole('button', { name: CLOSE_CONFIRM_NO }));
+    expect(onClose).not.toHaveBeenCalled();
+    expect(confirmGroup()).toBeNull();
+    expect(close()).toHaveFocus();
+  });
+
+  it('Given 確かめを出している / When 中の「開票する」を押す / Then 渡す', () => {
+    const { onClose } = renderPanel(openPoll());
+    fireEvent.click(close());
+    yes();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('Given 確かめを出した直後 / When すぐに指で「開票する」を押す（二度押し） / Then 渡さない', () => {
+    const { onClose } = renderPanel(openPoll());
+    vi.spyOn(performance, 'now').mockReturnValue(5_000);
+    fireEvent.click(close(), { detail: 1 });
+    vi.spyOn(performance, 'now').mockReturnValue(5_200);
+    fireEvent.click(close(), { detail: 2 });
+    expect(onClose).not.toHaveBeenCalled();
+    vi.spyOn(performance, 'now').mockReturnValue(5_600);
+    fireEvent.click(close(), { detail: 1 });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    vi.restoreAllMocks();
+  });
+
+  it.each([
+    ['まだ 1 回も入れていない（ほかの 1 人も）', { yourChoices: null, votedCount: 0, voters: [{ id: 'p1', name: 'あや', voted: false }, { id: 'p2', name: 'ゆう', voted: false }] }, 'あなたの票が、まだ入っていません。ほかに 1 人も入れていません。開票しますか'],
+    ['まだ 1 回も入れていない（ほかは入れた）', {}, 'あなたの票が、まだ入っていません。開票しますか'],
+    ['入れた後に選びを変えた（ほかは入れた）', { ...everyone, yourChoices: [0] }, 'あなたの票が、まだ入っていません。開票しますか'],
+    ['入れた後に選びを変えた（ほかの 1 人はまだ）', { yourChoices: [0], voters: [{ id: 'p1', name: 'あや', voted: true }, { id: 'p2', name: 'ゆう', voted: false }], votedCount: 1 }, 'あなたの票が、まだ入っていません。ほかに 1 人も入れていません。開票しますか'],
+  ])('Given 自分が選びかけ: %s / When 開票する / Then 自分のことを先に言って確かめる', (_name, over, text) => {
+    const { onClose } = renderPanel(openPoll(over));
+    fireEvent.click(screen.getByRole('radio', { name: 'カレー' }));
+    fireEvent.click(close());
+    expect(onClose).not.toHaveBeenCalled();
+    expect(confirmGroup()).toHaveAccessibleName(text);
+  });
+
+  it('Given 何も選んでいない自分だけが入れていない / When 開票する / Then 人数で確かめる', () => {
+    renderPanel(openPoll());
+    fireEvent.click(close());
+    expect(confirmGroup()).toHaveAccessibleName(closeConfirmText(false, 1));
+  });
+
+  it('Given 確かめている間 / When 全員が入れる / Then 閉じずに「全員が入れました。開票しますか」に替わり、1 回で渡せる', () => {
+    const onClose = vi.fn();
+    const props = { you: 'p1', canOperate: true, sending: false, onCast: vi.fn(), onClose };
+    const { rerender } = render(<BallotPanel poll={openPoll({ yourChoices: [0] })} {...props} />);
+    fireEvent.click(close());
+    rerender(<BallotPanel poll={openPoll({ ...everyone, yourChoices: [0] })} {...props} />);
+    expect(confirmGroup()).toHaveAccessibleName('全員が入れました。開票しますか');
+    expect(onClose).not.toHaveBeenCalled();
+    yes();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('Given 確かめを出している / When 見る / Then 元のボタンと同じ大きさの見えない写しと、いちばん長い文の写しが場所を持つ（押す所が動かず、二度押しが当たらない）', () => {
+    renderPanel(openPoll());
+    fireEvent.click(close());
+    const sizer = document.querySelector('.vote-close-sizer')!;
+    expect(sizer).toHaveAttribute('aria-hidden', 'true');
+    expect(sizer).toHaveTextContent(CLOSE_POLL_BUTTON);
+    expect(document.querySelector('.vote-close-text')!.getAttribute('data-reserve')).toBe(closeConfirmText(true, 2));
+  });
+
+  it('Given 確かめを出したまま切断 / When 見る / Then 中の「開票する」は押せず、「やめる」は押せる', () => {
+    const props = { you: 'p1', sending: false, onCast: vi.fn(), onClose: vi.fn() };
+    const { rerender } = render(<BallotPanel poll={openPoll()} canOperate {...props} />);
+    fireEvent.click(close());
+    rerender(<BallotPanel poll={openPoll()} canOperate={false} {...props} />);
+    expect(close()).toBeDisabled();
+    expect(screen.getByRole('button', { name: CLOSE_CONFIRM_NO })).toBeEnabled();
   });
 });

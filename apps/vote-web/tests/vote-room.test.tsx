@@ -24,7 +24,7 @@ import {
   optionLabel,
 } from '../src/copy';
 import { redirectTo } from '../src/router';
-import { JOINED, NO_POLL, RESUME, ROSTER_FRAME, ScriptedWebSocket, closedPoll, latestSocket, openPoll, voteFrame } from './support/vote-states';
+import { JOINED, NO_POLL, RESUME, ROSTER_FRAME, ScriptedWebSocket, closedPoll, latestSocket, openPoll, voteFrame, allVotedPoll } from './support/vote-states';
 
 vi.mock('../src/router', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../src/router')>()),
@@ -147,16 +147,16 @@ describe('投票のルーム', () => {
   });
 
   it('Given 開票を押した / When 返事より先に、投票中のままの vote フレームが届く / Then まだ押せない', () => {
-    renderRoom(openPoll());
+    renderRoom(allVotedPoll());
     fireEvent.click(screen.getByRole('button', { name: CLOSE_POLL_BUTTON }));
-    deliver(voteFrame(openPoll({ votedCount: 2 })));
+    deliver(voteFrame(allVotedPoll()));
     expect(screen.getByRole('button', { name: CLOSE_POLL_BUTTON })).toBeDisabled();
     deliver(voteFrame(closedPoll()));
     expect(screen.queryByRole('button', { name: CLOSE_POLL_BUTTON })).toBeNull();
   });
 
   it('Given 送った / When 返事が来ないまま切れて入り直す / Then 押せないまま固まらない', () => {
-    renderRoom(openPoll());
+    renderRoom(allVotedPoll());
     fireEvent.click(screen.getByRole('button', { name: CLOSE_POLL_BUTTON }));
     expect(screen.getByRole('button', { name: CLOSE_POLL_BUTTON })).toBeDisabled();
     act(() => {
@@ -168,11 +168,23 @@ describe('投票のルーム', () => {
   });
 
   it('Given 投票中 / When 開票する / Then seq つきの vote.close を 1 度だけ送り、開票の返事で結果が出る', () => {
-    renderRoom(openPoll());
+    renderRoom(allVotedPoll());
     fireEvent.click(screen.getByRole('button', { name: CLOSE_POLL_BUTTON }));
     fireEvent.click(screen.getByRole('button', { name: CLOSE_POLL_BUTTON }));
     expect(sent('vote.close')).toEqual([{ command: 'vote.close', seq: 1 }]);
     expect(screen.queryByRole('list', { name: RESULT_LABEL })).toBeNull();
+    deliver(voteFrame(closedPoll()));
+    expect(screen.getByRole('list', { name: RESULT_LABEL })).toBeInTheDocument();
+  });
+
+  it('Given 入れていない人がいる投票 / When 開票して確かめの「開票する」を押す / Then 確かめの間は何も送らず、seq つきの vote.close を 1 度だけ送る', () => {
+    renderRoom(openPoll());
+    const close = (): HTMLElement => screen.getByRole('button', { name: CLOSE_POLL_BUTTON });
+    fireEvent.click(close());
+    expect(sent('vote.close')).toEqual([]);
+    fireEvent.click(close());
+    expect(sent('vote.close')).toEqual([{ command: 'vote.close', seq: 1 }]);
+    expect(close()).toBeDisabled();
     deliver(voteFrame(closedPoll()));
     expect(screen.getByRole('list', { name: RESULT_LABEL })).toBeInTheDocument();
   });

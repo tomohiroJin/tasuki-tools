@@ -188,6 +188,12 @@ export const VOTER_DONE = '入れました';
 export const VOTER_WAITING = 'まだです';
 export const CLOSE_POLL_BUTTON = '開票する';
 export const CLOSE_POLL_NOTE = '開票はだれでも押せます。開票すると、もう入れられません';
+export const CLOSE_CONFIRM_NO = 'やめる';
+/** 開票の前の確かめ（#974）。`own` は自分の選びが票になっていない、`missing` は入れていない人数（`own` のときは自分を除く）。名前は出さない */
+export const closeConfirmText = (own: boolean, missing: number): string => {
+  if (own) return `あなたの票が、まだ入っていません。${missing > 0 ? `ほかに ${missing} 人も入れていません。` : ''}開票しますか`;
+  return missing > 0 ? `まだ ${missing} 人が入れていません。開票しますか` : `${ALL_VOTED}。開票しますか`;
+};
 
 // ---- 開票後（設計 §4.4・§4.5） ----
 export const RESULT_LABEL = '開票の結果';

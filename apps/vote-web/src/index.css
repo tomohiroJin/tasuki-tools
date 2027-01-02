@@ -1058,6 +1058,43 @@
 .vote-side .vote-export-actions .ui-button {
   inline-size: auto;
 }
+/* 開票の前の確かめ（#974）。上の段は、元の「開票する」と同じ大きさの見えない写しと文を重ねる（二度押しの 2 回目が操作に当たらない） */
+.vote-close-confirm {
+  display: grid;
+  gap: var(--space-2);
+}
+.vote-close-head {
+  display: grid;
+  align-items: center;
+}
+.vote-close-head > * {
+  grid-area: 1 / 1;
+  min-inline-size: 0;
+}
+.vote-close-sizer {
+  visibility: hidden;
+}
+/* いちばん長い文の写しを同じ格子に重ねて、文が替わっても下の操作を動かさない */
+.vote-close-text {
+  display: grid;
+  align-items: center;
+  margin: 0;
+  font-weight: 700;
+}
+.vote-close-text > span,
+.vote-close-text::after {
+  grid-area: 1 / 1;
+  min-inline-size: 0;
+}
+.vote-close-text::after {
+  content: attr(data-reserve);
+  visibility: hidden;
+}
+.vote-close-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
+  gap: var(--space-2);
+}
 /* 脇の末尾。開票の前（作る・投票中）は、末尾の中身と、開票の後の持ち出しと同じ高さの見えない場所（`ExportSpace`）を同じ格子の同じ場所に重ねる。
    脇が板の下へ回る幅（64rem 未満・文字を大きくして回る幅）だけ見えない場所を出し、高いほうの高さを取る。段階の間の高さの差が、持ち帰りの帯の高さ
    （添え書きつきで約 187〜214px）の分だけ開かない（#766 の 9 回目。#765 の 2 つのボタン 1 行ぶんの下限に替わる） */

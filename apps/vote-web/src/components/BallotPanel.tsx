@@ -5,7 +5,7 @@
  * - 行は横長の象牙の札。選んだ＝金の太い縁＋塗った印＋「選んだ」の字、入れた＝封の印＋「あなたの票」、未選択＝空の印。色だけに頼らない
  * - 入れた後は押せない灰色の「入れ直す」を残さず、「入れました」の札にする。選び直したときだけ「入れ直す」を出す
  * - 手元の選びが票になっていない間（まだ入れていない・入れた後に変えた）は、帯の一言でそう知らせる（#974。サーバーへは送らない）
- * - 脇: 進み具合（N 人中 M 人）・在席の人の名前と入れ終えたかの印・「開票する」（誰でも押せる）
+ * - 脇: 進み具合（N 人中 M 人）・在席の人の名前と入れ終えたかの印・「開票する」（誰でも押せる。入れていない人がいれば、その場で確かめる＝`CloseControl`）
  * - 送ってから返事が来るまで（`sending`）と切断中は押させない（二重に送らない）
  *
  * 選びは手元だけの状態。最初は自分の票で埋める。投票が替わったら作り直す（呼ぶ側が `key={seq}` を付ける）。
@@ -19,7 +19,6 @@ import {
   BALLOT_LEGEND,
   BALLOT_LEGEND_SHORT,
   CAST_BUTTON,
-  CLOSE_POLL_BUTTON,
   CLOSE_POLL_NOTE,
   DONE_BADGE,
   DOTS_EMPTY_RECAST,
@@ -48,6 +47,7 @@ import { allVoted, castStatus, rowState, uncastSelection } from '../vote-view';
 import { Headcount, Meter, OptionText, PollHead, indexLetter } from './board-parts';
 import { CheckMark, SelectMark, Seal } from './marks';
 import { VoterList } from './VoterList';
+import { CloseControl } from './CloseControl';
 
 interface Props {
   poll: PollView;
@@ -228,9 +228,7 @@ export function BallotPanel({ poll, you, canOperate, sending, onCast, onClose, h
         <div className="vote-side-tail">
           <div className="vote-side-tail-main">
             <div className="ui-stack ui-stack--tight">
-              <button type="button" className="ui-button ui-button--secondary" disabled={disabled} onClick={onClose}>
-                {CLOSE_POLL_BUTTON}
-              </button>
+              <CloseControl poll={poll} you={you} uncast={uncast !== null} disabled={disabled} onClose={onClose} />
               <p className="vote-hint">{CLOSE_POLL_NOTE}</p>
             </div>
             <VoterList voters={poll.voters} you={you} />

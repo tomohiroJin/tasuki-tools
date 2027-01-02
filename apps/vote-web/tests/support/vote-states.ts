@@ -47,6 +47,19 @@ export function openPoll(over: Partial<PollView> = {}): PollView {
   };
 }
 
+/** 全員が入れた投票中の見え方（開票の確かめが出ない。#974） */
+export function allVotedPoll(over: Partial<PollView> = {}): PollView {
+  return openPoll({
+    voters: [
+      { id: 'p1', name: 'あや', voted: true },
+      { id: 'p2', name: 'ゆう', voted: true },
+    ],
+    votedCount: 2,
+    yourChoices: [0],
+    ...over,
+  });
+}
+
 /** 開票した見え方（既定: 匿名・そば 1・カレー 1・パン 0・入れた人 2） */
 export function closedPoll(over: Partial<PollView> = {}): PollView {
   return {

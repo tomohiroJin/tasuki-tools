@@ -124,8 +124,8 @@ function problemText(problem: DraftProblem): string {
   }
 }
 
-/** 画面を送った直後に押下を受け付けない長さ */
-const GUARD_MS = 500;
+/** 画面を送った直後に押下を受け付けない長さ（開票の確かめ `CloseControl` の二度押しの守りも同じ） */
+export const GUARD_MS = 500;
 const DEFAULT_DOTS = 3;
 const KINDS = ['single', 'multiple', 'dots'] as const;
 
