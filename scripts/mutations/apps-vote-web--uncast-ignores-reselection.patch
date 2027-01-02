@@ -1,0 +1,13 @@
+diff --git a/apps/vote-web/src/vote-view.ts b/apps/vote-web/src/vote-view.ts
+index 4a172c5f5..327628eb6 100644
+--- a/apps/vote-web/src/vote-view.ts
++++ b/apps/vote-web/src/vote-view.ts
+@@ -87,7 +87,7 @@ export function uncastSelection(selected: readonly number[], yourChoices: readon
+   if (selected.length === 0) return null;
+   const status = castStatus(selected, yourChoices);
+   if (status === 'ready') return 'first';
+-  return status === 'changed' ? 'changed' : null;
++  return null;
+ }
+ 
+ /** 順を一覧に戻した時に入れなかった候補の一言（#423）。全部の名前を並べ、幅に収まらない分は画面が「…」で切る */

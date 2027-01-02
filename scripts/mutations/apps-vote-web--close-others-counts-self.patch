@@ -1,0 +1,13 @@
+diff --git a/apps/vote-web/src/components/CloseControl.tsx b/apps/vote-web/src/components/CloseControl.tsx
+index 5b7b8d023..e1dd373e4 100644
+--- a/apps/vote-web/src/components/CloseControl.tsx
++++ b/apps/vote-web/src/components/CloseControl.tsx
+@@ -56,7 +56,7 @@ export function CloseControl({ poll, you, uncast, disabled, onClose }: Props) {
+           {CLOSE_POLL_BUTTON}
+         </span>
+         <p className="vote-close-text" data-reserve={closeConfirmText(true, poll.voterCount)}>
+-          <span id={confirm.textId}>{closeConfirmText(uncast, uncast && selfMissing ? missing - 1 : missing)}</span>
++          <span id={confirm.textId}>{closeConfirmText(uncast, missing)}</span>
+         </p>
+       </div>
+       <div className="vote-close-actions">

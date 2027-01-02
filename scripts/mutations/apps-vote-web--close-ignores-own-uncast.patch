@@ -1,0 +1,13 @@
+diff --git a/apps/vote-web/src/components/CloseControl.tsx b/apps/vote-web/src/components/CloseControl.tsx
+index 5b7b8d023..adc7098e1 100644
+--- a/apps/vote-web/src/components/CloseControl.tsx
++++ b/apps/vote-web/src/components/CloseControl.tsx
+@@ -37,7 +37,7 @@ export function CloseControl({ poll, you, uncast, disabled, onClose }: Props) {
+         className="ui-button ui-button--secondary"
+         disabled={disabled}
+         onClick={() => {
+-          if (missing === 0 && !uncast) {
++          if (missing === 0) {
+             onClose();
+             return;
+           }

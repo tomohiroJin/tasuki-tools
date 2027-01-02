@@ -1,11 +1,13 @@
+diff --git a/apps/vote-web/src/index.css b/apps/vote-web/src/index.css
+index ecab1666c..7d6d6442d 100644
 --- a/apps/vote-web/src/index.css
 +++ b/apps/vote-web/src/index.css
-@@ -931,7 +931,7 @@
+@@ -1056,7 +1056,7 @@
  }
  /* 持ち出しの 2 つのボタンは字の幅のまま折り返して並ぶ（持ち帰りのボタンは他の道具と同じ大きさ・隣と同じ行に並べる。持ち帰りの約束） */
  .vote-side .vote-export-actions .ui-button {
 -  inline-size: auto;
 +  inline-size: 100%;
  }
- /* 脇の末尾。開票の前（作る・投票中）は、末尾の中身と、開票の後の持ち出しと同じ高さの見えない場所（`ExportSpace`）を同じ格子の同じ場所に重ねる。
-    脇が板の下へ回る幅（64rem 未満・文字を大きくして回る幅）だけ見えない場所を出し、高いほうの高さを取る。段階の間の高さの差が、持ち帰りの帯の高さ
+ /* 開票の前の確かめ（#974）。上の段は、元の「開票する」と同じ大きさの見えない写しと文を重ねる（二度押しの 2 回目が操作に当たらない） */
+ .vote-close-confirm {

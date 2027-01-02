@@ -1,9 +1,10 @@
 diff --git a/apps/vote-web/src/components/BallotPanel.tsx b/apps/vote-web/src/components/BallotPanel.tsx
+index 329f057fe..7088db4ac 100644
 --- a/apps/vote-web/src/components/BallotPanel.tsx
 +++ b/apps/vote-web/src/components/BallotPanel.tsx
-@@ -111,7 +111,7 @@ export function BallotPanel({ poll, you, canOperate, sending, onCast, onClose, h
-     : status === 'ready' && left > 0 ? DOTS_SHORT_OK
-     : hint;
+@@ -120,7 +120,7 @@ export function BallotPanel({ poll, you, canOperate, sending, onCast, onClose, h
+   // 知らせを出している間に [+] の一言が要るときは、残りの行に出す（知らせは消さない。残り 0 は一言が言っている）
+   const dotsHead = uncast !== null && full !== null ? full : null;
    // 持ち票の行は高く、候補が少なくてもスマホでは「残り」と「入れる」が画面の外へ出る。帯を画面の下端に留める
 -  const sticky = dots !== undefined;
 +  const sticky = dots !== undefined && poll.options.length > MAX_OPTIONS;

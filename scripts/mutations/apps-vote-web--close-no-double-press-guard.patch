@@ -1,0 +1,13 @@
+diff --git a/apps/vote-web/src/components/CloseControl.tsx b/apps/vote-web/src/components/CloseControl.tsx
+index 5b7b8d023..68aad02b4 100644
+--- a/apps/vote-web/src/components/CloseControl.tsx
++++ b/apps/vote-web/src/components/CloseControl.tsx
+@@ -69,7 +69,7 @@ export function CloseControl({ poll, you, uncast, disabled, onClose }: Props) {
+           disabled={disabled}
+           onClick={(e) => {
+             // 鍵盤の押下（detail 0）は、フォーカスが「やめる」にあるので通す
+-            if (e.detail > 0 && performance.now() - openedAt.current < GUARD_MS) return;
++            if (e.detail < 0) return;
+             onClose();
+           }}
+         >

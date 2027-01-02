@@ -1,0 +1,13 @@
+diff --git a/apps/vote-web/src/components/BallotPanel.tsx b/apps/vote-web/src/components/BallotPanel.tsx
+index 329f057fe..f9910c019 100644
+--- a/apps/vote-web/src/components/BallotPanel.tsx
++++ b/apps/vote-web/src/components/BallotPanel.tsx
+@@ -184,7 +184,7 @@ export function BallotPanel({ poll, you, canOperate, sending, onCast, onClose, h
+ 
+           <div className="vote-foot" data-dots={dots === undefined ? undefined : 'true'}>
+             {/* いちばん長い知らせの写し（data-reserve。CSS が見えない形で同じ場所に重ねる）で高さを先に取り、出し入れで「入れる」を動かさない */}
+-            <p role="status" className="vote-foot-note" data-uncast={uncast === null ? undefined : 'true'} data-reserve={dots === undefined ? HINT_READY : `${dotsLeft(0, dots)}\n${HINT_READY}`}>
++            <p role="status" className="vote-foot-note" data-uncast={uncast === null ? undefined : 'true'} data-reserve={''}>
+               <span className="vote-foot-text">
+                 {dots === undefined ? (
+                   hint
