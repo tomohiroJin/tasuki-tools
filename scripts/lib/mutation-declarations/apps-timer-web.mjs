@@ -2429,4 +2429,18 @@ export const PKG_MUTATIONS = [
     tests: ["test/ui/mini-css.test.ts"],
     note: "#938。時計が止まっているのに、印だけを見る人には進んで見える。",
   },
+  {
+    label: "広い幅の操作の帯を、中央でなく右寄せにする",
+    patch: "apps-timer-web--controls-dock-right-aligned.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/session-actions-fit.test.ts"],
+    note: "#979。操作が時計の中心より右へ寄って見える。",
+  },
+  {
+    label: "広い幅の「待ちを終える」を、2 列でなく片側の 1 列に置く",
+    patch: "apps-timer-web--controls-wait-primary-half.patch",
+    pkg: "apps/timer-web",
+    tests: ["test/session-actions-fit.test.ts"],
+    note: "#979。待ちの間だけ帯が左へ欠けて、時計の中心とそろわない。",
+  },
 ];

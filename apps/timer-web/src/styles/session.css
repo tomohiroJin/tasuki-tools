@@ -208,6 +208,26 @@
   }
 }
 
+/* 40rem 以上は部品の既定（右寄せの 1 行）にせず、狭い幅と同じ 2×2 を時計の下の中央に置く（#979。右寄せは時計の中心より右へ寄って見えた）。
+   列は幅の上限（12rem）を持ち、広い画面でも間延びしない。列が固定なので、字（一時停止・再開）やボタンの数が変わっても残りは動かない。
+   奇数の最後（エージェント待ちの間の「待ちを終える」）は、帯の約束と同じく 2 列を使う。DOM の順は変えない（Tab と読み上げの順はそのまま） */
+@media (width >= 40rem) {
+  .session-driver-card > .session-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 12rem));
+    justify-content: center;
+  }
+
+  .session-driver-card > .session-actions > :nth-child(odd):last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* 帯の下の補足（始められない理由など）も、帯と同じ中央にそろえる（#979） */
+.session-driver-card > .session-config-hint {
+  text-align: center;
+}
+
 .session-action-label {
   display: flex;
   align-items: center;

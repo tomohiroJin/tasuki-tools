@@ -8,14 +8,15 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { mediaBlock, only, rules } from '@tasuki/test-css';
+import { mediaBlock, mediaBlocks, only, rules } from '@tasuki/test-css';
 
 const css = readFileSync(path.resolve(__dirname, '../src/styles/session.css'), 'utf8');
 const base = readFileSync(path.resolve(__dirname, '../src/styles/base.css'), 'utf8');
 
 describe('timer のセッションの帯', () => {
   it('Given 40rem 未満の帯 / When 左右の余白を見る / Then 帯もボタンも余白を 1 段詰めて、1 列（約 122px）に字が収まる', () => {
-    expect(only(rules(css), '.session-driver-card > .session-actions')).toMatch(/padding-inline:\s*var\(--space-4\);/);
+    const narrow = rules(mediaBlock(css, '@media (width < 40rem)'));
+    expect(only(narrow, '.session-driver-card > .session-actions')).toMatch(/padding-inline:\s*var\(--space-4\);/);
     expect(only(rules(css), '.session-driver-card > .session-actions > *')).toMatch(/padding-inline:\s*var\(--space-1\);/);
   });
 
@@ -27,5 +28,18 @@ describe('timer のセッションの帯', () => {
 
   it('Given 40rem 未満の帯の「エージェント待ち」（8 字） / When 字間を見る / Then 字間を詰めて 320px の 1 列に収める', () => {
     expect(only(rules(css), '.session-driver-card > .session-actions > .session-agent-wait-button')).toMatch(/letter-spacing:\s*0;/);
+  });
+
+  it('Given 40rem 以上の帯 / When 並べ方を見る / Then 上限の幅を持つ 2 列を中央に置き、奇数の最後（待ちの間の主）は 2 列を使う（#979）', () => {
+    const wide = rules(mediaBlocks(css, '@media (width >= 40rem)'));
+    const dock = only(wide, '.session-driver-card > .session-actions');
+    expect(dock).toMatch(/display:\s*grid;/);
+    expect(dock).toMatch(/grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*12rem\)\);/);
+    expect(dock).toMatch(/justify-content:\s*center;/);
+    expect(only(wide, '.session-driver-card > .session-actions > :nth-child(odd):last-child')).toMatch(/grid-column:\s*1 \/ -1;/);
+  });
+
+  it('Given 帯の下の補足の行 / When 寄せ方を見る / Then 帯と同じ中央にそろえる（#979）', () => {
+    expect(only(rules(css), '.session-driver-card > .session-config-hint')).toMatch(/text-align:\s*center;/);
   });
 });

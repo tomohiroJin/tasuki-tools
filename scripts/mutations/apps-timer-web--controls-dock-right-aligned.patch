@@ -1,0 +1,13 @@
+diff --git a/apps/timer-web/src/styles/session.css b/apps/timer-web/src/styles/session.css
+index 5ca7d8da0..ac0a72421 100644
+--- a/apps/timer-web/src/styles/session.css
++++ b/apps/timer-web/src/styles/session.css
+@@ -215,7 +215,7 @@
+   .session-driver-card > .session-actions {
+     display: grid;
+     grid-template-columns: repeat(2, minmax(0, 12rem));
+-    justify-content: center;
++    justify-content: flex-end;
+   }
+ 
+   .session-driver-card > .session-actions > :nth-child(odd):last-child {
