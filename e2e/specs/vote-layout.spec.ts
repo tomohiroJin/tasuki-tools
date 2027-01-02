@@ -15,7 +15,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
 import { expectReadable, expectScreenAcrossWidths, pairKey, resolveColors, scanContrast } from '../support/a11y';
 import { joinTopicTool } from '../support/topic';
-import { castVote, choiceRadio, doneBadge, fillOwnOptions, joinVoteTool, openForm, openPoll, openSideOptions, openVoteTool, pollRegion, tallyItem, templateButton } from '../support/vote';
+import { castVote, choiceRadio, closePollAnyway, doneBadge, fillOwnOptions, joinVoteTool, openForm, openPoll, openSideOptions, openVoteTool, pollRegion, tallyItem, templateButton } from '../support/vote';
 
 const NAME_A = 'lay-a';
 const NAME_B = 'lay-b';
@@ -245,7 +245,7 @@ test.describe('投票の板は、段階の間で高さが跳ねない', () => {
     await page.getByRole('button', { name: '甲の話に 1 票足す', exact: true }).click();
     await page.getByRole('button', { name: '入れる', exact: true }).click();
     await expect(doneBadge(page)).toBeVisible();
-    await page.getByRole('button', { name: '開票する', exact: true }).click();
+    await closePollAnyway(page);
     await applyButtonOf(page).click();
     const agenda = page.getByRole('link', { name: '進行タイマーで時間割を作る', exact: true });
     await agenda.focus();
@@ -320,7 +320,7 @@ test.describe('投票の板は、段階の間で高さが跳ねない', () => {
       await page.getByRole('button', { name: '甲の話に 1 票足す', exact: true }).click();
       await page.getByRole('button', { name: '入れる', exact: true }).click();
       await expect(doneBadge(page)).toBeVisible();
-      await page.getByRole('button', { name: '開票する', exact: true }).click();
+      await closePollAnyway(page);
       await expect(applyButtonOf(other)).toBeVisible();
       await page.evaluate((v) => {
         document.documentElement.style.fontSize = v;
@@ -397,7 +397,7 @@ test.describe('投票の板は、段階の間で高さが跳ねない', () => {
       await page.getByRole('button', { name: '入れる', exact: true }).click();
       await expect(doneBadge(page)).toBeVisible();
       await record(`${n}:voted`);
-      await page.getByRole('button', { name: '開票する', exact: true }).click();
+      await closePollAnyway(page);
       await expect(page.getByRole('list', { name: '開票の結果' })).toBeVisible();
       await record(`${n}:result`);
       await page.getByRole('button', { name: '新しく始める', exact: true }).click();
@@ -471,7 +471,7 @@ test.describe('投票の板は、段階の間で高さが跳ねない', () => {
       await page.getByRole('button', { name: '入れる', exact: true }).click();
       await expect(doneBadge(page)).toBeVisible();
       await record(`${n}:voted`);
-      await page.getByRole('button', { name: '開票する', exact: true }).click();
+      await closePollAnyway(page);
       await expect(page.getByRole('list', { name: '開票の結果' })).toBeVisible();
       await record(`${n}:result`);
       await page.getByRole('button', { name: '新しく始める', exact: true }).click();
@@ -531,7 +531,7 @@ test.describe('投票の板は幅いっぱいを使い、どの幅でも横に�
     await expect(doneBadge(page)).toBeVisible();
     await expectScreenAcrossWidths(page, '投票・入れた後', 6);
     await expectRowsTappable(page, '投票・入れた後');
-    await page.getByRole('button', { name: '開票する', exact: true }).click();
+    await closePollAnyway(page);
     await expect(page.getByRole('list', { name: '開票の結果' })).toBeVisible();
     await expectScreenAcrossWidths(page, '投票・開票', 4);
   });
@@ -585,7 +585,7 @@ test.describe('投票の板の字は AA のコントラストを満たす', () =
     const voted = await scanContrast(page, 10);
     expectReadable(voted, 8, [pairKey(coal!, cardGround)]);
 
-    await page.getByRole('button', { name: '開票する', exact: true }).click();
+    await closePollAnyway(page);
     await expect(page.getByRole('list', { name: '開票の結果' })).toBeVisible();
     const result = await scanContrast(page, 10);
     expectReadable(result, 8, [pairKey(coal!, cardGround), pairKey(coalSoft!, cardGround)]);
@@ -981,7 +981,7 @@ test.describe('開票の行は三段の強弱で読め、「入れました」�
     await choiceRadio(page, q, TEN[0]).check();
     await page.getByRole('button', { name: '入れる', exact: true }).click();
     await expect(doneBadge(page)).toBeVisible();
-    await page.getByRole('button', { name: '開票する', exact: true }).click();
+    await closePollAnyway(page);
     await expect(page.getByRole('list', { name: '開票の結果' })).toBeVisible();
     for (const width of [320, 390, 1024, 1280, 1920]) {
       await page.setViewportSize({ width, height: 900 });
@@ -1091,7 +1091,7 @@ test.describe('開票の行は三段の強弱で読め、「入れました」�
     });
     expect(people.size, '人数の数字が小さい').toBeGreaterThanOrEqual(24);
     expect(Math.min(people.w, people.h), '人数の丸い札が小さい').toBeGreaterThanOrEqual(56);
-    await page.getByRole('button', { name: '開票する', exact: true }).click();
+    await closePollAnyway(page);
     await expect(page.getByRole('list', { name: '開票の結果' })).toBeVisible();
     const result = await settledSnap(page);
     expect(ballot.gap!, '投票中: 候補の一覧と下の帯の間が空きすぎる').toBeLessThanOrEqual(80);

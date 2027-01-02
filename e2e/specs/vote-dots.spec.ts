@@ -3,7 +3,7 @@
  */
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
-import { joinVoteTool, openPoll, openVoteTool, pollRegion } from '../support/vote';
+import { joinVoteTool, openPoll, openVoteTool, pollRegion, closePollAnyway } from '../support/vote';
 
 const NAME_A = 'e2e-dots-a';
 const NAME_B = 'e2e-dots-b';
@@ -146,7 +146,7 @@ test.describe('@core 持ち票の投票', () => {
       expect(gap, `候補 ${String(index + 1)} の [+] が帯に隠れない`).toBeGreaterThanOrEqual(0);
     }
 
-    await page.getByRole('button', { name: '開票する', exact: true }).click();
+    await closePollAnyway(page);
     await expect(resultNames(page)).toHaveCount(30);
     expect(await overflowX(page)).toBeLessThanOrEqual(0);
   });

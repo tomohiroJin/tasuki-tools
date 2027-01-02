@@ -7,7 +7,7 @@ import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
 import { openAgendaTool } from '../support/agenda';
 import { joinTopicTool, openTopicTool } from '../support/topic';
-import { fillOwnOptions, joinVoteTool, openForm, openPoll, openVoteTool } from '../support/vote';
+import { fillOwnOptions, joinVoteTool, openForm, openPoll, openVoteTool, closePollAnyway } from '../support/vote';
 
 const PHONE = { width: 390, height: 800 };
 /** 画面に全部が入っている（`toBeInViewport` の既定は 1px でも通る） */
@@ -46,7 +46,7 @@ test.describe('狭い画面で次の一手と結果が画面に入る', () => {
       // 押していない人は一覧の末尾を見ている
       await peer.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
 
-      await page.getByRole('button', { name: '開票する', exact: true }).click();
+      await closePollAnyway(page);
 
       for (const [who, p] of [['押した人', page], ['押していない人', peer]] as const) {
         await expect(p.locator('.vote-tally[data-top="true"]'), `${who}: 1 位の行`).toBeInViewport(WHOLE);

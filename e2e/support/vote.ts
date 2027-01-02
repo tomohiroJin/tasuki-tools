@@ -118,6 +118,20 @@ export async function castVote(page: Page, question: string, option: string): Pr
   await pollRegion(page, question).getByRole('button', { name: /^(入れる|入れ直す)$/ }).click();
 }
 
+/**
+ * 入れていない人がいる投票を開票する（#974）。「開票する」を押すと確かめが出るので、その中の「開票する」を押す。
+ * 開いた直後の指の押下は受け付けない（二度押しの守り・500ms）ので、その分だけ待つ。
+ * 全員が入れた投票は確かめが出ないので、この手順を使わず 1 回押す。
+ */
+export async function closePollAnyway(page: Page): Promise<void> {
+  const close = page.getByRole('button', { name: '開票する', exact: true });
+  await close.click();
+  const confirm = page.getByRole('group', { name: /開票しますか$/ });
+  await expect(confirm).toBeVisible();
+  await page.waitForTimeout(600);
+  await confirm.getByRole('button', { name: '開票する', exact: true }).click();
+}
+
 /** 在席の人の並び（名前と、入れ終えたかの字）のうち、`name` の行。 */
 export function voterRow(page: Page, name: string): Locator {
   return page.getByRole('list', { name: 'いまいる人' }).getByRole('listitem').filter({ hasText: name });

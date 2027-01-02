@@ -685,16 +685,16 @@
 }
 /* 一言と、いちばん長い知らせの写しを同じ格子に重ねる（#974）。帯の高さは写しが持つので、知らせの出し入れで「入れる」も候補も動かない。
    写しは見えず・読み上げない（visibility: hidden の擬似要素。字の中身にも混ざらない） */
-.vote-foot-note {
+.vote-foot-note[data-reserve] {
   display: grid;
   align-content: start;
 }
 .vote-foot-text,
-.vote-foot-note::after {
+.vote-foot-note[data-reserve]::after {
   grid-area: 1 / 1;
   min-inline-size: 0;
 }
-.vote-foot-note::after {
+.vote-foot-note[data-reserve]::after {
   content: attr(data-reserve);
   visibility: hidden;
   white-space: pre-line;
