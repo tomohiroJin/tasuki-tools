@@ -7,11 +7,9 @@
  */
 import * as v from "valibot";
 import { AGENDA_DOMAIN_ERROR_CODES } from "./errors.js";
-import { hasControlChars } from "./text.js";
 import {
   EXTEND_MINUTES,
   MAX_ITEMS,
-  MAX_PARKING_RAW_TEXT,
   MAX_PLANNED_STEPS,
   MAX_ROUNDS,
   MAX_SCENARIO_TITLE,
@@ -23,6 +21,17 @@ import {
   STEP_SEC_MIN,
 } from "./limits.js";
 import { plannedStepCount, scenarioTotalSec } from "./scenario.js";
+
+/** C0 制御文字と DEL */
+// eslint-disable-next-line no-control-regex -- 制御文字を拒むのが目的
+const CONTROL_CHARS = /[\u0000-\u001F\u007F]/;
+
+/**
+ * 制御文字（C0 と DEL）を含むか。**境界のスキーマと画面の検証（作る画面・端末の保存）が同じ規則を使う**ための正本。
+ */
+export function hasControlChars(s: string): boolean {
+  return CONTROL_CHARS.test(s);
+}
 
 const stepNameStr = v.pipe(
   v.string(),
@@ -88,9 +97,6 @@ export const AgendaCommandSchema = v.variant("command", [
   v.strictObject({ command: v.literal("agenda.undo"), toId: v.nullable(stepIdStr), seq: advanceSeqNum }),
   // 済んだステップへ戻る。`toId` は戻り先のステップ ID、`seq` は押した時点の進みの通番（合わなければサーバーが何もしない。#771）
   v.strictObject({ command: v.literal("agenda.back"), toId: stepIdStr, seq: advanceSeqNum }),
-  // 「あとで話す」置き場（#942）。字の規則（空・長さ・制御文字・件数）は理由つきで断るためにドメインが見る。ここは生の字の長さだけ
-  v.strictObject({ command: v.literal("agenda.parking.add"), text: v.pipe(v.string(), v.maxLength(MAX_PARKING_RAW_TEXT)) }),
-  v.strictObject({ command: v.literal("agenda.parking.remove"), id: stepIdStr }),
   v.strictObject({ command: v.literal("agenda.sync") }),
 ]);
 export type AgendaCommand = v.InferOutput<typeof AgendaCommandSchema>;
@@ -130,8 +136,6 @@ const AgendaViewSchema = v.object({
   undo: v.optional(v.nullable(v.object({ toId: v.nullable(v.string()), seq: v.number(), remainingMs: v.number() })), null),
   // 古いサーバー（項目が無い）は 0 として読む（#771）
   advanceSeq: v.optional(v.number(), 0),
-  // 古いサーバー（項目が無い）は置き場が空として読む（#942）
-  parking: v.optional(v.array(v.object({ id: v.string(), text: v.string() })), []),
 });
 
 export const AgendaFrameSchema = v.object({

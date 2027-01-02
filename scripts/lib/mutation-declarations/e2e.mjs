@@ -470,7 +470,7 @@ export const PKG_MUTATIONS = [
     note: "#856。strict モードでシャードの重みが届かず、落ちないまま件数の等分へ戻り、CI の E2E が 1 本だけ長くなる。",
   },
   {
-    label: "持ち帰りの枠を足して、節の上限を上げない",
+    label: "持ち帰りの枠を節の上限より多く足して、上限を上げない",
     patch: "e2e--takeaway-slot-added-limit-kept.patch",
     pkg: "e2e",
     tests: ["tests/takeaway-slots.test.ts"],
@@ -481,6 +481,6 @@ export const PKG_MUTATIONS = [
     patch: "e2e--takeaway-section-limit-short.patch",
     pkg: "e2e",
     tests: ["tests/takeaway-slots.test.ts"],
-    note: "#956。メモを足す前の上限",
+    note: "#956・#976。全部の枠は 12",
   },
 ];

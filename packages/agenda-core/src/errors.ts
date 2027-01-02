@@ -14,10 +14,6 @@ export const AGENDA_DOMAIN_ERROR_CODES = [
   "STEP_NOT_SKIPPABLE",
   "STEP_BUDGET_EXCEEDED",
   "INVALID_SCENARIO",
-  "PARKING_BLANK",
-  "PARKING_TOO_LONG",
-  "PARKING_CONTROL",
-  "PARKING_FULL",
 ] as const;
 
 export type AgendaDomainErrorCode = (typeof AGENDA_DOMAIN_ERROR_CODES)[number];

@@ -564,8 +564,7 @@ const EXPECTED: Record<string, unknown> = {
         "stepTimerMs": 0,
         "stepSpentMs": 0,
         "undo": null,
-        "advanceSeq": 0,
-        "parking": []
+        "advanceSeq": 0
       }
     },
     {
@@ -601,8 +600,7 @@ const EXPECTED: Record<string, unknown> = {
         "stepTimerMs": 0,
         "stepSpentMs": 0,
         "undo": null,
-        "advanceSeq": 0,
-        "parking": []
+        "advanceSeq": 0
       }
     },
     {

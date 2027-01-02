@@ -25,7 +25,7 @@ export function makeAgendaBroadcaster(deps: AgendaBroadcasterDeps): AgendaBroadc
   /** 送る時点の経過で写しを作る。`AgendaView.steps` は readonly、wire の型は可変なので配列だけ複製する。 */
   const frameOf = (state: AgendaState): AgendaServerMsg => {
     const view = toView(state, deps.clock.now());
-    return { type: "agenda", state: { ...view, steps: [...view.steps], parking: [...view.parking] } };
+    return { type: "agenda", state: { ...view, steps: [...view.steps] } };
   };
 
   return makeSharedBroadcaster({
